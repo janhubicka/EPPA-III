@@ -1,0 +1,620 @@
+/**
+ * @file eppa.cpp
+ * @brief Exact inductive BFS solver for finding all inclusion-maximal induced
+ *        subgraphs H of a graph G such that G is an EPPA witness for H.
+ *
+ * Algorithm overview:
+ *  1. Start with single-vertex seeds (just {0} when Aut(G) is transitive; one
+ *     representative per vertex orbit otherwise), which trivially satisfy EPPA.
+ *  2. Explore subgraphs in non-decreasing order of cardinality (BFS). Whenever
+ *     considering H = S union {v} (where S is already verified to have EPPA):
+ *       - Skip if H contains any already-known failed subset (monotonicity of
+ *         EPPA obstruction: non-extendible partial automorphisms remain
+ *         non-extendible in any superset).
+ *       - Skip if an Aut(G)-equivalent copy of H is already verified.
+ *       - Otherwise test check_extension_property(H, v):
+ *         Inductive completeness proof: Let f : A -> B be any partial
+ *         automorphism of H with A, B <= H.
+ *           * If v not in A and v not in B, then A, B <= S, which extends by
+ *             the BFS induction hypothesis on S.
+ *           * If v in A, check_extension_property_rec maps v first (for every
+ *             valid target in H), enumerates all maximal extensions within H,
+ *             and verifies extends_to_automorphism(m) in Aut(G).
+ *           * If v in B \ A, then v in dom(f^{-1}), and f extends to phi in
+ *             Aut(G) iff f^{-1} extends to phi^{-1} in Aut(G).
+ *         Hence checking only partial automorphisms mapping v is both sound
+ *         and complete.
+ *  3. Collect all inclusion-maximal verified subgraphs up to Aut(G)-orbit,
+ *     rank all orbit embeddings by layout penalty score, and emit SVG + txt
+ *     certificates, together with minimal failure / strict forbidden subgraph
+ *     analysis.
+ */
+
+#include "eppa_common.h"
+
+namespace {
+
+size_t nwill_extend = 0;
+size_t nfailed = 0;
+size_t skip1 = 0;
+size_t skip2 = 0;
+std::vector<subgraph> raw_failures;
+
+bool check_extension_property_rec(
+    const subgraph &H, FixedVector<int, max_vertices> &H_vertices,
+    vertex_map &m, int idx,
+    const std::unordered_set<subgraph, SubgraphHash> &found) {
+  bool extends = false;
+  for (int i = idx - 1; i >= 0; i--) {
+    int v = H_vertices[i];
+    if (m.mapped[v])
+      continue;
+    for (int target : H_vertices) {
+      if (m.used[target])
+        continue;
+      if (m.can_extend(v, target)) {
+        m.add(v, target);
+        extends = check_extension_property_rec(H, H_vertices, m, i, found);
+        m.pop();
+        if (!extends)
+          return false;
+      }
+    }
+    // Partial automorphisms avoiding H_vertices.back() already extend by the
+    // BFS induction hypothesis; at the root we must force mapping new_vertex.
+    if (idx == static_cast<int>(H_vertices.size()))
+      break;
+  }
+
+  if (!extends) {
+    subgraph combined = m.mapped | m.used;
+    // In transitive mode all verified candidates in `found` contain vertex 0
+    // (or are stored via optimization_willextend2), so only canonicalize to
+    // vertex 0 when H itself contains 0.
+    if (H[0])
+      combined[0] = 1;
+    bool ok = false;
+    if (optimization_willextend && found.find(combined) != found.end()) {
+      ok = true;
+      nwill_extend++;
+    } else {
+      ok = extends_to_automorphism(m);
+    }
+    if (!ok && !optimization_willextend &&
+        found.find(combined) != found.end()) {
+      std::abort();
+    }
+    return ok;
+  }
+  return true;
+}
+
+bool check_extension_property(
+    const subgraph &H, int new_vertex,
+    const std::unordered_set<subgraph, SubgraphHash> &found) {
+  FixedVector<int, max_vertices> H_vertices;
+  bool seen = false;
+  for (int i = 0; i < g.nvertices; i++) {
+    if (i != new_vertex && H[i]) {
+      H_vertices.push_back(i);
+      seen = true;
+    }
+  }
+  assert(seen);
+  H_vertices.push_back(new_vertex);
+
+  vertex_map current_map;
+  return check_extension_property_rec(H, H_vertices, current_map,
+                                      static_cast<int>(H_vertices.size()),
+                                      found);
+}
+
+void add_candidate(std::vector<subgraph> &candidates, const subgraph &sg,
+                   std::unordered_set<subgraph, SubgraphHash> &found, int idx,
+                   bool transitive) {
+  bool exists = !found.insert(sg).second;
+  if (optimization_found_in_candidates && exists)
+    return;
+  candidates.push_back(sg);
+  std::fprintf(
+      stderr,
+      "Adding candidate with %i vertices (overall %i, extends %i; failed "
+      "%i; skipped because subset failed %i+%i, will_extend %i found size "
+      "%li)\n",
+      static_cast<int>(sg.count()), static_cast<int>(candidates.size()), idx,
+      static_cast<int>(nfailed), static_cast<int>(skip1),
+      static_cast<int>(skip2), static_cast<int>(nwill_extend), found.size());
+
+  if (!automorphisms.empty()) {
+    for (const auto &aut : automorphisms) {
+      subgraph image = apply_automorphism(sg, aut);
+      if (!transitive || image[0] || optimization_willextend2)
+        found.insert(image);
+    }
+  } else {
+    std::vector<subgraph> sg_maps = expand_orbit(sg);
+    for (const auto &image : sg_maps) {
+      if (!transitive || image[0] || optimization_willextend2)
+        found.insert(image);
+    }
+    std::fprintf(stderr, "%i images\n", static_cast<int>(sg_maps.size()));
+  }
+}
+
+void record_failure(const subgraph &current,
+                    std::unordered_set<subgraph, SubgraphHash> &failed,
+                    std::array<std::vector<subgraph>, max_vertices> &failed_by_vertex) {
+  nfailed++;
+  std::fprintf(stderr, "New failed subgraph: ");
+  for (int j = 0; j < g.nvertices; j++)
+    if (current[j])
+      std::fprintf(stderr, " %i", j);
+  std::fprintf(stderr, "\n");
+
+  raw_failures.push_back(current);
+
+  if (failed.find(current) == failed.end()) {
+    int nnew = 0;
+    std::vector<subgraph> orbit = expand_orbit(current);
+    for (const auto &img : orbit) {
+      if (failed.insert(img).second) {
+        nnew++;
+        for (int u = 0; u < g.nvertices; u++) {
+          if (img[u])
+            failed_by_vertex[u].push_back(img);
+        }
+      }
+    }
+    std::fprintf(stderr, "Inserted %i duplicates\n", nnew);
+  } else if (optimization_failed) {
+    std::abort();
+  }
+}
+
+bool contains_failed_subset(
+    const subgraph &current, int new_v,
+    const std::array<char, max_vertices> &vertices, int nv,
+    const std::unordered_set<subgraph, SubgraphHash> &failed,
+    const std::array<std::vector<subgraph>, max_vertices> &failed_by_vertex) {
+  if (failed.empty() || failed_by_vertex[new_v].empty())
+    return false;
+
+  // Use subset bitmask hash lookups when 2^nv is small relative to failed_by_vertex[new_v],
+  // and switch cleanly to bitwise containment scan for larger nv (avoids any nv < 63 limit).
+  if (nv <= 12 && (1ULL << nv) < failed_by_vertex[new_v].size()) {
+    for (uint64_t m = 1; m < (1ULL << nv); m++) {
+      subgraph s;
+      s[new_v] = 1;
+      for (int b = 0; b < nv; b++) {
+        if (m & (1ULL << b))
+          s[vertices[b]] = 1;
+      }
+      if (failed.find(s) != failed.end()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  for (const auto &f : failed_by_vertex[new_v]) {
+    if ((f & current) == f) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void find_subgraphs_bfs(
+    std::vector<subgraph> &candidates,
+    std::unordered_set<subgraph, SubgraphHash> &failed,
+    std::array<std::vector<subgraph>, max_vertices> &failed_by_vertex,
+    std::unordered_set<subgraph, SubgraphHash> &found, bool transitive) {
+  for (std::size_t i = 0; i < candidates.size(); i++) {
+    subgraph current = candidates[i];
+    int v = 0;
+    std::array<char, max_vertices> vertices{};
+    int nv = 0;
+
+    for (int j = 0; j < g.nvertices; j++) {
+      if (current[j]) {
+        if (!optimization_found_in_candidates)
+          v = j + 1;
+        vertices[nv++] = static_cast<char>(j);
+      }
+    }
+
+    for (; v < g.nvertices; v++) {
+      if (optimization_found_in_candidates && current[v])
+        continue;
+
+      current[v] = 1;
+
+      bool skip_failed =
+          (optimization_failed && failed.find(current) != failed.end());
+      bool skip_found =
+          (optimization_found && found.find(current) != found.end());
+
+      assert(!skip_failed || !skip_found);
+      if (!skip_failed && !skip_found && !failed.empty()) {
+        if (contains_failed_subset(current, v, vertices, nv, failed,
+                                   failed_by_vertex)) {
+          skip_failed = true;
+          skip2++;
+        }
+      } else {
+        skip1++;
+      }
+
+      if (optimization_failed && skip_failed)
+        ;
+      else if (optimization_found2 && skip_found)
+        ;
+      else if ((optimization_found && skip_found) ||
+               check_extension_property(current, v, found)) {
+        if (skip_failed)
+          std::abort();
+        add_candidate(candidates, current, found, static_cast<int>(i),
+                      transitive);
+      } else {
+        if (skip_found)
+          std::abort();
+        record_failure(current, failed, failed_by_vertex);
+      }
+      current[v] = 0;
+    }
+  }
+}
+
+std::vector<subgraph> find_maximal_extension_subgraphs(
+    std::unordered_set<subgraph, SubgraphHash> *failed_out = nullptr) {
+  std::vector<subgraph> candidates;
+  std::unordered_set<subgraph, SubgraphHash> failed;
+  std::array<std::vector<subgraph>, max_vertices> failed_by_vertex;
+  std::unordered_set<subgraph, SubgraphHash> found;
+
+  const std::vector<vertex_map> &gens_ref =
+      !automorphisms.empty() ? automorphisms : generators;
+  bool transitive = is_group_transitive(gens_ref, g.nvertices);
+  if (transitive) {
+    subgraph initial;
+    initial[0] = 1;
+    add_candidate(candidates, initial, found, 0, true);
+  } else {
+    std::vector<int> orbit_reps = compute_vertex_orbits(gens_ref, g.nvertices);
+    std::fprintf(stderr,
+                 "Warning: graph is non-transitive (%zu vertex orbits); "
+                 "seeding all orbit representatives.\n",
+                 orbit_reps.size());
+    for (int rep : orbit_reps) {
+      subgraph initial;
+      initial[rep] = 1;
+      add_candidate(candidates, initial, found, 0, false);
+    }
+  }
+
+  find_subgraphs_bfs(candidates, failed, failed_by_vertex, found, transitive);
+
+  // Filter for literal inclusion-maximal subgraphs among BFS candidates
+  std::vector<subgraph> maximal;
+  for (const auto &sg : candidates) {
+    bool is_maximal = true;
+    for (const auto &other : candidates) {
+      if (sg != other && (sg & other) == sg) {
+        is_maximal = false;
+        break;
+      }
+    }
+    if (is_maximal)
+      maximal.push_back(sg);
+  }
+  std::fprintf(stderr, "%i maximal subgraphs found\n",
+               static_cast<int>(maximal.size()));
+
+  // Deduplicate literal maximal subgraphs up to Aut(G)-orbit
+  std::vector<subgraph> unique_maximal;
+  for (const auto &sg : maximal) {
+    bool is_duplicate = false;
+    for (const auto &existing : unique_maximal) {
+      if (in_same_orbit(existing, sg)) {
+        is_duplicate = true;
+        break;
+      }
+    }
+    if (!is_duplicate)
+      unique_maximal.push_back(sg);
+  }
+  std::fprintf(stderr, "%i unique maximal subgraphs found (literal)\n",
+               static_cast<int>(unique_maximal.size()));
+
+  // Also remove classes that embed properly into a larger EPPA class under Aut(G)
+  unique_maximal = filter_maximal_up_to_automorphism(unique_maximal);
+  std::fprintf(stderr,
+               "%i true unique maximal subgraphs found (up to automorphism)\n",
+               static_cast<int>(unique_maximal.size()));
+
+  if (failed_out)
+    *failed_out = std::move(failed);
+  return unique_maximal;
+}
+
+void emit_failure_analysis(
+    const std::unordered_set<subgraph, SubgraphHash> &failed_set,
+    const std::string &base_filename, const std::string &graph_label,
+    const std::vector<int> &block_system, int best_n) {
+  if (raw_failures.empty())
+    return;
+
+  std::fprintf(stderr, "\n--- Failure analysis ---\n");
+  std::fprintf(stderr, "%i raw failure representatives collected\n",
+               static_cast<int>(raw_failures.size()));
+
+  // 1. Minimal failures: no proper subset of size >= 2 lies in failed_set
+  std::vector<subgraph> minimal_failures;
+  for (const auto &F : raw_failures) {
+    bool is_minimal = true;
+    std::vector<int> fverts;
+    for (int j = 0; j < g.nvertices; j++)
+      if (F[j])
+        fverts.push_back(j);
+
+    for (int r = 0; r < static_cast<int>(fverts.size()) && is_minimal; r++) {
+      subgraph sub = F;
+      sub[fverts[r]] = 0;
+      if (sub.count() >= 2 && failed_set.count(sub)) {
+        is_minimal = false;
+      }
+    }
+    if (is_minimal)
+      minimal_failures.push_back(F);
+  }
+  std::fprintf(stderr, "%i minimal failures (before dedup)\n",
+               static_cast<int>(minimal_failures.size()));
+
+  // 2. Deduplicate minimal failures up to Aut(G)
+  std::vector<subgraph> unique_failures;
+  for (const auto &F : minimal_failures) {
+    bool is_dup = false;
+    for (const auto &existing : unique_failures) {
+      if (in_same_orbit(existing, F)) {
+        is_dup = true;
+        break;
+      }
+    }
+    if (!is_dup)
+      unique_failures.push_back(F);
+  }
+  std::fprintf(stderr, "%i unique minimal failure classes\n",
+               static_cast<int>(unique_failures.size()));
+
+  // 3. Emit SVG + metadata + strict-forbidden-subgraph analysis
+  int fail_count = 0;
+  for (const auto &F : unique_failures) {
+    fail_count++;
+    std::vector<int> fnodes;
+    for (int j = 0; j < g.nvertices; j++)
+      if (F[j])
+        fnodes.push_back(j);
+
+    std::fprintf(stderr, "Failure %i: %i vertices [", fail_count,
+                 static_cast<int>(fnodes.size()));
+    for (int j : fnodes)
+      std::fprintf(stderr, " %i", j);
+    std::fprintf(stderr, " ]\n");
+    std::fprintf(stderr, "  graph6: ");
+    output_graph6(stderr, F, false);
+
+    auto embeddings = find_isomorphic_embeddings(F, g);
+    int failed_embeddings = 0;
+    for (const auto &emb : embeddings) {
+      if (failed_set.count(emb))
+        failed_embeddings++;
+    }
+    bool is_forbidden =
+        (!embeddings.empty() &&
+         failed_embeddings == static_cast<int>(embeddings.size()));
+    std::fprintf(stderr, "  Forbidden Subgraph Analysis:\n");
+    std::fprintf(stderr,
+                 "    - Found %i isomorphic embeddings in the whole graph.\n",
+                 static_cast<int>(embeddings.size()));
+    std::fprintf(stderr, "    - %i/%i embeddings fail EPPA.\n",
+                 failed_embeddings, static_cast<int>(embeddings.size()));
+    std::fprintf(stderr,
+                 is_forbidden
+                     ? "    - RESULT: This is a strict forbidden subgraph.\n"
+                     : "    - RESULT: Not a strict forbidden subgraph.\n");
+
+    std::vector<subgraph> variants = expand_orbit(F);
+    struct VariantScore {
+      subgraph sg;
+      double score;
+    };
+    std::vector<VariantScore> scored;
+    scored.reserve(variants.size());
+    for (const auto &v : variants)
+      scored.push_back({v, calculate_score(v)});
+    std::sort(scored.begin(), scored.end(),
+              [](const VariantScore &a, const VariantScore &b) {
+                return a.score < b.score;
+              });
+
+    int limit = std::min(static_cast<int>(scored.size()), best_n);
+    for (int n = 0; n < limit; n++) {
+      const subgraph &H = scored[n].sg;
+      char suffix_buf[32];
+      std::snprintf(suffix_buf, sizeof(suffix_buf), "_v%03d", n + 1);
+      std::string suffix(suffix_buf);
+
+      output_svg(H, fail_count, base_filename + "_failure", graph_label,
+                 block_system, suffix);
+
+      char num_buf[32];
+      std::snprintf(num_buf, sizeof(num_buf), "%03d", fail_count);
+      std::string meta_filename =
+          base_filename + "_failure_" + num_buf + suffix + ".txt";
+      std::ofstream meta_out(meta_filename);
+      if (meta_out) {
+        std::vector<int> nodes;
+        for (int v = 0; v < g.nvertices; v++)
+          if (H[v])
+            nodes.push_back(v);
+        int edge_count = 0;
+        std::vector<int> degrees;
+        for (int u : nodes) {
+          int deg = 0;
+          for (int v : nodes) {
+            if (g.is_edge(u, v)) {
+              deg++;
+              if (u < v)
+                edge_count++;
+            }
+          }
+          degrees.push_back(deg);
+        }
+        std::sort(degrees.rbegin(), degrees.rend());
+
+        meta_out << "Label: failure, minimal\n";
+        meta_out << "Type: minimal-failure\n";
+        meta_out << "Vertices: " << nodes.size() << "\n";
+        meta_out << "Edges: " << edge_count << "\n";
+        meta_out << "Degrees:";
+        for (int d : degrees)
+          meta_out << " " << d;
+        meta_out << "\n";
+        meta_out << "Graph6: " << to_graph6(H, false) << "\n";
+        meta_out << "ComplementGraph6: " << to_graph6(H, true) << "\n";
+        meta_out << "VertexSet:";
+        for (int v : nodes)
+          meta_out << " " << v;
+        meta_out << "\n";
+        meta_out << "NumVariants: " << variants.size() << "\n";
+        meta_out << "ForbiddenEmbeddings: " << embeddings.size() << "\n";
+        meta_out << "ForbiddenFailed: " << failed_embeddings << "\n";
+        meta_out << "IsStrictForbidden: " << (is_forbidden ? "true" : "false")
+                 << "\n";
+
+        subgraph full_graph;
+        for (int i = 0; i < g.nvertices; i++)
+          full_graph[i] = 1;
+        int g_edges = 0;
+        for (int i = 0; i < g.nvertices; i++)
+          for (int j = i + 1; j < g.nvertices; j++)
+            if (g.is_edge(i, j))
+              g_edges++;
+        meta_out << "GraphEdges: " << g_edges << "\n";
+        meta_out << "GraphGraph6: " << to_graph6(full_graph, false) << "\n";
+      }
+    }
+  }
+}
+
+void print_help(const char *progname) {
+  std::printf("Usage: %s [options] <graph_file_or_g6> [<generators_file>]\n",
+              progname);
+  std::printf("Options:\n");
+  std::printf("  --format gap|new|g6  Input format (default: gap)\n");
+  std::printf("  --base <name>        Base filename for output files (default: "
+              "subgraph)\n");
+  std::printf("  --half               Only output subgraphs with at least n/2 "
+              "vertices\n");
+  std::printf("  --best <n>           Output top n variants for each subgraph "
+              "based on score\n");
+  std::printf("  --width <w>          Rescale coordinates so graph spans "
+              "width w\n");
+  std::printf("  -n, --no-blocks      Disable block-system visualization in "
+              "SVG output\n");
+  std::printf("  --help               Show this help\n");
+}
+
+} // namespace
+
+int main(int argc, char **argv) {
+  std::string format = "gap";
+  std::string base_filename = "subgraph";
+  bool only_half = false;
+  int best_n = 1;
+  double target_width = 0.0;
+
+  static struct option long_options[] = {
+      {"format", required_argument, 0, 'f'},
+      {"base", required_argument, 0, 'b'},
+      {"half", no_argument, 0, 'H'},
+      {"best", required_argument, 0, 'B'},
+      {"width", required_argument, 0, 'w'},
+      {"no-blocks", no_argument, 0, 'n'},
+      {"help", no_argument, 0, 'h'},
+      {0, 0, 0, 0}};
+
+  int opt = 0;
+  while ((opt = getopt_long(argc, argv, "f:b:HB:w:nh", long_options, nullptr)) !=
+         -1) {
+    switch (opt) {
+    case 'f':
+      format = optarg;
+      break;
+    case 'b':
+      base_filename = optarg;
+      break;
+    case 'H':
+      only_half = true;
+      break;
+    case 'B':
+      best_n = std::stoi(optarg);
+      break;
+    case 'w':
+      target_width = std::stod(optarg);
+      break;
+    case 'n':
+      show_blocks = false;
+      break;
+    case 'h':
+      print_help(argv[0]);
+      return 0;
+    default:
+      print_help(argv[0]);
+      return 1;
+    }
+  }
+
+  if (optind >= argc) {
+    print_help(argv[0]);
+    return 1;
+  }
+
+  std::string graph_input = argv[optind++];
+  if (format == "new")
+    make_from_file_new(graph_input);
+  else if (format == "g6")
+    make_from_file_g6(graph_input);
+  else if (format == "gap")
+    make_from_file_gap(graph_input);
+  else {
+    std::fprintf(stderr, "Error: unknown --format '%s' (expected gap|new|g6)\n",
+                 format.c_str());
+    return 1;
+  }
+
+  rescale_coords_to_width(target_width);
+
+  if (optind < argc)
+    read_generators(argv[optind]);
+  else
+    find_all_automorphisms();
+
+  const std::vector<vertex_map> &gens_for_label =
+      !automorphisms.empty() ? automorphisms : generators;
+  std::string graph_label = compute_graph_label(gens_for_label, g.nvertices);
+  std::vector<int> block_system =
+      find_block_system(gens_for_label, g.nvertices);
+
+  std::unordered_set<subgraph, SubgraphHash> failed_set;
+  auto maximal_subgraphs = find_maximal_extension_subgraphs(&failed_set);
+
+  report_host_summary(graph_label);
+  emit_maximal_subgraphs(maximal_subgraphs, base_filename, graph_label,
+                         block_system, only_half, best_n, /*emit_dot=*/true);
+  emit_failure_analysis(failed_set, base_filename, graph_label, block_system,
+                        best_n);
+
+  return 0;
+}
+

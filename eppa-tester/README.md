@@ -1,0 +1,69 @@
+# EPPA-III Computational Tools (`eppa-tester`)
+
+This directory contains the C++ EPPA solvers, manuscript figure reproduction scripts, Theorem 1.2 witness classifier, rank-3 parameter screening generator, and vertex-transitive graph catalogue verification pipeline for *Graphs with Small EPPA Witnesses*.
+
+## Contents
+
+| Path | Purpose |
+|---|---|
+| `eppa_common.h` | Shared ISO C++17 graph, automorphism/block-system, triangular/homogeneous recognizer, layout scorer, SVG/graph6/metadata library |
+| `eppa.cpp` | Inductive BFS solver enumerating all inclusion-maximal EPPA subgraphs (up to `Aut(G)`) and minimal EPPA obstructions |
+| `eppa_transversal.cpp` | CEGAR solver discovering minimal EPPA obstructions and generating maximal independent sets of the obstruction hypergraph |
+| `Makefile` | Builds `eppa` and `eppa_transversal`, runs `test`, or regenerates figures |
+| `solve_graph.sh` | End-to-end driver (`.pdf` or `.txt` -> `get_gens.py` -> C++ solver -> `generate_pdf.py`) |
+| `cp-all.sh`, `cp-*.sh` | Reproduces all SVG/PDF graph figures used in the manuscript |
+| `generate_uhgraphs.py`, `generators/` | Python geometric/algebraic layout generators (Petersen, `J(6,3)`, `R_3`, `C_5`, Schläfli, GQ(2,4), diffs, rank-3 candidates) |
+| `classify_eppa_witness.py` | Verifies hosts and `(H, G)` pairs against Theorem 1.2 & `classification_templates.json` |
+| `generate_rank3_screening_table.py` | Generates Lemma 7.1 rank-3 parameter screen and exact subconstituent isomorphism audit from `data/rank3/small_rank3_graphs.csv` |
+| `extract_alltrans.py`, `generate_alltrans.py` | Extracts Holt–Royle `alltransN.tar` archives and converts vertex-transitive graph6 catalogues into EPPA `.txt` inputs |
+| `run_alltrans_catalogue.py` | Parallel batch runner executing `eppa` / `eppa_transversal` and `classify_eppa_witness.py` over vertex-transitive graph catalogues |
+| `data/` | Bundled `alltrans` `.g6` files (`n = 4..23, 25, 27`), base figures (`clebsch.pdf`, `icosahedron.pdf`, `schafli.svg`, `fourgrid.pdf`), `small_rank3_graphs.csv`, and large rank-3 `.txt` inputs (`data/check/`) |
+| `tests/` | Unit tests and regression suite (`test_eppa_common.cpp`, `test_classify_eppa_witness.py`, `test_rank3_pipeline.py`, `test_rank3_screening.py`, `run_regression_tests.py`) |
+
+## Quick Start
+
+### Dependencies
+
+- **C++**: any C++17 compiler (`g++` or `clang++`), `make` (no external C++ libraries required)
+- **Python**: Python 3.10+, `networkx`, `python-igraph`
+- **Optional (for PDF extraction / report rendering / SVG-to-PDF export)**: `poppler-utils` (`pdftocairo`, `pdftotext`), `reportlab`, `svglib`, `inkscape`, and `nauty` (`geng`, `pickg`)
+
+### Build & Test
+
+```bash
+cd eppa-tester
+make
+make test
+```
+
+### Solve a Single Graph
+
+```bash
+# Coordinate-aware .txt layout
+./solve_graph.sh --solver both schlafli.txt
+
+# Direct graph6 input via C++ binary
+./eppa --format g6 --half --best 1 --base pet IheA@GUAo
+
+# Classify solver output against Theorem 1.2
+python3 classify_eppa_witness.py schlafli_orig_subgraph_*_v001.txt
+```
+
+### Reproduce Manuscript Figures
+
+```bash
+./cp-all.sh --svg-only   # writes SVGs to ./Pictures/
+./cp-all.sh              # also exports PDFs via inkscape
+```
+
+### Run Vertex-Transitive Catalogue Verification
+
+```bash
+# Bundled catalogue subset (orders 4..15)
+python3 run_alltrans_catalogue.py --orders 4-15
+
+# Order-27 Schlaefli verification (complement orientation in alltrans27.g6)
+python3 run_alltrans_catalogue.py --orders 27 --filter-g6 'Z{eCKA@_C?iiTISqIUAYPRKPJQATW@iP[spUKse`dWwDi[PJJXCIriGDUyG?'
+```
+
+See the wiki pages [Computational Tools](../docs/wiki/Computational-Tools.md) and [Transitive Graph Catalogue](../docs/wiki/Transitive-Graph-Catalogue.md) for full documentation.

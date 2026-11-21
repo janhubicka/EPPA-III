@@ -6,6 +6,8 @@
 - [Named host models](Named-Host-Models)
 - [Primitive classification](Primitive-classification)
 - [Primitive inputs](Primitive-classification-assumptions)
+- [Computational tools](Computational-Tools)
+- [Transitive graph catalogue](Transitive-Graph-Catalogue)
 - [Wiki publishing](Publishing)
 
 **Primary Lean files**

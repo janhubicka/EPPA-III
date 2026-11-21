@@ -13,6 +13,8 @@ The principal certified result is a **necessity theorem** for nonhomogeneous hos
 | [Named host models and Taylor matrices](Named-Host-Models.md) | Exact Lean definitions for all terminal canonical graph constructors appearing in the host alternatives |
 | [Primitive classification](Primitive-classification.md) | The full main theorem, fixed-embedding Lean endpoint, and November 19 adversarial statement-to-Lean correspondence audit |
 | [Primitive classification inputs](Primitive-classification-assumptions.md) | External rank-three catalogue, local recognition, and finite computations |
+| [Computational tools & figure generation](Computational-Tools.md) | Audited C++17 EPPA solvers (`eppa`, `eppa_transversal`), paper figure scripts, `classify_eppa_witness.py`, Lemma 7.1 screening, and regression tests |
+| [Re-running the transitive graph catalogue](Transitive-Graph-Catalogue.md) | Step-by-step instructions for running EPPA verification and Theorem 1.2 recognition across `alltrans` and `nauty` catalogues |
 | [Publishing this wiki](Publishing.md) | The GitHub Actions sync from `docs/wiki/` to the separate Wiki Git repository, initialization, and troubleshooting |
 
 ## Runnable entry points

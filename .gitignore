@@ -4,3 +4,21 @@
 *.trace
 axioms.log
 build.log
+
+# eppa-tester build artifacts and generated outputs
+eppa-tester/eppa
+eppa-tester/eppa_transversal
+__pycache__/
+*.pyc
+eppa-tester/*_parsed.txt
+eppa-tester/*_gens.txt
+eppa-tester/*_time.err
+eppa-tester/*_subgraph_*.svg
+eppa-tester/*_subgraph_*.txt
+eppa-tester/*_failure_*.svg
+eppa-tester/*_failure_*.txt
+eppa-tester/*_subgraphs.pdf
+eppa-tester/*_failures.pdf
+eppa-tester/Pictures/
+eppa-tester/alltrans[0-9]*/
+eppa-tester/alltrans-database/

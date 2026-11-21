@@ -40,6 +40,10 @@ The exact complement-transport theorem is in `EPPAIII/EPPA/ComplementTransport.l
 
 The [R3 singleton matching proof](validation/section3-r3-singleton-matching.tex) constructs the actual outside labels and induced graph forms without an assumed block action.
 
+## Computational tools and figure generation
+
+The [`eppa-tester/`](eppa-tester/README.md) directory packages the audited ISO C++17 EPPA solvers (`eppa` and `eppa_transversal`), paper figure reproduction scripts (`cp-all.sh`), Theorem 1.2 witness recognition (`classify_eppa_witness.py`), Lemma 7.1 rank-3 screening (`generate_rank3_screening_table.py`), bundled `alltrans` catalogue data, and automated regression tests (`make -C eppa-tester test`). See [Computational Tools](docs/wiki/Computational-Tools.md) and [Transitive Graph Catalogue](docs/wiki/Transitive-Graph-Catalogue.md).
+
 ## Reorganised manuscript (16 October 2026)
 
 The double-cover reduction is now Lemma 5.12 in §5.3 and the remaining imprimitive classification is in §6 (Proposition 6.17). See [source map](validation/section5-6-source-map.tex) and [validation changelog](validation/CHANGELOG.md). The original manuscript remains frozen. New Lean assembled theorem: `EPPAIII.BlockSystems.transitive_eppa_double_cover_classification`.
