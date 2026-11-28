@@ -1,0 +1,87 @@
+name: Targeted EPPA order-32 recovery
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order32-recovery-request.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-bounded-expansion
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read recovery request
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,re
+          r=json.load(open('eppa-tester/order32-recovery-request.json'))
+          assert re.fullmatch('[0-9a-f]{40}',r['checkpoint'])
+          assert type(r['profile_run']) is int and r['profile_run']>0
+          assert type(r['seconds']) is int and 1<=r['seconds']<=120
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write(f"BASE={r['checkpoint']}\nPROFILE_RUN={r['profile_run']}\nSECONDS_LIMIT={r['seconds']}\n")
+          PY
+      - name: Restore exact current checkpoint
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/eppa-order32-data
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          git worktree add --detach /tmp/eppa32-recovery "$BASE"
+      - uses: actions/download-artifact@v4
+        with:
+          name: order32-complement-pair-profile
+          run-id: ${{ env.PROFILE_RUN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: prior-profile
+      - uses: actions/cache/restore@v4
+        with:
+          path: source32/alltrans32.tar
+          key: alltrans32-16a56f498afa4fb9cd63a7e8d9e0f297
+      - name: Build and validate recovery solvers
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config time
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 eppa eppa_transversal graph-index -j 2
+          cp eppa-tester/eppa /tmp/eppa-recovery-base
+          cd eppa-tester
+          FLAGS="-O3 -std=c++17 -march=native -DEPPA_WITH_NAUTY -DEPPA_PROFILE_SEARCH -DEPPA_EXPERIMENTAL_BALANCED_DOMAINS -DEPPA_EXPERIMENTAL_COMPACT_CACHE -DEPPA_EXPERIMENTAL_SMALL_GROUP"
+          g++ $FLAGS $(pkg-config --cflags nauty) eppa.cpp nauty_backend.cpp -o eppa $(pkg-config --libs nauty)
+          g++ -O3 -std=c++17 tests/test_small_group.cpp -o /tmp/test-small-group
+          /tmp/test-small-group
+          python tests/test_maximal_filter.py
+      - name: Recover only unresolved pairs and compare exact completed results
+        run: |
+          set -euo pipefail
+          python eppa-tester/recover_order32_timeouts.py --root /tmp/eppa32-recovery/order32 --archive source32/alltrans32.tar --profile prior-profile --baseline /tmp/eppa-recovery-base --candidate eppa-tester/eppa --transversal eppa-tester/eppa_transversal --output recovery --seconds "$SECONDS_LIMIT"
+          cat recovery/recovery.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish only verified changed shards
+        run: |
+          set -euo pipefail
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C /tmp/eppa32-recovery add -A order32/
+          if ! git -C /tmp/eppa32-recovery diff --cached --quiet; then
+            git -C /tmp/eppa32-recovery commit -m "Recover remaining exact order-32 complement pairs from $GITHUB_SHA"
+            git -C /tmp/eppa32-recovery push origin HEAD:refs/heads/eppa-order32-data
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order32-targeted-recovery
+          path: recovery/
+          retention-days: 7

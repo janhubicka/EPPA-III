@@ -71,3 +71,18 @@ been compiled in this environment (native nauty is unavailable), and
 no throughput improvement is claimed. The already queued paired
 profile retains its original two experimental changes. The third
 candidate is opt-in and has not triggered any additional CI jobs.
+
+## Targeted final recovery
+
+The final broad pass completed 677,398 of 677,402 order-32 hosts. The
+new `recover_order32_timeouts.py` is restricted to at most two remaining
+degree-15/16 pairs and verifies source membership, complementary labels,
+checkpoint counts and the exact changed shard contents. It reuses completed
+profile results, and tries the optimized BFS, the independent transversal
+algorithm and the original BFS in the alternative orientation if necessary.
+An experimental result alone is not accepted; a completed original BFS or
+transversal result must be available, and all completed results must agree
+up to marked-host automorphism orbits. Only the changed compressed shards
+and summary are committed. The workflow has no request file yet and does
+not trigger an extra run while the profiling job is active. This recovery
+path needs its first end-to-end validation before use.
