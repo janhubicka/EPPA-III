@@ -54,3 +54,7 @@ marker manifest once available; the final release run must also check the
 expanded named list.
 
 The strict audit artifact has been downloaded, its SHA-256 matched against the Actions artifact digest, and its complete inventory independently re-parsed. All 11 newly named declaration targets occur with permitted axioms. The dedicated provenance workflow checks all 100 anchors and all 1,481 entries of the expanded named list against this exact compiled inventory. No additional Lean build is necessary for that identity check.
+
+## Successful complete crosswalk
+
+[Run 46194638047](https://github.com/janhubicka/EPPA-III/actions/runs/46194638047) passed. All 100 marker occurrences (98 distinct anchors in 86 files) resolve uniquely by defining module to declarations in the strict compiled inventory. All 1,481 entries of the expanded named list are present in that inventory. The downloaded artifact was rehashed and the actual patched TeX was independently matched to the crosswalk by SHA-256 and exact marker tuples. This establishes source and compiled declaration identity at the pre-review revision, not mathematical equivalence of every printed argument to its Lean counterpart. See [the verification record](arxiv-release-provenance-evidence.json). The final manuscript freeze still requires author review and regeneration if source locations change.

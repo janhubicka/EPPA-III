@@ -60,3 +60,9 @@ archive and the original paper-specific computation archive stay
 separate. Actual full-history archive execution and size verification
 are pending. The provenance check is not a fresh EPPA computation, nor
 a claim that separately rebuilt binaries have identical SHA-256 values.
+
+## Successful historical source archive
+
+The dedicated [provenance workflow](https://github.com/janhubicka/EPPA-III/actions/runs/46194638047) recovered all nine historical order-26–31 checkpoints and their nine exact producer revisions, plus the baseline publication source. The archive contains ten source trees and 1,290 inventoried source entries. No checkpoint producer was unidentified. Every source entry hash and the archive digest were independently rechecked after downloading the [artifact](https://github.com/janhubicka/EPPA-III/actions/runs/46194638047/artifacts/15283690167).
+
+The producer ZIP is 2,553,683 bytes, SHA-256 `22bcf92b6816130b4fdb716fa4fb0f70addacf094023526378418a02429ba6e5`. See [evidence](arxiv-release-provenance-evidence.json). The baseline source remains the recorded publication revision, not a proof of the exact binary used for every original baseline row. The producer archive excludes bulk census inputs and unreviewed binary artwork as documented above. Final redistribution review and permanent release storage remain separate.

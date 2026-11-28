@@ -20,7 +20,8 @@ This follows the [BANANA release procedure](https://github.com/janhubicka/lean-B
 - [x] Verify the lockfile and all nine pinned dependency checkouts on the integrated candidate; Lake did not alter the committed pins.
 - [x] Clean project build without a cached project build passed.
 - [x] Fresh kernel replay and direct project declaration inventory passed (6,703 visible declarations; 10,418 inaccessible private constants excluded from direct inventory).
-- [ ] Confirm statement-to-declaration correspondence for all final markers; distinguish checked results from rank-three/Gardiner assumptions and separate computational inputs.
+- [x] Verify pre-review source/compiled marker identity for all 100 occurrences and all 1,481 named targets; [exact evidence](arxiv-release-provenance-evidence.json).
+- [ ] Confirm final manuscript statement correspondence and preserve the rank-three/Gardiner and independent computation trust boundaries after coauthor approval.
 - [x] Archive build logs, axiom reports, source/dependency hashes and verification command; [verified artifact evidence](arxiv-strict-audit-evidence.json). Permanent release publication remains pending.
 
 ## C. Software and catalogue
@@ -78,11 +79,13 @@ The retry of [run 46184365388](https://github.com/janhubicka/EPPA-III/actions/ru
 
 The [ancillary archive candidate workflow](arxiv-catalogue-packaging.md#actual-ancillary-archive-candidate-workflow) is implemented; it packages and audits the frozen 27/31 prefixes plus the software archives. Actual-data packaging and integrity checks passed. See the [evidence](arxiv-ancillary-candidate-evidence.json). Final licence clearance remains pending.
 
-The [pre-review marker crosswalk](arxiv-marker-crosswalk.md) records all 100 active manuscript markers. The exact compiled inventory comparison will run against the strict audit evidence, without rebuilding Lean solely for this check.
+The [pre-review marker crosswalk](arxiv-marker-crosswalk.md) records all 100 active manuscript markers. The exact compiled inventory comparison passed against the strict audit evidence.
 
-All 100 pre-review marker anchors have been individually re-read at the certified source. The 87 distinct targets in the successful named audit are identified, and the remaining 11 targets are added to CheckAxioms.lean (1481 distinct entries). All 11 newly listed targets are present in the independently re-parsed successful direct inventory. The complete automated marker crosswalk is being checked without another Lean build. This does not modify any formal proof.
+All 100 pre-review marker anchors have been individually re-read at the certified source. The 87 distinct targets in the successful named audit are identified, and the remaining 11 targets are added to CheckAxioms.lean (1481 distinct entries). All 11 newly listed targets are present in the independently re-parsed successful direct inventory. The complete automated marker crosswalk passed without another Lean build. This does not modify any formal proof.
 
-The [catalogue producer provenance audit](arxiv-catalogue-producers.md) now verifies the six final expansion checkpoints against the frozen index. The catalogue-generation code differs from the main-branch paper solver; a separate exact producer-source companion archive is implemented and must be generated and checked before the final release. Do not interpret a resumed final pass as a fresh run on all rows.
+The [catalogue producer provenance audit](arxiv-catalogue-producers.md) now verifies the six final expansion checkpoints against the frozen index. The catalogue-generation code differs from the main-branch paper solver; a separate exact producer-source companion archive has been generated and independently checked. Do not interpret a resumed final pass as a fresh run on all rows.
 
 
-The final provenance workflow reuses the verified strict audit artifact to check the pre-review crosswalk and expanded 1481-name list, and packages historical catalogue producer source trees. It does not invoke Lean or rerun the census. Publication remains conditional on the final author-approved freeze.
+The final provenance workflow passed: pre-review crosswalk and all 1,481 named targets checked, and ten historical producer source trees archived. It did not invoke Lean or rerun the census. Publication remains conditional on the final author-approved freeze.
+
+The candidate software citation metadata now matches the existing collective attribution in the supplied manuscript. Individual software authorship remains for author approval. The combined candidate components (including producer and verification evidence) total about 8.76 MB for order 27 or 25.15 MB for order 31, before final packaging overhead and any approved additional inputs.

@@ -1,0 +1,35 @@
+{
+  "schema": "eppa-release-provenance-evidence-v1",
+  "workflow_run": 46194638047,
+  "workflow_commit": "157011e1041e2eb33af44a7cd1c3d6f7ea2106d4",
+  "artifact_id": 15283690167,
+  "artifact_sha256": "fac112a44533b9a1f3677ddab8f62fa5d95d8ea15c30e0a7f3d702be0b8d3549",
+  "artifact_sha256_verified_locally": true,
+  "audited_proof_commit": "8663029639d2d53e0e5914071747c98b4bc79954",
+  "named_targets_covered": 1481,
+  "marker_audit": {
+    "sha256": "6cefdf81473b85979853fdf5b911fcade45e96843af8d82524b0b6892dde7a33",
+    "manuscript_sha256": "d54bcf41945e252a44c020c14a21e8b69e8df5bf4d81aedfd7c62daa7f76176e",
+    "occurrences": 100,
+    "distinct_anchors": 98,
+    "files": 86,
+    "verified": 58,
+    "related": 33,
+    "partial": 9,
+    "direct_inventory_checked": true,
+    "actual_tex_inventory_rechecked_locally": true
+  },
+  "producer_archive": {
+    "name": "eppa-catalogue-producers.zip",
+    "bytes": 2553683,
+    "sha256": "22bcf92b6816130b4fdb716fa4fb0f70addacf094023526378418a02429ba6e5",
+    "catalogue_commit": "73357a10b366fd9c6204c9ffa58220938ea1bf83",
+    "source_revisions": 10,
+    "source_trees": 10,
+    "historical_checkpoints": 9,
+    "unknown_checkpoint_producers": 0,
+    "archived_source_file_entries": 1290,
+    "source_hashes_rechecked_locally": true
+  },
+  "scope": "Source identity, direct axiom inventory and provenance; not a new mathematical proof of each manuscript sentence or recomputation of the full census. Final author-approved manuscript and publication metadata remain pending."
+}
