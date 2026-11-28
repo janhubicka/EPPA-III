@@ -78,3 +78,5 @@ The exact-source, dependency setup, 562-file hygiene, module reachability,
 and four release tests passed. A retry of run 46184365388 is underway.
 
 The [ancillary archive candidate workflow](arxiv-catalogue-packaging.md#actual-ancillary-archive-candidate-workflow) is implemented; it packages and audits the frozen 27/31 prefixes plus the software archives. Actual-data results and final licence clearance are pending.
+
+The [pre-review marker crosswalk](arxiv-marker-crosswalk.md) records all 100 active manuscript markers. The exact compiled inventory comparison will run against the strict audit evidence, without rebuilding Lean solely for this check.
