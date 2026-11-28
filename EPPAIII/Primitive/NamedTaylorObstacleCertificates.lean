@@ -89,8 +89,7 @@ theorem two_graph_homogeneous_of_involution_table {V : Type*}
   let q : Equiv.Perm V := (E.symm.trans p).trans E
   have hOn (x : Fin n) : q (label x) = label (moves l x) := by
     change E (p (E.symm (E x))) = E (moves l x)
-    rw [E.symm_apply_apply]
-    rfl
+    exact congrArg (fun i => E (p i)) (E.symm_apply_apply x)
   refine ⟨q,?_,?_,?_⟩
   · intro x y z
     obtain ⟨x',rfl⟩ := hSurj x

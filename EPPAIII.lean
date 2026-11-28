@@ -584,3 +584,4 @@ import EPPAIII.Primitive.TriangularLiteralObstacles
 import EPPAIII.Primitive.TriangularSmallHomogeneous
 import EPPAIII.Primitive.NamedTaylorObstacleCertificates
 import EPPAIII.TwoGraphs.CrownExceptionalObstacles
+import EPPAIII.Primitive.NamedTaylorModelIsos

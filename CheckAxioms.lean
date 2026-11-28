@@ -1669,3 +1669,9 @@ import EPPAIII
 #print axioms EPPAIII.TwoGraphs.exceptionalTaylor_adjacency
 #print axioms EPPAIII.TwoGraphs.exceptionalTaylor_homogeneous
 #print axioms EPPAIII.TwoGraphs.exceptionalTaylor_every_subset_eppa
+#print axioms EPPAIII.Primitive.icosahedralRingLabel_adj
+#print axioms EPPAIII.Primitive.icosahedralTaylorRingIso
+#print axioms EPPAIII.Primitive.johnson63Label_adj
+#print axioms EPPAIII.Primitive.johnsonTaylor63Iso
+#print axioms EPPAIII.Primitive.johnson63Label_mates
+#print axioms EPPAIII.Primitive.icosahedralRingLabel_mates

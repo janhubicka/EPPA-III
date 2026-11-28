@@ -335,3 +335,11 @@ K_{n,n} minus a matching, n >= 3, and the homogeneous 2K_n exception.
 No enumeration depends on n. The concrete base-model criteria for the
 icosahedral and Johnson doubles are implemented; their graph-model
 identifications remain a separate Lean target. CI pending.
+
+The named host identification is now implemented in
+NamedTaylorModelIsos: an explicit bijection to the two-pole/two-ring
+icosahedral graph and an explicit bijection to three-subsets of Fin 6
+with intersection size two. Independent checks of the displayed
+labellings against all 144 and 400 ordered host adjacency pairs passed.
+Both natural pair systems are retained explicitly. The model
+isomorphisms and the named homogeneity certificates await CI.
