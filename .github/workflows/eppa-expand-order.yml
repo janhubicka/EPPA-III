@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           [[ "$ORDER" =~ ^(26|27|28|29|30)$ ]]
           [[ "$SECONDS_BUDGET" =~ ^[0-9]+$ ]] && (( SECONDS_BUDGET >= 1 && SECONDS_BUDGET <= 300 ))
-          [[ "$HOST_TIMEOUT" =~ ^[0-9]+$ ]] && (( HOST_TIMEOUT >= 1 && HOST_TIMEOUT <= 30 ))
+          [[ "$HOST_TIMEOUT" =~ ^[0-9]+$ ]] && (( HOST_TIMEOUT >= 1 && HOST_TIMEOUT <= 90 ))
           mkdir -p expansion
           if git fetch origin refs/heads/eppa-catalogue-expansion-data; then
             git archive FETCH_HEAD expansion | tar -x
