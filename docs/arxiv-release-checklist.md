@@ -82,3 +82,5 @@ The [ancillary archive candidate workflow](arxiv-catalogue-packaging.md#actual-a
 The [pre-review marker crosswalk](arxiv-marker-crosswalk.md) records all 100 active manuscript markers. The exact compiled inventory comparison will run against the strict audit evidence, without rebuilding Lean solely for this check.
 
 All 100 pre-review marker anchors have been individually re-read at the certified source. The 87 distinct targets in the successful named audit are identified, and the remaining 11 targets are added to CheckAxioms.lean (1481 distinct entries). The full compiled inventory comparison remains outstanding; this does not modify any formal proof.
+
+The [catalogue producer provenance audit](arxiv-catalogue-producers.md) now verifies the six final expansion checkpoints against the frozen index. The catalogue-generation code differs from the main-branch paper solver; a separate exact producer-source companion archive is implemented and must be generated and checked before the final release. Do not interpret a resumed final pass as a fresh run on all rows.

@@ -1,0 +1,165 @@
+{
+  "schema": "eppa-catalogue-producer-provenance-v1",
+  "catalogue_commit": "73357a10b366fd9c6204c9ffa58220938ea1bf83",
+  "prefix": 31,
+  "baseline": {
+    "orders": [
+      1,
+      25
+    ],
+    "index_source_commit": "0591ecefab88830c247e52c478dfef336a9a7f8e",
+    "meaning": "Index-recorded publication source revision, not necessarily the individual original solver invocation for every reused row."
+  },
+  "expanded_orders": [
+    {
+      "order": 26,
+      "hosts": 4236,
+      "data_commit": "9549e3fc8d82682adbe436aa6a5623fe988c1500",
+      "result_sha256": "3236fb9334a10eea60c73d2e83df870efcfbebd613ad1d6f32293c720b953884",
+      "metadata": {
+        "schema": "eppa-order-expansion-v1",
+        "order": 26,
+        "hosts": 4236,
+        "complement_groups": 2118,
+        "statuses": {
+          "complete": 4236
+        },
+        "complete": true,
+        "previous_complete": 0,
+        "attempted_pairs": 2118,
+        "search_budget_seconds": 150,
+        "per_host_timeout": 3,
+        "jobs": 2,
+        "elapsed_seconds": 18.355,
+        "sha256": "3236fb9334a10eea60c73d2e83df870efcfbebd613ad1d6f32293c720b953884",
+        "solver_sha256": "c64e65a60ad20895c2746f3d6de1d7b7402a99965101a7e69ae886364142b3af"
+      }
+    },
+    {
+      "order": 27,
+      "hosts": 1434,
+      "data_commit": "9549e3fc8d82682adbe436aa6a5623fe988c1500",
+      "result_sha256": "3d9cb1d155334bad3192e8b6d576df34869313aaf8600de3e6f1d5f07024dada",
+      "metadata": {
+        "schema": "eppa-order-expansion-v1",
+        "order": 27,
+        "hosts": 1434,
+        "complement_groups": 717,
+        "statuses": {
+          "complete": 1434
+        },
+        "complete": true,
+        "previous_complete": 1432,
+        "attempted_pairs": 1,
+        "search_budget_seconds": 110,
+        "per_host_timeout": 90,
+        "jobs": 2,
+        "elapsed_seconds": 52.087,
+        "unresolved_sample": [],
+        "sha256": "3d9cb1d155334bad3192e8b6d576df34869313aaf8600de3e6f1d5f07024dada",
+        "solver_sha256": "2bdc14bd3f95872f656a235ec1cb412a9f50dcd69a3ee1d0b9a123c338fae20b"
+      }
+    },
+    {
+      "order": 28,
+      "hosts": 25850,
+      "data_commit": "045feb08175cfd7a101e8c6d919ffe157223f8c6",
+      "result_sha256": "64a47a02653d250e587591530aa5fba947e2cbdabe65aab60742654168fb0603",
+      "metadata": {
+        "schema": "eppa-order-expansion-v1",
+        "order": 28,
+        "hosts": 25850,
+        "complement_groups": 12925,
+        "statuses": {
+          "complete": 25850
+        },
+        "complete": true,
+        "previous_complete": 25844,
+        "attempted_pairs": 3,
+        "search_budget_seconds": 180,
+        "per_host_timeout": 90,
+        "jobs": 2,
+        "elapsed_seconds": 89.761,
+        "unresolved_sample": [],
+        "sha256": "64a47a02653d250e587591530aa5fba947e2cbdabe65aab60742654168fb0603",
+        "solver_sha256": "3643ae15e504356f716d71c3632673f22a128c92aa892f118fc3bce5581b08c6"
+      }
+    },
+    {
+      "order": 29,
+      "hosts": 1182,
+      "data_commit": "045feb08175cfd7a101e8c6d919ffe157223f8c6",
+      "result_sha256": "96001cdf717ddef4b4433732f5bb4f72ae6310cf7329ef86bf1bc15d8410a9b9",
+      "metadata": {
+        "schema": "eppa-order-expansion-v1",
+        "order": 29,
+        "hosts": 1182,
+        "complement_groups": 596,
+        "statuses": {
+          "complete": 1182
+        },
+        "complete": true,
+        "previous_complete": 0,
+        "attempted_pairs": 596,
+        "search_budget_seconds": 90,
+        "per_host_timeout": 3,
+        "jobs": 2,
+        "elapsed_seconds": 6.618,
+        "unresolved_sample": [],
+        "sha256": "96001cdf717ddef4b4433732f5bb4f72ae6310cf7329ef86bf1bc15d8410a9b9",
+        "solver_sha256": "c64e65a60ad20895c2746f3d6de1d7b7402a99965101a7e69ae886364142b3af"
+      }
+    },
+    {
+      "order": 30,
+      "hosts": 46308,
+      "data_commit": "bf671f4946a42779f588a1a7a49dd6516386304f",
+      "result_sha256": "5464eaf85be094593304e29f62cea193bf4eeee3dd551314a8ce1e0e00a3b714",
+      "metadata": {
+        "schema": "eppa-order-expansion-v1",
+        "order": 30,
+        "hosts": 46308,
+        "complement_groups": 23154,
+        "statuses": {
+          "complete": 46308
+        },
+        "complete": true,
+        "previous_complete": 0,
+        "attempted_pairs": 23154,
+        "search_budget_seconds": 300,
+        "per_host_timeout": 3,
+        "jobs": 2,
+        "elapsed_seconds": 191.446,
+        "unresolved_sample": [],
+        "sha256": "5464eaf85be094593304e29f62cea193bf4eeee3dd551314a8ce1e0e00a3b714",
+        "solver_sha256": "2bdc14bd3f95872f656a235ec1cb412a9f50dcd69a3ee1d0b9a123c338fae20b"
+      }
+    },
+    {
+      "order": 31,
+      "hosts": 2192,
+      "data_commit": "39ecd6540968d9778c774b5ab9d4e70c7d6ddc66",
+      "result_sha256": "579ba426dfe33514b4788016794044a8dcae71f013c7c09492f5b33bf5d4685f",
+      "metadata": {
+        "schema": "eppa-order-expansion-v1",
+        "order": 31,
+        "hosts": 2192,
+        "complement_groups": 1096,
+        "statuses": {
+          "complete": 2192
+        },
+        "complete": true,
+        "previous_complete": 0,
+        "attempted_pairs": 1096,
+        "search_budget_seconds": 120,
+        "per_host_timeout": 3,
+        "jobs": 2,
+        "elapsed_seconds": 9.046,
+        "unresolved_sample": [],
+        "sha256": "579ba426dfe33514b4788016794044a8dcae71f013c7c09492f5b33bf5d4685f",
+        "solver_sha256": "2bdc14bd3f95872f656a235ec1cb412a9f50dcd69a3ee1d0b9a123c338fae20b"
+      }
+    }
+  ],
+  "scope": "Per-order final metadata verified against the frozen catalogue index. Resumed passes may have reused earlier records; do not assign the final pass's solver hash to every row. Recover historical passes from the checkpoint Git history."
+}
