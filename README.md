@@ -149,3 +149,7 @@ Enable **Show blocks of imprimitivity** to enumerate all nontrivial invariant pa
 ### Incremental catalogue growth
 
 The browser supports orders through 30, and its search bounds and coverage are read from the catalogue and obstacle manifests. The graph editor can construct up to 30 vertices; a search is restricted to published orders. The staged expansion runner computes one complete order at a time with bounded resource use. Only complete, checked orders are promoted. The incremental site builder reuses the existing catalogue, case and obstacle files, computes sidecars only for new orders, and retains the previous site if the new-order validation fails.
+
+### Theorem 1.2 filters and larger orders
+
+The classification checkboxes select the **structural form of B**, up to complement, independently of the occupancy of the selected graph A. Cases 3(a), 3(b), and 3(c) are individually selectable; Case 4 is a single sporadic group. A graph with multiple recognized forms is included if any of them is enabled. “Outside classification” means no listed form, not an unproved or timed-out classification; the latter has its own checkbox. The sparse case files are already produced by the exact structural classifier, so no new graph searches are needed. “Only unlisted” sets the checkboxes, and the Search button applies the chosen occupancy. The half-size theorem applies to pairs separately. Browser masks now use BigInt through order 37; gaps in published orders are reported and skipped explicitly.

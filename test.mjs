@@ -70,7 +70,7 @@ import {GraphEditorModel,presetGraph,addVertex,removeVertex,toggleEdge} from './
   const code=m.graph6;assert(m.undo());assert.equal(m.A.length,4);assert(m.redo());assert.equal(m.graph6,code);
   assert(m.undo());m.toggle(0,3);assert.equal(m.redo(),false);
   assert.throws(()=>toggleEdge(m.A,0,0));assert.throws(()=>removeVertex(presetGraph('empty',1),0));
-  assert.throws(()=>addVertex(presetGraph('empty',30)));assert.throws(()=>presetGraph('cycle',2));
+  assert.throws(()=>addVertex(presetGraph('empty',37)));assert.throws(()=>presetGraph('cycle',2));
   assert.equal(edgeList(presetGraph('cycle',5)).length,5);
   assert.equal(edgeList(presetGraph('path',5)).length,4);
   assert.equal(edgeList(presetGraph('complete',5)).length,10);
@@ -119,12 +119,35 @@ console.log('All invariant block systems: independent subset oracle, join-only s
 // Order 30 is the upper safe bound of the current browser bitmask scheme.
 import {mask,fromMask,imageMask,MAX_CATALOGUE_ORDER} from './core.mjs';
 const G30=presetGraph('cycle',30),rotation30=Array.from({length:30},(_,i)=>(i+1)%30);
-assert.equal(MAX_CATALOGUE_ORDER,30);
+assert.equal(MAX_CATALOGUE_ORDER,37);
 assert.deepEqual(decode(encode(G30)),G30);
 assert.deepEqual(fromMask(mask([0,26,29]),30),[0,26,29]);
 assert.deepEqual(fromMask(imageMask(mask([0,26,29]),rotation30),30),[0,1,27]);
-assert.equal(mask(Array.from({length:30},(_,i)=>i)),1073741823);
+assert.equal(mask(Array.from({length:30},(_,i)=>i)),1073741823n);
 assert.equal(occupancyMinimum('1/2',30),15);
 assert.equal(addVertex(presetGraph('empty',29)).length,30);
 assert(blockSystems(G30,indexed(encode(G30)).generators).length>0);
 console.log('Order-30 graph6, bitmask, editor and block-system checks passed.');
+
+import {classificationGroups,CLASSIFICATION_GROUPS,orderRanges} from './core.mjs';
+assert.deepEqual(classificationGroups(undefined),['other']);
+assert.deepEqual(classificationGroups(null),['unknown']);
+assert.deepEqual(classificationGroups({status:'complete',outer_cases:[]}),['other']);
+assert.deepEqual(classificationGroups({status:'timeout',outer_cases:[]}),['unknown']);
+assert.deepEqual(classificationGroups({status:'complete',outer_cases:['Complement orientation of [Case 3(b): generalised clique cover]','Case 3(c) outer form: matching','Case 4(k): Schlaefli','Case 4(i): Clebsch']}),['3b','3c','4']);
+assert.deepEqual(classificationGroups({status:'error',outer_cases:['Case 2: triangular graph']}),['2','unknown']);
+assert.deepEqual(classificationGroups({status:'complete',outer_cases:['unexpected label']}),['unknown']);
+assert.deepEqual(CLASSIFICATION_GROUPS,['1','2','3a','3b','3c','4','other','unknown']);
+assert.equal(orderRanges([...Array.from({length:31},(_,i)=>i+1),33,35,37]),'1–31, 33, 35, 37');
+const G37=presetGraph('cycle',37),rot37=Array.from({length:37},(_,i)=>(i+1)%37);
+assert.deepEqual(decode(encode(G37)),G37);
+assert.deepEqual(fromMask(mask([0,30,31,32,36]),37),[0,30,31,32,36]);
+assert.deepEqual(fromMask(imageMask(mask([0,31,32,36]),rot37),37),[0,1,32,33]);
+assert.equal(mask(Array.from({length:37},(_,i)=>i)),(1n<<37n)-1n);
+assert.equal(addVertex(presetGraph('empty',36)).length,37);
+const H37={status:'complete',order:37,minimum_vertices:1,generators:[rot37],witnesses:[{selected_vertices:[0,36]}]};
+assert.equal(checkSelected(H37,[31,32]).status,'yes');
+assert.equal(checkSelected(H37,[0,32]).status,'no');
+assert.equal(orbitVariants(H37.witnesses,H37.generators,37).variants.length,37);
+assert.equal(coherent(G37,[0,36],indexed(encode(G37)).generators,true,budget(2000,2000000)).status,'yes');
+console.log('Wide masks, sparse-order coverage and classification groups passed.');

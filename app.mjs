@@ -1,4 +1,4 @@
-import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER} from './core.mjs';
+import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,orderRanges} from './core.mjs';
 import {mountGraphEditor} from './graph-editor.mjs';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
@@ -9,7 +9,7 @@ const wiki='https://github.com/janhubicka/EPPA-III/wiki/';
 const state={results:[],page:0,active:null,A:null,P:[],goodness:[],variants:[],ranked:[],variant:0,selected:[],known:false,cert:null,manual:false,annotations:null,annotationState:'loading',orbitTruncated:false,rankTruncated:false};
 let searchWorker=null,variantWorker=null,rankWorker=null,checkWorker=null,rankTimer=null,checkTimer=null,loadGeneration=0;
 const caseCache=new Map(),coherenceCache=new Map(),recordCache=new Map(),pageSize=25;
-let pendingLink=null,catalogueLimit=25;
+let pendingLink=null,catalogueLimit=25,availableOrders=Array.from({length:25},(_,i)=>i+1);
 const filterCache=new Map(),obstacleCache=new Map();
 let hostObstacles=[],obstacleToken=0;
 const blockCache=new Map();
@@ -66,7 +66,9 @@ function renderResults(){
     code.textContent=r.host_graph6;code.title=r.host_graph6;
     const sizes=item.matches.map(w=>w.selected_vertices.length);
     detail.textContent=sizes.length?item.matches.length+' orbit'+(item.matches.length===1?'':'s')+' · max '+Math.max(...sizes)+(item.partial?' · partial matches':''):r.status==='complete'?'No selections at this coverage':r.status;
-    text.append(name,code,detail);b.append(mini(r.host_graph6),text);b.onclick=()=>open(item);parent.append(b);
+    text.append(name,code,detail);
+    if(item.classification?.length){const tag=document.createElement('span');tag.className='result-class';tag.textContent=item.classification.map(k=>k==='other'?'Outside classification':k==='unknown'?'Classification unresolved':'Case '+k.replace(/^3([abc])$/,'3($1)')).join(' · ');text.append(tag);}
+    b.append(mini(r.host_graph6),text);b.onclick=()=>open(item);parent.append(b);
   }
   setText('resultCount',state.results.length.toLocaleString()+' witnesses');
   setText('pageNo',state.results.length?(start+1)+'–'+end+' / '+state.results.length:'—');
@@ -76,13 +78,13 @@ function updateQueryRangeHint(){
   const hint=$('queryRangeHint');
   try{
     const Q=decode($('query').value),n=Q.length;
-    if($('mode').value==='host'){hint.textContent='The search looks for isomorphic EPPA witnesses B of order '+n+'.';return;}
+    if($('mode').value==='host'){hint.textContent=availableOrders.includes(n)?'The search looks for isomorphic EPPA witnesses B of order '+n+'.':'Order '+n+' has not yet been published.';return;}
     const lo=Number($('min').value),hi=Number($('max').value);
     if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<1||hi>catalogueLimit||lo>hi){hint.textContent='Choose a valid witness-order range.';return;}
     const allowed=[];
-    for(let k=lo;k<=hi;k++)if(k>=n&&occupancyMinimum($('ratio').value,k)<=n)allowed.push(k);
+    for(const k of availableOrders)if(lo<=k&&k<=hi&&k>=n&&occupancyMinimum($('ratio').value,k)<=n)allowed.push(k);
     hint.textContent=allowed.length?
-      'Query has '+n+' vertices. Eligible witness orders: '+(allowed.length===1?allowed[0]:allowed[0]+'–'+allowed[allowed.length-1])+'. Changes update graph6 above.':
+      'Query has '+n+' vertices. Eligible witness orders: '+orderRanges(allowed)+'. Changes update graph6 above.':
       'No witness order in this range meets the query size and occupancy threshold. Adjust the range or lower the threshold.';
   }catch(e){hint.textContent='Enter or draw a valid graph, and choose an occupancy threshold.';}
 }
@@ -114,14 +116,14 @@ function runSearch(e){
       msg('Order '+d.n+' checked · '+d.matches+' matches · '+d.unknown+' unresolved');
       if(state.results.length&&!state.active)openResult(state.results[0]);
     }else if(d.type==='done'){
-      msg(d.matches.toLocaleString()+' matches · '+d.negative.toLocaleString()+' nonmatches · '+d.unknown.toLocaleString()+' unresolved'+(d.excluded?' · '+d.excluded+' excluded':''));
+      msg(d.matches.toLocaleString()+' matches · '+d.negative.toLocaleString()+' nonmatches · '+d.unknown.toLocaleString()+' unresolved'+(d.excluded?' · '+d.excluded+' excluded':'')+(d.missingOrders?.length?' · not computed: '+orderRanges(d.missingOrders):''));
       $('stop').disabled=true;if(state.results.length&&!state.results.some(r=>r.record.host_graph6===state.active?.record.host_graph6))openResult(state.results[0]);
       if(!state.results.length){$('detail').hidden=true;$('emptyState').hidden=false;state.active=null;}
       stop(w);searchWorker=null;
     }else if(d.type==='error'){msg(d.message);$('stop').disabled=true;stop(w);searchWorker=null;}
   };
   w.onerror=()=>{msg('Search worker failed. Check the catalogue files.');$('stop').disabled=true;stop(w);};
-  w.postMessage({type:'search',base,analysisBase,caseBase,mode,min,max,ratio:mode==='host'?'0':$('ratio').value,query,connected:$('connected').checked,coconnected:$('coconnected').checked,primitive:$('primitive').checked,imprimitive:$('imprimitive').checked,nonhomogeneous:$('nonhomogeneous').checked,coherence:$('coherentOnly').checked?'yes':$('noncoherentOnly').checked?'no':'all'});
+  w.postMessage({type:'search',base,analysisBase,caseBase,mode,min,max,availableOrders,classification:CLASSIFICATION_GROUPS.filter(k=>$('class-'+k).checked),ratio:mode==='host'?'0':$('ratio').value,query,connected:$('connected').checked,coconnected:$('coconnected').checked,primitive:$('primitive').checked,imprimitive:$('imprimitive').checked,nonhomogeneous:$('nonhomogeneous').checked,coherence:$('coherentOnly').checked?'yes':$('noncoherentOnly').checked?'no':'all'});
 }
 function listCases(id,title,cases,note){
   const p=$(id);p.replaceChildren();const h=document.createElement('strong');h.textContent=title;p.append(h);
@@ -236,7 +238,7 @@ $('obstacleQuery').onclick=()=>{
   const o=hostObstacles[Number($('obstacleOrbit').value)];if(!o)return;
   const A=decode(o.subgraph_graph6);$('query').value=encode(A);$('mode').value='extension';modeChanged();queryEditor.load(A);$('toggleEditor').scrollIntoView({block:'nearest'});
 };
-const blockColors=['#336bc5','#ce922a','#9745b4','#258b8c','#b7476c','#697d2a','#db692b','#5d64af','#995a34','#738b9e'];
+const blockColors=['#336bc5','#ce922a','#9745b4','#258b8c','#b7476c','#697d2a','#db692b','#5d64af','#995a34','#738b9e','#be518e','#008c50'];
 function partitionKey(blocks){return blocks.map(b=>b.join(',')).join(';');}
 function currentBlocks(){
   if(!$('showBlocks').checked||state.blockError)return null;
@@ -453,7 +455,7 @@ function hostLink(host,selected=null){
   const A=decode(host),canonical=encode(A);
   if(selected!==null&&(!selected.length||new Set(selected).size!==selected.length||selected.some(v=>!Number.isInteger(v)||v<0||v>=A.length)))throw Error('Invalid shared vertex selection.');
   pendingLink={host:canonical,selected:selected?.slice().sort((a,b)=>a-b)??null};
-  $('mode').value='host';$('query').value=canonical;$('connected').checked=false;$('coconnected').checked=false;$('primitive').checked=true;$('imprimitive').checked=true;$('nonhomogeneous').checked=false;$('coherentOnly').checked=false;$('noncoherentOnly').checked=false;modeChanged();runSearch();
+  $('mode').value='host';$('query').value=canonical;$('connected').checked=false;$('coconnected').checked=false;$('primitive').checked=true;$('imprimitive').checked=true;$('nonhomogeneous').checked=false;$('coherentOnly').checked=false;$('noncoherentOnly').checked=false;for(const k of CLASSIFICATION_GROUPS)$('class-'+k).checked=true;modeChanged();runSearch();
 }
 $('examplePentagon').onclick=()=>hostLink('DUW');
 $('exampleNoncoherent').onclick=()=>hostLink('Ms_??@eTPeHWJOF_?',[0,1,2,8]);
@@ -467,6 +469,8 @@ $('shareSelection').onclick=()=>{
 };
 $('coherentOnly').onchange=()=>{if($('coherentOnly').checked)$('noncoherentOnly').checked=false;};
 $('noncoherentOnly').onchange=()=>{if($('noncoherentOnly').checked)$('coherentOnly').checked=false;};
+$('classAll').onclick=()=>{for(const k of CLASSIFICATION_GROUPS)$('class-'+k).checked=true;};
+$('classOtherOnly').onclick=()=>{for(const k of CLASSIFICATION_GROUPS)$('class-'+k).checked=k==='other';};
 $('mode').onchange=modeChanged;$('searchForm').onsubmit=e=>{pendingLink=null;runSearch(e);};
 $('resetSearch').onclick=()=>{
   pendingLink=null;
@@ -517,11 +521,12 @@ try{
   const manifest=await readJSON(base+'/index.json'),total=manifest.orders.reduce((a,r)=>a+r.hosts,0),done=manifest.orders.reduce((a,r)=>a+(r.statuses.complete||0),0);
   const meta=await readJSON(analysisBase+'/index.json'),both=meta.orders.reduce((a,r)=>a+r.both_connected,0);
   const ns=manifest.orders.map(r=>r.order);
-  if(!ns.length||ns.length>MAX_CATALOGUE_ORDER||ns.some((n,i)=>n!==i+1)||
+  if(!ns.length||ns.some((n,i)=>!Number.isInteger(n)||n<1||n>MAX_CATALOGUE_ORDER||(i&&n<=ns[i-1]))||
       JSON.stringify(ns)!==JSON.stringify(meta.orders.map(r=>r.order)))throw Error('Inconsistent catalogue order coverage.');
-  catalogueLimit=ns.length;
+  availableOrders=ns;catalogueLimit=ns.at(-1);
+  const gaps=Array.from({length:catalogueLimit},(_,i)=>i+1).filter(n=>!ns.includes(n));
   $('min').max=String(catalogueLimit);$('max').max=String(catalogueLimit);
-  setText('coverage',both.toLocaleString()+' connected & co-connected · '+done.toLocaleString()+' / '+total.toLocaleString()+' witnesses total · orders 1–'+catalogueLimit);
+  setText('coverage',both.toLocaleString()+' connected & co-connected · '+done.toLocaleString()+' / '+total.toLocaleString()+' witnesses total · orders '+orderRanges(ns)+(gaps.length?' · missing '+orderRanges(gaps):''));
   try{
     const meta=await readJSON(new URL('site-meta.json',location.href));
     setText('snapshot','Catalogue snapshot: '+meta.catalogue_commit.slice(0,12)+'.');

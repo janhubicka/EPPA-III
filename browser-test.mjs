@@ -159,6 +159,32 @@ try{
   assert(await page.locator('#showBlocks').isChecked()); // view preference is independent of search
   await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:30000});
   assert.notEqual(await page.locator('#resultCount').textContent(),'0 witnesses');
+  // Compare the visible unlisted filter with the actual sparse case file.
+  // The known case filters are independent of the occupancy restriction.
+  const expected=await page.evaluate(async()=>{
+    const data=(await (await fetch('catalogue/eppa08.jsonl')).text()).trim().split('\n').map(JSON.parse);
+    const cases=await (await fetch('cases/cases08.json')).json();
+    const meta=await (await fetch('analysis/filters08.json')).json();
+    const rows=data.filter(r=>meta[r.host_graph6].connected&&meta[r.host_graph6].coconnected&&(!cases[r.host_graph6]||(cases[r.host_graph6].status==='complete'&&cases[r.host_graph6].outer_cases.length===0)));
+    return [rows.length,rows.filter(r=>r.witnesses.some(w=>w.selected_vertices.length>=4)).length];
+  });
+  assert(expected[0]>0);
+  await page.click('#classOtherOnly');
+  for(const k of ['1','2','3a','3b','3c','4','unknown'])assert(!await page.locator('#class-'+k).isChecked());
+  assert(await page.locator('#class-other').isChecked());
+  await page.fill('#min','8');await page.fill('#max','8');await page.fill('#ratio','1/2');
+  await page.click('button[type=submit]');
+  await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:30000});
+  assert.equal(await page.locator('#resultCount').textContent(),expected[1]+' witnesses');
+  await page.fill('#ratio','0');await page.click('button[type=submit]');
+  await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:30000});
+  assert.equal(await page.locator('#resultCount').textContent(),expected[0]+' witnesses');
+  assert((await page.locator('#results .result-class').allTextContents()).every(x=>x==='Outside classification'));
+  await page.click('#classAll');
+  for(const k of ['1','2','3a','3b','3c','4','other','unknown'])assert(await page.locator('#class-'+k).isChecked());
+  await page.click('#examplePentagon');
+  await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='DUW',{},{timeout:30000});
+  assert((await page.locator('#results .result-class').first().textContent()).includes('Case 1'));
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('Browser smoke test passed: lookup, classification, coherence, dragging, custom selection, induced extension search.');
 }finally{await browser.close();}
