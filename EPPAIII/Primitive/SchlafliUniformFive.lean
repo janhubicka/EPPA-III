@@ -174,9 +174,21 @@ theorem schlafli_eppa_of_uniformFive (S : Set (Fin 27))
     have hvx : v x = 5 := hr5
     have hvy : v y = 11 := hr11
     have h5 (i : D) : u i = 5 ↔ v i = 5 := by
-      rw [← hux,← hvx,hu.eq_iff,hv.eq_iff]
+      constructor
+      · intro h
+        have hi : i = x := hu (h.trans hux.symm)
+        rw [hi,hvx]
+      · intro h
+        have hi : i = x := hv (h.trans hvx.symm)
+        rw [hi,hux]
     have h11 (i : D) : u i = 11 ↔ v i = 11 := by
-      rw [← huy,← hvy,hu.eq_iff,hv.eq_iff]
+      constructor
+      · intro h
+        have hi : i = y := hu (h.trans huy.symm)
+        rw [hi,hvy]
+      · intro h
+        have hi : i = y := hv (h.trans hvy.symm)
+        rw [hi,huy]
     have hAdj (i j : D) : schlafliGraph.Adj (u i) (u j) ↔
         schlafliGraph.Adj (v i) (v j) :=
       (ht _ _).symm.trans ((hAdj0 i j).trans (hr _ _))

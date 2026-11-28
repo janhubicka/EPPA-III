@@ -217,3 +217,25 @@ This batch is an implementation pending exact-head CI. The remaining
 Schläfli target is the reduction of the uniform-five criterion to
 the two printed forbidden configurations. The identification of X
 with the actual manuscript figure remains a separate source check.
+
+### Local check of the remaining mixed-clique reduction
+
+In the normalization A = {0,1,2,3,4}, excluding the five vertices
+c_{i6} leaves 22 permitted vertices. An independent Python enumeration
+of five-cliques of these 22 vertices found 90 nonextendable cliques,
+in six orbits under the five-coordinate permutations fixing A setwise:
+
+| Representative T | Orbit size | Members of A outside T with four neighbours in T |
+|---|---:|---|
+| 0,1,2,5,24 | 10 | 3,4 |
+| 0,5,17,18,19 | 20 | 2,3,4 |
+| 0,6,17,18,21 | 20 | 4 |
+| 5,11,12,13,17 | 10 | 3,4 |
+| 6,7,8,11,24 | 10 | none (X) |
+| 6,11,17,18,19 | 20 | 0 |
+
+The table confirms the structural case analysis in the note:
+the first, second, third, fourth and sixth rows force an O6,
+and the fifth gives X. This computation checks only the local
+normalized five-clique patterns, not EPPA on selected graphs.
+A Lean proof of the reductions is still outstanding.
