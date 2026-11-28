@@ -70,8 +70,7 @@ theorem schlafli_O6_not_uniform (S : Set (Fin 27))
   let U := T.erase x
   have hU : U.card = 4 := by
     change (T.erase x).card = 4
-    rw [Finset.card_erase_of_mem hx,hCard]
-    decide
+    rw [Finset.card_erase_of_mem hx,hCard] <;> decide
   let e := (Finset.equivFinOfCardEq hU).symm
   let w (i : Fin 4) : S := ⟨(e i).val,hT _ (Finset.mem_erase.mp (e i).property).2⟩
   let a : S := ⟨x,hT x hx⟩
