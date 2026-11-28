@@ -263,5 +263,11 @@ export function mountGraphEditor({query,onChange=()=>{}}){
   matrixDetails.addEventListener('toggle',renderMatrix);
   query.addEventListener('input',()=>{if(opened&&mode!=='occupancy')syncFromText();onChange();});
   render();
-  return {load,setMode,syncFromText,isOpen:()=>opened};
+  function reset(){
+    model.replace(presetGraph('empty',1),{reset:true});
+    P=positions(1);first=null;drag=null;invalid=true;mode='occupancy';
+    query.value='';matrixDetails.open=false;setOpen(false);render();
+    note('Enter graph6 or choose a new graph.');onChange();
+  }
+  return {load,setMode,syncFromText,reset,isOpen:()=>opened};
 }

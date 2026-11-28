@@ -46,7 +46,7 @@
       <div class="filter-group"><a class="filter-title" href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#transitivity-and-primitivity">Full group action</a><label class="check"><input type="checkbox" id="primitive" checked> Primitive</label><label class="check"><input type="checkbox" id="imprimitive" checked> Imprimitive</label><label class="check"><input type="checkbox" id="nonhomogeneous"> Nonhomogeneous only</label></div>
       <div class="filter-group"><a class="filter-title" href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#coherent-eppa">Coherence of the pair (A, B)</a><label class="check"><input type="checkbox" id="coherentOnly"> Coherent only</label><label class="check"><input type="checkbox" id="noncoherentOnly"> Non-coherent only</label><span class="small muted">Bounded checks; unresolved results are reported.</span></div>
     </div>
-    <div class="search-footer"><span class="small muted">Both connectivity filters are enabled initially.</span><div><button type="button" id="stop" disabled>Stop</button> <button class="primary" type="submit">Search catalogue</button></div></div>
+    <div class="search-footer"><span class="small muted">Both connectivity filters are enabled initially.</span><div><button type="button" id="resetSearch">Reset</button> <button type="button" id="stop" disabled>Stop</button> <button class="primary" type="submit">Search catalogue</button></div></div>
     <p id="searchHint" class="muted small">Both complement orientations and disconnected graphs are included.</p>
     <div class="tools"><span class="muted small">Try an example:</span><button type="button" id="examplePentagon">C₅</button><button type="button" id="exampleNoncoherent">Non-coherent C₄</button><button type="button" id="exampleCrown">22-vertex crown</button></div>
   </form>
@@ -66,7 +66,8 @@
       <label id="showQueryLabel" class="check" hidden><input type="checkbox" id="showQuery"> Highlight query copy</label>
       <label class="check"><input type="checkbox" id="edit"> Edit selection</label>
     </div>
-    <div class="drawing"><svg id="drawing" viewBox="0 0 320 260" aria-label="Interactive drawing of the EPPA witness B"></svg><div class="legend"><span><i class="dot selected"></i> Graph A</span><span><i class="dot outside"></i> Remaining vertices of B</span></div></div>
+    <div class="tools block-controls"><label class="check"><input type="checkbox" id="showBlocks"> Show blocks of imprimitivity</label><label id="blockSystemLabel" hidden>Block system<select id="blockSystem"></select></label><span id="blockStatus" class="small muted" role="status"></span></div>
+    <div class="drawing"><svg id="drawing" viewBox="0 0 320 260" aria-label="Interactive drawing of the EPPA witness B"></svg><div class="legend"><span><i class="dot selected"></i> Graph A</span><span><i class="dot outside"></i> Remaining vertices of B</span></div><div id="blockLegend" class="block-legend" hidden></div></div>
     <div class="tools nav"><button id="prevVariant">← Previous</button><span id="variantCount">—</span><button id="nextVariant">Next →</button><button id="rerank">Rank by layout</button><button id="saveSVG">Export SVG</button></div>
     <p class="small muted" id="rankingStatus"></p>
     <div class="weight"><label>Vertex weight<select id="weightVertex"></select></label><input id="weight" type="number" min=".01" max="100" step=".1" value="1" aria-label="Vertex goodness weight"><button id="setWeight">Apply weight</button><button id="saveLayout">Save layout</button><label class="upload">Load layout<input id="loadLayout" type="file" accept=".json,application/json"></label></div>
@@ -81,7 +82,7 @@
     <p class="small muted">The checks ask whether B is an ordinary or coherent EPPA witness for the particular copy of A. A computation limit is not a negative result.</p>
     <details id="obstaclesPanel" class="obstacles-panel" open>
       <summary>EPPA obstacles <span id="obstacleCount" class="muted small"></span></summary>
-      <p class="small muted">An <a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#eppa-obstacles">EPPA obstacle</a> is a minimal induced selection that for which B is not an EPPA witness. Strict forbidden graphs have no EPPA embedding in B; embedding-sensitive obstacles depend on the chosen vertices.</p>
+      <p class="small muted">An <a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#eppa-obstacles">EPPA obstacle</a> is a minimal induced selection for which B is not an EPPA witness. Strict forbidden graphs have no EPPA embedding in B; embedding-sensitive obstacles depend on the chosen vertices.</p>
       <div id="obstaclesStatus" class="small muted" role="status"></div>
       <div id="obstacleDetail" hidden>
         <div class="tools"><label>Obstacle orbit<select id="obstacleOrbit"></select></label><label class="check"><input type="checkbox" id="obstacleInHost"> Show strict obstacle inside B</label><label class="check" id="obstaclePositiveLabel" hidden><input type="checkbox" id="obstaclePositive"> Show a copy that B witnesses (green)</label></div>
