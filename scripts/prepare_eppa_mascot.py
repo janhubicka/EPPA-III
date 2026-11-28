@@ -2,8 +2,9 @@
 """Apply a trusted, presentation-only mascot update to the tested static site.
 
 The deployment checks the original data snapshot first. This script changes
-only the header, the title and a stylesheet link, and installs three static
-assets from the pinned default-branch checkout. It never executes site code.
+only presentation markup and links, and installs static assets from the
+pinned default-branch checkout. It never executes site code. The loader
+observes existing status elements without changing the search engine.
 """
 from pathlib import Path
 import hashlib
@@ -65,14 +66,32 @@ html,n=re.subn(r"<header>[\s\S]*?</header>",lambda _:header,html)
 if n!=1: raise ValueError("expected exactly one site header")
 html,n=re.subn(r"<title>[^<]*</title>", "<title>EPPA witness database · Graphs with small EPPA witnesses</title>",html)
 if n!=1: raise ValueError("expected exactly one site title")
-link='<link rel="stylesheet" href="mascot.css">'
-if link not in html:
-    if html.count("</head>")!=1: raise ValueError("expected exactly one head")
-    html=html.replace("</head>",link+"\n</head>")
+# Put a stable 64px indicator at the top of the search controls, including
+# before the catalogue index has loaded and after a very short search.
+heading='<h2>Catalogue search</h2>'
+indicator='<span id="rehorekSearchMascot" class="rehorek-search-indicator" data-working="true" aria-hidden="true"></span>'
+if 'id="rehorekSearchMascot"' not in html:
+    if html.count(heading)!=1: raise ValueError("expected exactly one catalogue heading")
+    html=html.replace(heading,'<div class="rehorek-search-heading">'+indicator+heading+'</div>')
+# Content-addressed filenames invalidate cached presentation assets on reload.
+css=assets/"mascot.css"
+loader=assets/"mascot-loader.mjs"
+css_name="mascot-"+hashlib.sha256(css.read_bytes()).hexdigest()[:12]+".css"
+loader_name="mascot-loader-"+hashlib.sha256(loader.read_bytes()).hexdigest()[:12]+".mjs"
+link=f'<link rel="stylesheet" href="{css_name}">'
+script=f'<script type="module" src="{loader_name}"></script>'
+html=re.sub(r'<link rel="stylesheet" href="mascot(?:-[0-9a-f]{12})?\.css(?:\?[^"]*)?">\n?', '', html)
+html=re.sub(r'<script type="module" src="mascot-loader(?:-[0-9a-f]{12})?\.mjs(?:\?[^"]*)?"></script>\n?', '', html)
+if html.count("</head>")!=1: raise ValueError("expected exactly one head")
+html=html.replace("</head>",link+"\n"+script+"\n</head>")
 page.write_text(html,encoding="utf-8")
 shutil.copyfile(art,site/"rehorek.webp")
 shutil.copyfile(search_art,site/"rehorek-search.png")
-shutil.copyfile(assets/"mascot.css",site/"mascot.css")
+shutil.copyfile(css,site/"mascot.css")  # compatibility with cached older HTML
+shutil.copyfile(css,site/css_name)
+shutil.copyfile(loader,site/loader_name)
+assert html.count('id="rehorekSearchMascot"')==1
+assert html.count(script)==1
 assert html.count('src="rehorek.webp"')==1
 assert html.count(link)==1
 assert html.index('<figure class="mascot">') < html.index('<div class="header-copy">')
