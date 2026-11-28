@@ -1,0 +1,26 @@
+{
+  "schema": "eppa-order-expansion-v1",
+  "order": 35,
+  "hosts": 11150,
+  "complement_groups": 5575,
+  "statuses": {
+    "complete": 11148,
+    "timeout": 2
+  },
+  "complete": false,
+  "previous_complete": 0,
+  "attempted_pairs": 5575,
+  "search_budget_seconds": 180.0,
+  "per_host_timeout": 3.0,
+  "jobs": 2,
+  "elapsed_seconds": 68.987,
+  "unresolved_sample": [
+    {
+      "host_graph6": "b~~EMMcglBqcbHcdQHkSeaQlaUjA]jHB|S[XQjLARiShb[NSirKS[kie[bN@[YTSJTLKSjb`FxkTcj`ieW\\SZ]EccFkJQSgzQecR_",
+      "edges": 280,
+      "status": "timeout"
+    }
+  ],
+  "sha256": "430773511f7e866f36d99013f1371e17e54fdfdfe81699fed2adb42b8a897a8a",
+  "solver_sha256": "2bdc14bd3f95872f656a235ec1cb412a9f50dcd69a3ee1d0b9a123c338fae20b"
+}
