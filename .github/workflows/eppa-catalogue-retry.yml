@@ -1,0 +1,75 @@
+name: Retry unfinished EPPA census entries
+on:
+  push:
+    branches: [arxiv-computational-tools]
+    paths: ['.github/workflows/eppa-catalogue-retry.yml']
+  workflow_dispatch:
+    inputs:
+      timeout:
+        description: 'Seconds per solver per remaining host'
+        default: '90'
+permissions:
+  contents: write
+concurrency:
+  group: eppa-catalogue-data-retry
+  cancel-in-progress: false
+jobs:
+  retry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SEARCH_TIMEOUT: ${{ inputs.timeout || '90' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 eppa eppa_transversal graph-index -j 3
+          python eppa-tester/tests/test_catalogue_query.py
+      - name: Load verified previous catalogue
+        run: |
+          git fetch origin refs/heads/eppa-catalogue-data
+          git rev-parse FETCH_HEAD > previous-data-sha
+          mkdir previous
+          git archive FETCH_HEAD catalogue alltrans24.g6 | tar -x -C previous
+          cp previous/alltrans24.g6 eppa-tester/data/alltrans/
+      - name: Retry only unfinished searches
+        run: |
+          python eppa-tester/build_eppa_catalogue.py --orders 1-25 --output shard --resume-dir previous/catalogue --jobs 3 --timeout "$SEARCH_TIMEOUT" --solver eppa
+          python eppa-tester/build_eppa_catalogue.py --orders 1-25 --output shard --resume-dir previous/catalogue --jobs 3 --timeout "$SEARCH_TIMEOUT" --solver eppa_transversal
+      - name: Assemble and check no loss of exact results
+        run: |
+          python eppa-tester/merge_eppa_catalogue.py shard catalogue --source-commit "$GITHUB_SHA"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for old in sorted(Path('previous/catalogue').glob('eppa*.jsonl')):
+              before={r['host_graph6']:r for r in map(json.loads,old.read_text().splitlines())}
+              after={r['host_graph6']:r for r in map(json.loads,(Path('catalogue')/old.name).read_text().splitlines())}
+              assert before.keys()==after.keys()
+              for k,r in before.items():
+                  if r['status']=='complete':
+                      assert after[k]==r,(old,k,'previous complete record changed')
+              unresolved=[r['host_graph6'] for r in after.values() if r['status']!='complete']
+              if unresolved: print(old.name,'remaining:',json.dumps(unresolved))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eppa-catalogue-retry
+          path: catalogue
+      - name: Publish improved catalogue
+        run: |
+          set -eu
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git worktree add --detach /tmp/eppa-data "$(cat previous-data-sha)"
+          cp eppa-tester/CATALOGUE.md /tmp/eppa-data/README.md
+          cp catalogue/* /tmp/eppa-data/catalogue/
+          cd /tmp/eppa-data
+          git add README.md catalogue
+          if ! git diff --cached --quiet; then git commit -m "Retry unfinished EPPA census entries from $GITHUB_SHA"; fi
+          git push origin HEAD:refs/heads/eppa-catalogue-data
