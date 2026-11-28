@@ -1,0 +1,94 @@
+name: EPPA web explorer
+on:
+  push:
+    branches: [arxiv-computational-tools]
+    paths:
+      - 'webapp/**'
+      - 'eppa-tester/annotate_catalogue.py'
+      - '.github/workflows/eppa-web.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and test native and browser algorithms
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 graph-index
+          node webapp/test.mjs "$PWD/eppa-tester/graph-index"
+          node --check webapp/app.mjs
+          node --check webapp/worker.mjs
+      - name: Prepare data snapshot
+        run: |
+          git fetch origin refs/heads/eppa-catalogue-data
+          DATA_SHA=$(git rev-parse FETCH_HEAD)
+          mkdir -p site
+          git archive "$DATA_SHA" catalogue | tar -x -C site
+          cp webapp/index.html webapp/style.css webapp/*.mjs webapp/README.md site/
+          touch site/.nojekyll
+          python -c 'import json,sys; print(json.dumps({"catalogue_commit":sys.argv[1],"classifier_commit":sys.argv[2]},indent=2))' "$DATA_SHA" "$GITHUB_SHA" > site/site-meta.json
+      - name: Compute paper-case annotations
+        run: python eppa-tester/annotate_catalogue.py site/catalogue site/cases --jobs 4
+      - name: Browser smoke test
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-http.log 2>&1 &
+          node webapp/browser-test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eppa-web-explorer
+          path: site
+          include-hidden-files: true
+      - name: Publish GitHub Pages source branch
+        run: |
+          set -eu
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          if git fetch origin refs/heads/gh-pages; then
+            git worktree add --detach /tmp/eppa-pages FETCH_HEAD
+            git -C /tmp/eppa-pages rm -rf .
+          else
+            git worktree add --detach /tmp/eppa-pages HEAD
+            git -C /tmp/eppa-pages switch --orphan gh-pages
+          fi
+          cp -a site/. /tmp/eppa-pages/
+          cd /tmp/eppa-pages
+          git add -A
+          if ! git diff --cached --quiet; then git commit -m "Build EPPA explorer from $GITHUB_SHA"; fi
+          git push origin HEAD:refs/heads/gh-pages
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure Pages (requires repository Pages to be enabled)
+        uses: actions/configure-pages@v5
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

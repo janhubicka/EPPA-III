@@ -9,7 +9,8 @@ async function search(d){
   let matches=0,unknown=0,negative=0,excluded=0;
   for(let n=min;n<=max;n++){
     if(Q&&(d.mode==='host'?Q.length!==n:Q.length>n))continue;
-    const data=await records(d.base,n),rows=[];
+    let data=await records(d.base,n);const rows=[];
+    if(d.mode==='host'){const exact=data.find(r=>r.host_graph6===d.query);if(exact)data=[exact];}
     for(const r of data){
       if(d.connected&&!r.connected){excluded++;continue;}
       if(d.mode==='host'){
@@ -43,8 +44,8 @@ onmessage=async ({data:d})=>{
       postMessage({type:'variants',...r});return;
     }
     if(d.type==='rank'){
-      const A=decode(d.host),check=budget(4000,1000000);const variants=[];let truncated=false;
-      try{for(const v of d.variants){check();variants.push({...v,score:score(A,d.showQuery&&v.query.length?v.query:v.vertices,d.coords,d.goodness)});}}
+      const A=decode(d.host),deadline=Date.now()+4000;const variants=[];let truncated=false;
+      try{for(const v of d.variants){if(Date.now()>deadline)throw new Limit('ranking limit');variants.push({...v,score:score(A,d.showQuery&&v.query.length?v.query:v.vertices,d.coords,d.goodness)});}}
       catch(e){if(e instanceof Limit)truncated=true;else throw e;}
       variants.sort((a,b)=>a.score-b.score||a.orbit-b.orbit||a.vertices.join(',').localeCompare(b.vertices.join(',')));
       postMessage({type:'rank',variants,truncated});return;

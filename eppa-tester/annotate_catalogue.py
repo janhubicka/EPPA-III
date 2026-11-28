@@ -92,6 +92,10 @@ def main():
         n=int(file.stem[-2:])
         rows=[json.loads(line) for line in file.read_text().splitlines()]
         possible=possible_models(n)
+        # Recompute canonical labels with the currently built native index;
+        # don't assume that a different nauty release uses the same form.
+        for actual,row in zip(index(r["host_graph6"] for r in rows),rows):
+            row["canonical_graph6"]=actual["canonical"]
         jobs=[(r,possible) for r in rows if r["canonical_graph6"] in possible
               or any(2*len(w["selected_vertices"])>=n for w in r.get("witnesses",[]))]
         with ProcessPoolExecutor(max_workers=a.jobs) as ex:

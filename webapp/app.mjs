@@ -202,7 +202,7 @@ function renderSelection(){
   $('prevVariant').disabled=state.ranked.length<2;$('nextVariant').disabled=state.ranked.length<2;
   status('ordinary',state.known?'yes':'unknown');showCases();
 }
-function keyForCheck(){const r=state.active.record;return r.host_graph6+'|'+(state.known&&!state.manual&&state.repIndex>=0?'orbit:'+state.repIndex+':query:'+$('showQuery').checked+':size:'+state.selected.length:state.selected.join(','));}
+function keyForCheck(){const r=state.active.record;return r.host_graph6+'|'+state.selected.join(',');}
 function scheduleCheck(){
   stop(checkWorker);checkWorker=null;clearTimeout(checkTimer);status('coherence','checking');setText('coherenceReason','Checking coherent extension…');
   checkTimer=setTimeout(()=>check(false),120);
@@ -211,7 +211,7 @@ function check(long=false){
   if(!state.active)return;clearTimeout(checkTimer);stop(checkWorker);checkWorker=null;
   if(!state.selected.length){status('ordinary','unknown');status('coherence','unknown');setText('coherenceReason','Select a nonempty induced graph.');return;}
   const key=keyForCheck(),cached=coherenceCache.get(key);
-  if(!long&&cached){status('ordinary',cached.ordinary.status);status('coherence',cached.coherence.status);setText('coherenceReason',cached.coherence.reason+(cached.coherence.obstruction_vertices?' Obstruction vertices: '+cached.coherence.obstruction_vertices.join(', '):''));return;}
+  if(!long&&cached){state.known=cached.ordinary.status==='yes';if(cached.ordinary.maximal)state.checkedMaximal=cached.ordinary.maximal;showCases();status('ordinary',cached.ordinary.status);status('coherence',cached.coherence.status);setText('coherenceReason',cached.coherence.reason+(cached.coherence.obstruction_vertices?' Obstruction vertices: '+cached.coherence.obstruction_vertices.join(', '):''));return;}
   const cert=state.known?pairAnnotation()?.coherent_certificate:null;
   const w=checkWorker=worker();status('ordinary',state.known?'yes':'checking');status('coherence','checking');setText('coherenceReason','Checking restrictions to induced subgraphs…');let ordinary={status:'unknown'};
   w.onmessage=({data:d})=>{
@@ -225,7 +225,7 @@ function check(long=false){
       // orbit, the same constructive section restricts to it.
       const final=derived?{status:'yes',reason:derived}:result;
       status('coherence',final.status);setText('coherenceReason',final.reason+(final.obstruction_vertices?' Obstruction vertices: '+final.obstruction_vertices.join(', '):'')+(final.tested?' Checked '+final.tested+' subset orbits.':''));
-      if(final.status!=='unknown'&&!final.obstruction_vertices)coherenceCache.set(key,{ordinary,coherence:final});
+      if(final.status!=='unknown')coherenceCache.set(key,{ordinary,coherence:final});
       stop(w);checkWorker=null;
     }else if(d.type==='error'){status('coherence','unknown');setText('coherenceReason',d.message);stop(w);checkWorker=null;}
   };

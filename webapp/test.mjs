@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {decode,encode,induced,findInduced,orbitVariants,coherent,score,checkSelected,budget,validGenerator} from './core.mjs';
+import {decode,encode,induced,findInduced,orbitVariants,coherent,score,checkSelected,budget,validGenerator,fullGroup} from './core.mjs';
 import {execFileSync} from 'node:child_process';
 const edge=decode('A_'),empty=decode('A?'),path=decode('BW'),triangle=decode('Bw');
 assert.equal(encode(path),'BW');
@@ -21,4 +21,20 @@ assert.equal(checkSelected(R,[1]).status,'yes');
 assert.equal(checkSelected(R,[0,1]).status,'no');
 assert.equal(orbitVariants(R.witnesses,R.generators,2).variants.length,2);
 assert.equal(score(edge,[0,1],[{x:0,y:0},{x:20,y:0}]),.9/8);
+// The Fano-incidence-derived 14-vertex example: verify ordinary EPPA
+// independently by enumerating all partial maps of its selected C4.
+const badCode='M???EVc[doJ_J_d_?',bad=decode(badCode),S=[0,1,7,8],badGens=indexed(badCode).generators;
+const aut=fullGroup(bad,badGens,budget(3000,4000000));
+function partial(k,p,used){
+  if(k===S.length){assert(aut.some(g=>p.every(([a,b])=>g[a]===b)),'nonextendible partial automorphism');return;}
+  partial(k+1,p,used);
+  for(const b of S)if(!used.has(b)&&p.every(([a,c])=>bad[a][S[k]]===bad[c][b])){
+    used.add(b);partial(k+1,[...p,[S[k],b]],used);used.delete(b);
+  }
+}
+partial(0,[],new Set());
+const badResult=coherent(bad,S,badGens,true,budget(8000,8000000));
+assert.equal(badResult.status,'no',JSON.stringify(badResult));
+assert.equal(badResult.obstruction_vertices.length,4);
+console.log('Verified non-coherent C4 embedding: '+JSON.stringify(badResult));
 console.log('Browser algorithms: graph6, induced search, exact coherence, orbit and score tests passed.');
