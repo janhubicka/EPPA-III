@@ -7,7 +7,7 @@ page.on('pageerror',e=>errors.push(e.message));
 try{
   // Hold a later order so the progress state is observable before completion.
   let release;const held=new Promise(r=>release=r);
-  await page.route('**/catalogue/eppa06.jsonl',async route=>{await held;await route.continue();},{times:1});
+  await page.route(/\/catalogue\/eppa06\.jsonl(?:\.gz)?$/,async route=>{await held;await route.continue();},{times:1});
   await page.goto('http://127.0.0.1:8765/');
   await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('Loading order 6'),{},{timeout:60000});
   assert.equal(await page.inputValue('#min'),'1');assert.equal(await page.inputValue('#max'),'25');
@@ -205,9 +205,11 @@ try{
   // Compare the visible unlisted filter with the actual sparse case file.
   // The known case filters are independent of the occupancy restriction.
   const expected=await page.evaluate(async()=>{
-    const data=(await (await fetch('catalogue/eppa08.jsonl')).text()).trim().split('\n').map(JSON.parse);
-    const cases=await (await fetch('cases/cases08.json')).json();
-    const meta=await (await fetch('analysis/filters08.json')).json();
+    const {loadStorage,readDataText,readDataJSON}=await import(new URL('catalogue-io.mjs',location.href).href);
+    const packed=await loadStorage(new URL('catalogue',location.href).href);
+    const data=(await readDataText('catalogue/eppa08.jsonl',packed)).trim().split('\n').map(JSON.parse);
+    const cases=await readDataJSON('cases/cases08.json',packed);
+    const meta=await readDataJSON('analysis/filters08.json',packed);
     const rows=data.filter(r=>meta[r.host_graph6].connected&&meta[r.host_graph6].coconnected&&(!cases[r.host_graph6]||(cases[r.host_graph6].status==='complete'&&cases[r.host_graph6].outer_cases.length===0)));
     return [rows.length,rows.filter(r=>r.witnesses.some(w=>w.selected_vertices.length>=4)).length];
   });
@@ -228,7 +230,10 @@ try{
   await page.click('#examplePentagon');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='DUW',{},{timeout:30000});
   assert((await page.locator('#results .result-class').first().textContent()).includes('Case 1'));
-  const registry=await page.evaluate(async()=>await(await fetch('named-graphs.json')).json());
+  const registry=await page.evaluate(async()=>{
+    const {loadStorage,readDataJSON}=await import(new URL('catalogue-io.mjs',location.href).href);
+    return readDataJSON('named-graphs.json',await loadStorage(new URL('catalogue',location.href).href));
+  });
   const namedHost=Object.entries(registry.hosts).find(([code,r])=>registry.models[r.model].name==='Petersen graph');
   assert(namedHost);
   await page.selectOption('#mode','host');await page.fill('#query',namedHost[0]);await page.click('button[type=submit]');

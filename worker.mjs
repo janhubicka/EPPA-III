@@ -1,8 +1,7 @@
 import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,classificationGroups} from './core.mjs';
 
-import {recordParts} from './catalogue-io.mjs';
+import {recordParts,readDataJSON} from './catalogue-io.mjs';
 const pad=n=>String(n).padStart(2,'0');
-async function json(url){const r=await fetch(url);if(!r.ok)throw Error("Cannot read "+url+" ("+r.status+")");return r.json();}
 function fraction(s){const a=s.trim().split('/').map(Number);if(a.length>2||a.some(x=>!Number.isFinite(x))||a[0]<0||(a.length===2&&a[1]<=0))throw Error("Invalid occupancy fraction");const q=a.length===2?a[0]/a[1]:a[0];if(q>1)throw Error("Occupancy must be between zero and one");return q;}
 async function search(d){
   const Q=d.query?decode(d.query):null,min=Math.max(1,d.min),max=Math.min(MAX_CATALOGUE_ORDER,d.max);
@@ -14,11 +13,11 @@ async function search(d){
     if(Q&&(d.mode==='host'?Q.length!==n:Q.length>n))continue;
     if(!published.has(n)){missingOrders.push(n);continue;}
     postMessage({type:'loading',n,checked});
-    const meta=await json(d.analysisBase+'/filters'+pad(n)+'.json');
+    const meta=await readDataJSON(d.analysisBase+'/filters'+pad(n)+'.json',d.packed);
     // Case sidecars are sparse. An unavailable sidecar is unresolved,
     // never an empty (known-negative) classification.
-    let cases=null;try{cases=await json(d.caseBase+'/cases'+pad(n)+'.json');}catch{}
-    for await(const {rows:data,part,total,exact:found} of recordParts(d.base,n,d.shards?.[n],d.mode==='host'?encode(Q):null)){
+    let cases=null;try{cases=await readDataJSON(d.caseBase+'/cases'+pad(n)+'.json',d.packed);}catch{}
+    for await(const {rows:data,part,total,exact:found} of recordParts(d.base,n,d.shards?.[n],d.mode==='host'?encode(Q):null,d.packed)){
       exact=exact||!!found;
       const rows=[];let last=Date.now();
       const flush=()=>{postMessage({type:'batch',rows:rows.splice(0),n,part,total,matches,unknown,negative,excluded,checked,exact});last=Date.now();};

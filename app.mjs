@@ -1,7 +1,7 @@
 import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,orderRanges} from './core.mjs';
 import {mountGraphEditor} from './graph-editor.mjs';
 import {NamedGraphs,graphLayout} from './layouts.mjs';
-import {loadShardIndex,exactRecord} from './catalogue-io.mjs';
+import {loadShardIndex,exactRecord,loadStorage,readDataJSON} from './catalogue-io.mjs';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
 const base=new URL('catalogue/',location.href).href.replace(/\/$/,'');
@@ -11,7 +11,7 @@ const wiki='https://github.com/janhubicka/EPPA-III/wiki/';
 const state={results:[],page:0,active:null,A:null,P:[],goodness:[],variants:[],ranked:[],variant:0,selected:[],known:false,cert:null,manual:false,annotations:null,annotationState:'loading',orbitTruncated:false,rankTruncated:false};
 let searchWorker=null,variantWorker=null,rankWorker=null,checkWorker=null,rankTimer=null,checkTimer=null,loadGeneration=0;
 const caseCache=new Map(),coherenceCache=new Map(),pageSize=25;
-let browserShards={},catalogueHosts={},catalogueReady=false;
+let browserShards={},catalogueHosts={},catalogueReady=false,packed=false;
 let searchMeter={checked:0,total:0,mode:'occupancy',n:null,exact:false};
 let pendingLink=null,catalogueLimit=25,availableOrders=Array.from({length:25},(_,i)=>i+1);
 const filterCache=new Map(),obstacleCache=new Map();
@@ -210,7 +210,7 @@ function runSearch(e){
     }else if(d.type==='error'){showSearchMeter('error',d);msg(d.message);$('stop').disabled=true;stop(w);searchWorker=null;}
   };
   w.onerror=()=>{if(w!==searchWorker)return;showSearchMeter('error');msg('Search worker failed. Check the catalogue files.');$('stop').disabled=true;stop(w);searchWorker=null;};
-  w.postMessage({type:'search',base,analysisBase,caseBase,mode,min,max,availableOrders,shards:browserShards,classification:CLASSIFICATION_GROUPS.filter(k=>$('class-'+k).checked),ratio:mode==='host'?'0':$('ratio').value,query,connected:$('connected').checked,coconnected:$('coconnected').checked,primitive:$('primitive').checked,imprimitive:$('imprimitive').checked,nonhomogeneous:$('nonhomogeneous').checked,coherence:$('coherentOnly').checked?'yes':$('noncoherentOnly').checked?'no':'all'});
+  w.postMessage({type:'search',base,analysisBase,caseBase,mode,min,max,availableOrders,shards:browserShards,packed,classification:CLASSIFICATION_GROUPS.filter(k=>$('class-'+k).checked),ratio:mode==='host'?'0':$('ratio').value,query,connected:$('connected').checked,coconnected:$('coconnected').checked,primitive:$('primitive').checked,imprimitive:$('imprimitive').checked,nonhomogeneous:$('nonhomogeneous').checked,coherence:$('coherentOnly').checked?'yes':$('noncoherentOnly').checked?'no':'all'});
 }
 function listCases(id,title,cases,note){
   const p=$(id);p.replaceChildren();const h=document.createElement('strong');h.textContent=title;p.append(h);
@@ -241,7 +241,7 @@ function showCases(){
 async function loadCases(r,token){
   state.annotations=null;state.annotationState='loading';showCases();
   try{
-    if(!caseCache.has(r.order))caseCache.set(r.order,await readJSON(caseBase+'/cases'+pad(r.order)+'.json'));
+    if(!caseCache.has(r.order))caseCache.set(r.order,await readDataJSON(caseBase+'/cases'+pad(r.order)+'.json',packed));
     if(token!==loadGeneration)return;
     state.annotations=caseCache.get(r.order)[r.host_graph6]||{status:'complete',outer_cases:[],pairs:{}};
     state.annotationState='ready';showCases();scheduleCheck();
@@ -256,7 +256,7 @@ function openResult(item){
 async function sidecar(cache,kind,n,shard=''){
   const key=kind+pad(n)+(shard?'-'+shard:'');
   if(cache.has(key))return cache.get(key);
-  const data=await readJSON(analysisBase+'/'+key+'.json');
+  const data=await readDataJSON(analysisBase+'/'+key+'.json',packed);
   if(cache.size>=4)cache.delete(cache.keys().next().value);
   cache.set(key,data);return data;
 }
@@ -604,13 +604,14 @@ $('loadLayout').onchange=async e=>{
 };
 $('complement').onclick=async()=>{
   if(!state.active)return;const r=state.active.record,token=loadGeneration;
-  try{const c=await exactRecord(base,r.order,browserShards[r.order],r.complement_graph6);if(token!==loadGeneration||!state.active)return;if(!c)throw Error('Complement entry unavailable.');
+  try{const c=await exactRecord(base,r.order,browserShards[r.order],r.complement_graph6,packed);if(token!==loadGeneration||!state.active)return;if(!c)throw Error('Complement entry unavailable.');
     open({record:c,matches:c.witnesses||[],hostLookup:true});
   }catch(e){setText('rankingStatus',e.message);}
 };
 modeChanged();renderResults();
 try{
-  try{const names=await readJSON(new URL('named-graphs.json',location.href));if(names.schema==='eppa-named-graphs-v1')namedGraphs=new NamedGraphs(names);}catch{}
+  packed=await loadStorage(base);
+  try{const names=await readDataJSON(new URL('named-graphs.json',location.href),packed);if(names.schema==='eppa-named-graphs-v1')namedGraphs=new NamedGraphs(names);}catch{}
   const manifest=await readJSON(base+'/index.json',{cache:'no-cache'}),total=manifest.orders.reduce((a,r)=>a+r.hosts,0),done=manifest.orders.reduce((a,r)=>a+(r.statuses.complete||0),0);
   const meta=await readJSON(analysisBase+'/index.json',{cache:'no-cache'}),both=meta.orders.reduce((a,r)=>a+r.both_connected,0);
   const ns=manifest.orders.map(r=>r.order);
