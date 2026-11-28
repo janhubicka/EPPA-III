@@ -24,7 +24,7 @@ def request(path):
 
 def read_degree(folder,d,by):
     rank={s:i for i,s in enumerate(P.rank_codes(by[d]))}
-    dense=set(by[31-d]);cache={}
+    dense=set(by[P.N-1-d]);cache={}
     for p in sorted(folder.glob("shard*.jsonl.gz")):
         m=re.fullmatch(r"shard(\d{4})\.jsonl\.gz",p.name)
         if not m:raise ValueError("invalid shard name")
@@ -32,12 +32,12 @@ def read_degree(folder,d,by):
         with gzip.open(p,"rt",encoding="ascii") as f:
             for line in f:
                 r=json.loads(line);code=r["host_graph6"];s=r["computed_from"]
-                if s not in rank or rank[s]//P.SHARD!=j or code in cache or r["order"]!=32 or r.get("minimum_vertices")!=1:
+                if s not in rank or rank[s]//P.SHARD!=j or code in cache or r["order"]!=P.N or r.get("minimum_vertices")!=1:
                     raise ValueError("invalid/duplicate checkpoint row")
                 if code==s:
-                    if r["edges"]!=16*d or r["complement_graph6"] not in dense:
+                    if r["edges"]!=P.N*d//2 or r["complement_graph6"] not in dense:
                         raise ValueError("wrong sparse host")
-                elif code not in dense or r["edges"]!=16*(31-d) or r["complement_graph6"]!=s:
+                elif code not in dense or r["edges"]!=P.N*(P.N-1-d)//2 or r["complement_graph6"]!=s:
                     raise ValueError("wrong dense host")
                 if r["status"] not in ("complete","pending","timeout","error"):
                     raise ValueError("invalid status")

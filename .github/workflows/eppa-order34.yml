@@ -1,0 +1,100 @@
+name: Bounded order-34 EPPA census
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order34-request.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eppa-bounded-expansion
+  cancel-in-progress: false
+jobs:
+  compute:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        part: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore immutable census checkpoint
+        run: |
+          set -euo pipefail
+          mkdir -p order34
+          if git ls-remote --exit-code --heads origin refs/heads/eppa-order34-data >/dev/null; then
+            git fetch origin refs/heads/eppa-order34-data
+            git rev-parse FETCH_HEAD > base.txt
+            git archive FETCH_HEAD order34 | tar -x
+          else
+            echo initial > base.txt
+          fi
+      - uses: actions/cache@v4
+        with:
+          path: source34/alltrans34.tar
+          key: alltrans34-ca3b4745000bf91d74a2f8df245c1a58
+      - name: Build the unchanged production solver
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j 2
+      - name: Compute one independent partition of remaining degree pairs
+        run: |
+          python eppa-tester/order34_census.py worker --request eppa-tester/order34-request.json --archive source34/alltrans34.tar --root order34 --results result --base "$(cat base.txt)" --part ${{ matrix.part }}
+          cat result/report.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order34-part-${{ matrix.part }}
+          path: result/
+          retention-days: 7
+  merge:
+    needs: compute
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: source34/alltrans34.tar
+          key: alltrans34-ca3b4745000bf91d74a2f8df245c1a58
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: order34-part-*
+          path: results
+      - name: Verify and merge the disjoint compressed checkpoints
+        run: |
+          set -euo pipefail
+          python -m pip install networkx
+          if git ls-remote --exit-code --heads origin refs/heads/eppa-order34-data >/dev/null; then
+            git fetch origin refs/heads/eppa-order34-data
+            BASE=$(git rev-parse FETCH_HEAD)
+            git worktree add --detach /tmp/eppa34-data "$BASE"
+          else
+            BASE=initial
+            git worktree add --detach /tmp/eppa34-data HEAD
+            git -C /tmp/eppa34-data switch --orphan eppa-order34-initial
+          fi
+          mkdir -p /tmp/eppa34-data/order34
+          python eppa-tester/order34_census.py merge --request eppa-tester/order34-request.json --archive source34/alltrans34.tar --root /tmp/eppa34-data/order34 --results results --base "$BASE"
+          cat /tmp/eppa34-data/order34/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit only the verified checkpoint
+        run: |
+          set -euo pipefail
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C /tmp/eppa34-data add -A order34/
+          if ! git -C /tmp/eppa34-data diff --cached --quiet; then
+            git -C /tmp/eppa34-data commit -m "Verified bounded order-34 census pass from $GITHUB_SHA"
+            git -C /tmp/eppa34-data push origin HEAD:refs/heads/eppa-order34-data
+          fi

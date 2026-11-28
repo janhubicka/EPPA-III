@@ -33,7 +33,7 @@ def fetch(path):
     if path.exists() and digest_file(path,"md5")==MD5:return
     path.parent.mkdir(parents=True,exist_ok=True)
     tmp=path.with_suffix(".part")
-    for url in (SOURCE+"?download=1","https://zenodo.org/api/records/4010122/files/alltrans32.tar/content"):
+    for url in (SOURCE+"?download=1",f"https://zenodo.org/api/records/4010122/files/alltrans{N}.tar/content"):
         try:
             with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"EPPA-III bounded order32/1"}),timeout=45) as r,tmp.open("wb") as f:
                 total=0
@@ -100,7 +100,7 @@ def match_groups(sparse,dense,d,deadline):
         k=x["complement_canonical"]
         if k in indexed:
             if k in partners:raise ValueError("duplicate dense complement")
-            checked_index(x,31-d);partners[k]=x
+            checked_index(x,N-1-d);partners[k]=x
     if set(partners)!=set(indexed):raise ValueError("complement missing from source")
     # Retain the exact original labellings of both graphs.
     by_code={}
@@ -170,7 +170,7 @@ def run_degree(root,by,d,limit,deadline,jobs,timeout):
     try:
         if todo:
             tick=time.monotonic()
-            groups=match_groups(todo,by[31-d],d,deadline)
+            groups=match_groups(todo,by[N-1-d],d,deadline)
             index_time=time.monotonic()-tick
             print(f"degree {d}: paired {len(groups)} original source graphs in {index_time:.2f}s",flush=True)
             def solve(g,cap):
@@ -209,7 +209,7 @@ def run_degree(root,by,d,limit,deadline,jobs,timeout):
         compact(directory,journal,cache,rank)
     after=complete_sources(cache)
     statuses=Counter(r["status"] for r in cache.values())
-    summary={"degree":d,"complement_degree":31-d,"source_pairs":len(ranked),"requested_pairs":len(requested),
+    summary={"degree":d,"complement_degree":N-1-d,"source_pairs":len(ranked),"requested_pairs":len(requested),
              "complete_pairs":len(after),"complete_before":len(before),"attempted_this_pass":attempts,
              "stored_graphs":len(cache),"statuses":dict(statuses),"complete":len(after)==len(ranked),
              "request_complete":all(s in after for s in requested),"phase":state,
