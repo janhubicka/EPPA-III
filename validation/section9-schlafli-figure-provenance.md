@@ -84,3 +84,36 @@ archived figure. If the manuscript's PDF was edited manually or
 generated from a different source version, compare it before replacing
 the figure or changing the final manuscript validation marks.
 The manuscript has not been edited.
+
+## Direct audit of the recovered manuscript figure (28 November 2026)
+
+The authors supplied a complete Overleaf export, eppa.zip, with SHA-256
+`44299b9ca281ca6176bd18fbfbc9efbececc25fcda609aace55b6d93dcf2b9c9`.
+The referenced file `Pictures/schlafli-failure-1.pdf` has SHA-256
+`c83a324744e67553f4d9f4769bb1cf4ffbc0a5bceb804d73317122f899ab0e40`.
+Its accompanying SVG has SHA-256
+`bc3a45a12cdbff4c0f30bde9ca6abfbba16db25321f4e50f946bb579015459cc`.
+The duplicate PDF in Pictures/p is byte-identical.
+
+The actual figure is now directly verified, superseding the limitation in
+the earlier provenance audit. Parsing the PDF vector drawing with PyMuPDF,
+and independently parsing the SVG elements, recovers exactly ten black
+vertices and 26 black edges. The black path endpoints match black-circle
+centres. NetworkX's exact graph isomorphism check against the two disjoint
+five-cliques with cross edges (u_i,v_i), (u_i,w) for i=1,2,3 succeeds for
+both recovered graphs. The degree multiset is (4,4,4,5,5,5,6,6,6,7).
+The displayed PDF was also rendered and visually inspected. Thus the
+literal Figure 13 in the recovered manuscript is precisely X.
+
+The 14 Schläfli maximal-witness panels in Pictures match the previously
+certified SHA-256 values in checks/primitive_figure_panels.json. The five
+Clebsch PDFs in Pictures have different byte hashes from the earlier
+certified PDFs in Pictures/p, whose hashes match the certificates.
+For each of these five pairs, the extracted 16 vertex centres and
+black/grey vertex colours, and the complete multiset of 40 edge endpoints
+and black/grey edge colours, coincide (coordinates rounded to 0.01 PDF pt).
+Thus the displayed selected embeddings have not changed. The selected
+vertex counts are 8,8,8,9,10; the selected edge counts are 10,12,12,14,15.
+
+This audit closes the figure correspondence for the supplied export.
+The TeX and figures remain subject to the final coauthor-approved freeze.

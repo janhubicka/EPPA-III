@@ -61,8 +61,8 @@ Theorem 9.1. The complete Lean obstruction criteria passed the [exact-head
 build and axiom audit](https://github.com/janhubicka/EPPA-III/actions/runs/46182993591)
 and independent regressions. PR #409 integrated the proof sources. The
 strict integrated release audit with the new lockfile remains separate.
-The Schläfli figure-generation source identifies the intended obstruction;
-the archived figure PDF has not been inspected directly.
+The recovered manuscript's Schläfli figure PDF and SVG have been checked
+directly and their highlighted graph is isomorphic to the formal pattern.
 
 ## arXiv release preparation
 

@@ -6,8 +6,9 @@ This follows the [BANANA release procedure](https://github.com/janhubicka/lean-B
 
 - [x] Prepare and audit Lean markers against the last successful verification snapshot.
 - [x] Prepare the catalogue URL and remove review-only warnings as requested by the authors.
-- [ ] Apply the agreed patches to the actual Overleaf source.
-- [ ] Audit bibliography, journal versions, DOIs and AI disclosure.
+- [ ] Apply the agreed final marker/bibliography patches to the actual Overleaf source. A compiled pre-review source candidate has been prepared.
+- [x] Check the supplied export's source completeness, all active references, citation keys and figure paths; compile both the original and proposed patch.
+- [ ] Final external bibliography and AI disclosure review (EPPA II status and final software pin remain). See [pre-review source audit](arxiv-source-pre-review-audit.md).
 - [ ] Receive Peter and David's review and resolve the final mathematical/editorial decisions.
 - [ ] Freeze the approved TeX, bibliography, style files and figures.
 
@@ -28,7 +29,7 @@ This follows the [BANANA release procedure](https://github.com/janhubicka/lean-B
 - [ ] Complete file-level third-party attribution and permission audit.
 - [ ] Finish release README, wiki proof map and software citation authorship approval.
 - [ ] Freeze a complete catalogue snapshot by immutable commit, index SHA-256 and per-order data digests. The website remains live.
-- [ ] Archive the exact paper-specific model, figure, recognition and solver certificates irrespective of the optional census cutoff. Verify the actual Schläfli obstruction figure against the manuscript export.
+- [ ] Archive the exact paper-specific model, figure, recognition and solver certificates irrespective of the optional census cutoff. The actual Schläfli obstruction and all 19 Clebsch/Schläfli panels have been checked against the supplied export; retain the paper-specific inputs in the final archive.
 - [ ] Run independent solver regression, finite certificate and catalogue-integrity checks at the frozen snapshot.
 - [x] Measure the compressed catalogue payload by order and prepare a [size-budgeted packager](arxiv-catalogue-packaging.md).
 - [ ] Choose and actually package a size-budgeted complete prefix of the census (initial target orders 1–27; fallback 1–25 or 1–23). The 27-vertex Schläfli model and all paper-specific inputs must remain available even if the general census cutoff is lower.
@@ -70,3 +71,8 @@ Use `lake exe cache get` and `bash scripts/verify_release_candidate.sh`
 in a clean checkout. The strict audit is implemented and the release-candidate marker PR will
 trigger the integrated run. No permanent release tag is authorized until
 manuscript review is complete.
+
+
+The first strict run was interrupted by runner shutdown, not a Lean error.
+The exact-source, dependency setup, 562-file hygiene, module reachability,
+and four release tests passed. A retry of run 46184365388 is underway.
