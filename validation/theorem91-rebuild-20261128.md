@@ -306,3 +306,11 @@ with the verified uniform-focus characterization.
 This batch awaits CI. Small n <= 4 and concrete Taylor examples still
 need the exact source-facing statements. The Schläfli figure comparison
 is also still outstanding.
+
+The small-order triangular clause is implemented separately.
+For at most three ground points, disjoint two-sets would give four
+points, so the host is complete. For four points, the three
+complementary pairs of edges of K4 give the six-vertex complement of
+3K2. Only the explicit six-vertex table uses finite decision.
+Homogeneity and arbitrary-selection EPPA follow from the existing
+clique-union, complement and heredity lemmas. CI pending.

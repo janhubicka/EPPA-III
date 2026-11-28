@@ -581,3 +581,4 @@ import EPPAIII.Primitive.SchlafliUniformFive
 import EPPAIII.Primitive.SchlafliObstacleReduction
 import EPPAIII.Primitive.SchlafliObstacleFull
 import EPPAIII.Primitive.TriangularLiteralObstacles
+import EPPAIII.Primitive.TriangularSmallHomogeneous

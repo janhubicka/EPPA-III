@@ -1650,3 +1650,7 @@ import EPPAIII
 #print axioms EPPAIII.Primitive.triangular_mixedTwoTriangles_mixed_focus
 #print axioms EPPAIII.Primitive.triangular_uniform_focus_iff_no_obstacles
 #print axioms EPPAIII.Primitive.triangularGraph_eppa_iff_no_diamond_mixedTriangles
+#print axioms EPPAIII.Primitive.triangularGraph_homogeneous_card_le_three
+#print axioms EPPAIII.Primitive.triangularTwoSetEquiv_adj
+#print axioms EPPAIII.Primitive.triangularGraph_homogeneous_card_le_four
+#print axioms EPPAIII.Primitive.triangularGraph_eppa_card_le_four
