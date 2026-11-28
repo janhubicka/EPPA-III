@@ -200,7 +200,7 @@ bool check_extension_property(
 }
 
 void add_candidate(std::vector<subgraph> &candidates, const subgraph &sg,
-                   FoundSubgraphs &found, int idx,
+                   FoundSubgraphs &found, size_t idx,
                    bool transitive) {
   bool exists = !found.insert(sg);
   if (optimization_found_in_candidates && exists)
@@ -208,12 +208,11 @@ void add_candidate(std::vector<subgraph> &candidates, const subgraph &sg,
   candidates.push_back(sg);
   std::fprintf(
       stderr,
-      "Adding candidate with %i vertices (overall %i, extends %i; failed "
-      "%i; skipped because subset failed %i+%i, will_extend %i found size "
-      "%li)\n",
-      static_cast<int>(sg.count()), static_cast<int>(candidates.size()), idx,
-      static_cast<int>(nfailed), static_cast<int>(skip1),
-      static_cast<int>(skip2), static_cast<int>(nwill_extend), found.size());
+      "Adding candidate with %zu vertices (overall %zu, extends %zu; failed "
+      "%zu; skipped because subset failed %zu+%zu, will_extend %zu found size "
+      "%zu)\n",
+      sg.count(), candidates.size(), idx, nfailed, skip1, skip2,
+      nwill_extend, found.size());
 
   if (!automorphisms.empty()) {
     for (const auto &aut : automorphisms) {
@@ -344,7 +343,7 @@ void find_subgraphs_bfs(
                check_extension_property(current, v, found)) {
         if (skip_failed)
           std::abort();
-        add_candidate(candidates, current, found, static_cast<int>(i),
+        add_candidate(candidates, current, found, i,
                       transitive);
       } else {
         if (skip_found)
@@ -489,20 +488,21 @@ void emit_failure_analysis(
     output_graph6(stderr, F, false);
 
     auto embeddings = find_isomorphic_embeddings(F, g);
-    int failed_embeddings = 0;
+    size_t failed_embeddings = 0;
     for (const auto &emb : embeddings) {
-      if (failed_set.count(emb))
-        failed_embeddings++;
+      // A different embedding can contain a smaller minimal obstruction.
+      if (failed_set.count(emb) ||
+          std::any_of(failed_set.begin(),failed_set.end(),
+                      [&](const subgraph &F){return (F&emb)==F;}))
+        ++failed_embeddings;
     }
-    bool is_forbidden =
-        (!embeddings.empty() &&
-         failed_embeddings == static_cast<int>(embeddings.size()));
+    bool is_forbidden = !embeddings.empty() && failed_embeddings==embeddings.size();
     std::fprintf(stderr, "  Forbidden Subgraph Analysis:\n");
     std::fprintf(stderr,
-                 "    - Found %i isomorphic embeddings in the whole graph.\n",
-                 static_cast<int>(embeddings.size()));
-    std::fprintf(stderr, "    - %i/%i embeddings fail EPPA.\n",
-                 failed_embeddings, static_cast<int>(embeddings.size()));
+                 "    - Found %zu isomorphic embeddings in the whole graph.\n",
+                 embeddings.size());
+    std::fprintf(stderr, "    - %zu/%zu embeddings fail EPPA.\n",
+                 failed_embeddings, embeddings.size());
     std::fprintf(stderr,
                  is_forbidden
                      ? "    - RESULT: This is a strict forbidden subgraph.\n"
@@ -666,7 +666,7 @@ int main(int argc, char **argv) try {
         std::cerr << e.what() << "\n"; return 1;
       }
       break;
-    case 'J': json_path = optarg; break;
+    case 'J': json_path = optarg; if(json_path.empty())throw std::runtime_error("empty JSON output path"); break;
     case 'S': draw = true; break;
     case 'F': family_shortcuts = false; break;
     case 'D': allow_disconnected = true; break;
@@ -714,6 +714,7 @@ int main(int argc, char **argv) try {
   if(skip_disconnected&&allow_disconnected)throw std::runtime_error("conflicting disconnected-host options");
   if(draw&&json_path.empty())throw std::runtime_error("--svg requires --json (legacy mode already draws)");
   validate_host();
+  if(draw&&!g.has_coords)throw std::runtime_error("SVG requires vertex coordinates (use new or g6 format)");
   rescale_coords_to_width(target_width);
   validate_host();
   const bool supplied=optind<argc;

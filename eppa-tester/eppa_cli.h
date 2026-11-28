@@ -77,6 +77,42 @@ inline bool homogeneous_cluster(bool complement) {
   return true;
 }
 
+// A positive bounded membership test certifies the supplied group:
+// every visited permutation is a product of validated supplied generators.
+// On failure supplement by authoritative generators, never assume equality.
+inline bool supplied_group_contains(const std::vector<vertex_map>& wanted) {
+  const int n=g.nvertices;
+  auto key=[&](const vertex_map &p) {
+    std::string s(n,'\0');
+    for(int i=0;i<n;++i)s[i]=static_cast<char>(p.image(i));
+    return s;
+  };
+  std::unordered_set<std::string> missing;
+  for(const auto &p:wanted)missing.insert(key(p));
+  std::string identity(n,'\0');
+  for(int i=0;i<n;++i)identity[i]=static_cast<char>(i);
+  missing.erase(identity);
+  std::vector<std::string> gens;
+  for(const auto &p:generators) {
+    auto s=key(p);missing.erase(s);gens.push_back(std::move(s));
+  }
+  if(missing.empty())return true;
+  if(gens.empty())return false;
+  constexpr size_t limit=100000;
+  std::vector<std::string> todo{identity};
+  std::unordered_set<std::string> seen{identity};
+  for(size_t i=0;i<todo.size();++i)for(const auto &gen:gens) {
+    std::string p(n,'\0');
+    for(int j=0;j<n;++j)p[j]=gen[static_cast<unsigned char>(todo[i][j])];
+    if(missing.erase(p)&&missing.empty())return true;
+    if(seen.insert(p).second) {
+      if(todo.size()>=limit)return false;
+      todo.push_back(std::move(p));
+    }
+  }
+  return false;
+}
+
 inline std::string init_solver_group(bool supplied) {
   automorphisms.clear();
   if(!supplied) generators.clear();
@@ -85,6 +121,7 @@ inline std::string init_solver_group(bool supplied) {
   for(int i=0;i<g.nvertices;++i)
     for(int j=i+1;j<g.nvertices;++j)
       if(g.is_edge(i,j))edges.emplace_back(i,j);
+  std::vector<vertex_map> native;
   for(const auto &perm:eppa_nauty_generators(g.nvertices,edges)) {
     if(perm.size()!=static_cast<size_t>(g.nvertices))
       throw std::runtime_error("nauty permutation has wrong order");
@@ -95,6 +132,10 @@ inline std::string init_solver_group(bool supplied) {
         throw std::runtime_error("nauty returned invalid automorphism");
       m.add(i,v);
     }
+    native.push_back(m);
+  }
+  if(supplied&&supplied_group_contains(native))return "nauty-verified-supplied";
+  for(const auto &m:native) {
     bool duplicate=false;
     for(const auto &p:generators) {
       bool equal=true;
@@ -107,9 +148,13 @@ inline std::string init_solver_group(bool supplied) {
 #else
   // A proper subgroup cannot certify completeness of the ambient orbit
   // list. Without nauty, recompute the full group; never silently trust [].
-  generators.clear();
   find_all_automorphisms();
   EPPA_REQUIRE(!automorphisms.empty());
+  if(supplied&&supplied_group_contains(automorphisms)) {
+    automorphisms.clear();
+    return "enumerated-verified-supplied";
+  }
+  generators.clear();
   return "enumerated-automorphisms";
 #endif
 }

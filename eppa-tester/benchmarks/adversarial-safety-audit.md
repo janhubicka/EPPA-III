@@ -73,3 +73,23 @@ and is not itself recompiled with sanitizers in the CI test. A process
 killed during a write may leave an uncommitted sibling temporary file.
 The JSON format certifies a completed mathematical search, not an
 independently checkable proof of every maximality assertion.
+
+
+## Follow-up audit
+
+The graph6 host EQ_O (two disjoint P3s) has a minimal obstruction
+inducing K2 + K1. All six embeddings fail EPPA; only four are
+themselves minimal, the other two contain smaller obstructions.
+The original report counted 4/6 and wrongly said "not strict".
+Count all embeddings containing a minimal obstruction. This fixes
+reporting, not the maximal-witness search or the saved catalogue.
+
+Preserve the historical supplied-generator ordering when a bounded
+product enumeration certifies that the supplied group contains all
+authoritative generators. A positive result proves equality;
+reaching the 100,000-permutation cap only means the test did not
+certify equality, so augment conservatively. The non-nauty backend
+uses the same check against the entire independently enumerated group.
+
+The Python reader additionally rejects noncanonical graph6, duplicate
+JSON keys, nonfinite JSON constants, and an unthresholded empty list.

@@ -306,7 +306,7 @@ int main(int argc, char **argv) try {
         std::cerr << e.what() << "\n"; return 1;
       }
       break;
-    case 'J': json_path = optarg; break;
+    case 'J': json_path = optarg; if(json_path.empty())throw std::runtime_error("empty JSON output path"); break;
     case 'S': draw = true; break;
     case 'F': family_shortcuts = false; break;
     case 'D': allow_disconnected = true; break;
@@ -354,6 +354,7 @@ int main(int argc, char **argv) try {
   if(skip_disconnected&&allow_disconnected)throw std::runtime_error("conflicting disconnected-host options");
   if(draw&&json_path.empty())throw std::runtime_error("--svg requires --json (legacy mode already draws)");
   validate_host();
+  if(draw&&!g.has_coords)throw std::runtime_error("SVG requires vertex coordinates (use new or g6 format)");
   rescale_coords_to_width(target_width);
   validate_host();
   const bool supplied=optind<argc;

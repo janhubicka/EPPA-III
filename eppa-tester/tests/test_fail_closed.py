@@ -9,6 +9,7 @@ import networkx as nx
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from witness_io import read_witnesses,same_witness_orbits
+import json
 
 class FailClosed(unittest.TestCase):
     def invoke(self,solver,host,output,fmt="g6",extra=(),gens=None):
@@ -92,5 +93,29 @@ class FailClosed(unittest.TestCase):
                     data,A,_=read_witnesses(out)
                     self.assertEqual(len(A),n)
                     self.assertEqual(data["witnesses"][0]["selected_vertices"],list(range(n)))
+
+    def test_strict_forbidden_report(self):
+        # 2P3: all six copies of K2 + K1 fail, although two contain
+        # smaller obstructions.
+        with tempfile.TemporaryDirectory() as t:
+            t=Path(t);host=t/"host.g6";host.write_text("EQ_O\n")
+            r=self.invoke("eppa",host,t/"result.json",extra=("--svg","--base",str(t/"drawing")))
+            self.assertEqual(r.returncode,0,r.stderr)
+            records=[p.read_text() for p in t.glob("drawing_failure_*_v001.txt")]
+            triples=[s for s in records if "Vertices: 3\n" in s and "Edges: 1\n" in s]
+            self.assertTrue(triples,records)
+            for s in triples:
+                self.assertIn("ForbiddenEmbeddings: 6\nForbiddenFailed: 6\nIsStrictForbidden: true",s)
+    def test_invalid_witness_reader(self):
+        with tempfile.TemporaryDirectory() as t:
+            t=Path(t);host=t/"host.g6";host.write_text("A_\n");out=t/"out.json"
+            self.assertEqual(self.invoke("eppa",host,out).returncode,0)
+            good=json.loads(out.read_text())
+            for field,value in [("host_graph6","A@"),("witnesses",[])]:
+                broken={**good,field:value}
+                out.write_text(json.dumps(broken))
+                with self.assertRaises(ValueError):read_witnesses(out)
+            out.write_text('{"schema":"duplicate",'+json.dumps(good)[1:])
+            with self.assertRaises(ValueError):read_witnesses(out)
 
 if __name__=="__main__":unittest.main()
