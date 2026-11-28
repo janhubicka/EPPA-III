@@ -1,0 +1,76 @@
+name: Native EPPA obstacle search audit
+on:
+  push:
+    branches: [eppa-obstacle-search]
+    paths:
+      - 'eppa-tester/**'
+      - '.github/workflows/eppa-native-obstacles.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-eppa-obstacle-search
+  cancel-in-progress: true
+env:
+  DATA_SHA: 516cbcb309d0441b91c7d60f6adf34c960e509c5
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 test-json graph-index obstacle-index -j 3
+          python eppa-tester/tests/test_obstacles.py
+      - name: Test arbitrary input above order 25
+        run: |
+          python - <<'PY'
+          import networkx as nx
+          with open('larger.g6','wb') as f:
+              for G in (nx.cycle_graph(30),nx.complete_graph(65),nx.complete_graph(128)):
+                  f.write(nx.to_graph6_bytes(G,header=False))
+          PY
+          eppa-tester/graph-index < larger.g6 > larger-index.jsonl
+          python eppa-tester/search_obstacles.py larger.g6 --output larger --jobs 2 --timeout 120
+          python eppa-tester/search_obstacles.py larger.g6 --output larger --jobs 2 --timeout 120 --resume
+      - name: Load immutable catalogue
+        run: |
+          git fetch origin "$DATA_SHA"
+          mkdir baseline
+          git archive "$DATA_SHA" catalogue | tar -x -C baseline
+      - name: Recompute obstacles natively and independently check their orbit lists
+        run: python eppa-tester/build_obstacles.py baseline/catalogue analysis --jobs 4 --native --cross-check-dual
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-obstacle-index
+          path: |
+            analysis/
+            larger/
+            larger-index.jsonl
+  sanitized:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        nauty: [0,1]
+    env:
+      ASAN_OPTIONS: detect_leaks=1:halt_on_error=1:abort_on_error=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=${{ matrix.nauty }} SANITIZE=1 SANITY=1 test-json -j 2

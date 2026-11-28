@@ -214,7 +214,7 @@ function renderObstacle(){
     const t=elem('text',{x:p.x+7,y:p.y-6,fill:red?'#8b2229':'#71837f','font-size':8});t.textContent=i;svg.append(t);
   }
   setText('obstacleCode',o.subgraph_graph6);
-  setText('obstacleDescription',(o.strict?'Strict forbidden type: no induced copy in this host has EPPA.':'Embedding-sensitive: this selected copy fails, but an isomorphic copy has EPPA.')+' Minimal failing vertices: '+o.selected_vertices.join(', ')+'.');
+  setText('obstacleDescription',(o.strict?'Strict forbidden type: no induced copy in this host has EPPA.':'Embedding-sensitive: this selected copy fails, but an isomorphic copy has EPPA.')+' Minimal failing vertices: '+o.selected_vertices.join(', ')+'.'+(o.partial_automorphism?' Nonextendible partial automorphism: '+o.partial_automorphism.map(([u,v])=>u+' → '+v).join(', ')+'.':'')+(o.positive_vertices?' EPPA copy: '+o.positive_vertices.join(', ')+'.':''));
 }
 $('obstaclesPanel').addEventListener('toggle',()=>{if($('obstaclesPanel').open)loadObstacles();});
 $('obstacleOrbit').onchange=()=>{$('obstacleInHost').checked=false;renderObstacle();};

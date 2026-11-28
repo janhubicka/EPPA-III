@@ -128,3 +128,10 @@ for homogeneous hosts. They are available in the published site artifact.
 The viewer draws strict types in red on their own, and sensitive obstacles
 in red inside their original host. The existing Řehořek illustration is reused
 from BANANA's standalone rehorek.pdf (source blob dc8ae2565eb05b4b1820b5d24eff3755ea08f34f), rasterized during the build.
+
+The native BFS can emit obstacles and failing partial maps directly, via
+`--json result.json --obstacles`. For sensitive types it also supplies an
+actual positive copy. The dual index remains an independent regression.
+Coherence filters on induced queries test a representative embedding per
+maximal orbit; an unmatched representative of a larger maximal witness
+is unresolved, not evidence that no matching embedding exists.

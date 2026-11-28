@@ -21,7 +21,11 @@ async function search(d){
         if(d.coherence==='all')return 'yes';
         const certificate=cases[r.host_graph6]?.pairs?.[w.selected_vertices.join(',')]?.coherent_certificate;
         const status=certificate?'yes':coherent(decode(r.host_graph6),w.query_embedding||w.selected_vertices,r.generators||[],true,budget(120,300000),10000).status;
-        return status==='unknown'?'unknown':status===d.coherence?'yes':'no';
+        // A single query embedding in a larger maximal witness need not
+        // represent every possible query embedding. A failed filter
+        // cannot establish nonexistence of a matching coherent copy.
+        if(status===d.coherence)return 'yes';
+        return status==='unknown'||(w.query_embedding&&w.query_embedding.length<w.selected_vertices.length)?'unknown':'no';
       };
       if(d.mode==='host'){
         try{if(r.host_graph6!==encode(Q)&&!findInduced(Q,decode(r.host_graph6),budget(100,100000)))continue;

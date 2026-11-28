@@ -98,8 +98,19 @@ try{
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent.startsWith('UsaCCA?')&&document.querySelector('#hostFacts').textContent.includes('imprimitive'),{},{timeout:30000});
   await page.locator('#obstaclesPanel summary').click();
   await page.waitForFunction(()=>!document.querySelector('#obstacleDetail').hidden,{},{timeout:30000});
-  assert((await page.locator('#obstacleDescription').textContent()).includes('Embedding-sensitive'));
+  await page.waitForFunction(()=>document.querySelector('#obstacleDescription').textContent.includes('Strict forbidden'),{},{timeout:30000});
   assert(await page.locator('#obstacleDrawing circle[fill="#c64d50"]').count()>0);
+  // On the blow-up, an independent triple can have a good or bad
+  // embedding. Exercise its red embedding-sensitive view.
+  await page.selectOption('#mode','host');
+  await page.fill('#query','XsaCCA?_C?N_^?^?N_Bw??~{B~oF~_F~_B~o^}?B~o?N~??^}??');
+  await page.click('button[type=submit]');
+  await page.waitForFunction(()=>document.querySelector('#hostCode').textContent.startsWith('XsaCCA?')&&!document.querySelector('#obstacleDetail').hidden,{},{timeout:30000});
+  const sensitive=await page.locator('#obstacleOrbit option').evaluateAll(opts=>opts.find(o=>o.textContent.includes('embedding-sensitive'))?.value);
+  assert.notEqual(sensitive,undefined);
+  await page.selectOption('#obstacleOrbit',sensitive);
+  assert((await page.locator('#obstacleDescription').textContent()).includes('Embedding-sensitive'));
+  assert.equal(await page.locator('#obstacleDrawing circle').count(),25);
   await page.click('#examplePentagon');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='DUW'&&document.querySelector('#obstaclesStatus').textContent.includes('No EPPA obstacles'),{},{timeout:30000});
   assert.equal(errors.length,0,errors.join('\n'));

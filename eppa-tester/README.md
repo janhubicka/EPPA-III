@@ -169,3 +169,12 @@ For the BFS checker, a transposition of two selected vertices is used to prune t
 ### Native minimal EPPA obstacles
 
 `./eppa --format g6 --include-disconnected --obstacles --json result.json host.g6` saves all minimal obstacle orbits, failing partial automorphisms, strictness and a positive copy for sensitive types. It supports the ordinary solver bound of 128 vertices; graph-index now also supports extended graph6. See [algorithm and proof](benchmarks/native-obstacles.md). The threshold filters the positive witness list only. Nonhomogeneous structural shortcuts are bypassed when saving failing maps. The transversal solver does not yet expose this option.
+
+### Restartable batches of larger graphs
+
+```sh
+make NAUTY=1 NATIVE=1 eppa graph-index
+python3 search_obstacles.py larger-hosts.g6 --output obstacle-results --jobs 4 --timeout 600 --resume
+```
+
+The driver accepts arbitrary graph6 lists, independently of alltrans. Each completed labelled host is saved atomically, and failures/timeouts are explicit in runs.jsonl. Resume reuses only matching complete host/threshold records. Native and standalone solvers support order 128; graph-index supports extended graph6 as well. Worst-case search is still exponential. The existing order-25 dual obstruction index remains an independent cross-check, not a prerequisite for larger searches.

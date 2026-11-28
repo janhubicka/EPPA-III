@@ -97,6 +97,8 @@ def solve_and_classify_one(task):
                        "--json",str(outfile)]
                 if args.include_disconnected:
                     cmd.append("--include-disconnected")
+                if args.obstacles:
+                    cmd.append("--obstacles")
                 cmd += [str(graph_file),*genargs]
                 proc = subprocess.run(cmd,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,
                                       text=True,timeout=args.timeout)
@@ -141,6 +143,7 @@ def main():
     parser.add_argument("--backend",choices=("native","bliss","enumeration"),default="native")
     parser.add_argument("--threshold",type=threshold_arg,default=Fraction(1,2))
     parser.add_argument("--include-disconnected",action="store_true")
+    parser.add_argument("--obstacles",action="store_true",help="Save all minimal obstacles with the BFS solver")
     parser.add_argument("--include-complements",action="store_true")
     parser.add_argument("--cover-shortcut",action="store_true",
                         help="Construct an explicit half witness for uniform covers; NOT exhaustive")
@@ -162,6 +165,8 @@ def main():
         parser.error("custom catalogue requires exactly one order")
     if args.g6_file and args.alltrans_dir:
         parser.error("choose one custom catalogue source")
+    if args.obstacles and (args.solver!="old" or args.cover_shortcut):
+        parser.error("--obstacles requires the BFS solver (--solver old), without the cover shortcut")
     if args.cover_shortcut and (args.threshold!=Fraction(1,2) or args.solver=="both"):
         parser.error("cover shortcut is half-threshold only and cannot be used for cross-solver audit")
     if args.witness_dir:

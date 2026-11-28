@@ -34,8 +34,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libnauty-dev pkg-config poppler-utils
           python -m pip install networkx
-          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index obstacle-index -j 2
+          make -C eppa-tester NAUTY=1 NATIVE=1 eppa graph-index obstacle-index -j 3
           python eppa-tester/tests/test_obstacles.py
+          python eppa-tester/tests/test_native_obstacles.py
           node webapp/test.mjs "$PWD/eppa-tester/graph-index"
           node --check webapp/app.mjs
           node --check webapp/worker.mjs
