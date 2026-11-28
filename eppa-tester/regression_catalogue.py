@@ -96,7 +96,7 @@ def main():
     p.add_argument("--shard",type=int,default=0)
     p.add_argument("--jobs",type=int,default=3)
     p.add_argument("--timeout",type=float,default=120)
-    p.add_argument("--solver",default="eppa",choices=("eppa","eppa_transversal"))
+    p.add_argument("--solver",default="eppa",choices=("eppa","eppa_transversal","eppa-pgo"))
     args=p.parse_args()
     if not 0<=args.shard<args.shards or args.jobs<1 or args.timeout<=0:
         p.error("invalid shard, worker count, or timeout")

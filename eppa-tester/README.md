@@ -118,3 +118,34 @@ python3 regression_catalogue.py /path/to/pinned/catalogue --output regression --
 ```
 For order 24, put the verified original alltrans24.g6 in data/alltrans/.
 The GitHub Actions workflow fetches it from the pinned data snapshot.
+
+### GCC profile-guided optimization (experimental)
+
+`make NATIVE=1 pgo` builds a separate `eppa-pgo` executable with
+`-fprofile-generate` and `-fprofile-use`, using a freshly instrumented solver
+and a deterministic mixture of graph families. Both stages use the same
+absolute output path; missing/mismatched GCC profiles are treated as errors.
+`-fprofile-partial-training` preserves normal optimization of cold paths
+(including drawing and parsing). The script requires GCC and native nauty.
+The generated binary is specific to the compiler and machine; do not
+distribute it as a portable release binary.
+
+```sh
+make NATIVE=1 pgo-benchmark
+# Or customize the corpus / repetition counts:
+python3 train_pgo.py --native --training-file train.g6 --benchmark
+```
+
+Training includes rook, Johnson, triangular, prism, cube, generalized clique
+cover, circulant, homogeneous and nontransitive hosts. Benchmark cases are
+not used for training (even up to complementation/isomorphism). Every
+successful benchmark compares marked-host witness orbits; elapsed time,
+CPU time, full graph6 inputs, compiler flags and repetitions are recorded
+in `pgo-report.json`. Compare with the same CPU-native unprofiled binary.
+The slower cases are reported too. The PGO binary is opt-in, not the
+default solver: performance improvements are workload-dependent.
+
+The CI job trains and tests on one runner (CPU-native binaries must not
+be copied to runners with different architectures), then recomputes the
+19,453 completed baseline entries. Six previously incomplete baseline
+hosts are not counted as passes.

@@ -1,0 +1,51 @@
+name: EPPA GCC profile-guided optimization
+on:
+  push:
+    branches: [eppa-pgo-performance]
+    paths:
+      - 'eppa-tester/**'
+      - '.github/workflows/eppa-pgo.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eppa-pgo-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DATA_SHA: 69753d5d0c95debad8f9db882b3dda26d897997f
+jobs:
+  train-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          lscpu
+      - name: Train GCC and benchmark on held-out hosts
+        run: python eppa-tester/train_pgo.py --native --benchmark --report pgo-report.json
+      - name: Fetch pinned catalogue
+        run: |
+          git fetch origin "$DATA_SHA"
+          mkdir baseline
+          git archive "$DATA_SHA" catalogue alltrans24.g6 | tar -x -C baseline
+          cp baseline/alltrans24.g6 eppa-tester/data/alltrans/
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index
+      - name: Regress PGO solver against all previously completed catalogue hosts
+        run: |
+          python eppa-tester/regression_catalogue.py baseline/catalogue --output regression --jobs 3 --timeout 120 --solver eppa-pgo
+          python eppa-tester/summarize_catalogue_regression.py baseline/catalogue regression --baseline-commit "$DATA_SHA" --solver-commit "$GITHUB_SHA" --output pgo-regression-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pgo-results
+          path: |
+            pgo-report.json
+            pgo-regression-summary.json
+            regression/

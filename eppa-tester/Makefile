@@ -25,7 +25,7 @@ $(BACKEND_STAMP):
 	touch $@
 
 .DEFAULT_GOAL := all
-.PHONY: all clean test figures figures-svg test-json
+.PHONY: all clean test figures figures-svg test-json pgo pgo-benchmark
 
 all: $(BINARIES)
 
@@ -37,6 +37,14 @@ eppa_transversal: eppa_transversal.cpp eppa_common.h eppa_cli.h $(BACKEND) $(BAC
 
 graph-index: graph_index.cpp nauty_backend.cpp $(BACKEND_STAMP)
 	$(CXX) $(CXXFLAGS) $(ARCH_FLAGS) $(NAUTY_CFLAGS) graph_index.cpp nauty_backend.cpp -o $@ $(NAUTY_LIBS)
+
+# Build a separate binary with a fresh GCC profile. The ordinary solver stays
+# portable/unprofiled unless NATIVE=1 is explicitly selected.
+pgo:
+	python3 train_pgo.py --cxx "$(CXX)" --cxxflags "$(CXXFLAGS)" $(if $(filter 1,$(NATIVE)),--native,)
+
+pgo-benchmark:
+	python3 train_pgo.py --cxx "$(CXX)" --cxxflags "$(CXXFLAGS)" $(if $(filter 1,$(NATIVE)),--native,) --benchmark
 
 test-json: all
 	python3 tests/test_witness_json.py
@@ -55,7 +63,7 @@ figures: all
 	./cp-all.sh
 
 clean:
-	rm -f $(BINARIES) graph-index .backend-*
+	rm -f $(BINARIES) eppa-pgo graph-index .backend-*
 	rm -f *_parsed.txt *_gens.txt *_time.err
 	rm -f *_subgraph_*.svg *_subgraph_*.txt *_failure_*.svg *_failure_*.txt
 	rm -f *_subgraphs.pdf *_failures.pdf
