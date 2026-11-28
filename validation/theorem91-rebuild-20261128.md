@@ -343,3 +343,8 @@ with intersection size two. Independent checks of the displayed
 labellings against all 144 and 400 ordered host adjacency pairs passed.
 Both natural pair systems are retained explicitly. The model
 isomorphisms and the named homogeneity certificates await CI.
+
+The previous consolidated CI run 46179563090 was still building when
+this new batch was prepared. Publish with CI skipped at the tip to
+avoid cancelling that expensive run. The named-model batch still needs
+its own exact-head build and axiom audit after the previous result.
