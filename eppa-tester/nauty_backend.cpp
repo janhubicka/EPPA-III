@@ -1,5 +1,6 @@
 // Separate translation unit: nauty's graph typedef clashes with EPPA's class.
 #include <vector>
+#include <cstddef>
 #include <utility>
 #include <stdexcept>
 #if __has_include(<nauty/nauty.h>)
@@ -19,7 +20,7 @@ std::vector<std::vector<int>> eppa_nauty_generators(
   if (!n) return {};
   const int m=SETWORDSNEEDED(n);
   nauty_check(WORDSIZE,m,n,NAUTYVERSIONID);
-  std::vector<graph> G(static_cast<size_t>(m)*n);
+  std::vector<graph> G(static_cast<std::size_t>(m)*n);
   std::vector<int> lab(n), ptn(n), orbits(n);
   EMPTYGRAPH(G.data(),m,n);
   for (const auto& edge: edges)

@@ -17,7 +17,7 @@ import networkx as nx
 import classify_eppa_witness as cew
 import generate_alltrans as ga
 from cover_shortcut import find_cover_certificate
-from witness_io import SCHEMA, read_witnesses, same_witness_orbits
+from witness_io import SCHEMA, read_witnesses, same_witness_orbits, verify_cover_certificate
 
 HERE = Path(__file__).resolve().parent
 
@@ -68,6 +68,7 @@ def solve_and_classify_one(task):
                         "status":"cover_certificate","method":"explicit-uniform-cover",
                         "automorphism_backend":"constructive","witnesses":[row]}
                 G = nx.from_graph6_bytes(row["subgraph_graph6"].encode("ascii"))
+                verify_cover_certificate(H,row)
                 save(data)
                 pairs = cew.classify_witness_records(H,[(row,G)],args.templates)
                 if any(r["classification_status"]=="unclassified" for r in pairs):
@@ -165,6 +166,8 @@ def main():
         parser.error("cover shortcut is half-threshold only and cannot be used for cross-solver audit")
     if args.witness_dir:
         args.witness_dir.mkdir(parents=True,exist_ok=True)
+        if any(args.witness_dir.glob('n*-*.json')):
+            parser.error('witness directory already contains census output; use a fresh directory')
     bins = ["eppa"] if args.solver=="old" else ["eppa_transversal"] if args.solver=="new" else ["eppa","eppa_transversal"]
     subprocess.run(["make","-C",str(HERE),"NAUTY="+("1" if args.backend=="native" else "0"),*bins],check=True)
 

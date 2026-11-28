@@ -4,6 +4,10 @@ Lean formalization and independent validation notes for *Graphs with Small EPPA 
 
 The manuscript is **not edited in this repository** by the formalization workflow.
 
+## Release candidate
+
+See [arXiv validation companion](docs/arxiv-release.md) for exact-statement scope, pinned dependency verification and source-archive preparation. The [computational quick start](eppa-tester/README.md) documents the graph6/JSON/native-nauty workflow.
+
 ## Suggested manuscript corrections
 
 The author-facing, source-anchored register is
@@ -33,7 +37,7 @@ The fuller historical audit remains in
 
 First target: generalised clique covers (Definitions 1.5--1.6, Lemma 3.7 and Claims 3.8--3.11).
 
-Build with `lake update && lake exe cache get && lake build`, and audit with `lake env lean CheckAxioms.lean` followed by `python3 scripts/check_axioms.py axioms.log CheckAxioms.lean`.
+Build with `lake exe cache get && lake build`, and audit with `lake env lean CheckAxioms.lean` followed by `python3 scripts/check_axioms.py axioms.log CheckAxioms.lean`.
 
 A green build validates only the declarations listed in `CheckAxioms.lean`; the manuscript's classification claims remain open until their exact mathematical statements have Lean proofs.
 The exact complement-transport theorem is in `EPPAIII/EPPA/ComplementTransport.lean`; it complements both selected graph and host.

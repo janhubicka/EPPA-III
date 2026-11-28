@@ -8,6 +8,30 @@ SCHEMA = "eppa-witnesses-v1"
 def read_g6(code):
     return nx.from_graph6_bytes(code.encode("ascii"))
 
+def verify_cover_certificate(H,row):
+    """Verify the explicit uniform-cover isomorphism, without trusting classification."""
+    c = row["cover"]
+    s,t,X,Y,complement,P = (c[k] for k in ("s","t","X","Y","complement","model_to_host"))
+    n = len(H)
+    if (type(s) is not int or type(t) is not int or s < 1 or t < 1 or
+            2*s*t != n or X not in ("0","1","M","Mbar") or Y not in ("0","1")
+            or type(complement) is not bool or not isinstance(P,list)
+            or any(type(v) is not int for v in P) or sorted(P) != list(range(n))):
+        raise ValueError("invalid cover parameters or permutation")
+    if row["selected_vertices"] != sorted(P[:s*t]):
+        raise ValueError("cover selection is not the certified half")
+    def adjacent(u,v):
+        side,i,a = u//(s*t),(u//t)%s,u%t
+        side2,j,b = v//(s*t),(v//t)%s,v%t
+        if side == side2:
+            return i == j
+        entry = X if i == j else Y
+        return entry == "1" or (entry == "M" and a == b) or (entry == "Mbar" and a != b)
+    for u in range(n):
+        for v in range(u):
+            if H.has_edge(P[u],P[v]) != (adjacent(u,v) != complement):
+                raise ValueError("cover permutation does not preserve adjacency")
+
 def read_witnesses(path):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if data.get("schema") != SCHEMA:
@@ -43,6 +67,8 @@ def read_witnesses(path):
         if len(G) != len(S) or any(G.has_edge(i,j) != H.has_edge(S[i],S[j])
                                    for i in range(len(S)) for j in range(i)):
             raise ValueError("selection does not induce declared graph6")
+        if status == "cover_certificate":
+            verify_cover_certificate(H,row)
         result.append((row,G))
     return data,H,result
 

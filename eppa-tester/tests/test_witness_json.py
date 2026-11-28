@@ -1,5 +1,6 @@
 """Regression tests for labelled data and actual embedding orbits."""
 from pathlib import Path
+import copy
 import subprocess
 import sys
 import tempfile
@@ -8,7 +9,7 @@ import networkx as nx
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from witness_io import read_witnesses, same_embedding_orbit, same_witness_orbits
+from witness_io import read_witnesses, same_embedding_orbit, same_witness_orbits, verify_cover_certificate
 from cover_shortcut import find_cover_certificate
 import classify_eppa_witness as cew
 
@@ -59,6 +60,11 @@ class WitnessJSONTest(unittest.TestCase):
         row = find_cover_certificate(H)
         self.assertIsNotNone(row)
         self.assertEqual(len(row["selected_vertices"]),9)
+        verify_cover_certificate(H,row)
+        bad = copy.deepcopy(row)
+        bad["cover"]["model_to_host"][0] = bad["cover"]["model_to_host"][1]
+        with self.assertRaises(ValueError):
+            verify_cover_certificate(H,bad)
         self.assertTrue(cew.classify_pair(H,nx.from_graph6_bytes(row["subgraph_graph6"].encode("ascii"))))
 
     def test_classification_below_half(self):

@@ -20,7 +20,33 @@ This directory contains the C++ EPPA solvers, manuscript figure reproduction scr
 | `data/` | Bundled `alltrans` `.g6` files (`n = 4..23, 25, 27`), base figures (`clebsch.pdf`, `icosahedron.pdf`, `schafli.svg`, `fourgrid.pdf`), `small_rank3_graphs.csv`, and large rank-3 `.txt` inputs (`data/check/`) |
 | `tests/` | Unit tests and regression suite (`test_eppa_common.cpp`, `test_classify_eppa_witness.py`, `test_rank3_pipeline.py`, `test_rank3_screening.py`, `run_regression_tests.py`) |
 
-## Quick Start
+## Data-first quick start (recommended)
+
+Install C++17, make, libnauty development headers and Python 3.10+ with NetworkX. For example on Ubuntu 24.04: `sudo apt install g++ make libnauty2-dev nauty pkg-config`. The native solver requires no Python automorphism wrapper. The legacy figure and Bliss workflows still require python-igraph and optional PDF tools.
+
+```sh
+make NAUTY=1
+./eppa --format g6 --threshold 1/2 --json witnesses.json 'IheA@GUAo'
+python3 classify_eppa_witness.py --help
+python3 classify_eppa_witness.py witnesses.json
+./eppa_transversal --format g6 --threshold 1/3 --json thirds.json 'IheA@GUAo'
+./eppa --format g6 --threshold 1/2 --json witnesses.json --svg 'IheA@GUAo'
+python3 run_alltrans_catalogue.py --orders 4-15 --solver both --out-json census.json
+python3 run_alltrans_catalogue.py --orders 16-20 --threshold 1/3 --witness-dir thirds --out-json thirds.json -j 8 --timeout 600
+python3 run_alltrans_catalogue.py --orders 16-20 --cover-shortcut --out-json fast-half.json
+```
+
+The solver takes either graph6 text or a single-graph `.g6` file; `--format new` retains the coordinate-aware text format. `--threshold a/b` means at least `ceil(a*n/b)` vertices; `--half` is the old shorthand. Omitting the threshold searches all nonempty maximal selections. JSON mode skips disconnected hosts by default, with `--include-disconnected` to override; the census normally skips disconnected hosts and disconnected complements and deduplicates complements. For explicit catalogue files or `--filter-g6`, complement deduplication is disabled, so explicitly selected dense graphs are retained. Use `--include-disconnected` to include disconnected orientations too.
+
+`eppa-witnesses-v1` records the labelled host graph6, rational threshold, search status and method, automorphism backend, and selected vertices (zero based, ascending) with their induced graph6. `complete` means maximal EPPA selections above the threshold were enumerated up to ambient automorphism; `skipped_disconnected` is not a negative EPPA result. JSON is the exchange format; SVG is optional, PDF is only a legacy input/export format. The classifier validates the labelled induced graph and treats below-half selections as outside the theorem, not classification failures.
+
+`--cover-shortcut` recognizes a uniform generalized clique cover by a verified isomorphism, and constructs an EPPA half using simultaneous permutations of corresponding cliques. It returns `cover_certificate`, not `complete`: this certifies existence only and is prohibited with `--solver both` or thresholds other than 1/2. Homogeneous equal-clique unions and their complements have a separate exact shortcut. For independent exhaustive verification omit `--cover-shortcut`. Timeouts and errors remain explicit in the census report.
+
+`--solver both` compares marked-host isomorphism classes (actual embedding orbits), not just abstract induced subgraph isomorphism. `--backend bliss` retains the historical Python/igraph comparison; `--backend enumeration` is intended for small graphs. Use a new witness directory for each run.
+
+Run `make NAUTY=1 test-json` for focused data-first tests; see the historical instructions below for the full paper-figure regression.
+
+## Legacy figure workflow and reference commands
 
 ### Dependencies
 
