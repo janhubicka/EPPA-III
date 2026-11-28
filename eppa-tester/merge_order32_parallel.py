@@ -12,8 +12,8 @@ import order32_pilot as P
 def request(path):
     r=json.loads(path.read_text())
     strata=r["strata"]
-    if len(strata)!=3 or len({s["degree"] for s in strata})!=3:
-        raise ValueError("three distinct degree pairs are required")
+    if len(strata)!=2 or len({s["degree"] for s in strata})!=2:
+        raise ValueError("two distinct degree pairs are required")
     for s in strata:
         d=s["degree"];limit=s["limit"]
         if type(d) is not int or not 0<=d<16 or type(limit) is not int or not 0<=limit<=P.COUNTS[d]:
