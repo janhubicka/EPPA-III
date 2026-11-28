@@ -29,7 +29,7 @@ def digest_file(path,algorithm="sha256"):
         for chunk in iter(lambda:f.read(1<<20),b""):h.update(chunk)
     return h.hexdigest()
 
-def fetch(path):
+def fetch(path,*,max_bytes=50_000_000):
     if path.exists() and digest_file(path,"md5")==MD5:return
     path.parent.mkdir(parents=True,exist_ok=True)
     tmp=path.with_suffix(".part")
@@ -39,7 +39,7 @@ def fetch(path):
                 total=0
                 for chunk in iter(lambda:r.read(1<<20),b""):
                     total+=len(chunk)
-                    if total>50_000_000:raise ValueError("unexpected archive size")
+                    if total>max_bytes:raise ValueError("unexpected archive size")
                     f.write(chunk)
             if digest_file(tmp,"md5")!=MD5:raise ValueError("archive checksum mismatch")
             os.replace(tmp,path);return
