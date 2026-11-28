@@ -1,0 +1,19 @@
+{
+  "schema": "eppa-order-expansion-v1",
+  "order": 29,
+  "hosts": 1182,
+  "complement_groups": 596,
+  "statuses": {
+    "complete": 1182
+  },
+  "complete": true,
+  "previous_complete": 0,
+  "attempted_pairs": 596,
+  "search_budget_seconds": 90.0,
+  "per_host_timeout": 3.0,
+  "jobs": 2,
+  "elapsed_seconds": 6.618,
+  "unresolved_sample": [],
+  "sha256": "96001cdf717ddef4b4433732f5bb4f72ae6310cf7329ef86bf1bc15d8410a9b9",
+  "solver_sha256": "c64e65a60ad20895c2746f3d6de1d7b7402a99965101a7e69ae886364142b3af"
+}
