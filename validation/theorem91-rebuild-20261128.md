@@ -201,3 +201,19 @@ Next: handle independent partial maps, transfer the rooted
 extension theorem back to arbitrary selected graphs, and prove
 the mixed-five-clique reduction to O6 and X. All new Lean work
 awaits CI; these are not yet full checked Schläfli criteria.
+
+## Arbitrary Schläfli partial-map extension
+
+SchlafliUniformFive implements the global equivalence between EPPA
+and uniform extendability of actual five-cliques, by normalizing an
+ordered adjacent pair when present, and otherwise an independent
+pair. The unique third nonneighbour of vertices 5 and 6, distinct from
+those anchors, is vertex 16 (independently checked from the double-six
+adjacency rules). The general positive proof uses the rooted
+intersection-profile extension and transports the selected five-tuples
+through the source and target normalization automorphisms.
+
+This batch is an implementation pending exact-head CI. The remaining
+Schläfli target is the reduction of the uniform-five criterion to
+the two printed forbidden configurations. The identification of X
+with the actual manuscript figure remains a separate source check.

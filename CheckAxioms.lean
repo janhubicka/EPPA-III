@@ -1628,3 +1628,8 @@ import EPPAIII
 #print axioms EPPAIII.Primitive.schlafliIndexSwap_auto
 #print axioms EPPAIII.Primitive.schlafli_normalize_vertex
 #print axioms EPPAIII.Primitive.schlafli_normalize_edge
+#print axioms EPPAIII.Primitive.schlafli_normalize_root_nonedge
+#print axioms EPPAIII.Primitive.schlafli_normalize_nonedge
+#print axioms EPPAIII.Primitive.schlafli_independent_extension
+#print axioms EPPAIII.Primitive.schlafli_eppa_of_uniformFive
+#print axioms EPPAIII.Primitive.schlafli_eppa_iff_uniformFive
