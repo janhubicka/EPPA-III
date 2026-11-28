@@ -26,7 +26,7 @@ A graph is **homogeneous** if it is its own EPPA witness. Gardiner's finite clas
 
 The occupancy of an embedded graph G in its host H is
 
-$$\operatorname{occ}(G,H)=\frac{|V(G)|}{|V(H)|}.$$
+**Occupancy(G, H) = |V(G)| / |V(H)|.**
 
 For example, a five-vertex selection in a ten-vertex host has occupancy 1/2. The [main classification theorem](Small-Witness-Classification.md) concerns occupancy at least 1/2. The database does not impose this threshold on its stored witnesses; in searches for a particular query graph, the occupancy is that of the **query**, not its containing maximal selection. A zero threshold requests every nonempty selection.
 
