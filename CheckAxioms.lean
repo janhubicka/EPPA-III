@@ -1567,3 +1567,12 @@ import EPPAIII
 #print axioms EPPAIII.TwoGraphs.homogeneous_two_graph_nontrivial_descendant_of_gardiner
 #print axioms EPPAIII.TwoGraphs.homogeneous_two_graph_nontrivial_order_of_gardiner
 #print axioms EPPAIII.Primitive.homogeneousTwoGraphOrderRecognition_of_gardiner
+#print axioms EPPAIII.eppa_embedding_of_induced_embedding
+#print axioms EPPAIII.eppa_on_subset_downward
+#print axioms EPPAIII.non_eppa_on_subset_upward
+#print axioms EPPAIII.eppa_iff_avoids_minimal_obstructions
+#print axioms EPPAIII.LineGraph.shared_point_has_matching_signature
+#print axioms EPPAIII.TwoGraphs.taylor_full_fibre_with_third_not_eppa
+#print axioms EPPAIII.TwoGraphs.taylor_ep_subset_has_no_full_fibre_and_third
+#print axioms EPPAIII.TwoGraphs.taylor_single_fibre_eppa
+#print axioms EPPAIII.TwoGraphs.taylor_eppa_iff_no_full_fibre_and_third

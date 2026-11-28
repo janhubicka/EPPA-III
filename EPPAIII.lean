@@ -560,3 +560,9 @@ import EPPAIII.Primitive.RookPublishedRecognition
 import EPPAIII.Primitive.AffineRankThreeSourceAdapters
 import EPPAIII.Primitive.SporadicRankThreeSourceAdapters
 import EPPAIII.TwoGraphs.TwoGraphOrderFromGardiner
+import EPPAIII.EPPA.Hereditary
+import EPPAIII.EPPA.InducedSubsetEPPA
+import EPPAIII.EPPA.IncidenceSignature
+import EPPAIII.EPPA.MinimalObstructions
+import EPPAIII.TwoGraphs.TaylorObstacleNecessary
+import EPPAIII.TwoGraphs.TaylorObstacleFull
