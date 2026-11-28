@@ -1,5 +1,6 @@
 // Browser graph algorithms, also runnable under Node for regression tests.
-// All vertex indices are the original graph6 labels. Orders <=25 fit in a bitmask.
+// All vertex indices are the original graph6 labels. Orders <=30 fit in a nonnegative signed 32-bit bitmask.
+export const MAX_CATALOGUE_ORDER=30;
 export class Limit extends Error {}
 export function budget(ms=3000, max=5000000) {
   const deadline=Date.now()+ms; let count=0;
@@ -8,7 +9,7 @@ export function budget(ms=3000, max=5000000) {
 export function decode(code) {
   code=code.trim().replace(/^>>graph6<</,"");
   const n=code.charCodeAt(0)-63;
-  if (!(n>=1&&n<=25)||code.length!==1+Math.ceil(n*(n-1)/12)||[...code].some(c=>c.charCodeAt(0)<63||c.charCodeAt(0)>126)) throw Error("Invalid graph6 (supported orders 1–25)");
+  if (!(n>=1&&n<=MAX_CATALOGUE_ORDER)||code.length!==1+Math.ceil(n*(n-1)/12)||[...code].some(c=>c.charCodeAt(0)<63||c.charCodeAt(0)>126)) throw Error("Invalid graph6 (supported orders 1–30)");
   const bits=n*(n-1)/2;
   if(bits%6 && ((code.charCodeAt(code.length-1)-63)&((1<<(6-bits%6))-1)))throw Error("Nonzero graph6 padding bits");
   const A=Array.from({length:n},()=>Array(n).fill(false)); let k=0;
