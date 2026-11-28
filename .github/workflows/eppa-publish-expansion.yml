@@ -28,6 +28,7 @@ jobs:
           BASE=$(git rev-parse FETCH_HEAD)
           mkdir site
           git archive "$BASE" | tar -x -C site
+          python scripts/eppa_site_storage.py restore site
           git fetch origin refs/heads/eppa-catalogue-expansion-data
           DATA=$(git rev-parse FETCH_HEAD)
           git archive "$DATA" expansion | tar -x
@@ -46,6 +47,7 @@ jobs:
           make -C eppa-tester NAUTY=1 NATIVE=1 graph-index obstacle-index -j 2
           python eppa-tester/tests/test_obstacles.py
           node webapp/test.mjs "$PWD/eppa-tester/graph-index"
+          python scripts/test_eppa_site_storage.py
       - name: Append complete new orders only
         run: |
           python eppa-tester/publish_expansion_site.py site expansion --through "$THROUGH" --data-commit "$EXPANSION_SHA" --seconds-per-order 240 --annotation-seconds 120
@@ -60,14 +62,19 @@ jobs:
         run: |
           python eppa-tester/build_named_graphs.py site/catalogue site/named-graphs.json
           node webapp/test-names-layouts.mjs site/named-graphs.json
-      - name: Browser smoke tests on the enlarged snapshot
+      - name: Losslessly compress the website and remove redundant large-order files
+        run: |
+          cp -a site/catalogue /tmp/eppa-reference-catalogue
+          python scripts/eppa_site_storage.py pack site
+          cat site/site-storage.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Browser smoke tests on the compressed snapshot
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
           python -m http.server 8765 --directory site >/tmp/eppa-http.log 2>&1 &
           node webapp/browser-test.mjs
-          node webapp/expansion-browser-test.mjs site
-          node webapp/large-order-browser-test.mjs site
+          node webapp/expansion-browser-test.mjs site /tmp/eppa-reference-catalogue
+          node webapp/large-order-browser-test.mjs site /tmp/eppa-reference-catalogue
       - uses: actions/upload-artifact@v4
         with:
           name: eppa-web-explorer
@@ -84,14 +91,14 @@ jobs:
           python - <<'PY'
           import json,hashlib,os
           from pathlib import Path
-          old=Path('/tmp/eppa-expanded-data/catalogue');new=Path('site/catalogue')
+          old=Path('/tmp/eppa-expanded-data/catalogue');new=Path('/tmp/eppa-reference-catalogue')
           a=json.loads((old/'index.json').read_text());b=json.loads((new/'index.json').read_text())
           assert len(a['orders'])<=len(b['orders'])
           for r in a['orders']:
               assert hashlib.sha256((old/r['file']).read_bytes()).hexdigest()==r['sha256']
               assert hashlib.sha256((new/r['file']).read_bytes()).hexdigest()==r['sha256']
           PY
-          cp -a site/catalogue/. /tmp/eppa-expanded-data/catalogue/
+          cp -a /tmp/eppa-reference-catalogue/. /tmp/eppa-expanded-data/catalogue/
           for n in $(python -c 'import json; print(*[r["order"] for r in json.load(open("site/catalogue/index.json"))["orders"] if r["order"]>=26])'); do
             if [ -f "expansion/alltrans$n.g6" ]; then cp "expansion/alltrans$n.g6" "expansion/alltrans$n.source.json" /tmp/eppa-expanded-data/; fi
           done

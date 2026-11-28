@@ -1,19 +1,23 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
 import {bucketFor} from './catalogue-io.mjs';
 const site=process.argv[2]||'site';
+const reference=process.argv[3]||site+'/catalogue';
+const packed=fs.existsSync(site+'/site-storage.json');
+const payload=path=>packed?gunzipSync(fs.readFileSync(path+'.gz')).toString('utf8'):fs.readFileSync(path,'utf8');
 const manifest=JSON.parse(fs.readFileSync(site+'/catalogue/index.json','utf8'));
 const n=30;if(!manifest.orders.some(o=>o.order===n))process.exit(0);
-const rows=fs.readFileSync(site+'/catalogue/eppa30.jsonl','utf8').trim().split('\n').map(JSON.parse);
-const filters=JSON.parse(fs.readFileSync(site+'/analysis/filters30.json','utf8'));
+const rows=fs.readFileSync(reference+'/eppa30.jsonl','utf8').trim().split('\n').map(JSON.parse);
+const filters=JSON.parse(payload(site+'/analysis/filters30.json'));
 const index=JSON.parse(fs.readFileSync(site+'/browser-catalogue/index.json','utf8')).orders[n];
 assert(index&&index.buckets>1);assert.equal(index.counts.reduce((a,b)=>a+b,0),rows.length);
 const expected=rows.filter(r=>filters[r.host_graph6].connected&&filters[r.host_graph6].coconnected&&r.witnesses.some(w=>w.selected_vertices.length>=15));
 assert(expected.length>0);
 const record=expected[0];
 const bucket=String(bucketFor(record.host_graph6,index.buckets)).padStart(3,'0');
-assert(fs.readFileSync(site+'/browser-catalogue/30/'+bucket+'.jsonl','utf8').split('\n').filter(Boolean).map(JSON.parse).some(r=>r.host_graph6===record.host_graph6));
+assert(payload(site+'/browser-catalogue/30/'+bucket+'.jsonl').split('\n').filter(Boolean).map(JSON.parse).some(r=>r.host_graph6===record.host_graph6));
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1280,height:1000}}),errors=[],requests=[];
 page.on('pageerror',e=>errors.push(e.message));
@@ -29,7 +33,13 @@ try{
   assert.equal(await page.locator('#searchProgress').evaluate(el=>el.value),rows.length);
   assert.equal(await page.locator('#resultCount').textContent(),expected.length.toLocaleString('en-US')+' witnesses');
   assert(requests.some(s=>s.includes('/browser-catalogue/30/')));
-  assert(!requests.some(s=>s.endsWith('/catalogue/eppa30.jsonl')));
+  if(packed){
+    assert(requests.some(s=>/\/browser-catalogue\/30\/\d+\.jsonl\.gz$/.test(s)));
+    assert(requests.some(s=>s.endsWith('/analysis/filters30.json.gz')));
+    assert(!requests.some(s=>/\/browser-catalogue\/30\/\d+\.jsonl$/.test(s)));
+    assert(!fs.existsSync(site+'/catalogue/eppa30.jsonl')&&!fs.existsSync(site+'/catalogue/eppa30.jsonl.gz'));
+  }
+  assert(!requests.some(s=>/\/catalogue\/eppa30\.jsonl(?:\.gz)?$/.test(s)));
   const url=new URL('http://127.0.0.1:8765/');url.searchParams.set('host',record.host_graph6);
   await page.goto(url.href);
   await page.waitForFunction(code=>document.querySelector('#hostCode').textContent===code,record.host_graph6,{timeout:30000});
@@ -49,7 +59,7 @@ try{
   const selected=await page.locator('#selectedVertices').textContent();
   await page.selectOption('#layout','rows');
   assert.equal(await page.locator('#selectedVertices').textContent(),selected);
-  assert(!requests.some(s=>s.endsWith('/catalogue/eppa30.jsonl')));
+  assert(!requests.some(s=>/\/catalogue\/eppa30\.jsonl(?:\.gz)?$/.test(s)));
   assert.deepEqual(errors,[]);
   console.log('Order 30 exact host and half-occupancy search, sharded downloads, layout reranking and manual preservation passed:',expected.length,'matches');
 }finally{await browser.close();}
