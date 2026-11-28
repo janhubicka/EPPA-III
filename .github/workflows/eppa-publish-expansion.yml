@@ -12,7 +12,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-24.04
-    timeout-minutes: 9
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -48,7 +48,7 @@ jobs:
           node webapp/test.mjs "$PWD/eppa-tester/graph-index"
       - name: Append complete new orders only
         run: |
-          python eppa-tester/publish_expansion_site.py site expansion --through "$THROUGH" --data-commit "$EXPANSION_SHA" --seconds-per-order 100
+          python eppa-tester/publish_expansion_site.py site expansion --through "$THROUGH" --data-commit "$EXPANSION_SHA" --seconds-per-order 240 --annotation-seconds 120
           cp webapp/index.html webapp/style.css webapp/*.mjs webapp/README.md site/
           python - <<'PY'
           import json,os

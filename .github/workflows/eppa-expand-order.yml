@@ -78,8 +78,14 @@ jobs:
         if: always()
         with:
           name: bounded-order-${{ env.ORDER }}
-          path: expansion/
+          path: |
+            expansion/eppa${{ env.ORDER }}.jsonl
+            expansion/eppa${{ env.ORDER }}.journal.jsonl
+            expansion/order${{ env.ORDER }}.json
+            expansion/alltrans${{ env.ORDER }}.g6
+            expansion/alltrans${{ env.ORDER }}.source.json
           retention-days: 7
+          if-no-files-found: warn
       - name: Publish staged expansion only
         run: |
           set -euo pipefail
@@ -93,6 +99,7 @@ jobs:
           fi
           mkdir -p /tmp/eppa-expansion/expansion
           cp -a expansion/. /tmp/eppa-expansion/expansion/
+          if [ ! -f "expansion/eppa${ORDER}.journal.jsonl" ]; then rm -f "/tmp/eppa-expansion/expansion/eppa${ORDER}.journal.jsonl"; fi
           cd /tmp/eppa-expansion
           git add expansion/
           if ! git diff --cached --quiet; then git commit -m "Bounded EPPA census pass for order $ORDER from $GITHUB_SHA"; fi

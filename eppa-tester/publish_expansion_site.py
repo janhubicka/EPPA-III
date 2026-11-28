@@ -54,7 +54,8 @@ def verify_staged(n,expansion):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("site",type=Path);p.add_argument("expansion",type=Path)
     p.add_argument("--through",type=int,choices=range(26,31),required=True);p.add_argument("--data-commit",required=True)
-    p.add_argument("--seconds-per-order",type=int,default=100);a=p.parse_args()
+    p.add_argument("--seconds-per-order",type=int,default=100)
+    p.add_argument("--annotation-seconds",type=int,default=40);a=p.parse_args()
     site=a.site;cat=site/"catalogue";analysis=site/"analysis";cases=site/"cases"
     manifest=json.loads((cat/"index.json").read_text());am=json.loads((analysis/"index.json").read_text())
     old=[r["order"] for r in manifest["orders"]]
@@ -68,7 +69,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix=f"eppa-site-{n}-") as tmp:
             tmp=Path(tmp);new=tmp/"catalogue";new.mkdir();dest=new/f"eppa{n:02d}.jsonl"
             dest.write_text("".join(json.dumps(r,separators=(",",":"))+"\n" for r in rows),encoding="ascii")
-            bounded([sys.executable,str(HERE/"annotate_catalogue.py"),str(new),str(tmp/"cases"),"--jobs","2"],40)
+            bounded([sys.executable,str(HERE/"annotate_catalogue.py"),str(new),str(tmp/"cases"),"--jobs","2"],a.annotation_seconds)
             bounded([sys.executable,str(HERE/"build_obstacles.py"),str(new),str(tmp/"analysis"),"--jobs","2"],a.seconds_per_order)
             ao=json.loads((tmp/"analysis/index.json").read_text())["orders"]
             if len(ao)!=1 or ao[0]["order"]!=n:raise ValueError("sidecar order mismatch")
