@@ -8,8 +8,8 @@ on:
       - 'scripts/prepare_eppa_mascot.py'
   workflow_dispatch:
   workflow_run:
-    workflows: ['EPPA web explorer']
-    branches: [arxiv-computational-tools]
+    workflows: ['EPPA web explorer', 'EPPA incremental site']
+    branches: [arxiv-computational-tools, eppa-order-expansion]
     types: [completed]
 
 permissions:
@@ -57,7 +57,17 @@ jobs:
               assert (site/name).is_file(),name
           index=json.loads((site/'catalogue/index.json').read_text())
           assert index['schema']=='eppa-catalogue-index-v1'
-          assert [o['order'] for o in index['orders']]==list(range(1,26))
+          orders=[o['order'] for o in index['orders']]
+          assert 25<=len(orders)<=30 and orders==list(range(1,len(orders)+1))
+          assert index['complete'] and all(o['statuses']=={'complete':o['hosts']} and o['min_vertices']==[1] for o in index['orders'])
+          analysis=json.loads((site/'analysis/index.json').read_text())
+          assert [o['order'] for o in analysis['orders']]==orders
+          for item in analysis['orders']:
+              n=item['order']
+              assert hashlib.sha256((site/'analysis'/f'filters{n:02d}.json').read_bytes()).hexdigest()==item['filters_sha256']
+              for shard,digest in item['shards'].items():
+                  assert len(shard)==2 and all(c in '0123456789abcdef' for c in shard)
+                  assert hashlib.sha256((site/'analysis'/f'obstacles{n:02d}-{shard}.json').read_bytes()).hexdigest()==digest
           for item in index['orders']:
               data=site/'catalogue'/item['file']
               assert hashlib.sha256(data.read_bytes()).hexdigest()==item['sha256'],data

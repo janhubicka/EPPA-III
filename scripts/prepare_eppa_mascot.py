@@ -7,6 +7,7 @@ assets from the pinned default-branch checkout. It never executes site code.
 """
 from pathlib import Path
 import hashlib
+import json
 import re
 import shutil
 import sys
@@ -23,12 +24,15 @@ figure="""<figure class="mascot">
   </a>
   <figcaption>Catalogued with Řehořek<br><span>Click to inspect the lab</span></figcaption>
 </figure>"""
-# The current published site predates the filter update. It is important
+# Obtain the actual published coverage, rather than hard-code a census bound.
+manifest=json.loads((site/"catalogue/index.json").read_text())
+max_order=max(r["order"] for r in manifest["orders"])
+# Some old site builds predate the filter update. It is important
 # not to claim its default search already filters disconnected complements.
 if 'id="coconnected"' in html:
-    scope="Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A. The complete database covers witnesses on at most 25 vertices. By default B and its complement are connected; change the filters to include the remaining witnesses."
+    scope=f"Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A. The complete database covers witnesses on at most {max_order} vertices. By default B and its complement are connected; change the filters to include the remaining witnesses."
 else:
-    scope="Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A, on at most 25 vertices. Both complement orientations and disconnected witnesses are included."
+    scope=f"Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A, on at most {max_order} vertices. Both complement orientations and disconnected witnesses are included."
 base="https://github.com/janhubicka/EPPA-III/wiki/"
 header=f"""<header>{figure}<div class="header-copy">
   <p class="eyebrow">EPPA III · Research companion</p>
