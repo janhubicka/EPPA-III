@@ -153,3 +153,30 @@ on 16^3 coordinate triples; the extension itself is structural and
 uses the compiled bounded-intersection theorem. The uniformity
 necessity and the forbidden-graph equivalence still require Lean proofs.
 The new declarations await exact-head CI.
+
+## Full Clebsch criterion and Schläfli local symmetries
+
+Run 46174962068 reached the ClebschFourProfile module with only
+two proof steps failing: application of the automorphism hypothesis
+as a simp lemma, and the final inverse-translation simplification.
+This also confirms compilation of both earlier coordinate modules.
+Both failures are addressed in this batch.
+
+ClebschObstacleFull now implements necessity and sufficiency of
+uniform independent-four-set status and its equivalence to avoiding
+an induced edge plus three isolates. The normalization of an edge
+and of a noncommon independent four-set uses translations and
+explicit coordinate permutations. The only new finite decisions
+are local label identities, rooted tuples and the canonical
+four-point plane / eight-point crown. No decision over all selected
+subgraphs, partial automorphisms, or ambient group elements is used.
+
+SchlafliLocalSymmetries implements the coordinate permutations
+and even sign shifts from the standalone proof, preserving the
+label validity and adjacency conditions. The parity check is on
+two subsets of the five-coordinate space. Vertex transitivity,
+ordered-edge normalization, and the structural five-clique
+extension and mixed-clique reductions are the next Lean targets.
+
+The exact-head build and axiom audit are still required. No
+manuscript marks changed.

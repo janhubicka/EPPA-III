@@ -1605,3 +1605,15 @@ import EPPAIII
 #print axioms EPPAIII.Primitive.clebschLabel_triple_card_formula
 #print axioms EPPAIII.Primitive.clebsch_anchored_extension
 #print axioms EPPAIII.Primitive.clebsch_eppa_of_uniformFour
+#print axioms EPPAIII.Primitive.clebsch_uniformFour_of_eppa
+#print axioms EPPAIII.Primitive.clebsch_eppa_iff_uniformFour
+#print axioms EPPAIII.Primitive.clebsch_normalize_edge
+#print axioms EPPAIII.Primitive.clebsch_no_edgeThreeIsolates_of_uniformFour
+#print axioms EPPAIII.Primitive.clebsch_normalize_noncommonFour
+#print axioms EPPAIII.Primitive.clebsch_uniformFour_of_no_edgeThreeIsolates
+#print axioms EPPAIII.Primitive.clebsch_eppa_iff_no_edgeThreeIsolates
+#print axioms EPPAIII.Primitive.schlafliPermLabel_adj
+#print axioms EPPAIII.Primitive.schlafliLiftLocal_auto
+#print axioms EPPAIII.Primitive.schlafliLiftPerm_auto
+#print axioms EPPAIII.Primitive.schlafliShiftLabel_adj
+#print axioms EPPAIII.Primitive.schlafliLiftShift_auto

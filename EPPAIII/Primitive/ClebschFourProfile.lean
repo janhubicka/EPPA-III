@@ -36,7 +36,8 @@ theorem clebschIndependentFour_auto (q : Equiv.Perm (Fin 16))
     (hq : IsGraphAutomorphism clebschGraph q) (a b c d : Fin 16) :
     ClebschIndependentFour a b c d ↔
       ClebschIndependentFour (q a) (q b) (q c) (q d) := by
-  simp only [ClebschIndependentFour, q.injective.ne_iff, ← hq]
+  simp only [ClebschIndependentFour, q.injective.ne_iff,
+    ← hq a b, ← hq a c, ← hq a d, ← hq b c, ← hq b d, ← hq c d]
 
 theorem clebschCommonFour_auto (q : Equiv.Perm (Fin 16))
     (hq : IsGraphAutomorphism clebschGraph q) (a b c d : Fin 16) :
@@ -145,7 +146,7 @@ theorem clebsch_eppa_of_uniformFour (S : Set (Fin 16))
   let t := clebschTranslate x.val
   let t' := clebschTranslate (p x).val
   have ht := clebschTranslate_auto x.val
-  have ht' := clebschTranslate_auto (p x).val
+  have ht' : IsGraphAutomorphism clebschGraph t' := clebschTranslate_auto (p x).val
   have ht0 : t x.val = 0 := clebschTranslate_self x.val
   have ht'0 : t' (p x).val = 0 := clebschTranslate_self (p x).val
   let u (i : D) : Fin 16 := t i.val.val
