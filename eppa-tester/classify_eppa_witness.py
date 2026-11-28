@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Iterable
 
 import networkx as nx
+from witness_io import read_witnesses
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_TEMPLATES = HERE / "classification_templates.json"
@@ -556,6 +557,9 @@ def parse_solver_metadata_txt(path: Path) -> tuple[nx.Graph, list[nx.Graph]]:
 def load_graph(value: str) -> tuple[nx.Graph, list[nx.Graph]]:
     path = Path(value)
     if path.exists():
+        if path.suffix.lower() == ".json":
+            _, H, rows = read_witnesses(path)
+            return H, [G for _, G in rows]
         if path.suffix.lower() == ".pdf":
             return parse_pdf(path)
         content = path.read_text(encoding="utf-8")
@@ -564,6 +568,17 @@ def load_graph(value: str) -> tuple[nx.Graph, list[nx.Graph]]:
         first = content.strip().splitlines()[0].strip()
         return normalise(nx.from_graph6_bytes(first.encode("ascii"))), []
     return normalise(nx.from_graph6_bytes(value.strip().encode("ascii"))), []
+
+
+def classify_witness_records(H, rows, templates_path=None, literal_maximal_cliques=False):
+    result = []
+    for row,G in rows:
+        eligible = len(G)*2 >= len(H)
+        cases = classify_pair(H,G,templates_path,literal_maximal_cliques) if eligible else []
+        result.append({**row,"subgraph_order":len(G),"cases":cases,
+                       "classification_status":("outside_half_threshold" if not eligible
+                                                else "classified" if cases else "unclassified")})
+    return result
 
 
 def main() -> int:
@@ -584,7 +599,7 @@ def main() -> int:
     parser.add_argument(
         "inputs",
         nargs="*",
-        help="PDFs, solver *_subgraph_*.txt files, .g6 files, or raw graph6 strings",
+        help="Witness JSON, legacy PDF/text metadata, .g6 files, or raw graph6 strings",
     )
     args = parser.parse_args()
 
@@ -605,6 +620,19 @@ def main() -> int:
     failures = 0
     for value in args.inputs:
         try:
+            if Path(value).is_file() and Path(value).suffix.lower() == ".json":
+                data,H,rows = read_witnesses(value)
+                if args.outer:
+                    outer = verify_outer_graph(H,args.check_transitivity,args.literal_maximal_cliques)
+                    print(json.dumps({"input":value,**outer},indent=2))
+                    failures += not bool(outer["cases"])
+                else:
+                    pairs = classify_witness_records(H,rows,args.templates,args.literal_maximal_cliques)
+                    print(json.dumps({"input":value,"host_graph6":data["host_graph6"],
+                                      "search_status":data["status"],"method":data["method"],
+                                      "threshold":data["threshold"],"pairs":pairs},indent=2))
+                    failures += any(p["classification_status"]=="unclassified" for p in pairs)
+                continue
             H, Gs = load_graph(value)
         except Exception as exc:
             print(json.dumps({"input": value, "error": str(exc)}))

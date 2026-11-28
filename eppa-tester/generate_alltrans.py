@@ -153,8 +153,16 @@ def load_alltrans_g6(
             return load_alltrans_g6(n, base, g6_file=bundled_gz)
 
     if not g6_all and (use_nauty or n <= 9):
-        res = subprocess.run(f"geng -q {n} | pickg -t", shell=True, capture_output=True, text=True, check=True)
-        g6_all = [line.strip() for line in res.stdout.splitlines() if line.strip()]
+        import shutil
+        if not 1 <= n <= 9:
+            raise ValueError("on-the-fly nauty generation is limited to orders 1..9")
+        geng = shutil.which("geng") or shutil.which("nauty-geng")
+        pickg = shutil.which("pickg") or shutil.which("nauty-pickg")
+        if not geng or not pickg:
+            raise FileNotFoundError("install nauty (geng/pickg or nauty-geng/nauty-pickg)")
+        generated = subprocess.run([geng,"-q",str(n)],capture_output=True,check=True).stdout
+        selected = subprocess.run([pickg,"-q","-t"],input=generated,capture_output=True,check=True).stdout
+        g6_all = [line.strip() for line in selected.decode("ascii").splitlines() if line.strip()]
 
     if not g6_all:
         raise FileNotFoundError(
