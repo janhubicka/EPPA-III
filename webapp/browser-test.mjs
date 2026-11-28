@@ -7,7 +7,7 @@ page.on('pageerror',e=>errors.push(e.message));
 try{
   // Hold a later order so the progress state is observable before completion.
   let release;const held=new Promise(r=>release=r);
-  await page.route('**/catalogue/eppa06.jsonl',async route=>{await held;await route.continue();});
+  await page.route('**/catalogue/eppa06.jsonl',async route=>{await held;await route.continue();},{times:1});
   await page.goto('http://127.0.0.1:8765/');
   await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('Loading order 6'),{},{timeout:60000});
   assert.equal(await page.inputValue('#min'),'1');assert.equal(await page.inputValue('#max'),'25');
@@ -16,7 +16,7 @@ try{
   assert.equal(await page.locator('#searchProgress').evaluate(el=>el.value),12);
   assert.equal(await page.locator('#searchProgress').evaluate(el=>el.max),19459);
   assert((await page.locator('#searchProgressText').textContent()).includes('more results may appear'));
-  release();await page.unroute('**/catalogue/eppa06.jsonl');
+  release();
   await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:60000});
   assert.equal(await page.locator('#searchProgressBox').getAttribute('data-phase'),'complete');
   assert.equal(await page.locator('#searchProgress').evaluate(el=>el.value),19459);
@@ -24,6 +24,33 @@ try{
   assert.equal(await page.inputValue('#max'),await page.locator('#max').getAttribute('max'));
   await page.waitForFunction(()=>document.querySelector('#resultCount').textContent!=='0 witnesses',{},{timeout:60000});
   await page.waitForSelector('#drawing circle[data-v]');
+  // Both panels have independent desktop scroll containers. A result
+  // selection must not reset the left list's position.
+  await page.locator('.workspace').evaluate(e=>e.scrollIntoView({block:'start'}));
+  const scrollBefore=await page.evaluate(()=>{
+    const list=document.querySelector('#results'),detail=document.querySelector('#detailPanel');
+    return {y:window.scrollY,right:detail.scrollTop,client:list.clientHeight,height:list.scrollHeight};
+  });
+  assert(scrollBefore.height>scrollBefore.client);
+  await page.locator('#results').evaluate(e=>{e.scrollTop=Math.min(550,e.scrollHeight-e.clientHeight);});
+  const beforeClick=await page.evaluate(()=>{
+    const list=document.querySelector('#results'),detail=document.querySelector('#detailPanel'),box=list.getBoundingClientRect();
+    const row=[...list.children].find(b=>{const r=b.getBoundingClientRect();return r.top>=box.top&&r.bottom<=box.bottom;});
+    return {top:list.scrollTop,y:window.scrollY,right:detail.scrollTop,host:row?.dataset.host,index:[...list.children].indexOf(row)};
+  });
+  assert(beforeClick.top>0);assert(beforeClick.host);assert.equal(beforeClick.y,scrollBefore.y);assert.equal(beforeClick.right,scrollBefore.right);
+  await page.locator('#results .result').nth(beforeClick.index).click();
+  await page.waitForFunction(code=>document.querySelector('#hostCode').textContent===code,beforeClick.host);
+  assert.equal(await page.locator('#results').evaluate(e=>e.scrollTop),beforeClick.top);
+  await page.waitForFunction(()=>document.querySelector('#results .active svg')?.dataset.layoutReady==='true');
+  const sameLayout=await page.evaluate(()=>{
+    const mini=document.querySelector('#results .active svg'),main=document.querySelector('#drawing');
+    const circles=[...mini.querySelectorAll('[data-mini-v]')];
+    return circles.length>0&&mini.getAttribute('viewBox')===main.getAttribute('viewBox')&&circles.every(c=>{
+      const d=main.querySelector('[data-v="'+c.dataset.miniV+'"]');return d&&d.getAttribute('cx')===c.getAttribute('cx')&&d.getAttribute('cy')===c.getAttribute('cy');
+    });
+  });
+  assert(sameLayout,'thumbnail must use the exact default coordinates');
   await page.selectOption('#mode','host');
   await page.fill('#query','DUW');
   await page.click('button[type=submit]');
@@ -213,6 +240,16 @@ try{
   assert.equal(await page.locator('#layoutNote').textContent(),'Standard graph layout');
   assert.equal(await page.locator('#drawing circle[data-v]').count(),10);
   assert(await page.locator('#subHog').isVisible());
+  // A highlighted selection must be above all pale edges and vertices.
+  await page.click('#exampleNoncoherent');
+  await page.waitForFunction(()=>document.querySelector('#coherence').textContent==='No');
+  const layers=await page.evaluate(()=>{
+    const svg=document.querySelector('#drawing'),read=tag=>[...svg.querySelectorAll(tag+'[data-highlighted]')].map(e=>e.dataset.highlighted==='true'?1:0);
+    return {edges:read('line'),vertices:read('circle')};
+  });
+  for(const seq of [layers.edges,layers.vertices]){
+    assert(seq.includes(0)&&seq.includes(1));assert.deepEqual(seq,seq.slice().sort());
+  }
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('Browser smoke test passed: lookup, classification, coherence, dragging, custom selection, induced extension search.');
 }finally{await browser.close();}

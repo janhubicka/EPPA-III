@@ -16,7 +16,8 @@ let searchMeter={checked:0,total:0,mode:'occupancy',n:null,exact:false};
 let pendingLink=null,catalogueLimit=25,availableOrders=Array.from({length:25},(_,i)=>i+1);
 const filterCache=new Map(),obstacleCache=new Map();
 let hostObstacles=[],obstacleToken=0;
-const blockCache=new Map(),miniCache=new Map(),hostNameCache=new Map();
+const blockCache=new Map(),defaultLayoutCache=new Map(),hostNameCache=new Map();
+const miniRecords=new WeakMap();let renderedPage=-1;
 let namedGraphs=new NamedGraphs();
 state.blockSystems=[];state.blockError='';
 const worker=()=>new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'});
@@ -71,31 +72,71 @@ function graphReference(nameId,linkId,info,code){
   a.title=direct?'Open the verified House of Graphs entry in a new tab':'Copy this graph6 string, then paste it into the House of Graphs graph6 search.';
   a.onclick=direct?null:()=>{copy(code);};
 }
+function cachedBlocks(record,A){
+  const code=record.host_graph6;
+  if(!blockCache.has(code)){
+    if(blockCache.size>=64)blockCache.delete(blockCache.keys().next().value);
+    blockCache.set(code,blockSystems(A,record.generators));
+  }
+  return blockCache.get(code);
+}
+function defaultHostLayout(record,A=null,info=null){
+  const code=record.host_graph6;
+  if(defaultLayoutCache.has(code))return defaultLayoutCache.get(code);
+  A=A||decode(code);info=info||hostName(code,A);
+  let blocks=null;
+  try{blocks=cachedBlocks(record,A)[0]||null;}catch{} // setupBlocks reports errors when opened
+  const layout=graphLayout(A,'auto',{template:info?.coords,blocks});
+  const value={...layout,E:edgeList(A),n:A.length};
+  if(defaultLayoutCache.size>=256)defaultLayoutCache.delete(defaultLayoutCache.keys().next().value);
+  defaultLayoutCache.set(code,value);return value;
+}
 function applyGraphLayout(){
   if(!state.active)return;
-  const blocks=state.blockSystems[Number($('blockSystem').value)]||state.blockSystems[0]||null;
-  const r=graphLayout(state.A,$('layout').value,{template:state.nameInfo?.coords,blocks});
-  state.P=r.points;setText('layoutNote',r.method);
+  const kind=$('layout').value,blocks=state.blockSystems[Number($('blockSystem').value)]||state.blockSystems[0]||null;
+  const r=kind==='auto'?defaultHostLayout(state.active.record,state.A,state.nameInfo):
+    graphLayout(state.A,kind,{template:state.nameInfo?.coords,blocks});
+  // Keep the cached default unmodified when a user drags vertices.
+  state.P=r.points.map(p=>({...p}));setText('layoutNote',r.method);
 }
-function mini(code){
-  let cached=miniCache.get(code);
-  if(!cached){
-    const A=decode(code),info=hostName(code,A),layout=graphLayout(A,'auto',{template:info?.coords,fast:true});
-    const P=layout.points.map(p=>({x:6+(p.x-22)*52/276,y:4+(p.y-22)*42/216}));
-    cached={P,E:edgeList(A),n:A.length};
-    if(miniCache.size>=256)miniCache.delete(miniCache.keys().next().value);
-    miniCache.set(code,cached);
+function drawMini(s,record){
+  if(s.dataset.layoutReady==='true')return;
+  const {points:P,E,n,method}=defaultHostLayout(record);
+  s.replaceChildren();
+  for(const [i,j] of E)s.append(elem('line',{x1:P[i].x,y1:P[i].y,x2:P[j].x,y2:P[j].y,stroke:'#a8bcba','stroke-width':2.7}));
+  for(const [i,p] of P.entries())s.append(elem('circle',{cx:p.x,cy:p.y,r:n>16?7.5:10,fill:'#346d65','data-mini-v':i}));
+  s.dataset.layoutMethod=method;s.dataset.layoutReady='true';
+}
+// Only visible (or nearly visible) thumbnails need full default coordinates.
+const previewObserver=new IntersectionObserver(entries=>{
+  for(const e of entries){
+    if(!e.isIntersecting)continue;
+    previewObserver.unobserve(e.target);
+    if(!e.target.isConnected)continue;
+    const r=miniRecords.get(e.target);
+    if(r)drawMini(e.target,r);
   }
-  const {P,E,n}=cached,s=elem('svg',{viewBox:'0 0 64 50',class:'mini','aria-hidden':'true'});
-  for(const [i,j] of E)s.append(elem('line',{x1:P[i].x,y1:P[i].y,x2:P[j].x,y2:P[j].y,stroke:'#a8bcba','stroke-width':.55}));
-  for(const p of P)s.append(elem('circle',{cx:p.x,cy:p.y,r:n>16?1.5:2,fill:'#346d65'}));
+},{root:$('results'),rootMargin:'80px 0px'});
+function mini(record){
+  const s=elem('svg',{viewBox:'0 0 320 260',class:'mini','aria-hidden':'true'});
+  miniRecords.set(s,record);
+  if(defaultLayoutCache.has(record.host_graph6))drawMini(s,record);
+  else{
+    const t=elem('text',{x:160,y:130,'text-anchor':'middle',fill:'#a8bcba','font-size':30});t.textContent='…';s.append(t);
+    previewObserver.observe(s);
+  }
   return s;
 }
 function renderResults(){
-  const parent=$('results');parent.replaceChildren();
-  const start=state.page*pageSize,end=Math.min(start+pageSize,state.results.length);
-  for(let i=start;i<end;i++){
-    const item=state.results[i],r=item.record,b=document.createElement('button');b.className='result'+(state.active?.record.host_graph6===r.host_graph6?' active':'');
+  const parent=$('results'),start=state.page*pageSize,end=Math.min(start+pageSize,state.results.length);
+  // Append new results instead of replacing visible rows, preserving scroll/focus.
+  if(renderedPage!==state.page||parent.children.length>end-start){
+    for(const s of parent.querySelectorAll('svg.mini'))previewObserver.unobserve(s);
+    parent.replaceChildren();parent.scrollTop=0;renderedPage=state.page;
+  }
+  for(let i=start+parent.children.length;i<end;i++){
+    const item=state.results[i],r=item.record,b=document.createElement('button');b.type='button';b.className='result';
+    b.dataset.host=r.host_graph6;
     const text=document.createElement('div'),name=document.createElement('strong'),code=document.createElement('code'),detail=document.createElement('span');
     const info=hostName(r.host_graph6),counts=r.order+' vertices · '+(r.edges??'?')+' edges';
     name.textContent=info?.name||counts;name.title=info?.aliases?.join(' · ')||'';
@@ -104,7 +145,12 @@ function renderResults(){
     detail.textContent=sizes.length?item.matches.length+' orbit'+(item.matches.length===1?'':'s')+' · max '+Math.max(...sizes)+(item.partial?' · partial matches':''):r.status==='complete'?'No selections at this coverage':r.status;
     text.append(name);if(info){const stats=document.createElement('span');stats.textContent=counts;text.append(stats);}text.append(code,detail);
     if(item.classification?.length){const tag=document.createElement('span');tag.className='result-class';tag.textContent=item.classification.map(k=>k==='other'?'Outside classification':k==='unknown'?'Classification unresolved':'Case '+k.replace(/^3([abc])$/,'3($1)')).join(' · ');text.append(tag);}
-    b.append(mini(r.host_graph6),text);b.onclick=()=>open(item);parent.append(b);
+    b.append(mini(r),text);b.onclick=()=>open(item);parent.append(b);
+  }
+  for(const b of parent.children){
+    const active=state.active?.record.host_graph6===b.dataset.host;
+    b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
+    if(active){const s=b.querySelector('svg.mini');if(s){previewObserver.unobserve(s);drawMini(s,state.active.record);}}
   }
   setText('resultCount',state.results.length.toLocaleString()+' witnesses');
   setText('pageNo',state.results.length?(start+1)+'–'+end+' / '+state.results.length:'—');
@@ -143,7 +189,7 @@ function runSearch(e){
   stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);++loadGeneration;
   variantWorker=rankWorker=checkWorker=null;state.active=null;drag=null;++obstacleToken;
   $('detail').hidden=true;$('emptyState').hidden=false;
-  state.results=[];state.page=0;renderResults();$('stop').disabled=false;msg('Searching catalogue…');
+  state.results=[];state.page=0;renderedPage=-1;renderResults();$('stop').disabled=false;msg('Searching catalogue…');
   const total=availableOrders.filter(n=>n>=min&&n<=max&&(!queryOrder||(mode==='host'?n===queryOrder:n>=queryOrder))).reduce((sum,n)=>sum+(catalogueHosts[n]||0),0);
   searchMeter={checked:0,total,mode,n:null,exact:false};showSearchMeter('running');
   const w=searchWorker=worker();
@@ -257,14 +303,16 @@ function renderObstacle(){
   const S=new Set(positive?o.positive_vertices:inHost?o.selected_vertices:vertices(A)),svg=$('obstacleDrawing');
   const edgeColor=positive?'#176b61':'#a63336',fillColor=positive?'#18806e':'#c64d50',strokeColor=positive?'#0d4c45':'#8b2229';
   svg.replaceChildren();
-  for(const [u,v] of edgeList(A)){
-    const red=S.has(u)&&S.has(v);
-    svg.append(elem('line',{x1:P[u].x,y1:P[u].y,x2:P[v].x,y2:P[v].y,stroke:red?edgeColor:'#c2cecc','stroke-width':red?2:0.85,'stroke-linecap':'round'}));
+  const E=edgeList(A);
+  for(const red of [false,true])for(const [u,v] of E){
+    if((S.has(u)&&S.has(v))!==red)continue;
+    svg.append(elem('line',{x1:P[u].x,y1:P[u].y,x2:P[v].x,y2:P[v].y,stroke:red?edgeColor:'#c2cecc','stroke-width':red?2:0.85,'stroke-linecap':'round','data-highlighted':String(red)}));
   }
   if(inHost)drawBlockOverlay(svg,P,currentBlocks(),A.length>20?4.3:5.6);
-  for(const i of vertices(A)){
-    const p=P[i],red=S.has(i);
-    svg.append(elem('circle',{cx:p.x,cy:p.y,r:A.length>20?4.3:5.6,fill:red?fillColor:'#e1e9e7',stroke:red?strokeColor:'#879e9a','stroke-width':1.2}));
+  for(const red of [false,true])for(const i of vertices(A)){
+    if(S.has(i)!==red)continue;
+    const p=P[i];
+    svg.append(elem('circle',{cx:p.x,cy:p.y,r:A.length>20?4.3:5.6,fill:red?fillColor:'#e1e9e7',stroke:red?strokeColor:'#879e9a','stroke-width':1.2,'data-highlighted':String(red)}));
     const t=elem('text',{x:p.x+7,y:p.y-6,fill:red?strokeColor:'#71837f','font-size':8});t.textContent=i;svg.append(t);
   }
   setText('obstacleCode',o.subgraph_graph6);graphReference('obstacleName','obstacleHog',namedGraphs.recognize(decode(o.subgraph_graph6)),o.subgraph_graph6);
@@ -315,11 +363,7 @@ function setupBlocks(record){
   const preferred=old?partitionKey(old):null;
   state.blockSystems=[];state.blockError='';
   try{
-    if(!blockCache.has(record.host_graph6)){
-      if(blockCache.size>=64)blockCache.delete(blockCache.keys().next().value);
-      blockCache.set(record.host_graph6,blockSystems(state.A,record.generators));
-    }
-    state.blockSystems=blockCache.get(record.host_graph6);
+    state.blockSystems=cachedBlocks(record,state.A);
   }catch(e){state.blockError=e.message;}
   const select=$('blockSystem');select.replaceChildren();
   state.blockSystems.forEach((b,i)=>{
@@ -354,6 +398,7 @@ function open(item,selected=null){
   const token=++loadGeneration;++obstacleToken;hostObstacles=[];$('jumpObstacles').textContent='EPPA obstacles';$('obstacleDetail').hidden=true;setText('obstacleCount','');setText('obstaclesStatus','');stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);
   state.active=item;const r=item.record;state.A=decode(r.host_graph6);state.nameInfo=hostName(r.host_graph6,state.A);state.P=[];state.goodness=vertices(state.A).map(()=>1);state.selected=[];state.known=false;state.checkedMaximal=null;state.repIndex=-1;state.manual=false;state.variants=[];state.ranked=[];
   $('detail').hidden=false;$('emptyState').hidden=true;$('edit').checked=false;drag=null;setupBlocks(r);applyGraphLayout();
+  $('detailPanel').scrollTop=0;
   const counts=r.order+' vertices · '+(r.edges??edgeList(state.A).length)+' edges';
   setText('hostTitle',state.nameInfo?.name||counts);$('hostNameMeta').hidden=!state.nameInfo;setText('hostNameMeta',counts+(state.nameInfo?.aliases?.length?' · Also: '+state.nameInfo.aliases.join('; '):''));
   graphReference(null,'hostHog',state.nameInfo,r.host_graph6);
@@ -420,12 +465,15 @@ function applyVariant(i,preserve=false){
 }
 function renderGraph(){
   const svg=$('drawing');svg.replaceChildren();const S=new Set(state.selected);
-  for(const [i,j] of edgeList(state.A)){
-    const sel=S.has(i)&&S.has(j);svg.append(elem('line',{x1:state.P[i].x,y1:state.P[i].y,x2:state.P[j].x,y2:state.P[j].y,stroke:sel?'#176b61':'#c2cecc','stroke-width':sel?1.9:.9,'stroke-linecap':'round'}));
+  const E=edgeList(state.A);
+  for(const sel of [false,true])for(const [i,j] of E){
+    if((S.has(i)&&S.has(j))!==sel)continue;
+    svg.append(elem('line',{x1:state.P[i].x,y1:state.P[i].y,x2:state.P[j].x,y2:state.P[j].y,stroke:sel?'#176b61':'#c2cecc','stroke-width':sel?1.9:.9,'stroke-linecap':'round','data-highlighted':String(sel)}));
   }
   drawBlockOverlay(svg,state.P,currentBlocks(),state.A.length>20?4.3:5.6);
-  for(const i of vertices(state.A)){
-    const p=state.P[i],sel=S.has(i),c=elem('circle',{cx:p.x,cy:p.y,r:state.A.length>20?4.3:5.6,fill:sel?'#18806e':'#e1e9e7',stroke:sel?'#0d4c45':'#879e9a','stroke-width':1.3,'data-v':i,tabindex:0,role:'button','aria-label':'Vertex '+i+(sel?', selected':'')});
+  for(const sel of [false,true])for(const i of vertices(state.A)){
+    if(S.has(i)!==sel)continue;
+    const p=state.P[i],c=elem('circle',{cx:p.x,cy:p.y,r:state.A.length>20?4.3:5.6,fill:sel?'#18806e':'#e1e9e7',stroke:sel?'#0d4c45':'#879e9a','stroke-width':1.3,'data-v':i,'data-highlighted':String(sel),tabindex:0,role:'button','aria-label':'Vertex '+i+(sel?', selected':'')});
     const title=elem('title');title.textContent='Vertex '+i+' · weight '+state.goodness[i];const B=currentBlocks();if(B)title.textContent+=' · block '+(B.findIndex(b=>b.includes(i))+1);c.append(title);svg.append(c);
     const t=elem('text',{x:p.x+7,y:p.y-6,fill:sel?'#14584e':'#71837f','font-size':8,'pointer-events':'none'});t.textContent=i;svg.append(t);
   }
