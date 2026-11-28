@@ -49,6 +49,7 @@ jobs:
       - name: Append complete new orders only
         run: |
           python eppa-tester/publish_expansion_site.py site expansion --through "$THROUGH" --data-commit "$EXPANSION_SHA" --seconds-per-order 240 --annotation-seconds 120
+          python eppa-tester/build_browser_shards.py site
           cp webapp/index.html webapp/style.css webapp/*.mjs webapp/README.md site/
           python - <<'PY'
           import json,os
@@ -66,6 +67,7 @@ jobs:
           python -m http.server 8765 --directory site >/tmp/eppa-http.log 2>&1 &
           node webapp/browser-test.mjs
           node webapp/expansion-browser-test.mjs site
+          node webapp/large-order-browser-test.mjs site
       - uses: actions/upload-artifact@v4
         with:
           name: eppa-web-explorer

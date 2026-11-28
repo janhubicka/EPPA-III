@@ -1,6 +1,7 @@
 import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,orderRanges} from './core.mjs';
 import {mountGraphEditor} from './graph-editor.mjs';
 import {NamedGraphs,graphLayout} from './layouts.mjs';
+import {loadShardIndex,exactRecord} from './catalogue-io.mjs';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
 const base=new URL('catalogue/',location.href).href.replace(/\/$/,'');
@@ -9,7 +10,8 @@ const analysisBase=new URL('analysis/',location.href).href.replace(/\/$/,'');
 const wiki='https://github.com/janhubicka/EPPA-III/wiki/';
 const state={results:[],page:0,active:null,A:null,P:[],goodness:[],variants:[],ranked:[],variant:0,selected:[],known:false,cert:null,manual:false,annotations:null,annotationState:'loading',orbitTruncated:false,rankTruncated:false};
 let searchWorker=null,variantWorker=null,rankWorker=null,checkWorker=null,rankTimer=null,checkTimer=null,loadGeneration=0;
-const caseCache=new Map(),coherenceCache=new Map(),recordCache=new Map(),pageSize=25;
+const caseCache=new Map(),coherenceCache=new Map(),pageSize=25;
+let browserShards={};
 let pendingLink=null,catalogueLimit=25,availableOrders=Array.from({length:25},(_,i)=>i+1);
 const filterCache=new Map(),obstacleCache=new Map();
 let hostObstacles=[],obstacleToken=0;
@@ -22,14 +24,7 @@ function elem(name,attrs={}){const e=document.createElementNS(ns,name);for(const
 function setText(id,t){$(id).textContent=t;}
 function status(id,s){const e=$(id);e.className='status '+s;e.textContent={yes:'Yes',no:'No',unknown:'Unknown',checking:'Checking…'}[s]||'—';}
 function msg(t){setText('progress',t);}
-async function readJSON(url){const r=await fetch(url);if(!r.ok)throw Error(r.status+' '+url);return r.json();}
-async function getRecords(n){
-  if(recordCache.has(n))return recordCache.get(n);
-  const r=await fetch(base+'/eppa'+pad(n)+'.jsonl');if(!r.ok)throw Error('Order '+n+' unavailable');
-  const rows=(await r.text()).split('\n').filter(Boolean).map(JSON.parse);
-  if(recordCache.size>=2)recordCache.delete(recordCache.keys().next().value);
-  recordCache.set(n,rows);return rows;
-}
+async function readJSON(url,options){const r=await fetch(url,options);if(!r.ok)throw Error(r.status+' '+url);return r.json();}
 function option(text,value){const e=document.createElement('option');e.textContent=text;e.value=value;return e;}
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function copy(text){try{await navigator.clipboard.writeText(text);}catch{window.prompt('Copy graph6:',text);}}
@@ -129,9 +124,10 @@ function runSearch(e){
   const w=searchWorker=worker();
   w.onmessage=({data:d})=>{
     if(w!==searchWorker)return;
-    if(d.type==='batch'){
-      state.results.push(...d.rows);renderResults();
-      msg('Order '+d.n+' checked · '+d.matches+' matches · '+d.unknown+' unresolved');
+    if(d.type==='loading'){msg('Loading order '+d.n+'…');}
+    else if(d.type==='batch'){
+      for(const row of d.rows)state.results.push(row);renderResults();
+      msg('Order '+d.n+(d.part<d.total?' · batch '+d.part+'/'+d.total:' checked')+' · '+d.matches.toLocaleString()+' matches · '+d.unknown.toLocaleString()+' unresolved');
       if(state.results.length&&!state.active)openResult(state.results[0]);
     }else if(d.type==='done'){
       msg(d.matches.toLocaleString()+' matches · '+d.negative.toLocaleString()+' nonmatches · '+d.unknown.toLocaleString()+' unresolved'+(d.excluded?' · '+d.excluded+' excluded':'')+(d.missingOrders?.length?' · not computed: '+orderRanges(d.missingOrders):''));
@@ -141,7 +137,7 @@ function runSearch(e){
     }else if(d.type==='error'){msg(d.message);$('stop').disabled=true;stop(w);searchWorker=null;}
   };
   w.onerror=()=>{msg('Search worker failed. Check the catalogue files.');$('stop').disabled=true;stop(w);};
-  w.postMessage({type:'search',base,analysisBase,caseBase,mode,min,max,availableOrders,classification:CLASSIFICATION_GROUPS.filter(k=>$('class-'+k).checked),ratio:mode==='host'?'0':$('ratio').value,query,connected:$('connected').checked,coconnected:$('coconnected').checked,primitive:$('primitive').checked,imprimitive:$('imprimitive').checked,nonhomogeneous:$('nonhomogeneous').checked,coherence:$('coherentOnly').checked?'yes':$('noncoherentOnly').checked?'no':'all'});
+  w.postMessage({type:'search',base,analysisBase,caseBase,mode,min,max,availableOrders,shards:browserShards,classification:CLASSIFICATION_GROUPS.filter(k=>$('class-'+k).checked),ratio:mode==='host'?'0':$('ratio').value,query,connected:$('connected').checked,coconnected:$('coconnected').checked,primitive:$('primitive').checked,imprimitive:$('imprimitive').checked,nonhomogeneous:$('nonhomogeneous').checked,coherence:$('coherentOnly').checked?'yes':$('noncoherentOnly').checked?'no':'all'});
 }
 function listCases(id,title,cases,note){
   const p=$(id);p.replaceChildren();const h=document.createElement('strong');h.textContent=title;p.append(h);
@@ -325,7 +321,7 @@ function drawBlockOverlay(svg,P,system,radius){
   }
 }
 $('showBlocks').onchange=()=>{updateBlockControls();if(state.active){renderGraph();renderObstacle();}};
-$('blockSystem').onchange=()=>{updateBlockLegend();if(state.active){if($('layout').value==='blocks'){applyGraphLayout();renderSelection();rankVariants(false);}else{renderGraph();renderObstacle();}}};
+$('blockSystem').onchange=()=>{updateBlockLegend();if(state.active){if($('layout').value==='blocks'){applyGraphLayout();renderSelection();rankVariants(true);}else{renderGraph();renderObstacle();}}};
 
 function open(item,selected=null){
   const token=++loadGeneration;++obstacleToken;hostObstacles=[];$('jumpObstacles').textContent='EPPA obstacles';$('obstacleDetail').hidden=true;setText('obstacleCount','');setText('obstaclesStatus','');stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);
@@ -375,7 +371,7 @@ function rankVariants(reset=false){
   if(!state.active||state.manual||!state.variants.length)return;
   stop(rankWorker);const current=state.ranked[state.variant],w=rankWorker=worker();setText('rankingStatus','Ranking drawings with the original EPPA score…');
   w.onmessage=({data:d})=>{
-    if(w!==rankWorker)return;
+    if(w!==rankWorker||state.manual)return;
     if(d.type==='rank'){
       state.ranked=d.variants;state.rankTruncated=d.truncated;
       let i=reset||!current?-1:state.ranked.findIndex(v=>v.orbit===current.orbit&&same(v.vertices,current.vertices)&&same(v.query,current.query));
@@ -461,7 +457,7 @@ $('drawing').addEventListener('pointermove',e=>{
 function finishDrag(e){
   if(!drag||drag.pointer!==e.pointerId)return;const d=drag;drag=null;
   if(!d.moved&&$('edit').checked){toggle(d.i);return;}
-  if(d.moved){setText('layoutNote','Manually adjusted');renderSelection();clearTimeout(rankTimer);rankTimer=setTimeout(()=>rankVariants(false),150);}
+  if(d.moved){setText('layoutNote','Manually adjusted');renderSelection();clearTimeout(rankTimer);rankTimer=setTimeout(()=>rankVariants(true),150);}
 }
 $('drawing').addEventListener('pointerup',finishDrag);$('drawing').addEventListener('pointercancel',()=>{drag=null;});
 $('drawing').addEventListener('keydown',e=>{const i=e.target.dataset?.v;if(i!==undefined&&$('edit').checked&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(Number(i));}});
@@ -504,11 +500,11 @@ $('resetSearch').onclick=()=>{
 $('stop').onclick=()=>{stop(searchWorker);searchWorker=null;$('stop').disabled=true;msg('Search stopped; displayed results are partial.');};
 $('prevPage').onclick=()=>{if(state.page>0){state.page--;renderResults();}};
 $('nextPage').onclick=()=>{if((state.page+1)*pageSize<state.results.length){state.page++;renderResults();}};
-$('layout').onchange=()=>{if(!state.active)return;applyGraphLayout();renderSelection();rankVariants(false);};
+$('layout').onchange=()=>{if(!state.active)return;applyGraphLayout();renderSelection();rankVariants(true);};
 $('orbit').onchange=startVariants;$('showQuery').onchange=()=>{if(state.ranked.length){applyVariant(state.variant);rankVariants(true);}};
 $('edit').onchange=()=>{if($('edit').checked){setText('rankingStatus','Click vertices to toggle selection; dragging changes layout.');}};
 $('prevVariant').onclick=()=>applyVariant(state.variant-1);$('nextVariant').onclick=()=>applyVariant(state.variant+1);
-$('rerank').onclick=()=>{if(state.manual){state.manual=false;$('edit').checked=false;}rankVariants(true);};
+$('rerank').onclick=()=>{if(state.manual){state.manual=false;$('edit').checked=false;}if(!state.variants.length){startVariants();return;}rankVariants(true);};
 $('checkSelection').onclick=()=>check(false);$('longCheck').onclick=()=>check(true);
 $('copyHost').onclick=()=>copy($('hostCode').textContent);$('copySub').onclick=()=>copy($('subCode').textContent);
 $('useSelectionQuery').onclick=()=>{
@@ -519,7 +515,7 @@ $('useSelectionQuery').onclick=()=>{
   $('toggleEditor').scrollIntoView({block:'nearest',behavior:'smooth'});
 };
 $('weightVertex').onchange=()=>{$('weight').value=state.goodness[Number($('weightVertex').value)]??1;};
-$('setWeight').onclick=()=>{const v=Number($('weight').value);if(Number.isFinite(v)&&v>0){state.goodness[Number($('weightVertex').value)]=v;renderSelection();rankVariants(false);}};
+$('setWeight').onclick=()=>{const v=Number($('weight').value);if(Number.isFinite(v)&&v>0){state.goodness[Number($('weightVertex').value)]=v;renderSelection();rankVariants(true);}};
 $('saveSVG').onclick=()=>{
   if(!state.active)return;const s=$('drawing').cloneNode(true);s.setAttribute('xmlns',ns);s.setAttribute('width','640');s.setAttribute('height','520');download('eppa-'+state.A.length+'.svg',new XMLSerializer().serializeToString(s),'image/svg+xml');
 };
@@ -527,23 +523,24 @@ $('saveLayout').onclick=()=>{if(state.active)download('eppa-layout.json',JSON.st
 $('loadLayout').onchange=async e=>{
   try{const file=e.target.files[0];if(!file)return;const d=JSON.parse(await file.text());
     if(d.schema!=='eppa-layout-v1'||d.host_graph6!==state.active.record.host_graph6||d.coords.length!==state.A.length||d.goodness.length!==state.A.length||!d.coords.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))||!d.goodness.every(x=>Number.isFinite(x)&&x>0))throw Error('Layout must use the same labelled host and valid coordinates/weights.');
-    state.P=d.coords;state.goodness=d.goodness;setText('layoutNote','Imported layout');renderSelection();rankVariants(false);
+    state.P=d.coords;state.goodness=d.goodness;setText('layoutNote','Imported layout');renderSelection();rankVariants(true);
   }catch(e){setText('rankingStatus',e.message);}finally{e.target.value='';}
 };
 $('complement').onclick=async()=>{
   if(!state.active)return;const r=state.active.record,token=loadGeneration;
-  try{const rows=await getRecords(r.order);if(token!==loadGeneration||!state.active)return;const c=rows.find(x=>x.host_graph6===r.complement_graph6);if(!c)throw Error('Complement entry unavailable.');
+  try{const c=await exactRecord(base,r.order,browserShards[r.order],r.complement_graph6);if(token!==loadGeneration||!state.active)return;if(!c)throw Error('Complement entry unavailable.');
     open({record:c,matches:c.witnesses||[],hostLookup:true});
   }catch(e){setText('rankingStatus',e.message);}
 };
 modeChanged();renderResults();
 try{
   try{const names=await readJSON(new URL('named-graphs.json',location.href));if(names.schema==='eppa-named-graphs-v1')namedGraphs=new NamedGraphs(names);}catch{}
-  const manifest=await readJSON(base+'/index.json'),total=manifest.orders.reduce((a,r)=>a+r.hosts,0),done=manifest.orders.reduce((a,r)=>a+(r.statuses.complete||0),0);
-  const meta=await readJSON(analysisBase+'/index.json'),both=meta.orders.reduce((a,r)=>a+r.both_connected,0);
+  const manifest=await readJSON(base+'/index.json',{cache:'no-cache'}),total=manifest.orders.reduce((a,r)=>a+r.hosts,0),done=manifest.orders.reduce((a,r)=>a+(r.statuses.complete||0),0);
+  const meta=await readJSON(analysisBase+'/index.json',{cache:'no-cache'}),both=meta.orders.reduce((a,r)=>a+r.both_connected,0);
   const ns=manifest.orders.map(r=>r.order);
   if(!ns.length||ns.some((n,i)=>!Number.isInteger(n)||n<1||n>MAX_CATALOGUE_ORDER||(i&&n<=ns[i-1]))||
       JSON.stringify(ns)!==JSON.stringify(meta.orders.map(r=>r.order)))throw Error('Inconsistent catalogue order coverage.');
+  browserShards=await loadShardIndex(base,manifest);
   availableOrders=ns;catalogueLimit=ns.at(-1);
   const gaps=Array.from({length:catalogueLimit},(_,i)=>i+1).filter(n=>!ns.includes(n));
   $('min').max=String(catalogueLimit);$('max').max=String(catalogueLimit);
