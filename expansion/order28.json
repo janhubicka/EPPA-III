@@ -4,33 +4,16 @@
   "hosts": 25850,
   "complement_groups": 12925,
   "statuses": {
-    "complete": 25844,
-    "timeout": 6
+    "complete": 25850
   },
-  "complete": false,
-  "previous_complete": 11872,
-  "attempted_pairs": 6989,
-  "search_budget_seconds": 300.0,
-  "per_host_timeout": 3.0,
+  "complete": true,
+  "previous_complete": 25844,
+  "attempted_pairs": 3,
+  "search_budget_seconds": 180.0,
+  "per_host_timeout": 90.0,
   "jobs": 2,
-  "elapsed_seconds": 223.65,
-  "unresolved_sample": [
-    {
-      "host_graph6": "[tm||}}n\\vu~j~f~_?B?@S?LG?yG@yC@|@?~OGNq?`|g@FnO@M~O?l~g?L~x~~??",
-      "edges": 182,
-      "status": "timeout"
-    },
-    {
-      "host_graph6": "[{eCKA@_C?o?_@~~_???@^}L~wz~Lb~Ld}]o^fkJr|_NNu@X~k?X~k?b~u??~|_@",
-      "edges": 182,
-      "status": "timeout"
-    },
-    {
-      "host_graph6": "[~~~}A`c[Ron_~WWIIIQRPP\\BBx`b@PQccdJGgpwopeAadTCchfBBEZ@PQjWKKXn",
-      "edges": 168,
-      "status": "timeout"
-    }
-  ],
-  "sha256": "a4d9cf7ef2b5535ecf8367fe77580219f384cb3632e2334d9a0acbe0d1d7c828",
+  "elapsed_seconds": 89.761,
+  "unresolved_sample": [],
+  "sha256": "64a47a02653d250e587591530aa5fba947e2cbdabe65aab60742654168fb0603",
   "solver_sha256": "3643ae15e504356f716d71c3632673f22a128c92aa892f118fc3bce5581b08c6"
 }
