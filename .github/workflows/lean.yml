@@ -6,11 +6,13 @@ on:
       - 'docs/arxiv-release-candidate.json'
       - 'docs/arxiv-package-candidate.json'
       - 'docs/arxiv-provenance-candidate.json'
+      - 'docs/arxiv-software-recheck.json'
   pull_request:
     paths-ignore:
       - 'docs/arxiv-release-candidate.json'
       - 'docs/arxiv-package-candidate.json'
       - 'docs/arxiv-provenance-candidate.json'
+      - 'docs/arxiv-software-recheck.json'
   workflow_dispatch:
 
 permissions:

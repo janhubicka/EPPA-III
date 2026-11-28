@@ -31,7 +31,8 @@ This follows the [BANANA release procedure](https://github.com/janhubicka/lean-B
 - [ ] Finish release README, wiki proof map and software citation authorship approval.
 - [ ] Freeze a complete catalogue snapshot by immutable commit, index SHA-256 and per-order data digests. The website remains live.
 - [ ] Archive the exact paper-specific model, figure, recognition and solver certificates irrespective of the optional census cutoff. The actual Schläfli obstruction and all 19 Clebsch/Schläfli panels have been checked against the supplied export; retain the paper-specific inputs in the final archive.
-- [ ] Run independent solver regression, finite certificate and catalogue-integrity checks at the frozen snapshot.
+- [x] Independent strict finite regressions and actual catalogue-integrity checks passed. Original C++ solvers also compiled locally from the downloaded candidate; classifier, rank-three and adversarial unit tests passed.
+- [ ] Repackage the software sources with the required compressed Section 8 certificate and updated citation/evidence files, then run the extracted-archive certificate and portable solver tests. See [file-specific reproduction audit](arxiv-computation-reproduction.md). The full figure regeneration additionally needs confirmed graphical inputs and python-igraph.
 - [x] Measure the compressed catalogue payload by order and prepare a [size-budgeted packager](arxiv-catalogue-packaging.md).
 - [x] Package and independently audit actual complete prefixes 1–27 and 1–31; both passed in run 46187179431. Record SHA-256 and exact data revision. Prefer order 31 if the final upload budget allows. Final archive freeze remains pending; preserve all paper-specific inputs regardless of cutoff.
 - [ ] Publish the full immutable dataset outside arXiv, preferably with a dataset DOI, and cite it from the paper.

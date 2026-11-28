@@ -1,0 +1,68 @@
+name: EPPA III software archive reproducibility
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'docs/arxiv-software-recheck.json'
+permissions:
+  contents: read
+concurrency:
+  group: eppa-software-recheck-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify-archives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Package exact software revision
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          python3 scripts/package_arxiv_software.py . output --commit "$EXPECTED_SHA"
+          (cd output && sha256sum -c *.zip.sha256)
+      - name: Check the packaged certificate and source completeness
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path
+          cert = 'checks/section8_binary_negative_certificate.txt.gz'
+          expected = Path(cert).read_bytes()
+          for name in ('lean', 'computation'):
+              with zipfile.ZipFile(f'output/eppa-{name}-source.zip') as z:
+                  assert z.testzip() is None
+                  assert z.read(cert) == expected
+                  assert 'CITATION.cff' in z.namelist()
+                  assert 'docs/arxiv-release-provenance-evidence.json' in z.namelist()
+                  inv = json.loads(z.read('archive-inventory.json'))
+                  assert cert not in inv['excluded_computation_paths']
+                  z.extractall('recheck/' + name)
+          print('SECTION 8 CERTIFICATE ARCHIVE SHA256:', hashlib.sha256(expected).hexdigest())
+          PY
+          python3 recheck/lean/checks/section8_binary_negative.py | tee output/section8-certificate-check.log
+      - name: Compile original solvers and independently run portable tests
+        run: |
+          set -euo pipefail
+          python3 -m pip install networkx==3.6.1
+          (cd recheck/computation/eppa-tester && make -j2 && \
+            python3 tests/test_classify_eppa_witness.py && \
+            python3 tests/test_rank3_pipeline.py && \
+            python3 tests/test_rank3_screening.py && \
+            g++ -O2 -std=c++17 -Wall -Wextra -Werror -pedantic tests/test_eppa_common.cpp -o /tmp/eppa-test-common && \
+            /tmp/eppa-test-common) 2>&1 | tee output/portable-computation-tests.log
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: eppa-software-recheck-${{ env.EXPECTED_SHA }}
+          path: output/
+          if-no-files-found: error

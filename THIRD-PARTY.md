@@ -9,3 +9,7 @@ Gordon Royle and Derek Holt, *Vertex-transitive Graphs On Fewer Than 48 Vertices
 ## Dependencies and release inventory
 
 Lean, mathlib, nauty, Python packages and any other external code retain their respective upstream licences. The source archive must not bundle the dependency workspace, compiled binaries, external executables or third-party publication PDFs. Inspect any copied code, graphics and additional data inputs before distributing a release; this notice is a release-preparation boundary, not a completed file-by-file third-party clearance audit.
+
+## Graphical input clearance and finite certificates
+
+The [file-specific reproduction audit](docs/arxiv-computation-reproduction.md) identifies the four graphical inputs excluded from the software archive until authors confirm their provenance and redistribution terms. The original compressed Section 8 computational certificate is not artwork and is required in the release source archives. The software licence does not automatically extend to separately licensed drawings, source census data or external dependencies.

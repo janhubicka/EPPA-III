@@ -23,7 +23,15 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-COMMON = {"LICENSE", "THIRD-PARTY.md", "README.md"}
+COMMON = {"LICENSE", "THIRD-PARTY.md", "README.md", "CITATION.cff"}
+REQUIRED_CERTIFICATE = "checks/section8_binary_negative_certificate.txt.gz"
+RELEASE_DOCS = {
+    "docs/arxiv-catalogue-packaging.md", "docs/arxiv-release-checklist.md",
+    "docs/arxiv-marker-crosswalk.md", "docs/arxiv-pre-review-markers.txt",
+    "docs/arxiv-strict-audit-evidence.json", "docs/arxiv-release-provenance-evidence.json",
+    "docs/arxiv-ancillary-candidate-evidence.json", "docs/arxiv-catalogue-producers.md",
+    "docs/arxiv-catalogue-producer-provenance.json", "docs/arxiv-computation-reproduction.md",
+}
 LEAN_ROOT = {"EPPAIII.lean", "CheckAxioms.lean", "lean-toolchain", "lakefile.toml", "lake-manifest.json"}
 TEXT = {".py", ".sh", ".lean", ".cpp", ".cc", ".c", ".h", ".hpp", ".json", ".jsonl",
         ".csv", ".tsv", ".g6", ".txt", ".md", ".toml", ".yml", ".yaml", ".gap", ".gp"}
@@ -36,7 +44,7 @@ def groups(path):
         return {"lean", "computation"}
     if path in LEAN_ROOT or (path.startswith("EPPAIII/") and suffix == ".lean"):
         return {"lean"}
-    if path.startswith("checks/") and suffix in TEXT:
+    if path == REQUIRED_CERTIFICATE or (path.startswith("checks/") and suffix in TEXT):
         return {"lean", "computation"}
     if path.startswith("scripts/") and suffix in {".py", ".sh", ".lean", ".json"}:
         # Website deployment assets/scripts are not needed for this archive.
@@ -45,7 +53,7 @@ def groups(path):
         return {"lean", "computation"}
     if path.startswith("docs/wiki/") and suffix == ".md":
         return {"lean", "computation"}
-    if path in {"docs/arxiv-catalogue-packaging.md", "docs/arxiv-release-checklist.md"}:
+    if path in RELEASE_DOCS:
         return {"lean", "computation"}
     if path.startswith("eppa-tester/") and (
         suffix in TEXT or p.name in {"Makefile", "LICENSE", "NOTICE", "COPYING"}
@@ -86,9 +94,9 @@ def main():
                 members[k].append((path, mode, blob))
         elif path.startswith(("checks/", "eppa-tester/")):
             excluded.append(path)
-    if not LEAN_ROOT | COMMON <= {x[0] for x in members["lean"]}:
+    if not (LEAN_ROOT | COMMON | {REQUIRED_CERTIFICATE}) <= {x[0] for x in members["lean"]}:
         raise ValueError("missing essential Lean archive source")
-    if not (COMMON | {"eppa-tester/Makefile", "eppa-tester/eppa.cpp", "eppa-tester/eppa_transversal.cpp",
+    if not (COMMON | {REQUIRED_CERTIFICATE, "eppa-tester/Makefile", "eppa-tester/eppa.cpp", "eppa-tester/eppa_transversal.cpp",
                       "checks/primitive_figure_panels.json", "checks/section9_rebuild.cpp",
                       "eppa-tester/data/rank3/small_rank3_graphs.csv",
                       "eppa-tester/schlafli.txt"}) <= {x[0] for x in members["computation"]}:
@@ -112,8 +120,10 @@ def main():
                 "For the full strict release audit, clone the exact revision into a clean Git checkout.\n"
                 "The Lean archive itself supports lake exe cache get, lake build EPPAIII,\n"
                 "and lake env lean CheckAxioms.lean. Do not run lake update.\n"
-                "The independent solver code and graph inputs are in the computation archive;\n"
-                "unapproved binary input figures are omitted (see inventory exclusions).\n"
+                "The independent solver code and graph inputs are in the computation archive.\n"
+                "The exact compressed Section 8 finite certificate is included.\n"
+                "Four unapproved graphical inputs are omitted (see inventory exclusions);\n"
+                "full figure reproduction needs those files from the exact checkout.\n"
                 "The manuscript and ancillary catalogue are independent of these source archives.\n"
             ).encode("utf-8")
             z.writestr(member("README-ARCHIVE.txt"), instructions)

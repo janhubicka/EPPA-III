@@ -110,3 +110,7 @@ With the 290,531-byte pre-review manuscript archive, the sum of the four relevan
 ## Include the historical producer companion
 
 The [verified producer companion archive](arxiv-catalogue-producers.md#successful-historical-source-archive) adds 2,553,683 bytes. The strict verification evidence archive adds 156,055 bytes. Together with the previously measured manuscript, Lean, computational and catalogue archives, the total candidate component sizes are 8,757,182 bytes for the 27-prefix and 25,152,848 bytes for the 31-prefix, excluding minor metadata, final ZIP/container overhead, and any approved additional inputs. The actual submission size must still be tested in arXiv's upload system. A compact complete prefix through order 27 is the fallback; preserve the full frozen dataset and producer evidence at a permanent external location regardless of the arXiv cutoff. The live website is independent of this release snapshot.
+
+## Software archive correction
+
+The previous software ZIP hashes record historical candidates. The [file-specific reproduction audit](arxiv-computation-reproduction.md) identified one essential compressed Section 8 certificate omitted by the old extension filter. The revised packager requires that certificate in both source ZIPs and includes the newer release metadata and citation. Recompute the software sizes and total submission budget after the dedicated lightweight check passes. The already verified catalogue and producer archives are unaffected.
