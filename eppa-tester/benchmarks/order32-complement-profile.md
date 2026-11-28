@@ -46,3 +46,28 @@ A single capped runner uses the existing census concurrency lock.
 Results are saved as an artifact; no census data or production solver
 flags are changed by the benchmark. Enable a change only after
 reviewing these measurements and conducting an appropriate regression.
+
+## Additional locally tested small-group extension index
+
+The optional `EPPA_EXPERIMENTAL_SMALL_GROUP` builds an exact bitset
+index only when the complete ambient group has at most 512 elements.
+For each ordered pair (u,v), store the set of full automorphisms taking
+u to v. A partial map extends exactly when the intersection of these
+sets over its graph is nonempty. The complete group is enumerated by
+closure from the already validated full ambient generators. If the
+cap is exceeded, discard the incomplete index and use the original
+extension algorithm. In particular no negative result can be inferred
+from a truncated group. This potentially avoids repeated domain search
+on the many order-32 hosts with small automorphism groups, without
+assuming that either remaining hard host has a small group.
+
+Local independent oracle testing of the standalone index passed
+1,626,768 partial-map comparisons: every labelled graph through order
+5, all partial injections, full groups obtained independently by
+permutation enumeration, and 30,000 further tests of dihedral groups
+on 32, 64 and 128 vertices. Group-cap overflow and invalid-generator
+handling were also checked. The full solver integration has not yet
+been compiled in this environment (native nauty is unavailable), and
+no throughput improvement is claimed. The already queued paired
+profile retains its original two experimental changes. The third
+candidate is opt-in and has not triggered any additional CI jobs.

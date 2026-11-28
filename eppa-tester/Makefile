@@ -40,7 +40,7 @@ $(BACKEND_STAMP):
 
 all: $(BINARIES)
 
-eppa: eppa.cpp eppa_common.h eppa_cli.h eppa_families.h $(BACKEND) $(BACKEND_STAMP)
+eppa: eppa.cpp eppa_common.h eppa_cli.h eppa_families.h eppa_mask_cache.h eppa_small_group.h $(BACKEND) $(BACKEND_STAMP)
 	$(CXX) $(CXXFLAGS) $(ARCH_FLAGS) $(DIAGNOSTIC_FLAGS) $(BACKEND_FLAGS) eppa.cpp $(BACKEND) -o $@ $(BACKEND_LIBS)
 
 eppa_transversal: eppa_transversal.cpp eppa_common.h eppa_cli.h eppa_families.h $(BACKEND) $(BACKEND_STAMP)
@@ -69,6 +69,7 @@ test-json: all
 	python3 tests/test_maximal_filter.py
 	python3 tests/test_families.py
 	@tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; $(CXX) $(CXXFLAGS) $(ARCH_FLAGS) $(DIAGNOSTIC_FLAGS) tests/test_extension_domains.cpp -o "$$tmp" && "$$tmp"
+	@tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; $(CXX) $(CXXFLAGS) $(ARCH_FLAGS) $(DIAGNOSTIC_FLAGS) tests/test_small_group.cpp -o "$$tmp" && "$$tmp"
 	@tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; $(CXX) $(CXXFLAGS) $(ARCH_FLAGS) $(DIAGNOSTIC_FLAGS) tests/test_eppa_common.cpp -o "$$tmp" && "$$tmp"
 
 test: all test-json

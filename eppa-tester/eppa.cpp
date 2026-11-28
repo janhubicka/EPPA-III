@@ -34,6 +34,9 @@
 #ifdef EPPA_EXPERIMENTAL_COMPACT_CACHE
 #include "eppa_mask_cache.h"
 #endif
+#ifdef EPPA_EXPERIMENTAL_SMALL_GROUP
+#include "eppa_small_group.h"
+#endif
 #ifdef EPPA_PROFILE_SEARCH
 #include <chrono>
 #endif
@@ -149,6 +152,43 @@ struct ProfileScope {
 #define EPPA_MEASURE(phase) ((void)0)
 #endif
 
+#ifdef EPPA_EXPERIMENTAL_SMALL_GROUP
+SmallAutomorphismIndex small_group_index;
+void init_small_group_index() {
+  // init_solver_group has already supplied the FULL ambient group,
+  // not an unverified subgroup supplied by the user.
+  if(g.nvertices>64)return;
+  const auto& gens=!automorphisms.empty()?automorphisms:generators;
+  constexpr size_t cap=512;
+  if(!automorphisms.empty()&&automorphisms.size()>cap)return;
+  std::vector<std::vector<int>> perms;
+  for(const auto& gen:gens) {
+    std::vector<int> p;
+    for(int u=0;u<g.nvertices;++u)p.push_back(gen.image(u));
+    perms.push_back(std::move(p));
+  }
+  const bool ok=small_group_index.build(g.nvertices,perms,cap);
+  std::fprintf(stderr,"EPPA_SMALL_GROUP_INDEX {\"active\":%s,\"order\":%zu,\"cap\":%zu}\n",
+    ok?"true":"false",small_group_index.order(),cap);
+}
+#endif
+
+inline bool check_ambient_extension(const vertex_map& m) {
+#ifdef EPPA_EXPERIMENTAL_SMALL_GROUP
+  if(small_group_index.ready()) {
+    const bool result=small_group_index.extends(m);
+#ifdef EPPA_PROFILE_SEARCH
+    ++profile_extension_calls;
+#endif
+#ifdef EPPA_SANITY
+    if(g.nvertices<=12)EPPA_REQUIRE(result==extends_to_automorphism(m));
+#endif
+    return result;
+  }
+#endif
+  return extends_to_automorphism(m);
+}
+
 template <bool prune>
 bool check_extension_property_rec(
     const subgraph &H, FixedVector<int, max_vertices> &H_vertices,
@@ -201,7 +241,7 @@ bool check_extension_property_rec(
       ok = true;
       nwill_extend++;
     } else {
-      ok = extends_to_automorphism(m);
+      ok = check_ambient_extension(m);
     }
     if (!ok && !optimization_willextend &&
         found.contains(combined)) {
@@ -249,7 +289,7 @@ bool check_extension_property(
           continue;
         vertex_map p;
         for (int x : H_vertices) p.add(x, x == u ? v : (x == v ? u : x));
-        if (extends_to_automorphism(p)) {
+        if (check_ambient_extension(p)) {
           classes[v] = u;
           pruning = true;
         }
@@ -935,6 +975,9 @@ int main(int argc, char **argv) try {
     }
   }
   const std::string backend = init_solver_group(supplied);
+#ifdef EPPA_EXPERIMENTAL_SMALL_GROUP
+  init_small_group_index();
+#endif
 
   std::unordered_set<subgraph, SubgraphHash> failed_set;
   auto maximal_subgraphs = find_maximal_extension_subgraphs(&failed_set,obstacle_output);
