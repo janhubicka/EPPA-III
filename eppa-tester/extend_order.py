@@ -94,5 +94,9 @@ def main():
              "attempted_pairs":finished,"search_budget_seconds":a.seconds,"per_host_timeout":a.host_timeout,"jobs":a.jobs,
              "elapsed_seconds":round(time.monotonic()-start,3),"unresolved_sample":[{"host_graph6":g[0]["graph6"],"edges":g[0]["edges"],"status":cache[g[0]["graph6"]]["status"]} for g in groups if cache[g[0]["graph6"]]["status"]!="complete"][:20],"sha256":hashlib.sha256(path.read_bytes()).hexdigest(),
              "solver_sha256":hashlib.sha256((C.HERE/"eppa").read_bytes()).hexdigest()}
-    (a.output/f"order{n:02d}.json").write_text(json.dumps(summary,indent=2)+"\n");print(json.dumps(summary),flush=True)
+    (a.output/f"order{n:02d}.json").write_text(json.dumps(summary,indent=2)+"\n")
+    # The compact checked snapshot is the checkpoint once it is complete.
+    # Do not retain a second copy of every successful record in the journal.
+    journal.unlink(missing_ok=True)
+    print(json.dumps(summary),flush=True)
 if __name__=="__main__":main()

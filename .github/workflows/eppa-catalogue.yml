@@ -1,13 +1,5 @@
 name: EPPA catalogue 1-25
 on:
-  push:
-    branches: [arxiv-computational-tools]
-    paths:
-      - '.github/workflows/eppa-catalogue.yml'
-      - 'eppa-tester/build_eppa_catalogue.py'
-      - 'eppa-tester/merge_eppa_catalogue.py'
-      - 'eppa-tester/graph_index.cpp'
-      - 'eppa-tester/fetch_alltrans24.py'
   workflow_dispatch:
     inputs:
       timeout:
@@ -133,6 +125,9 @@ jobs:
           else
             git worktree add --detach /tmp/eppa-data HEAD
             git -C /tmp/eppa-data switch --orphan eppa-catalogue-data
+          fi
+          if [ -f /tmp/eppa-data/catalogue/index.json ]; then
+            python3 -c 'import json; assert max(r["order"] for r in json.load(open("/tmp/eppa-data/catalogue/index.json"))["orders"])<=25, "Refusing to replace expanded catalogue"'
           fi
           rm -rf /tmp/eppa-data/catalogue
           cp -r /tmp/eppa-publication/. /tmp/eppa-data/
