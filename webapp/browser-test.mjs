@@ -14,10 +14,14 @@ try{
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='DUW',{},{timeout:30000});
   await page.waitForFunction(()=>document.querySelector('#coherence').textContent==='Yes',{},{timeout:30000});
   await page.waitForFunction(()=>document.querySelector('#hostCases').textContent.includes('Case 1:'),{},{timeout:30000});
+  await page.waitForFunction(()=>document.querySelector('#rankingStatus').textContent.includes('ranked choices'),{},{timeout:30000});
   await page.selectOption('#layout','grid');
+  await page.waitForFunction(()=>document.querySelector('#rankingStatus').textContent.includes('ranked choices'),{},{timeout:30000});
   const node=page.locator('#drawing circle[data-v="0"]');
   const before=await node.getAttribute('cx');
-  const rect=await node.boundingBox();
+  await node.scrollIntoViewIfNeeded();
+  const rect=await node.evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};});
+  assert(rect.width>0&&rect.height>0);
   await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
   await page.mouse.down();
   await page.mouse.move(rect.x+rect.width/2+25,rect.y+rect.height/2+20,{steps:5});
