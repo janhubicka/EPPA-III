@@ -29,6 +29,9 @@ eppa: eppa.cpp eppa_common.h eppa_cli.h $(BACKEND) $(BACKEND_STAMP)
 eppa_transversal: eppa_transversal.cpp eppa_common.h eppa_cli.h $(BACKEND) $(BACKEND_STAMP)
 	$(CXX) $(CXXFLAGS) $(BACKEND_FLAGS) eppa_transversal.cpp $(BACKEND) -o $@ $(BACKEND_LIBS)
 
+graph-index: graph_index.cpp nauty_backend.cpp $(BACKEND_STAMP)
+	$(CXX) $(CXXFLAGS) $(NAUTY_CFLAGS) graph_index.cpp nauty_backend.cpp -o $@ $(NAUTY_LIBS)
+
 test-json: all
 	python3 tests/test_witness_json.py
 
@@ -45,7 +48,7 @@ figures: all
 	./cp-all.sh
 
 clean:
-	rm -f $(BINARIES) .backend-0 .backend-1
+	rm -f $(BINARIES) graph-index .backend-0 .backend-1
 	rm -f *_parsed.txt *_gens.txt *_time.err
 	rm -f *_subgraph_*.svg *_subgraph_*.txt *_failure_*.svg *_failure_*.txt
 	rm -f *_subgraphs.pdf *_failures.pdf
