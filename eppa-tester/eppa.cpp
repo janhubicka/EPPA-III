@@ -34,6 +34,41 @@
 
 namespace {
 
+// Exact cache of already verified selections. For n <= 28 the entire
+// Boolean lattice fits in at most 32 MiB of membership bits. For larger
+// hosts retain the original sparse representation. All keys are subsets
+// of the current host, so to_ullong() is safe in the dense branch.
+class FoundSubgraphs {
+  std::vector<uint64_t> dense;
+  std::unordered_set<subgraph, SubgraphHash> sparse;
+  size_t nseen = 0;
+
+public:
+  explicit FoundSubgraphs(int n) {
+    if (n <= 28)
+      dense.resize(((1ULL << n) + 63) / 64);
+  }
+  bool contains(const subgraph &S) const {
+    if (dense.empty())
+      return sparse.find(S) != sparse.end();
+    uint64_t m = S.to_ullong();
+    return (dense[m >> 6] >> (m & 63)) & 1ULL;
+  }
+  bool insert(const subgraph &S) {
+    if (dense.empty())
+      return sparse.insert(S).second;
+    uint64_t m = S.to_ullong(), mask = 1ULL << (m & 63);
+    uint64_t &word = dense[m >> 6];
+    if (word & mask)
+      return false;
+    word |= mask;
+    ++nseen;
+    return true;
+  }
+  size_t size() const { return dense.empty() ? sparse.size() : nseen; }
+};
+
+
 size_t nwill_extend = 0;
 size_t nfailed = 0;
 size_t skip1 = 0;
@@ -43,7 +78,7 @@ std::vector<subgraph> raw_failures;
 bool check_extension_property_rec(
     const subgraph &H, FixedVector<int, max_vertices> &H_vertices,
     vertex_map &m, int idx,
-    const std::unordered_set<subgraph, SubgraphHash> &found) {
+    const FoundSubgraphs &found) {
   bool extends = false;
   for (int i = idx - 1; i >= 0; i--) {
     int v = H_vertices[i];
@@ -74,14 +109,14 @@ bool check_extension_property_rec(
     if (H[0])
       combined[0] = 1;
     bool ok = false;
-    if (optimization_willextend && found.find(combined) != found.end()) {
+    if (optimization_willextend && found.contains(combined)) {
       ok = true;
       nwill_extend++;
     } else {
       ok = extends_to_automorphism(m);
     }
     if (!ok && !optimization_willextend &&
-        found.find(combined) != found.end()) {
+        found.contains(combined)) {
       std::abort();
     }
     return ok;
@@ -91,7 +126,7 @@ bool check_extension_property_rec(
 
 bool check_extension_property(
     const subgraph &H, int new_vertex,
-    const std::unordered_set<subgraph, SubgraphHash> &found) {
+    const FoundSubgraphs &found) {
   FixedVector<int, max_vertices> H_vertices;
   bool seen = false;
   for (int i = 0; i < g.nvertices; i++) {
@@ -110,9 +145,9 @@ bool check_extension_property(
 }
 
 void add_candidate(std::vector<subgraph> &candidates, const subgraph &sg,
-                   std::unordered_set<subgraph, SubgraphHash> &found, int idx,
+                   FoundSubgraphs &found, int idx,
                    bool transitive) {
-  bool exists = !found.insert(sg).second;
+  bool exists = !found.insert(sg);
   if (optimization_found_in_candidates && exists)
     return;
   candidates.push_back(sg);
@@ -208,7 +243,7 @@ void find_subgraphs_bfs(
     std::vector<subgraph> &candidates,
     std::unordered_set<subgraph, SubgraphHash> &failed,
     std::array<std::vector<subgraph>, max_vertices> &failed_by_vertex,
-    std::unordered_set<subgraph, SubgraphHash> &found, bool transitive) {
+    FoundSubgraphs &found, bool transitive) {
   for (std::size_t i = 0; i < candidates.size(); i++) {
     subgraph current = candidates[i];
     int v = 0;
@@ -232,7 +267,7 @@ void find_subgraphs_bfs(
       bool skip_failed =
           (optimization_failed && failed.find(current) != failed.end());
       bool skip_found =
-          (optimization_found && found.find(current) != found.end());
+          (optimization_found && found.contains(current));
 
       assert(!skip_failed || !skip_found);
       if (!skip_failed && !skip_found && !failed.empty()) {
@@ -270,7 +305,7 @@ std::vector<subgraph> find_maximal_extension_subgraphs(
   std::vector<subgraph> candidates;
   std::unordered_set<subgraph, SubgraphHash> failed;
   std::array<std::vector<subgraph>, max_vertices> failed_by_vertex;
-  std::unordered_set<subgraph, SubgraphHash> found;
+  FoundSubgraphs found(g.nvertices);
 
   const std::vector<vertex_map> &gens_ref =
       !automorphisms.empty() ? automorphisms : generators;
@@ -294,40 +329,34 @@ std::vector<subgraph> find_maximal_extension_subgraphs(
 
   find_subgraphs_bfs(candidates, failed, failed_by_vertex, found, transitive);
 
-  // Filter for literal inclusion-maximal subgraphs among BFS candidates
-  std::vector<subgraph> maximal;
+  // EPPA is hereditary. Consequently S is inclusion-maximal iff no
+  // one-vertex extension is EPPA. The completed BFS cache contains every
+  // such verified extension of each candidate: in transitive mode all
+  // candidates contain 0, and add_candidate inserts every orbit image
+  // containing 0; in non-transitive mode all orbit images are stored.
+  // Every candidate is already an ambient orbit representative, by the
+  // found-cache test before insertion. No repeated orbit traversal or
+  // pairwise maximality filter is necessary. Preserve candidate order
+  // for the existing manuscript figure scripts.
+  static_assert(optimization_found && optimization_found2 &&
+                optimization_found_in_candidates,
+                "direct maximality requires orbit-pruned exhaustive BFS");
+  std::vector<subgraph> unique_maximal;
   for (const auto &sg : candidates) {
     bool is_maximal = true;
-    for (const auto &other : candidates) {
-      if (sg != other && (sg & other) == sg) {
+    for (int v = 0; v < g.nvertices; ++v) {
+      if (sg[v])
+        continue;
+      subgraph next = sg;
+      next.set(v);
+      if (found.contains(next)) {
         is_maximal = false;
         break;
       }
     }
     if (is_maximal)
-      maximal.push_back(sg);
-  }
-  std::fprintf(stderr, "%i maximal subgraphs found\n",
-               static_cast<int>(maximal.size()));
-
-  // Deduplicate literal maximal subgraphs up to Aut(G)-orbit
-  std::vector<subgraph> unique_maximal;
-  for (const auto &sg : maximal) {
-    bool is_duplicate = false;
-    for (const auto &existing : unique_maximal) {
-      if (in_same_orbit(existing, sg)) {
-        is_duplicate = true;
-        break;
-      }
-    }
-    if (!is_duplicate)
       unique_maximal.push_back(sg);
   }
-  std::fprintf(stderr, "%i unique maximal subgraphs found (literal)\n",
-               static_cast<int>(unique_maximal.size()));
-
-  // Also remove classes that embed properly into a larger EPPA class under Aut(G)
-  unique_maximal = filter_maximal_up_to_automorphism(unique_maximal);
   std::fprintf(stderr,
                "%i true unique maximal subgraphs found (up to automorphism)\n",
                static_cast<int>(unique_maximal.size()));

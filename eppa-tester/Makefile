@@ -34,6 +34,7 @@ graph-index: graph_index.cpp nauty_backend.cpp $(BACKEND_STAMP)
 
 test-json: all
 	python3 tests/test_witness_json.py
+	python3 tests/test_maximal_filter.py
 
 test: all test-json
 	python3 tests/test_classify_eppa_witness.py
