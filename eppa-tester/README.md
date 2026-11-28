@@ -22,12 +22,12 @@ This directory contains the C++ EPPA solvers, manuscript figure reproduction scr
 
 ## Data-first quick start (recommended)
 
-Install C++17, make, libnauty development headers and Python 3.10+ with NetworkX. For example on Ubuntu 24.04: `sudo apt install g++ make libnauty2-dev nauty pkg-config`. The native solver requires no Python automorphism wrapper. The legacy figure and Bliss workflows still require python-igraph and optional PDF tools.
+Install C++17, make, libnauty development headers and Python 3.10+ with NetworkX. For example on Ubuntu 24.04: `sudo apt install g++ make libnauty-dev pkg-config`. The native solver requires no Python automorphism wrapper. The legacy figure and Bliss workflows still require python-igraph and optional PDF tools.
 
 ```sh
 make NAUTY=1
 ./eppa --format g6 --threshold 1/2 --json witnesses.json 'IheA@GUAo'
-python3 classify_eppa_witness.py --help
+python3 classify_eppa_witness.py --generalised-cover graph.g6 # parameters and isomorphism
 python3 classify_eppa_witness.py witnesses.json
 ./eppa_transversal --format g6 --threshold 1/3 --json thirds.json 'IheA@GUAo'
 ./eppa --format g6 --threshold 1/2 --json witnesses.json --svg 'IheA@GUAo'
@@ -40,7 +40,7 @@ The solver takes either graph6 text or a single-graph `.g6` file; `--format new`
 
 `eppa-witnesses-v1` records the labelled host graph6, rational threshold, search status and method, automorphism backend, and selected vertices (zero based, ascending) with their induced graph6. `complete` means maximal EPPA selections above the threshold were enumerated up to ambient automorphism; `skipped_disconnected` is not a negative EPPA result. JSON is the exchange format; SVG is optional, PDF is only a legacy input/export format. The classifier validates the labelled induced graph and treats below-half selections as outside the theorem, not classification failures.
 
-`--cover-shortcut` recognizes a uniform generalized clique cover by a verified isomorphism, and constructs an EPPA half using simultaneous permutations of corresponding cliques. It returns `cover_certificate`, not `complete`: this certifies existence only and is prohibited with `--solver both` or thresholds other than 1/2. Homogeneous equal-clique unions and their complements have a separate exact shortcut. For independent exhaustive verification omit `--cover-shortcut`. Timeouts and errors remain explicit in the census report.
+`--cover-shortcut` uses the existing Case 3(b) classifier's shared exact recognizer to find a uniform generalized clique cover and its isomorphism, and constructs an EPPA half using simultaneous permutations of corresponding cliques. It returns `cover_certificate`, not `complete`: this certifies existence only and is prohibited with `--solver both` or thresholds other than 1/2. Homogeneous equal-clique unions and their complements have a separate exact shortcut. For independent exhaustive verification omit `--cover-shortcut`. Timeouts and errors remain explicit in the census report.
 
 `--solver both` compares marked-host isomorphism classes (actual embedding orbits), not just abstract induced subgraph isomorphism. `--backend bliss` retains the historical Python/igraph comparison; `--backend enumeration` is intended for small graphs. Use a new witness directory for each run.
 

@@ -62,6 +62,27 @@ def main():
     assert has(C.classify_pair(H_fused, G, literal_maximal_cliques=False), "Case 3(b):")
     assert not has(C.classify_pair(H_fused, G, literal_maximal_cliques=True), "Case 3(b):")
 
+    # The shortcut and both classifier paths share the same exact recognizer.
+    # Relabel the hosts before testing the returned model-to-host maps.
+    from witness_io import verify_cover_certificate
+    for s,t in [(1,3),(2,2),(2,3),(3,1)]:
+        for X,Y in C.generalised_cover_specs():
+            model = C.generalised_cover_model(s,t,X,Y)
+            n = len(model)
+            for complement in (False,True):
+                A = nx.complement(model) if complement else model
+                A = nx.relabel_nodes(A,{i:n-1-i for i in range(n)})
+                matches = list(C.iter_generalised_cover_matches(A))
+                correct = [m for m in matches if
+                           (m["s"],m["t"],m["X"],m["Y"],m["complement"]) ==
+                           (s,t,X,Y,complement)]
+                assert correct, (s,t,X,Y,complement)
+                for match in matches:
+                    S = sorted(match["model_to_host"][:match["s"]*match["t"]])
+                    verify_cover_certificate(A,{"cover":match,"selected_vertices":S})
+                assert has(C.classify_outer_graph(A),"Case 3(b):")
+    assert not list(C.iter_generalised_cover_matches(nx.path_graph(4)))
+
     # Case 3(c)
     G = nx.disjoint_union(nx.complete_graph(1), nx.complete_graph(2))
     H = C.two_cliques_with_matching(3)

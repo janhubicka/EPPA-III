@@ -189,6 +189,58 @@ def generalised_cover_model(s: int, t: int, X: str, Y: str) -> nx.Graph:
     return normalise(H)
 
 
+def iter_generalised_cover_matches(
+    H: nx.Graph, *, parameters: tuple[int, int] | None = None,
+    literal_maximal_cliques: bool = False, include_complement: bool = True,
+):
+    """Recognize Case 3(b), returning the model parameters AND isomorphism.
+
+    Model labels 0..s*t-1 specify the first canonical half. Values of
+    model_to_host are the original host labels (not renumbered labels).
+    Each parameter/orientation match is reported once, not once per embedding.
+    """
+    n = len(H)
+    if n < 2 or n % 2:
+        return
+    m = n // 2
+    if parameters is None:
+        choices = [(s, m//s) for s in range(1,m+1) if m%s == 0]
+    else:
+        s,t = parameters
+        if s < 1 or t < 1 or s*t != m:
+            return
+        choices = [parameters]
+    degrees = {d for _,d in H.degree()}
+    if len(degrees) != 1:
+        return
+    degree = next(iter(degrees))
+    for complement in ((False, True) if include_complement else (False,)):
+        A = nx.complement(H) if complement else H
+        target_degree = n-1-degree if complement else degree
+        for s,t in choices:
+            counts = {"0":0, "1":t, "M":1, "Mbar":t-1}
+            for X,Y in generalised_cover_specs():
+                if literal_maximal_cliques and not canonical_cliques_are_maximal(s,t,X,Y):
+                    continue
+                if target_degree != t-1+counts[X]+(s-1)*counts[Y]:
+                    continue
+                model = generalised_cover_model(s,t,X,Y)
+                # VF2++ generally performs better on regular symmetric graphs;
+                # retain the older NetworkX GraphMatcher fallback.
+                vf2pp = getattr(nx, "vf2pp_isomorphism", None)
+                if vf2pp is not None:
+                    mapping = vf2pp(model,A)
+                    if mapping is None:
+                        continue
+                else:
+                    matcher = nx.algorithms.isomorphism.GraphMatcher(model,A)
+                    if not matcher.is_isomorphic():
+                        continue
+                    mapping = matcher.mapping
+                yield {"s":s, "t":t, "X":X, "Y":Y, "complement":complement,
+                       "model_to_host":[mapping[v] for v in range(n)]}
+
+
 def homogeneous_bases(n: int) -> list[tuple[str, nx.Graph]]:
     """All finite homogeneous graphs of order n (Gardiner's theorem)."""
     out: list[tuple[str, nx.Graph]] = []
@@ -311,15 +363,11 @@ def _outer_core(H: nx.Graph, literal_maximal_cliques: bool = False) -> list[str]
                 cases.append(f"Case 3(a): 2G for homogeneous G={name}")
             if check_iso(H, taylor_double(G)):
                 cases.append(f"Case 3(a): Taylor double of homogeneous G={name}")
-        for s in range(1, m + 1):
-            if m % s:
-                continue
-            t = m // s
-            for X, Y in generalised_cover_specs():
-                if literal_maximal_cliques and not canonical_cliques_are_maximal(s, t, X, Y):
-                    continue
-                if check_iso(H, generalised_cover_model(s, t, X, Y)):
-                    cases.append(f"Case 3(b): generalised clique cover (s={s}, t={t}, X={X}, Y={Y})")
+        for match in iter_generalised_cover_matches(
+            H, literal_maximal_cliques=literal_maximal_cliques, include_complement=False
+        ):
+            s,t,X,Y = (match[k] for k in ("s","t","X","Y"))
+            cases.append(f"Case 3(b): generalised clique cover (s={s}, t={t}, X={X}, Y={Y})")
         if m >= 3 and check_iso(H, two_cliques_with_matching(m)):
             cases.append(f"Case 3(c) outer form: two K_{m} joined by a perfect matching")
 
@@ -451,11 +499,12 @@ def _pair_core(
     st = equal_clique_parameters(G)
     if len(H) == 2 * len(G) and st:
         s, t = st
-        for X, Y in generalised_cover_specs():
-            if literal_maximal_cliques and not canonical_cliques_are_maximal(s, t, X, Y):
-                continue
-            if check_iso(H, generalised_cover_model(s, t, X, Y)):
-                cases.append(f"Case 3(b): generalised clique cover of {s}K_{t} (X={X}, Y={Y})")
+        for match in iter_generalised_cover_matches(
+            H, parameters=st, literal_maximal_cliques=literal_maximal_cliques,
+            include_complement=False
+        ):
+            X,Y = match["X"],match["Y"]
+            cases.append(f"Case 3(b): generalised clique cover of {s}K_{t} (X={X}, Y={Y})")
     lk = unequal_two_cliques(G)
     if len(H) == 2 * len(G) and lk and check_iso(H, two_cliques_with_matching(sum(lk))):
         cases.append(f"Case 3(c): K_{lk[0]} union K_{lk[1]}, outer cliques joined by matching")
@@ -584,6 +633,8 @@ def classify_witness_records(H, rows, templates_path=None, literal_maximal_cliqu
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--outer", action="store_true", help="classify outer graph structure only")
+    parser.add_argument("--generalised-cover", action="store_true",
+                        help="report Case 3(b) parameters and model-to-host permutations only")
     parser.add_argument("--pair", nargs=2, metavar=("H", "G"), help="verify one explicit graph6/file pair")
     parser.add_argument("--templates", type=Path, default=DEFAULT_TEMPLATES)
     parser.add_argument(
@@ -602,6 +653,22 @@ def main() -> int:
         help="Witness JSON, legacy PDF/text metadata, .g6 files, or raw graph6 strings",
     )
     args = parser.parse_args()
+
+    if args.generalised_cover:
+        if args.pair or args.outer or not args.inputs:
+            parser.error("--generalised-cover requires one or more host inputs")
+        failures = 0
+        for value in args.inputs:
+            try:
+                H,_ = load_graph(value)
+                matches = list(iter_generalised_cover_matches(
+                    H, literal_maximal_cliques=args.literal_maximal_cliques))
+                print(json.dumps({"input":value, "host_graph6":graph6(H), "matches":matches},indent=2))
+                failures += not bool(matches)
+            except Exception as exc:
+                print(json.dumps({"input":value,"error":str(exc)}))
+                failures += 1
+        return 1 if failures else 0
 
     if args.pair:
         H, _ = load_graph(args.pair[0])
