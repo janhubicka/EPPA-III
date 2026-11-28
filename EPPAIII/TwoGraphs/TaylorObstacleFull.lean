@@ -51,10 +51,9 @@ theorem taylor_eppa_iff_no_full_fibre_and_third
   by_cases hFull : ∃ x : V, (false,x) ∈ S ∧ (true,x) ∈ S
   · obtain ⟨x,hf,ht⟩ := hFull
     have hCoord : ∀ a : {w : Bool × V // w ∈ S}, a.val.2 = x := by
-      intro a
+      rintro ⟨⟨b,y⟩,hy⟩
       by_contra hne
-      exact hNo ⟨x,a.val.2,a.val.1,Ne.symm hne,hf,ht,by
-        simpa only [Prod.mk.eta] using a.property⟩
+      exact hNo ⟨x,y,b,Ne.symm hne,hf,ht,hy⟩
     let f : {w : Bool × V // w ∈ S} ↪ Bool :=
       ⟨fun a => a.val.1, fun a b h => Subtype.ext
         (Prod.ext h ((hCoord a).trans (hCoord b).symm))⟩
@@ -74,7 +73,8 @@ theorem taylor_eppa_iff_no_full_fibre_and_third
     have heq : (show {w : Bool × V // w ∈ S} ↪ Bool × V from
         ⟨fun a => e (f a), e.injective.comp f.injective⟩) =
         selectedSubsetInclusion S := by
-      ext a
+      apply Function.Embedding.ext
+      intro a
       exact Prod.ext rfl (hCoord a).symm
     change IsEPPAEmbedding (selectedSubsetGraph H S) H
       (⟨fun a => e (f a), e.injective.comp f.injective⟩) at h
@@ -104,7 +104,8 @@ theorem taylor_eppa_iff_no_full_fibre_and_third
     have heq : (show {w : Bool × V // w ∈ S} ↪ Bool × V from
         ⟨fun a => e (f a), e.injective.comp f.injective⟩) =
         selectedSubsetInclusion S := by
-      ext a
+      apply Function.Embedding.ext
+      intro a
       exact hEq a
     change IsEPPAEmbedding (selectedSubsetGraph H S) H
       (⟨fun a => e (f a), e.injective.comp f.injective⟩) at h
