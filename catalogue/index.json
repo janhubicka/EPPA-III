@@ -1,0 +1,311 @@
+{
+  "schema": "eppa-catalogue-index-v1",
+  "source_commit": "97c2a0be2b270b67a4a81e58b954954f2f5c65e9",
+  "source": "https://doi.org/10.5281/zenodo.4010122",
+  "orders": [
+    {
+      "order": 1,
+      "hosts": 1,
+      "file": "eppa01.jsonl",
+      "sha256": "2ac5e4a65a4d6f9a4ece08dddcf8388ae52afa68fea7797646155cd572141c9c",
+      "statuses": {
+        "complete": 1
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 2,
+      "hosts": 2,
+      "file": "eppa02.jsonl",
+      "sha256": "bf666c417ab67d29563dfab0943c31fbfe8a37e0e02912cc857d9b9fc7f768f6",
+      "statuses": {
+        "complete": 2
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 3,
+      "hosts": 2,
+      "file": "eppa03.jsonl",
+      "sha256": "54bf76df4979e01f707eacde001c2a7226c5488950bed74735dc306a8e0f0e42",
+      "statuses": {
+        "complete": 2
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 4,
+      "hosts": 4,
+      "file": "eppa04.jsonl",
+      "sha256": "885fb371ee6a6d7eb06145991a0b45bafdd1500a40a3eba8bf75a0be547f0d4e",
+      "statuses": {
+        "complete": 4
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 5,
+      "hosts": 3,
+      "file": "eppa05.jsonl",
+      "sha256": "ddd6b03d2b865b40aa0ad27213b167017722183a2145ca40b39fe0eeef544927",
+      "statuses": {
+        "complete": 3
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 6,
+      "hosts": 8,
+      "file": "eppa06.jsonl",
+      "sha256": "c09ce19504477936373fc4169136f44ba7aaa8ba01debeb568300f512a4d7c36",
+      "statuses": {
+        "complete": 8
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 7,
+      "hosts": 4,
+      "file": "eppa07.jsonl",
+      "sha256": "47ef79b07787e3ca3d0e08afb1e0479d2249c8d10260ad5e0df5bf36b126de73",
+      "statuses": {
+        "complete": 4
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 8,
+      "hosts": 14,
+      "file": "eppa08.jsonl",
+      "sha256": "5306560706294f350b84a0e42733814bba89728ff5efd11de4ed0a32aa369a50",
+      "statuses": {
+        "complete": 14
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 9,
+      "hosts": 9,
+      "file": "eppa09.jsonl",
+      "sha256": "13d3ef0da9461263c3e74a1e0c07e244434b00cde7ec17cee8c0f821268a0bd9",
+      "statuses": {
+        "complete": 9
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 10,
+      "hosts": 22,
+      "file": "eppa10.jsonl",
+      "sha256": "0180f4b0f1d24918c45f622676796917e8bc23abd8c7bb43e921d572b1f732d0",
+      "statuses": {
+        "complete": 22
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 11,
+      "hosts": 8,
+      "file": "eppa11.jsonl",
+      "sha256": "f41123af1956cd3ea401f76c6787f91ef8cf24fdc209f6cf38ca902fccc783ea",
+      "statuses": {
+        "complete": 8
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 12,
+      "hosts": 74,
+      "file": "eppa12.jsonl",
+      "sha256": "39b5ab555075365ef2b5a8e1f5da02dbf993d822335aae2a1b372ee1794bf375",
+      "statuses": {
+        "complete": 74
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 13,
+      "hosts": 14,
+      "file": "eppa13.jsonl",
+      "sha256": "4830f7afc3c73c9a60bdb3a939d00d31627344aa93f1b334523a4669efd7d980",
+      "statuses": {
+        "complete": 14
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 14,
+      "hosts": 56,
+      "file": "eppa14.jsonl",
+      "sha256": "64a47b9e9dc354f22eabde33358c9e9daa107a985c207cc1a39fb0d6cbacafa5",
+      "statuses": {
+        "complete": 56
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 15,
+      "hosts": 48,
+      "file": "eppa15.jsonl",
+      "sha256": "09025a8b122e5acdd2c8ebf7c4098d1c4c8d76743390b3b3919cc5ec0ad7f18e",
+      "statuses": {
+        "complete": 48
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 16,
+      "hosts": 286,
+      "file": "eppa16.jsonl",
+      "sha256": "1e3cbab49bb77f7330e9702441625472a0f09c06de9efa41cfa1d534ccd3aa4e",
+      "statuses": {
+        "complete": 286
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 17,
+      "hosts": 36,
+      "file": "eppa17.jsonl",
+      "sha256": "704af1930b502d5accda9e3d642891728618eddab4e7b463d3a3adbe8994146d",
+      "statuses": {
+        "complete": 36
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 18,
+      "hosts": 380,
+      "file": "eppa18.jsonl",
+      "sha256": "c76ad027f0791466b9edc2795efe93f32b4c4e11d6f68919b994229953f9388a",
+      "statuses": {
+        "complete": 380
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 19,
+      "hosts": 60,
+      "file": "eppa19.jsonl",
+      "sha256": "c22ed6a3ee8b83db981d7f7cd41337cc96b2eef7d8c6b85c6b0b90e87202cb85",
+      "statuses": {
+        "complete": 60
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 20,
+      "hosts": 1214,
+      "file": "eppa20.jsonl",
+      "sha256": "ca5c5f6141e38750598779f70c3885921ff0074973250a83a1283743a7641e00",
+      "statuses": {
+        "complete": 1214
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 21,
+      "hosts": 240,
+      "file": "eppa21.jsonl",
+      "sha256": "a2f11614f46f3e2617e7876f48113d0a08445b9920f16a92d8a38b0b252ff17f",
+      "statuses": {
+        "complete": 240
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 22,
+      "hosts": 816,
+      "file": "eppa22.jsonl",
+      "sha256": "8a9ec4a590b238a5dc33cdc60e3f7edb2b598305b6a852eda4f1eaf21eb316de",
+      "statuses": {
+        "complete": 814,
+        "timeout": 2
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 23,
+      "hosts": 188,
+      "file": "eppa23.jsonl",
+      "sha256": "e62b3a5fc9bb376a256141e685b2e49e42b075bcda83943d18748641722f3767",
+      "statuses": {
+        "complete": 188
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 24,
+      "hosts": 15506,
+      "file": "eppa24.jsonl",
+      "sha256": "39e795df7ccf2a135f1ea7e918a65c93a7922d0b800feefce9b6611a24d98b48",
+      "statuses": {
+        "complete": 15504,
+        "timeout": 2
+      },
+      "min_vertices": [
+        1
+      ]
+    },
+    {
+      "order": 25,
+      "hosts": 464,
+      "file": "eppa25.jsonl",
+      "sha256": "989f1f1435c1f90b01fa8a4c18d76646c5543716daa69a74b6762f4933f83b72",
+      "statuses": {
+        "complete": 462,
+        "timeout": 2
+      },
+      "min_vertices": [
+        1
+      ]
+    }
+  ],
+  "complete": false
+}
