@@ -51,3 +51,11 @@ The double-cover reduction is now Lemma 5.12 in §5.3 and the remaining imprimit
 ## Section 5.1 partial two-graph switching (22 October 2026)
 
 The complete statement of `lemma:gtg`, including arbitrary finite-domain partial injections, is now Lean-verified. See the [completion checkpoint](validation/section5-partial-switch-complete-20261022.md) for exact exported theorem names, proof dependencies, CI provenance and the frozen-manuscript review boundary.
+
+## Structural proofs of the Clebsch and Schläfli obstacle criteria
+
+A [standalone note (LaTeX)](notes/clebsch-schlafli-obstacles.tex) and its
+[annotated Markdown proof](validation/section9-clebsch-schlafli-structural-20261128.md)
+give non-enumerative proofs of the arbitrary-selection EPPA criteria in
+Theorem 9.1. These are mathematical proofs awaiting Lean formalization;
+the computational evidence and ongoing proof reconstruction remain separate.
