@@ -72,3 +72,24 @@ reproducible bytes, exact data and SHA-256 preservation, automatic cutoff,
 budget-floor rejection, corrupt checksum rejection, threshold rejection,
 and rejection of gaps. The full-data frozen checkout and actual final
 package size still need checking.
+
+## Actual ancillary archive candidate workflow
+
+The lightweight workflow `.github/workflows/eppa-ancillary-candidates.yml`
+packages exact source and catalogue Git objects, independently of the strict
+Lean build. It tests complete prefixes through orders 27 and 31 of frozen
+catalogue commit 73357a10b366fd9c6204c9ffa58220938ea1bf83, with internal
+budgets 10 and 28 MiB respectively. These budgets are not arXiv policy limits.
+The output comprises separate Lean and computational source ZIPs, catalogue
+ZIPs, SHA-256 checksums, software inventories and per-order audit reports.
+The optional general census can be removed without removing the paper's
+specific model and regression inputs. The catalogue record audit checks
+literal induced subgraph labels, automorphism-generator adjacency and
+transitivity, metadata and complement references. It is an integrity audit,
+not a fresh EPPA computation or proof of the producer's group maximality.
+Binary base figure inputs omitted by the software packager are itemized;
+review their redistribution terms before the final archive. All required
+manuscript figures are already present in the separate source candidate.
+The packaging workflow runs on a dedicated marker PR, avoiding another
+incremental or strict Lean build. Until its results pass and the authors
+approve the final scope, these remain pre-review artifacts.

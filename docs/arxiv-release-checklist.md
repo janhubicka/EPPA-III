@@ -76,3 +76,5 @@ manuscript review is complete.
 The first strict run was interrupted by runner shutdown, not a Lean error.
 The exact-source, dependency setup, 562-file hygiene, module reachability,
 and four release tests passed. A retry of run 46184365388 is underway.
+
+The [ancillary archive candidate workflow](arxiv-catalogue-packaging.md#actual-ancillary-archive-candidate-workflow) is implemented; it packages and audits the frozen 27/31 prefixes plus the software archives. Actual-data results and final licence clearance are pending.
