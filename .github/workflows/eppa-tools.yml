@@ -1,6 +1,7 @@
 name: EPPA tools
 on:
   push:
+    branches-ignore: ['eppa-order-expansion', 'eppa-catalogue-expansion-data']
     paths:
       - 'eppa-tester/**'
       - '.github/workflows/eppa-tools.yml'

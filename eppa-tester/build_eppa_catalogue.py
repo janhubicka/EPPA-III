@@ -18,7 +18,7 @@ from witness_io import read_witnesses
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE/"data"/"alltrans"
-COUNTS = [0,1,2,2,4,3,8,4,14,9,22,8,74,14,56,48,286,36,380,60,1214,240,816,188,15506,464]
+COUNTS = [0,1,2,2,4,3,8,4,14,9,22,8,74,14,56,48,286,36,380,60,1214,240,816,188,15506,464,4236,1434,25850,1182,46308]
 
 def g6(H):
     return nx.to_graph6_bytes(H,header=False).decode("ascii").strip()
@@ -233,8 +233,8 @@ def main():
         p.error("invalid shard, threshold, jobs, or timeout")
     a.output.mkdir(parents=True,exist_ok=True)
     for n in orders(a.orders):
-        if not 1<=n<=25:
-            p.error("supported orders 1..25")
+        if not 1<=n<=30:
+            p.error("supported census orders 1..30")
         entries=index(load_order(n))
         # Group before sharding, so a complement pair can never be split.
         groups=[g for i,(_,g) in enumerate(group_hosts(entries,n)) if i%a.shards==a.shard]
