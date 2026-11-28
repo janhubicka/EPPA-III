@@ -1,8 +1,8 @@
 import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,classificationGroups} from './core.mjs';
 
+import {recordParts} from './catalogue-io.mjs';
 const pad=n=>String(n).padStart(2,'0');
 async function json(url){const r=await fetch(url);if(!r.ok)throw Error("Cannot read "+url+" ("+r.status+")");return r.json();}
-async function records(base,n){const r=await fetch(base+'/eppa'+pad(n)+'.jsonl');if(!r.ok)throw Error('Catalogue order '+n+' unavailable');return (await r.text()).split('\n').filter(Boolean).map(JSON.parse);}
 function fraction(s){const a=s.trim().split('/').map(Number);if(a.length>2||a.some(x=>!Number.isFinite(x))||a[0]<0||(a.length===2&&a[1]<=0))throw Error("Invalid occupancy fraction");const q=a.length===2?a[0]/a[1]:a[0];if(q>1)throw Error("Occupancy must be between zero and one");return q;}
 async function search(d){
   const Q=d.query?decode(d.query):null,min=Math.max(1,d.min),max=Math.min(MAX_CATALOGUE_ORDER,d.max);
@@ -13,13 +13,14 @@ async function search(d){
   for(let n=min;n<=max;n++){
     if(Q&&(d.mode==='host'?Q.length!==n:Q.length>n))continue;
     if(!published.has(n)){missingOrders.push(n);continue;}
-    let data=await records(d.base,n);const rows=[];
+    postMessage({type:'loading',n});
     const meta=await json(d.analysisBase+'/filters'+pad(n)+'.json');
     // Case sidecars are sparse. An unavailable sidecar is unresolved,
     // never an empty (known-negative) classification.
     let cases=null;try{cases=await json(d.caseBase+'/cases'+pad(n)+'.json');}catch{}
-    if(d.mode==='host'){const exact=data.find(r=>r.host_graph6===encode(Q));if(exact)data=[exact];}
-    for(const r of data){
+    for await(const {rows:data,part,total} of recordParts(d.base,n,d.shards?.[n],d.mode==='host'?encode(Q):null)){
+      const rows=[];
+      for(const r of data){
       const f=meta[r.host_graph6];if(!f)throw Error('Missing host metadata for '+r.host_graph6);
       if((d.connected&&!f.connected)||(d.coconnected&&!f.coconnected)||(f.primitive&&!d.primitive)||(!f.primitive&&!d.imprimitive)||(d.nonhomogeneous&&f.homogeneous)){excluded++;continue;}
       const classification=classificationGroups(cases===null?null:cases[r.host_graph6]);
@@ -55,7 +56,8 @@ async function search(d){
       if(ws.length){rows.push({record:r,matches:ws,classification,partial:limited||r.minimum_vertices>(Q?Q.length:required)});matches++;}
       else if(limited||r.minimum_vertices>(Q?Q.length:required))unknown++;else negative++;
     }
-    postMessage({type:'batch',rows,n,matches,unknown,negative,excluded});
+      postMessage({type:'batch',rows,n,part,total,matches,unknown,negative,excluded});
+    }
   }
   postMessage({type:'done',matches,unknown,negative,excluded,missingOrders});
 }
