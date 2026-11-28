@@ -1,6 +1,8 @@
 **EPPA III formalization**
 
 - [Home](Home)
+- [EPPA witness database and definitions](EPPA-Witness-Database)
+- [Theorem 1.2](Small-Witness-Classification)
 - [Imprimitive classification](Imprimitive-Classification)
 - [Gardiner assumption](Gardiner-External-Assumption)
 - [Named host models](Named-Host-Models)

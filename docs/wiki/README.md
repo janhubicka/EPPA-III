@@ -6,6 +6,8 @@ The principal certified result is a **necessity theorem** for nonhomogeneous hos
 
 ## Read the documentation
 
+[Explore the EPPA witness database](https://janhubicka.github.io/EPPA-III/) · [Definitions and database scope](EPPA-Witness-Database.md) · [Theorem 1.2, web-friendly statement](Small-Witness-Classification.md)
+
 | Page | What it contains |
 |---|---|
 | [Imprimitive classification — exact Lean code and proof architecture](Imprimitive-Classification.md) | The EPPA and block-system definitions, exact model predicates, full main Lean module, proof-by-cases, dependency map, and source-fidelity audit |
