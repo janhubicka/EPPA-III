@@ -7,20 +7,25 @@ function fraction(s){const a=s.trim().split('/').map(Number);if(a.length>2||a.so
 async function search(d){
   const Q=d.query?decode(d.query):null,min=Math.max(1,d.min),max=Math.min(MAX_CATALOGUE_ORDER,d.max);
   occupancyMinimum(d.ratio,1);
-  let matches=0,unknown=0,negative=0,excluded=0;
+  let matches=0,unknown=0,negative=0,excluded=0,checked=0,exact=false;
   const published=new Set(d.availableOrders||Array.from({length:MAX_CATALOGUE_ORDER},(_,i)=>i+1));
   const enabled=new Set(d.classification||CLASSIFICATION_GROUPS),missingOrders=[];
   for(let n=min;n<=max;n++){
     if(Q&&(d.mode==='host'?Q.length!==n:Q.length>n))continue;
     if(!published.has(n)){missingOrders.push(n);continue;}
-    postMessage({type:'loading',n});
+    postMessage({type:'loading',n,checked});
     const meta=await json(d.analysisBase+'/filters'+pad(n)+'.json');
     // Case sidecars are sparse. An unavailable sidecar is unresolved,
     // never an empty (known-negative) classification.
     let cases=null;try{cases=await json(d.caseBase+'/cases'+pad(n)+'.json');}catch{}
-    for await(const {rows:data,part,total} of recordParts(d.base,n,d.shards?.[n],d.mode==='host'?encode(Q):null)){
-      const rows=[];
+    for await(const {rows:data,part,total,exact:found} of recordParts(d.base,n,d.shards?.[n],d.mode==='host'?encode(Q):null)){
+      exact=exact||!!found;
+      const rows=[];let last=Date.now();
+      const flush=()=>{postMessage({type:'batch',rows:rows.splice(0),n,part,total,matches,unknown,negative,excluded,checked,exact});last=Date.now();};
       for(const r of data){
+      // Flush completed records periodically even during expensive coherence / isomorphism searches.
+      if(Date.now()-last>=250)flush();
+      checked++;
       const f=meta[r.host_graph6];if(!f)throw Error('Missing host metadata for '+r.host_graph6);
       if((d.connected&&!f.connected)||(d.coconnected&&!f.coconnected)||(f.primitive&&!d.primitive)||(!f.primitive&&!d.imprimitive)||(d.nonhomogeneous&&f.homogeneous)){excluded++;continue;}
       const classification=classificationGroups(cases===null?null:cases[r.host_graph6]);
@@ -56,10 +61,10 @@ async function search(d){
       if(ws.length){rows.push({record:r,matches:ws,classification,partial:limited||r.minimum_vertices>(Q?Q.length:required)});matches++;}
       else if(limited||r.minimum_vertices>(Q?Q.length:required))unknown++;else negative++;
     }
-      postMessage({type:'batch',rows,n,part,total,matches,unknown,negative,excluded});
+      flush();
     }
   }
-  postMessage({type:'done',matches,unknown,negative,excluded,missingOrders});
+  postMessage({type:'done',matches,unknown,negative,excluded,missingOrders,checked,exact});
 }
 onmessage=async ({data:d})=>{
   try{

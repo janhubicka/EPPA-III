@@ -10,3 +10,17 @@
 .classification-filters{border:1px solid var(--line);border-radius:8px;padding:9px 12px 12px;margin:10px 0 14px;background:#f8faf9;min-width:0}.classification-filters legend{font-size:13px;font-weight:700;padding:0 6px}.classification-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 12px}.classification-options .check{align-items:flex-start}.classification-actions{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.classification-actions span{flex:1;min-width:200px}.result .result-class{color:var(--accent);font-size:11px;font-weight:600}@media(max-width:1050px){.classification-options{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.classification-options{grid-template-columns:1fr}}
 
 .graph-reference{margin:4px 0 9px}.graph-reference a{font-weight:600;text-underline-offset:2px}.graph-name{font-weight:700;color:var(--accent);margin:4px 0}#layoutNote{font-weight:400;max-width:195px}#hostNameMeta{margin:0 0 4px}.result>div{min-width:0}.result strong{overflow-wrap:anywhere}
+
+.range-preset{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}.search-progress{padding:10px 10px 8px;border:1px solid var(--line);border-radius:8px;background:#f7faf9}.progress-heading{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:baseline}.progress-heading span{color:var(--muted)}.progress-heading strong{color:var(--accent);font-variant-numeric:tabular-nums}.search-progress progress{display:block;width:100%;height:9px;margin:9px 0 2px;border:0;border-radius:8px;overflow:hidden;accent-color:var(--accent);background:#e0e9e6}.search-progress progress::-webkit-progress-bar{background:#e0e9e6;border-radius:8px}.search-progress progress::-webkit-progress-value{background:var(--accent);border-radius:8px;transition:width .15s linear}.search-progress progress::-moz-progress-bar{background:var(--accent);border-radius:8px}.search-progress[data-phase=stopped] progress,.search-progress[data-phase=error] progress{accent-color:var(--orange)}.search-progress[data-phase=stopped] progress::-webkit-progress-value,.search-progress[data-phase=error] progress::-webkit-progress-value{background:var(--orange)}.search-progress[data-phase=stopped] progress::-moz-progress-bar,.search-progress[data-phase=error] progress::-moz-progress-bar{background:var(--orange)}
+
+/* Desktop: independently scroll the result list and the graph details. */
+@media(min-width:801px) and (min-height:540px){
+  .workspace{height:calc(100vh - 24px);height:calc(100dvh - 24px);align-items:stretch}
+  .workspace>.panel{min-height:0;min-width:0}
+  .results-panel{display:flex;flex-direction:column;overflow:hidden}
+  .results-panel>.section-head,.results-panel>#searchProgressBox,.results-panel>#progress,.results-panel>.pager{flex-shrink:0}
+  .results-panel #results{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
+  .detail-panel{overflow:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
+}
+.result .mini{aspect-ratio:320/260}
+#results:focus-visible{outline:2px solid #2f9382;outline-offset:2px}
