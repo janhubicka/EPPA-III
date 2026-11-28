@@ -239,3 +239,26 @@ the first, second, third, fourth and sixth rows force an O6,
 and the fifth gives X. This computation checks only the local
 normalized five-clique patterns, not EPPA on selected graphs.
 A Lean proof of the reductions is still outstanding.
+
+## Mixed-five-clique sufficiency batch
+
+CI run 46177732502 passed the complete build, axiom audit, and
+placeholder rejection for the full uniform-five criterion. The new
+SchlafliObstacleReduction module uses that theorem and normalizes an
+ordered extendable five-clique to A without any automorphism enumeration.
+The abstract O6 and X patterns explicitly concern actual selected
+vertices and transport through the normalization automorphism.
+
+The normalized local double-six proof uses a covered increasing-clique
+enumeration (coverage proved by erasing the maximum). A kernel-decision
+certificate checks the 272 five-cliques of the 22 permitted vertices.
+The independent local Python check found 90 nonextendable cliques, of
+which 80 yield O6 and 10 yield X. The ten X configurations are explicitly
+encoded by choosing the two omitted indices of A. This is the finite
+local case analysis in the standalone English proof, not a search over
+all selected subgraphs or their partial automorphisms.
+
+The new final sufficiency theorem is implemented pending CI. Still
+needed: prove both forbidden patterns force mixed extendability in all
+actual embeddings, and identify X with the original manuscript figure.
+No manuscript marker changed.

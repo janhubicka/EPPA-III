@@ -1633,3 +1633,9 @@ import EPPAIII
 #print axioms EPPAIII.Primitive.schlafli_independent_extension
 #print axioms EPPAIII.Primitive.schlafli_eppa_of_uniformFive
 #print axioms EPPAIII.Primitive.schlafli_eppa_iff_uniformFive
+#print axioms EPPAIII.Primitive.schlafli_map_extendable_five
+#print axioms EPPAIII.Primitive.schlafli_O6_map
+#print axioms EPPAIII.Primitive.schlafli_X_map
+#print axioms EPPAIII.Primitive.schlafli_normalized_mixed_forces_obstacle
+#print axioms EPPAIII.Primitive.schlafli_mixed_five_forces_obstacle
+#print axioms EPPAIII.Primitive.schlafli_eppa_of_no_O6_X

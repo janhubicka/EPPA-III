@@ -578,3 +578,4 @@ import EPPAIII.Primitive.SchlafliLocalSymmetries
 import EPPAIII.Primitive.SchlafliRootedExtension
 import EPPAIII.Primitive.SchlafliNormalization
 import EPPAIII.Primitive.SchlafliUniformFive
+import EPPAIII.Primitive.SchlafliObstacleReduction
