@@ -70,7 +70,7 @@ import {GraphEditorModel,presetGraph,addVertex,removeVertex,toggleEdge} from './
   const code=m.graph6;assert(m.undo());assert.equal(m.A.length,4);assert(m.redo());assert.equal(m.graph6,code);
   assert(m.undo());m.toggle(0,3);assert.equal(m.redo(),false);
   assert.throws(()=>toggleEdge(m.A,0,0));assert.throws(()=>removeVertex(presetGraph('empty',1),0));
-  assert.throws(()=>addVertex(presetGraph('empty',25)));assert.throws(()=>presetGraph('cycle',2));
+  assert.throws(()=>addVertex(presetGraph('empty',30)));assert.throws(()=>presetGraph('cycle',2));
   assert.equal(edgeList(presetGraph('cycle',5)).length,5);
   assert.equal(edgeList(presetGraph('path',5)).length,4);
   assert.equal(edgeList(presetGraph('complete',5)).length,10);
@@ -115,3 +115,16 @@ assert.throws(()=>blockSystems(presetGraph('cycle',5),[]));
 assert.throws(()=>blockSystems(presetGraph('cycle',5),[[0,0,2,3,4]]));
 assert.deepEqual(blockSystems(presetGraph('empty',1),[]),[]);
 console.log('All invariant block systems: independent subset oracle, join-only systems, complement invariance, crown and validation passed.');
+
+// Order 30 is the upper safe bound of the current browser bitmask scheme.
+import {mask,fromMask,imageMask,MAX_CATALOGUE_ORDER} from './core.mjs';
+const G30=presetGraph('cycle',30),rotation30=Array.from({length:30},(_,i)=>(i+1)%30);
+assert.equal(MAX_CATALOGUE_ORDER,30);
+assert.deepEqual(decode(encode(G30)),G30);
+assert.deepEqual(fromMask(mask([0,26,29]),30),[0,26,29]);
+assert.deepEqual(fromMask(imageMask(mask([0,26,29]),rotation30),30),[0,1,27]);
+assert.equal(mask(Array.from({length:30},(_,i)=>i)),1073741823);
+assert.equal(occupancyMinimum('1/2',30),15);
+assert.equal(addVertex(presetGraph('empty',29)).length,30);
+assert(blockSystems(G30,indexed(encode(G30)).generators).length>0);
+console.log('Order-30 graph6, bitmask, editor and block-system checks passed.');

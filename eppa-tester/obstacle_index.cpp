@@ -1,5 +1,5 @@
 // Exact dual of the unthresholded maximal EPPA selection catalogue.
-// All graphs have order <=25. Input: graph6, number of generators,
+// All graphs have order <=30. Input: graph6, number of generators,
 // permutations, number of maximal masks, masks (whitespace separated).
 #include <algorithm>
 #include <cstdint>
@@ -26,7 +26,7 @@ struct Host {
   int n;Mask full;std::vector<Mask> adj;std::vector<Perm> gens;
   std::vector<Mask> maximal;
   explicit Host(const std::string &s):n(int(static_cast<unsigned char>(s.at(0)))-63){
-    require(n>=1&&n<=25,"unsupported order");full=(Mask(1)<<n)-1;adj.resize(n);
+    require(n>=1&&n<=30,"unsupported order");full=(Mask(1)<<n)-1;adj.resize(n);
     int bits=n*(n-1)/2;
     require(s.size()==size_t(1+(bits+5)/6),"bad graph6 length");
     for(unsigned char c:s)require(c>=63&&c<=126,"bad graph6 byte");
@@ -69,7 +69,8 @@ struct Host {
   }
 };
 // Adaptive sparse/dense set; dense allocation only for hosts with many
-// positive selections. The entire order-25 Boolean lattice is 4 MiB.
+// positive selections. The entire order-30 Boolean lattice is 128 MiB.
+// Delay switching at larger orders to avoid excessive memory on sparse hosts.
 struct Seen {
   int n;std::unordered_set<Mask> sparse;std::vector<uint64_t> dense;size_t count=0;
   explicit Seen(int order):n(order){}
@@ -78,7 +79,7 @@ struct Seen {
     if(dense.empty()){
       if(!sparse.insert(a).second)return false;
       ++count;
-      if(count>100000){dense.resize(((size_t(1)<<n)+63)/64);for(Mask b:sparse)dense[b>>6]|=1ULL<<(b&63);sparse.clear();sparse.rehash(0);}
+      if(count>std::max<size_t>(100000,(size_t(1)<<n)/256)){dense.resize(((size_t(1)<<n)+63)/64);for(Mask b:sparse)dense[b>>6]|=1ULL<<(b&63);sparse.clear();sparse.rehash(0);}
       return true;
     }
     uint64_t &w=dense[a>>6],bit=1ULL<<(a&63);if(w&bit)return false;w|=bit;++count;return true;

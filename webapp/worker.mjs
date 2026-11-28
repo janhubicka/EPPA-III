@@ -1,11 +1,11 @@
-import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum} from './core.mjs';
+import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum,MAX_CATALOGUE_ORDER} from './core.mjs';
 
 const pad=n=>String(n).padStart(2,'0');
 async function json(url){const r=await fetch(url);if(!r.ok)throw Error("Cannot read "+url+" ("+r.status+")");return r.json();}
 async function records(base,n){const r=await fetch(base+'/eppa'+pad(n)+'.jsonl');if(!r.ok)throw Error('Catalogue order '+n+' unavailable');return (await r.text()).split('\n').filter(Boolean).map(JSON.parse);}
 function fraction(s){const a=s.trim().split('/').map(Number);if(a.length>2||a.some(x=>!Number.isFinite(x))||a[0]<0||(a.length===2&&a[1]<=0))throw Error("Invalid occupancy fraction");const q=a.length===2?a[0]/a[1]:a[0];if(q>1)throw Error("Occupancy must be between zero and one");return q;}
 async function search(d){
-  const Q=d.query?decode(d.query):null,min=Math.max(1,d.min),max=Math.min(25,d.max);
+  const Q=d.query?decode(d.query):null,min=Math.max(1,d.min),max=Math.min(MAX_CATALOGUE_ORDER,d.max);
   occupancyMinimum(d.ratio,1);
   let matches=0,unknown=0,negative=0,excluded=0;
   for(let n=min;n<=max;n++){

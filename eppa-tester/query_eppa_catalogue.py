@@ -93,20 +93,23 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("catalogue", type=Path, help="Directory containing merged or sharded JSONL data")
     p.add_argument("--graph6", help="Query graph (any labelling); omit to list witnesses by occupancy")
-    p.add_argument("--orders", default="1-25", help="Comma-separated orders or inclusive ranges")
+    p.add_argument("--orders", default=None, help="Comma-separated orders or inclusive ranges")
     p.add_argument("--min-occupancy", type=Fraction, default=Fraction(0))
     p.add_argument("--connected-only", action="store_true")
     args = p.parse_args()
     if not 0 <= args.min_occupancy <= 1:
         p.error("occupancy must be between zero and one")
+    if args.orders is None:
+        manifest=args.catalogue/"index.json"
+        args.orders=",".join(str(r["order"]) for r in json.loads(manifest.read_text())["orders"]) if manifest.exists() else "1-25"
     if not re.fullmatch(r"\d+(-\d+)?(,\d+(-\d+)?)*",args.orders):
         p.error("invalid order selection")
     orders = set()
     for part in args.orders.split(","):
         a,sep,b=part.partition("-")
         orders.update(range(int(a),int(b)+1) if sep else [int(a)])
-    if not orders or min(orders)<1 or max(orders)>25:
-        p.error("supported orders: 1..25")
+    if not orders or min(orders)<1 or max(orders)>30:
+        p.error("supported census orders: 1..30")
     try:
         Q=decode(args.graph6) if args.graph6 is not None else None
     except (ValueError,nx.NetworkXException) as e:

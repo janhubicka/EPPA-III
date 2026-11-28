@@ -1,4 +1,4 @@
-import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems} from './core.mjs';
+import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER} from './core.mjs';
 import {mountGraphEditor} from './graph-editor.mjs';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
@@ -9,7 +9,7 @@ const wiki='https://github.com/janhubicka/EPPA-III/wiki/';
 const state={results:[],page:0,active:null,A:null,P:[],goodness:[],variants:[],ranked:[],variant:0,selected:[],known:false,cert:null,manual:false,annotations:null,annotationState:'loading',orbitTruncated:false,rankTruncated:false};
 let searchWorker=null,variantWorker=null,rankWorker=null,checkWorker=null,rankTimer=null,checkTimer=null,loadGeneration=0;
 const caseCache=new Map(),coherenceCache=new Map(),recordCache=new Map(),pageSize=25;
-let pendingLink=null;
+let pendingLink=null,catalogueLimit=25;
 const filterCache=new Map(),obstacleCache=new Map();
 let hostObstacles=[],obstacleToken=0;
 const blockCache=new Map();
@@ -78,7 +78,7 @@ function updateQueryRangeHint(){
     const Q=decode($('query').value),n=Q.length;
     if($('mode').value==='host'){hint.textContent='The search looks for isomorphic EPPA witnesses B of order '+n+'.';return;}
     const lo=Number($('min').value),hi=Number($('max').value);
-    if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<1||hi>25||lo>hi){hint.textContent='Choose a valid witness-order range.';return;}
+    if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<1||hi>catalogueLimit||lo>hi){hint.textContent='Choose a valid witness-order range.';return;}
     const allowed=[];
     for(let k=lo;k<=hi;k++)if(k>=n&&occupancyMinimum($('ratio').value,k)<=n)allowed.push(k);
     hint.textContent=allowed.length?
@@ -99,7 +99,7 @@ function runSearch(e){
   try{
     if(mode!=='occupancy'){const Q=decode(query);if(mode==='host'){min=max=Q.length;$('min').value=min;$('max').value=max;}}
     else query='';
-    if(!Number.isInteger(min)||!Number.isInteger(max)||min<1||max>25||min>max)throw Error('Enter a valid order range between 1 and 25.');
+    if(!Number.isInteger(min)||!Number.isInteger(max)||min<1||max>catalogueLimit||min>max)throw Error('Enter a valid order range between 1 and '+catalogueLimit+'.');
     if(!$('primitive').checked&&!$('imprimitive').checked)throw Error('Select primitive or imprimitive witnesses (or both).');
   }catch(e){msg(e.message);return;}
   stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);++loadGeneration;
@@ -236,7 +236,7 @@ $('obstacleQuery').onclick=()=>{
   const o=hostObstacles[Number($('obstacleOrbit').value)];if(!o)return;
   const A=decode(o.subgraph_graph6);$('query').value=encode(A);$('mode').value='extension';modeChanged();queryEditor.load(A);$('toggleEditor').scrollIntoView({block:'nearest'});
 };
-const blockColors=['#336bc5','#ce922a','#9745b4','#258b8c','#b7476c','#697d2a','#db692b','#5d64af'];
+const blockColors=['#336bc5','#ce922a','#9745b4','#258b8c','#b7476c','#697d2a','#db692b','#5d64af','#995a34','#738b9e'];
 function partitionKey(blocks){return blocks.map(b=>b.join(',')).join(';');}
 function currentBlocks(){
   if(!$('showBlocks').checked||state.blockError)return null;
@@ -516,7 +516,12 @@ modeChanged();renderResults();
 try{
   const manifest=await readJSON(base+'/index.json'),total=manifest.orders.reduce((a,r)=>a+r.hosts,0),done=manifest.orders.reduce((a,r)=>a+(r.statuses.complete||0),0);
   const meta=await readJSON(analysisBase+'/index.json'),both=meta.orders.reduce((a,r)=>a+r.both_connected,0);
-  setText('coverage',both.toLocaleString()+' connected & co-connected · '+done.toLocaleString()+' / '+total.toLocaleString()+' witnesses total · orders 1–25');
+  const ns=manifest.orders.map(r=>r.order);
+  if(!ns.length||ns.length>MAX_CATALOGUE_ORDER||ns.some((n,i)=>n!==i+1)||
+      JSON.stringify(ns)!==JSON.stringify(meta.orders.map(r=>r.order)))throw Error('Inconsistent catalogue order coverage.');
+  catalogueLimit=ns.length;
+  $('min').max=String(catalogueLimit);$('max').max=String(catalogueLimit);
+  setText('coverage',both.toLocaleString()+' connected & co-connected · '+done.toLocaleString()+' / '+total.toLocaleString()+' witnesses total · orders 1–'+catalogueLimit);
   try{
     const meta=await readJSON(new URL('site-meta.json',location.href));
     setText('snapshot','Catalogue snapshot: '+meta.catalogue_commit.slice(0,12)+'.');
@@ -529,6 +534,6 @@ try{
       hostLink(params.get('host'),raw===null?null:raw.split(',').map(Number));
     }catch(e){msg(e.message);}
   }else if(params.has('query')){
-    try{const A=decode(params.get('query'));$('query').value=encode(A);$('mode').value='extension';$('min').value=A.length;$('max').value=25;$('ratio').value='0';modeChanged();queryEditor.load(A);runSearch();}catch(e){msg(e.message);}
+    try{const A=decode(params.get('query'));$('query').value=encode(A);$('mode').value='extension';$('min').value=A.length;$('max').value=catalogueLimit;$('ratio').value='0';modeChanged();queryEditor.load(A);runSearch();}catch(e){msg(e.message);}
   }else runSearch();
 }catch(e){setText('coverage','Catalogue unavailable');msg('Open the published site or serve a release archive via HTTP. '+e.message);}
