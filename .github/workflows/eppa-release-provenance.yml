@@ -1,0 +1,86 @@
+name: EPPA III final provenance and marker crosswalk
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'docs/arxiv-provenance-candidate.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-provenance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+jobs:
+  crosswalk-and-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      AUDIT_SHA: '8663029639d2d53e0e5914071747c98b4bc79954'
+      PROOF_SHA: 'a039e6eefc5cce4d4f344bc4af197cbeedf1816e'
+      CATALOGUE_SHA: '73357a10b366fd9c6204c9ffa58220938ea1bf83'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+          persist-credentials: false
+      - name: Fetch exact proof and audit objects
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          for rev in "$AUDIT_SHA" "$PROOF_SHA"; do
+            git fetch --no-tags --depth=1 origin "$rev"
+          done
+          mkdir -p output
+      - uses: actions/download-artifact@v4
+        with:
+          name: eppa-release-audit-8663029639d2d53e0e5914071747c98b4bc79954
+          run-id: '46184365388'
+          github-token: ${{ github.token }}
+          path: strict-evidence
+      - name: Check exact evidence and crosswalk all 100 source markers
+        run: |
+          set -euo pipefail
+          (cd strict-evidence/"$AUDIT_SHA" && printf '%s\n' \
+            'b2787e3130b6da6eccfbd6f640fbbf5fe368013a30cc5443304c29fdf94856f8  named-axioms.log' \
+            'e7df04dcff07a9959eac7ef4147d86372911063a78d7f64343717ff2e7db36f2  project-axioms.log' \
+            '19bf04441bfa9b0f8e5ee3987254c81245bc70eacab37f1e358b7fe107e5f4f4  kernel-replay.log' \
+            '06601a9645c1d91fa25ef582f9e8f621e9b3909399ea92036e490202ed03208d  verification.log' | sha256sum -c -)
+          grep -Fx "STRICT RELEASE AUDIT PASSED: $AUDIT_SHA" "strict-evidence/$AUDIT_SHA/verification.log"
+          python3 scripts/audit_manuscript_markers.py . --audit-commit "$AUDIT_SHA" --inventory "strict-evidence/$AUDIT_SHA/project-axioms.log" --report output/marker-audit.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from collections import Counter
+          import sys
+          sys.path.insert(0, 'scripts')
+          from check_project_axiom_inventory import check_inventory
+          from check_axiom_report import axiom_commands
+          p = Path('strict-evidence/8663029639d2d53e0e5914071747c98b4bc79954/project-axioms.log')
+          inventory = check_inventory(p.read_text())
+          names = set().union(*inventory.values())
+          targets = axiom_commands(Path('CheckAxioms.lean').read_text())
+          assert len(targets) == len(set(targets)) == 1481
+          assert not (set(targets) - names), sorted(set(targets) - names)
+          r = json.loads(Path('output/marker-audit.json').read_text())
+          assert r['marker_count'] == 100 and r['distinct_anchors'] == 98 and r['file_count'] == 86
+          assert r['marker_types'] == {'V': 58, 'R': 33, 'P': 9} and r['direct_inventory_checked']
+          print('EXPANDED NAMED LIST COVERED BY DIRECT INVENTORY:', len(targets))
+          print('MARKER CROSSWALK PASSED:', r['marker_count'], r['distinct_anchors'], r['file_count'])
+          PY
+      - name: Fetch full checkpoint history and preserve historical producer code
+        run: |
+          set -euo pipefail
+          # The full checkpoint history is needed, but not all historical large data blobs.
+          git fetch --no-tags --filter=blob:none origin refs/heads/eppa-catalogue-expansion-data
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$CATALOGUE_SHA"
+          python3 scripts/package_catalogue_producers.py . output/eppa-catalogue-producers.zip --fetch
+          (cd output && sha256sum -c eppa-catalogue-producers.zip.sha256)
+      - name: Retain independent crosswalk and producer evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: eppa-provenance-${{ env.EXPECTED_SHA }}
+          path: output/
+          if-no-files-found: error

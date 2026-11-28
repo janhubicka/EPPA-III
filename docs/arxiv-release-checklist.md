@@ -15,13 +15,13 @@ This follows the [BANANA release procedure](https://github.com/janhubicka/lean-B
 ## B. Lean
 
 - [x] Checked imprimitive classification and conditional primitive classification at earlier verified snapshots.
-- [x] Complete Theorem 9.1 build, named axiom audit and independent regressions: [run 46182993591](https://github.com/janhubicka/EPPA-III/actions/runs/46182993591) at a039e6eefc5cce4d4f344bc4af197cbeedf1816e, merged by PR #409 into cc38c3469a0e15b71e376c8fc12f452f50523c07. The separate integrated lockfile/strict replay audit is still pending.
+- [x] Complete Theorem 9.1 build, named axiom audit and independent regressions: [run 46182993591](https://github.com/janhubicka/EPPA-III/actions/runs/46182993591) at a039e6eefc5cce4d4f344bc4af197cbeedf1816e, merged by PR #409 into cc38c3469a0e15b71e376c8fc12f452f50523c07. The integrated strict replay audit has also passed.
 - [x] Pin direct and transitive dependencies in lake-manifest.json; candidate lockfile constructed from the pinned mathlib manifest.
-- [ ] Verify this lockfile on the integrated candidate; check that Lake does not alter it.
-- [ ] Build from a clean checkout, without a cached project build.
-- [ ] Fresh kernel replay and direct project declaration inventory; record exact source revision and any limitations.
+- [x] Verify the lockfile and all nine pinned dependency checkouts on the integrated candidate; Lake did not alter the committed pins.
+- [x] Clean project build without a cached project build passed.
+- [x] Fresh kernel replay and direct project declaration inventory passed (6,703 visible declarations; 10,418 inaccessible private constants excluded from direct inventory).
 - [ ] Confirm statement-to-declaration correspondence for all final markers; distinguish checked results from rank-three/Gardiner assumptions and separate computational inputs.
-- [ ] Archive build logs, axiom reports, source/dependency hashes and verification command.
+- [x] Archive build logs, axiom reports, source/dependency hashes and verification command; [verified artifact evidence](arxiv-strict-audit-evidence.json). Permanent release publication remains pending.
 
 ## C. Software and catalogue
 
@@ -74,13 +74,15 @@ manuscript review is complete.
 
 
 The first strict run was interrupted by runner shutdown, not a Lean error.
-The exact-source, dependency setup, 562-file hygiene, module reachability,
-and four release tests passed. A retry of run 46184365388 is underway.
+The retry of [run 46184365388](https://github.com/janhubicka/EPPA-III/actions/runs/46184365388) passed every step, including the clean build, pinned dependencies, all visible declarations, fresh kernel replay and independent computational regressions. The downloaded ZIP was rehashed locally and its inventory independently parsed.
 
 The [ancillary archive candidate workflow](arxiv-catalogue-packaging.md#actual-ancillary-archive-candidate-workflow) is implemented; it packages and audits the frozen 27/31 prefixes plus the software archives. Actual-data packaging and integrity checks passed. See the [evidence](arxiv-ancillary-candidate-evidence.json). Final licence clearance remains pending.
 
 The [pre-review marker crosswalk](arxiv-marker-crosswalk.md) records all 100 active manuscript markers. The exact compiled inventory comparison will run against the strict audit evidence, without rebuilding Lean solely for this check.
 
-All 100 pre-review marker anchors have been individually re-read at the certified source. The 87 distinct targets in the successful named audit are identified, and the remaining 11 targets are added to CheckAxioms.lean (1481 distinct entries). The full compiled inventory comparison remains outstanding; this does not modify any formal proof.
+All 100 pre-review marker anchors have been individually re-read at the certified source. The 87 distinct targets in the successful named audit are identified, and the remaining 11 targets are added to CheckAxioms.lean (1481 distinct entries). All 11 newly listed targets are present in the independently re-parsed successful direct inventory. The complete automated marker crosswalk is being checked without another Lean build. This does not modify any formal proof.
 
 The [catalogue producer provenance audit](arxiv-catalogue-producers.md) now verifies the six final expansion checkpoints against the frozen index. The catalogue-generation code differs from the main-branch paper solver; a separate exact producer-source companion archive is implemented and must be generated and checked before the final release. Do not interpret a resumed final pass as a fresh run on all rows.
+
+
+The final provenance workflow reuses the verified strict audit artifact to check the pre-review crosswalk and expanded 1481-name list, and packages historical catalogue producer source trees. It does not invoke Lean or rerun the census. Publication remains conditional on the final author-approved freeze.

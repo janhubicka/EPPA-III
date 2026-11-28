@@ -1,0 +1,34 @@
+{
+  "schema": "eppa-strict-release-audit-evidence-v1",
+  "audited_commit": "8663029639d2d53e0e5914071747c98b4bc79954",
+  "workflow_run": 46184365388,
+  "successful_job": 141105871470,
+  "artifact_id": 15281607276,
+  "archive_bytes": 156055,
+  "archive_sha256": "c0000daa7f3d4574bf2dea9c3aad90662e7cf3494843a7c6cafd55400ad8b347",
+  "artifact_verified_locally": true,
+  "log_sha256": {
+    "named-axioms.log": "b2787e3130b6da6eccfbd6f640fbbf5fe368013a30cc5443304c29fdf94856f8",
+    "project-axioms.log": "e7df04dcff07a9959eac7ef4147d86372911063a78d7f64343717ff2e7db36f2",
+    "kernel-replay.log": "19bf04441bfa9b0f8e5ee3987254c81245bc70eacab37f1e358b7fe107e5f4f4",
+    "verification.log": "06601a9645c1d91fa25ef582f9e8f621e9b3909399ea92036e490202ed03208d"
+  },
+  "lean_toolchain": "leanprover/lean4:v4.35.0-rc3",
+  "mathlib": "5bd58ac291422a21f412ae354c91e7d172255a2c",
+  "production_lean_files": 562,
+  "reachable_production_files": 562,
+  "visible_declarations": 6703,
+  "visible_declaring_modules": 561,
+  "unavailable_private_constants": 10418,
+  "total_project_constant_index_entries": 17121,
+  "allowed_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "clean_build": true,
+  "fresh_kernel_replay": true,
+  "dependency_pins_verified": true,
+  "independent_regressions": true,
+  "scope": "Successful exact-head proof audit, not an assertion that all mathematical statements of the manuscript are independently formalized. The 11 targets added to the named list after the audited revision are present in the verified direct inventory."
+}

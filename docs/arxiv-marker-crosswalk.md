@@ -52,3 +52,5 @@ unchanged proof source and has not been restarted for this documentation
 and audit-list refinement. Compare its complete inventory with the exact
 marker manifest once available; the final release run must also check the
 expanded named list.
+
+The strict audit artifact has been downloaded, its SHA-256 matched against the Actions artifact digest, and its complete inventory independently re-parsed. All 11 newly named declaration targets occur with permitted axioms. The dedicated provenance workflow checks all 100 anchors and all 1,481 entries of the expanded named list against this exact compiled inventory. No additional Lean build is necessary for that identity check.
