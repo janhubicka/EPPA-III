@@ -11,8 +11,11 @@ checker to precompute the half-order theorem cases.
 The website build workflow checks out the current version of
 `eppa-catalogue-data`, validates the browser algorithms, prepares exact
 classification sidecars, and publishes the static files to `gh-pages`.
-Enable GitHub Pages under Settings → Pages → Deploy from a branch →
-`gh-pages` → `/ (root)` if Pages is not already configured.
+GitHub Pages uses **GitHub Actions** in Settings → Pages. The development
+workflow builds and tests the static site; the default-branch workflow
+`deploy-eppa-pages.yml` deploys that exact successful artifact. This respects
+the default Pages environment's branch restrictions without merging the
+development branch into main.
 
 Download the website artifact (ZIP), unpack it, and serve the directory:
 
@@ -62,3 +65,28 @@ Web Workers.
 
 The data snapshot and classifier statuses are part of the website archive.
 It is not a Lean proof or an unconditional validation of the paper.
+
+## Shareable examples and structural coherence
+
+A URL with `?host=<graph6>&vertices=0,1,...` restores the exact labelled
+selection and checks it. The share button generates this URL. The host must
+have the original catalogue labelling: an isomorphic lookup with a different
+labelling does not silently reinterpret the vertex labels. The example
+buttons include the non-coherent C4 and a crown graph. The footer identifies
+the immutable catalogue snapshot.
+
+Crown graphs and pentagon blow-ups have constructive coherent extensions
+for each of their maximal witness orbits, and hence every subset. For crowns,
+use permutations of matching indices and a global side swap (on a transversal
+this is a homomorphic lift of every selected-subgraph automorphism, fixing
+unused indices). The exceptional matched pair uses the side swap. For a
+pentagon blow-up's selected adjacent fibers, use independent permutations of
+each fiber, with a fixed bijection for a possible involutory side swap. For a
+transversal C5, choose representatives in the fibers, lift the quotient D5
+by transporting corresponding coordinates, and note that the action of D5
+on a set of at least two specified vertices has trivial pointwise stabilizer.
+All singleton restrictions split trivially. These give sections for every
+induced subset. The browser checks the full host structure and the selected
+set before applying either certificate; large groups need not be enumerated.
+The small-family tests compare the certificates with the independent group
+search. Graph6 padding and occupancy fractions are checked exactly.

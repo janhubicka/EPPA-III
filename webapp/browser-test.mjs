@@ -38,6 +38,17 @@ try{
   assert.notEqual(await page.locator('#resultCount').textContent(),'0 hosts');
   await page.locator('#results button').first().click();
   await page.waitForFunction(()=>document.querySelector('#subCode').textContent==='A_',{}, {timeout:30000});
+  await page.click('#exampleNoncoherent');
+  await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='Ms_??@eTPeHWJOF_?'&&document.querySelector('#coherence').textContent==='No',{},{timeout:30000});
+  assert.equal(await page.locator('#ordinary').textContent(),'Yes');
+  assert.equal(await page.locator('#selectedVertices').textContent(),'Vertices: 0, 1, 2, 8');
+  const link=new URL('http://127.0.0.1:8765/');link.searchParams.set('host','Ms_??@eTPeHWJOF_?');link.searchParams.set('vertices','0,1,2,8');
+  await page.goto(link.href);
+  await page.waitForFunction(()=>document.querySelector('#coherence').textContent==='No',{},{timeout:30000});
+  assert.equal(await page.locator('#selectedVertices').textContent(),'Vertices: 0, 1, 2, 8');
+  await page.click('#exampleCrown');
+  await page.waitForFunction(()=>document.querySelector('#hostCode').textContent.startsWith('UsaCCA?')&&document.querySelector('#coherence').textContent==='Yes',{},{timeout:30000});
+  assert.equal(await page.locator('#ordinary').textContent(),'Yes');
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('Browser smoke test passed: lookup, classification, coherence, dragging, custom selection, induced extension search.');
 }finally{await browser.close();}

@@ -44,11 +44,15 @@ def normalise(G: nx.Graph) -> nx.Graph:
     return nx.convert_node_labels_to_integers(nx.Graph(G))
 
 
+_model_iso_backend = None  # Optional exact canonical-label backend for batch builds.
+
 def check_iso(A: nx.Graph, B: nx.Graph) -> bool:
     if len(A) != len(B) or A.number_of_edges() != B.number_of_edges():
         return False
     if sorted(dict(A.degree()).values()) != sorted(dict(B.degree()).values()):
         return False
+    if _model_iso_backend is not None and 0<len(A)<=62:
+        return _model_iso_backend(A,B) is not None
     return nx.is_isomorphic(A, B)
 
 
@@ -228,7 +232,11 @@ def iter_generalised_cover_matches(
                 # VF2++ generally performs better on regular symmetric graphs;
                 # retain the older NetworkX GraphMatcher fallback.
                 vf2pp = getattr(nx, "vf2pp_isomorphism", None)
-                if vf2pp is not None:
+                if _model_iso_backend is not None and n<=62:
+                    mapping = _model_iso_backend(model,A)
+                    if mapping is None:
+                        continue
+                elif vf2pp is not None:
                     mapping = vf2pp(model,A)
                     if mapping is None:
                         continue
@@ -408,6 +416,8 @@ def is_induced_subgraph(H: nx.Graph, G: nx.Graph) -> bool:
     H, G = normalise(H), normalise(G)
     if len(G) > len(H):
         return False
+    if len(G)==len(H):
+        return check_iso(H,G)
     return nx.algorithms.isomorphism.GraphMatcher(H, G).subgraph_is_isomorphic()
 
 

@@ -21,6 +21,7 @@
     <label id="queryLabel" hidden>Query graph6<input id="query" autocomplete="off" spellcheck="false" placeholder="e.g. Cl"></label>
     <div class="search-footer"><label class="check"><input type="checkbox" id="connected"> Connected hosts only</label><div><button type="button" id="stop" disabled>Stop</button> <button class="primary" type="submit">Search catalogue</button></div></div>
     <p id="searchHint" class="muted small">Both complement orientations and disconnected graphs are included.</p>
+    <div class="tools"><span class="muted small">Try an example:</span><button type="button" id="examplePentagon">C₅</button><button type="button" id="exampleNoncoherent">Non-coherent C₄</button><button type="button" id="exampleCrown">22-vertex crown</button></div>
   </form>
 </section>
 <div class="workspace">
@@ -42,7 +43,7 @@
     <p class="small muted" id="rankingStatus"></p>
     <div class="weight"><label>Vertex weight<select id="weightVertex"></select></label><input id="weight" type="number" min=".01" max="100" step=".1" value="1" aria-label="Vertex goodness weight"><button id="setWeight">Apply weight</button><button id="saveLayout">Save layout</button><label class="upload">Load layout<input id="loadLayout" type="file" accept=".json,application/json"></label></div>
     <div class="section-head"><h3>Selected induced graph</h3><strong id="size"></strong></div>
-    <div class="code-line"><code id="subCode"></code><button id="copySub">Copy</button></div>
+    <div class="code-line"><code id="subCode"></code><button id="copySub">Copy</button><button id="shareSelection">Share selection</button></div>
     <p id="selectedVertices" class="muted small"></p>
     <div id="pairCases" class="case-panel"></div>
     <div class="checks"><div><span class="eyebrow">ORDINARY EPPA</span><strong id="ordinary" class="status">—</strong></div><div><span class="eyebrow">COHERENT EPPA</span><strong id="coherence" class="status">—</strong></div></div>
@@ -52,7 +53,7 @@
   </div>
 </section>
 </div>
-<footer>Data: <a href="https://doi.org/10.5281/zenodo.4010122">Holt–Royle, vertex-transitive graph census (CC BY 4.0)</a>. EPPA lists are up to ambient automorphism. Paper cases refer to Theorem 1.2 and require occupancy at least one half.</footer>
+<footer>Data: <a href="https://doi.org/10.5281/zenodo.4010122">Holt–Royle, vertex-transitive graph census (CC BY 4.0)</a>. EPPA lists are up to ambient automorphism. Paper cases refer to Theorem 1.2 and require occupancy at least one half. <span id="snapshot"></span></footer>
 </main>
 <script type="module" src="app.mjs"></script>
 </body>

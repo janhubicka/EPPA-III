@@ -9,6 +9,8 @@ export function decode(code) {
   code=code.trim().replace(/^>>graph6<</,"");
   const n=code.charCodeAt(0)-63;
   if (!(n>=1&&n<=25)||code.length!==1+Math.ceil(n*(n-1)/12)||[...code].some(c=>c.charCodeAt(0)<63||c.charCodeAt(0)>126)) throw Error("Invalid graph6 (supported orders 1–25)");
+  const bits=n*(n-1)/2;
+  if(bits%6 && ((code.charCodeAt(code.length-1)-63)&((1<<(6-bits%6))-1)))throw Error("Nonzero graph6 padding bits");
   const A=Array.from({length:n},()=>Array(n).fill(false)); let k=0;
   for(let j=1;j<n;j++)for(let i=0;i<j;i++,k++) A[i][j]=A[j][i]=!!((code.charCodeAt(1+(k/6|0))-63)&(1<<(5-k%6)));
   return A;
@@ -17,6 +19,17 @@ export function encode(A) {
   let s=String.fromCharCode(A.length+63),v=0,k=0;
   for(let j=1;j<A.length;j++)for(let i=0;i<j;i++){v=2*v+Number(A[i][j]);if(++k===6){s+=String.fromCharCode(v+63);v=k=0;}}
   if(k)s+=String.fromCharCode((v<<(6-k))+63);return s;
+}
+export function occupancyMinimum(value,n){
+  const s=String(value).trim();
+  let a,b;
+  if(/^\d{1,18}\/\d{1,18}$/.test(s)){[a,b]=s.split('/').map(BigInt);}
+  else if(/^(?:\d{1,18}(?:\.\d{1,18})?|\.\d{1,18})$/.test(s)){
+    const [whole,frac='']=s.split('.');
+    b=10n**BigInt(frac.length);a=BigInt(whole||'0')*b+BigInt(frac||'0');
+  }else throw Error("Enter an occupancy fraction between 0 and 1 (e.g. 1/3).");
+  if(b<=0n||a<0n||a>b)throw Error("Occupancy must be between zero and one");
+  return Math.max(1,Number((BigInt(n)*a+b-1n)/b));
 }
 export const vertices=A=>A.map((_,i)=>i);
 export const induced=(A,S)=>S.map(i=>S.map(j=>A[i][j]));
@@ -170,13 +183,60 @@ function splits(K,D,n,check){
   return yes?{yes:true}:{yes:false,reason:"Exhausted every possible lift assignment; the restriction does not split."};
 }
 
+// Exact constructive sections for the two high-symmetry families. Check
+// every adjacency, and check the selection itself. No data-method flag
+// or unverified isomorphism label is used as a coherence certificate.
+export function familyCoherence(A,S){
+  const n=A.length;
+  if(!S.length||new Set(S).size!==S.length||S.some(v=>!Number.isInteger(v)||v<0||v>=n))return null;
+  for(const H of [A,complement(A)]){
+    if(n>=6&&n%2===0){
+      const side=Array(n).fill(-1),todo=[0];side[0]=0;let ok=true;
+      for(let i=0;i<todo.length;i++)for(let v=0;v<n;v++)if(H[todo[i]][v]){
+        if(side[v]<0){side[v]=1-side[todo[i]];todo.push(v);}
+        else if(side[v]===side[todo[i]])ok=false;
+      }
+      const L=vertices(H).filter(v=>side[v]===0),R=vertices(H).filter(v=>side[v]===1);
+      if(ok&&todo.length===n&&L.length===R.length){
+        const P=Array(n).fill(-1),used=new Set();
+        for(const u of L){
+          const missing=R.filter(v=>!H[u][v]);
+          if(missing.length!==1||used.has(missing[0])){ok=false;break;}
+          const v=missing[0];P[u]=v;P[v]=u;used.add(v);
+        }
+        if(ok){
+          const marked=new Set(S),paired=S.filter(u=>marked.has(P[u])).length;
+          if(!paired||(S.length===2&&paired===2))
+            return "Crown family: extend matching-index permutations and the global side swap coherently.";
+        }
+      }
+    }
+    if(n>=10&&n%5===0){
+      const blocks=new Map(),labels=Array(n);
+      for(let u=0;u<n;u++){const key=H[u].map(Number).join('');if(!blocks.has(key))blocks.set(key,[]);blocks.get(key).push(u);}
+      const C=[...blocks.values()];
+      if(C.length!==5||C.some(c=>c.length!==n/5))continue;
+      C.forEach((c,i)=>c.forEach(v=>labels[v]=i));
+      const Q=C.map((c,i)=>C.map((d,j)=>i!==j&&H[c[0]][d[0]]));
+      if(Q.some(row=>row.filter(Boolean).length!==2))continue;
+      if(!H.every((row,u)=>row.every((v,w)=>v===Q[labels[u]][labels[w]])))continue;
+      const support=[...new Set(S.map(v=>labels[v]))];
+      if(support.length===S.length || support.length===1 ||
+          (support.length===2&&Q[support[0]][support[1]]))
+        return "Pentagon blow-up: coherent quotient symmetries and independent fiber permutations.";
+    }
+  }
+  return null;
+}
+
 // For a *known EPPA embedding*, one representative D per host orbit suffices:
 // EPPA gives all transports between isomorphic subsets of S. On each orbit,
 // coherent extension choices exist iff the setwise restriction splits.
-export function coherent(A,S,gens,knownEPPA,check=budget(8000,8000000),cap=80000){
+export function coherent(A,S,gens,knownEPPA,check=budget(8000,8000000),cap=80000,useFamily=true){
   if(!knownEPPA)return {status:"unknown",reason:"Ordinary EPPA has not been certified for this selection."};
   if(!S.length)return {status:"yes",reason:"Empty selection."};
   if(cluster(A)||cluster(complement(A)))return {status:"yes",reason:"Homogeneous equal-clique union or complement: extend block and within-block permutations coherently."};
+  if(useFamily){const certificate=familyCoherence(A,S);if(certificate)return {status:"yes",reason:certificate};}
   let tested=0;
   try{
     const G=fullGroup(A,gens,check,cap),SM=mask(S),seen=new Set();

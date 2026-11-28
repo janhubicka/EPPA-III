@@ -6,6 +6,7 @@ hosts that cannot possibly be any of its finite candidate models.
 """
 import argparse
 from collections import Counter
+from functools import lru_cache
 from concurrent.futures import ProcessPoolExecutor
 import json
 from pathlib import Path
@@ -14,6 +15,37 @@ import networkx as nx
 import classify_eppa_witness as C
 from build_eppa_catalogue import index
 from witness_io import same_embedding_orbit, verify_cover_certificate
+
+@lru_cache(maxsize=4096)
+def canonical(code):
+    return index([code])[0]
+
+def native_iso(A,B):
+    a,b=canonical(C.graph6(A)),canonical(C.graph6(B))
+    if a["canonical"]!=b["canonical"]:
+        return None
+    # graph6 uses node insertion order; restore the original labels.
+    X,Y=list(A),list(B)
+    mapping={X[i]:Y[j] for i,j in zip(a["lab"],b["lab"])}
+    if len(mapping)!=len(A) or len(set(mapping.values()))!=len(B) or any(
+        A.has_edge(u,v)!=B.has_edge(mapping[u],mapping[v]) for u in A for v in A
+    ):
+        raise RuntimeError("invalid canonical isomorphism")
+    return mapping
+
+def init_worker():
+    C._model_iso_backend=native_iso
+
+def marked_iso(H,S,T):
+    if sorted(S)==sorted(T):return True
+    if len(S)!=len(T):return False
+    A,B=H.copy(),H.copy()
+    a,b=set(S),set(T)
+    nx.set_node_attributes(A,{v:v in a for v in A},"selected")
+    nx.set_node_attributes(B,{v:v in b for v in B},"selected")
+    if hasattr(nx,"vf2pp_is_isomorphic"):
+        return nx.vf2pp_is_isomorphic(A,B,node_label="selected")
+    return same_embedding_orbit(H,S,T)
 
 def possible_models(n):
     models=[G for _,G in C.homogeneous_bases(n)]
@@ -64,7 +96,7 @@ def annotate(job):
                     T=sorted(match["model_to_host"][:match["s"]*match["t"]])
                     cert={"cover":match,"selected_vertices":T}
                     verify_cover_certificate(H,cert)
-                    if len(S)==len(T) and same_embedding_orbit(H,S,T):
+                    if len(S)==len(T) and marked_iso(H,S,T):
                         row["coherent_certificate"]="Canonical uniform clique-cover half (marked-host isomorphism checked)."
                         break
     except Deadline as exc:
@@ -98,7 +130,7 @@ def main():
             row["canonical_graph6"]=actual["canonical"]
         jobs=[(r,possible) for r in rows if r["canonical_graph6"] in possible
               or any(2*len(w["selected_vertices"])>=n for w in r.get("witnesses",[]))]
-        with ProcessPoolExecutor(max_workers=a.jobs) as ex:
+        with ProcessPoolExecutor(max_workers=a.jobs,initializer=init_worker) as ex:
             out=[r for r in ex.map(annotate,jobs,chunksize=1) if r is not None]
         (a.output/f"cases{n:02d}.json").write_text(json.dumps({r["host_graph6"]:r for r in out},separators=(",",":"))+"\n")
         print(n, len(rows), "host records;",len(out),"case annotations;",dict(Counter(r["status"] for r in out)),flush=True)

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {decode,encode,induced,findInduced,orbitVariants,coherent,score,checkSelected,budget,validGenerator,fullGroup} from './core.mjs';
+import {decode,encode,induced,findInduced,orbitVariants,coherent,score,checkSelected,budget,validGenerator,fullGroup,familyCoherence,occupancyMinimum,complement} from './core.mjs';
 import {execFileSync} from 'node:child_process';
 const edge=decode('A_'),empty=decode('A?'),path=decode('BW'),triangle=decode('Bw');
 assert.equal(encode(path),'BW');
@@ -38,3 +38,23 @@ assert.equal(badResult.status,'no',JSON.stringify(badResult));
 assert.equal(badResult.obstruction_vertices.length,4);
 console.log('Verified non-coherent C4 embedding: '+JSON.stringify(badResult));
 console.log('Browser algorithms: graph6, induced search, exact coherence, orbit and score tests passed.');
+
+assert.throws(()=>decode('A@'));
+assert.equal(occupancyMinimum('1/3',25),9);
+assert.equal(occupancyMinimum('0.500000000000000001',24),13);
+assert.equal(occupancyMinimum('0',24),1);
+assert.throws(()=>occupancyMinimum('',24));
+function crown(m){return Array.from({length:2*m},(_,i)=>Array.from({length:2*m},(_,j)=>(i<m)!==(j<m)&&i%m!==j%m));}
+function blowup(t){return Array.from({length:5*t},(_,i)=>Array.from({length:5*t},(_,j)=>[1,4].includes((Math.floor(i/t)-Math.floor(j/t)+5)%5)));}
+for(const [A,sets] of [[crown(4),[[0,1,6,7],[0,4]]],[blowup(2),[[0,1,2,3],[0,2,4,6,8]]]]){
+  for(const H of [A,complement(A)])for(const S of sets){
+    assert(familyCoherence(H,S));
+    const exact=coherent(H,S,indexed(encode(H)).generators,true,budget(10000,20000000),80000,false);
+    assert.equal(exact.status,'yes',JSON.stringify(exact));
+  }
+}
+assert.equal(familyCoherence(crown(4),[0,4,1]),null);
+assert.equal(familyCoherence(blowup(2),[0,1,4]),null);
+assert(familyCoherence(crown(12),[0,1,2,15,16,17,18,19,20,21,22,23]));
+assert(familyCoherence(blowup(5),[0,1,2,3,4,5,6,7,8,9]));
+console.log('Exact fractions, graph6 validation and coherent-family certificates passed.');
