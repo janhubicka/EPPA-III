@@ -1,0 +1,48 @@
+# Order-32 complementary pair profiling
+
+The pinned checkpoint `56d744557bd4c1c46ff2bf1619b8804f63790496` has
+651,738 completed hosts and two timed-out complementary pairs. The census
+already computes one sparser orientation and transports the maximal
+selections to the exact original complement labelling. This benchmark
+runs both orientations independently, including the two timed-out pairs
+and deterministic controls from degree pairs 14/17 and 15/16.
+
+## Experimental optimizations (off by default)
+
+1. `EPPA_EXPERIMENTAL_BALANCED_DOMAINS`. For a valid partial induced
+   isomorphism, each unassigned source has an exact domain of unused
+   target vertices sharing its adjacency pattern to the assigned
+   vertices. Domains for different patterns are disjoint; domains for
+   equal patterns are equal. Refining by a new assigned pair preserves
+   this property. If more sources share a domain than it has targets,
+   no injective extension exists. Count sources per domain using its
+   least target as a class key. This is a necessary condition only,
+   followed by the original exhaustive branching; it cannot turn a
+   nonextendible map into an extendible one.
+2. `EPPA_EXPERIMENTAL_COMPACT_CACHE`. In orders 29–32, store verified
+   subset masks in an exact 32-bit open-addressed set rather than a
+   node-allocated hash set of 128-bit bitsets. Full mask equality
+   resolves collisions, a separate flag stores zero, and resizing
+   preserves every member. At other orders the old representation
+   is unchanged. No pruning criterion or traversal order changes.
+
+The profile measures the four high-level BFS phases (candidate
+extension, failed-subset scan, positive orbit insertion, negative
+orbit insertion), partial recursion nodes, extension calls, domain
+nodes, and class-capacity rejections. Both benchmark binaries use the
+same instrumentation; wall timings are diagnostic, not an
+uninstrumented performance claim. Interrupted processes report only
+their last available profile and never a complete witness list.
+
+The candidate is tested against the legacy extension decision, the
+independent exhaustive small-host EPPA orbit oracle, and a reference
+hash set. On actual order-32 inputs, completed results must agree
+with each other, with available checkpoint data, and under complement
+transport, comparing ambient marked-host isomorphism orbits. The
+degree-one augmentation used for marked-host canonicalization is valid
+here because every original vertex has degree greater than one.
+
+A single capped runner uses the existing census concurrency lock.
+Results are saved as an artifact; no census data or production solver
+flags are changed by the benchmark. Enable a change only after
+reviewing these measurements and conducting an appropriate regression.

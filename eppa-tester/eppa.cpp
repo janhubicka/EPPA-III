@@ -31,6 +31,12 @@
  */
 
 #include "eppa_cli.h"
+#ifdef EPPA_EXPERIMENTAL_COMPACT_CACHE
+#include "eppa_mask_cache.h"
+#endif
+#ifdef EPPA_PROFILE_SEARCH
+#include <chrono>
+#endif
 
 namespace {
 
@@ -42,14 +48,27 @@ class FoundSubgraphs {
   std::vector<uint64_t> dense;
   std::unordered_set<subgraph, SubgraphHash> sparse;
   size_t nseen = 0;
+#ifdef EPPA_EXPERIMENTAL_COMPACT_CACHE
+  bool use_compact32=false;
+  CompactMaskSet<uint32_t> compact32;
+#endif
 
 public:
   explicit FoundSubgraphs(int n) {
     EPPA_REQUIRE(n>=1&&n<=max_vertices);
     if (n <= 28)
       dense.resize(((1ULL << n) + 63) / 64);
+#ifdef EPPA_EXPERIMENTAL_COMPACT_CACHE
+    use_compact32=(n>28 && n<=32);
+#endif
   }
   bool contains(const subgraph &S) const {
+#ifdef EPPA_EXPERIMENTAL_COMPACT_CACHE
+    if(use_compact32) {
+      EPPA_CHECK((S&all_vertices())==S);
+      return compact32.contains(static_cast<uint32_t>(S.to_ullong()));
+    }
+#endif
     if (dense.empty())
       return sparse.find(S) != sparse.end();
     uint64_t m = S.to_ullong();
@@ -57,6 +76,12 @@ public:
     return (dense[m >> 6] >> (m & 63)) & 1ULL;
   }
   bool insert(const subgraph &S) {
+#ifdef EPPA_EXPERIMENTAL_COMPACT_CACHE
+    if(use_compact32) {
+      EPPA_CHECK((S&all_vertices())==S);
+      return compact32.insert(static_cast<uint32_t>(S.to_ullong()));
+    }
+#endif
     if (dense.empty())
       return sparse.insert(S).second;
     uint64_t m = S.to_ullong(), mask = 1ULL << (m & 63);
@@ -68,7 +93,12 @@ public:
     ++nseen;
     return true;
   }
-  size_t size() const { return dense.empty() ? sparse.size() : nseen; }
+  size_t size() const {
+#ifdef EPPA_EXPERIMENTAL_COMPACT_CACHE
+    if(use_compact32)return compact32.size();
+#endif
+    return dense.empty() ? sparse.size() : nseen;
+  }
 };
 
 
@@ -81,12 +111,53 @@ bool collect_obstacles=false;
 std::vector<std::pair<int,int>> failing_map;
 std::vector<std::vector<std::pair<int,int>>> raw_failure_maps;
 
+#ifdef EPPA_PROFILE_SEARCH
+using ProfileClock=std::chrono::steady_clock;
+const auto profile_started=ProfileClock::now();
+auto profile_last=profile_started;
+std::array<double,4> profile_seconds{};
+std::array<uint64_t,4> profile_calls{};
+size_t profile_found=0,profile_candidates=0;
+uint64_t profile_partial_nodes=0;
+void report_search_profile(bool force=false) {
+  const auto now=ProfileClock::now();
+  if(!force && std::chrono::duration<double>(now-profile_last).count()<0.75)return;
+  profile_last=now;
+  std::fprintf(stderr,
+    "EPPA_SEARCH_PROFILE {\"elapsed_seconds\":%.6f,\"check_seconds\":%.6f,\"failed_subset_seconds\":%.6f,\"positive_orbit_seconds\":%.6f,\"negative_orbit_seconds\":%.6f,\"checks\":%llu,\"subset_checks\":%llu,\"positive_calls\":%llu,\"negative_calls\":%llu,\"partial_nodes\":%llu,\"found\":%zu,\"candidates\":%zu,\"failed_orbits\":%zu,\"cache_hits\":%zu}\n",
+    std::chrono::duration<double>(now-profile_started).count(),
+    profile_seconds[0],profile_seconds[1],profile_seconds[2],profile_seconds[3],
+    static_cast<unsigned long long>(profile_calls[0]),
+    static_cast<unsigned long long>(profile_calls[1]),
+    static_cast<unsigned long long>(profile_calls[2]),
+    static_cast<unsigned long long>(profile_calls[3]),
+    static_cast<unsigned long long>(profile_partial_nodes),
+    profile_found,profile_candidates,nfailed,nwill_extend);
+  profile_extension_snapshot();
+}
+struct ProfileScope {
+  int phase;
+  ProfileClock::time_point start;
+  explicit ProfileScope(int p):phase(p),start(ProfileClock::now()){++profile_calls[p];}
+  ~ProfileScope(){
+    profile_seconds[phase]+=std::chrono::duration<double>(ProfileClock::now()-start).count();
+    report_search_profile();
+  }
+};
+#define EPPA_MEASURE(phase) ProfileScope phase_timer(phase)
+#else
+#define EPPA_MEASURE(phase) ((void)0)
+#endif
+
 template <bool prune>
 bool check_extension_property_rec(
     const subgraph &H, FixedVector<int, max_vertices> &H_vertices,
     vertex_map &m, int idx,
     const FoundSubgraphs &found,
     const std::array<int,max_vertices> &classes) {
+#ifdef EPPA_PROFILE_SEARCH
+  if ((++profile_partial_nodes & ((uint64_t{1}<<18)-1))==0) report_search_profile();
+#endif
   bool extends = false;
   for (int i = idx - 1; i >= 0; i--) {
     int v = H_vertices[i];
@@ -145,6 +216,7 @@ bool check_extension_property_rec(
 bool check_extension_property(
     const subgraph &H, int new_vertex,
     const FoundSubgraphs &found) {
+  EPPA_MEASURE(0);
   FixedVector<int, max_vertices> H_vertices;
   bool seen = false;
   for (int i = 0; i < g.nvertices; i++) {
@@ -206,6 +278,7 @@ bool check_extension_property(
 void add_candidate(std::vector<subgraph> &candidates, const subgraph &sg,
                    FoundSubgraphs &found, size_t idx,
                    bool transitive) {
+  EPPA_MEASURE(2);
   bool exists = !found.insert(sg);
   if (optimization_found_in_candidates && exists)
     return;
@@ -232,11 +305,15 @@ void add_candidate(std::vector<subgraph> &candidates, const subgraph &sg,
     }
     std::fprintf(stderr, "%i images\n", static_cast<int>(sg_maps.size()));
   }
+#ifdef EPPA_PROFILE_SEARCH
+  profile_found=found.size();profile_candidates=candidates.size();
+#endif
 }
 
 void record_failure(const subgraph &current,
                     std::unordered_set<subgraph, SubgraphHash> &failed,
                     std::array<std::vector<subgraph>, max_vertices> &failed_by_vertex) {
+  EPPA_MEASURE(3);
   EPPA_REQUIRE(current.count()>=2);
   nfailed++;
   std::fprintf(stderr, "New failed subgraph: ");
@@ -276,6 +353,7 @@ bool contains_failed_subset(
     const std::array<char, max_vertices> &vertices, int nv,
     const std::unordered_set<subgraph, SubgraphHash> &failed,
     const std::array<std::vector<subgraph>, max_vertices> &failed_by_vertex) {
+  EPPA_MEASURE(1);
   if (failed.empty() || failed_by_vertex[new_v].empty())
     return false;
 
@@ -486,6 +564,9 @@ std::vector<subgraph> find_maximal_extension_subgraphs(
   }
 
   find_subgraphs_bfs(candidates, failed, failed_by_vertex, found, transitive);
+#ifdef EPPA_PROFILE_SEARCH
+  report_search_profile(true);
+#endif
 
   // EPPA is hereditary. Consequently S is inclusion-maximal iff no
   // one-vertex extension is EPPA. The completed BFS cache contains every

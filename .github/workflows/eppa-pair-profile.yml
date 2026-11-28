@@ -1,0 +1,59 @@
+name: Bounded EPPA complementary-pair profiling
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/profile-pairs-request.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eppa-bounded-expansion
+  cancel-in-progress: false
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore only the pinned degree-14 and degree-15 checkpoints
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json; print(json.load(open("eppa-tester/profile-pairs-request.json"))["checkpoint"])')
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin "$BASE"
+          git archive "$BASE" order32/degree14 order32/degree15 | tar -x
+      - name: Build baseline and experimental candidate
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config time
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j 2
+          cd eppa-tester
+          FLAGS="-O3 -std=c++17 -march=native -DEPPA_WITH_NAUTY -DEPPA_PROFILE_SEARCH"
+          g++ $FLAGS $(pkg-config --cflags nauty) eppa.cpp nauty_backend.cpp -o /tmp/eppa-profile-base $(pkg-config --libs nauty)
+          g++ $FLAGS -DEPPA_EXPERIMENTAL_BALANCED_DOMAINS -DEPPA_EXPERIMENTAL_COMPACT_CACHE $(pkg-config --cflags nauty) eppa.cpp nauty_backend.cpp -o eppa $(pkg-config --libs nauty)
+      - name: Check exactness of both experimental changes
+        run: |
+          set -euo pipefail
+          cd eppa-tester
+          g++ -O3 -std=c++17 -DEPPA_EXPERIMENTAL_BALANCED_DOMAINS tests/test_extension_domains.cpp -o /tmp/test-domains
+          /tmp/test-domains
+          g++ -O3 -std=c++17 tests/test_mask_cache.cpp -o /tmp/test-cache
+          /tmp/test-cache
+          python tests/test_maximal_filter.py
+      - name: Profile both orientations on timed-out pairs and controls
+        run: |
+          set -euo pipefail
+          SECONDS_LIMIT=$(python -c 'import json; print(json.load(open("eppa-tester/profile-pairs-request.json"))["seconds"])')
+          CONTROLS=$(python -c 'import json; print(json.load(open("eppa-tester/profile-pairs-request.json"))["controls"])')
+          python eppa-tester/benchmarks/profile_complement_pairs.py --checkpoint order32 --baseline /tmp/eppa-profile-base --candidate eppa-tester/eppa --output pair-profile --seconds "$SECONDS_LIMIT" --controls "$CONTROLS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order32-complement-pair-profile
+          path: pair-profile/
+          retention-days: 7

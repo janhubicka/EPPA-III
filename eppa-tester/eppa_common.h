@@ -533,10 +533,34 @@ inline bool extends_to_automorphism_rec(vertex_map &m, int next_vertex) {
 // refine all remaining domains using one adjacency mask intersection.
 // Only entries indexed by 'left' are read. This is exhaustive search,
 // not a relaxation or an assumption about the automorphism group.
+#ifdef EPPA_PROFILE_SEARCH
+inline uint64_t profile_extension_calls=0, profile_domain_nodes=0,
+                profile_domain_overfull=0;
+inline void profile_extension_snapshot() {
+  std::fprintf(stderr,"EPPA_EXTENSION_PROFILE {\"extension_calls\":%llu,\"domain_nodes\":%llu,\"overfull_rejections\":%llu}\n",
+    static_cast<unsigned long long>(profile_extension_calls),
+    static_cast<unsigned long long>(profile_domain_nodes),
+    static_cast<unsigned long long>(profile_domain_overfull));
+}
+#endif
+
 inline bool extend_domains64(uint64_t left, uint64_t available,
                              const uint64_t *domains) {
   EPPA_CHECK(__builtin_popcountll(left)==__builtin_popcountll(available));
+#ifdef EPPA_PROFILE_SEARCH
+  if ((++profile_domain_nodes & ((uint64_t{1}<<20)-1))==0)
+    profile_extension_snapshot();
+#endif
   if (!left) return true;
+#ifdef EPPA_EXPERIMENTAL_BALANCED_DOMAINS
+  // These are exact adjacency-pattern domains. They are either equal
+  // or disjoint: each assigned source/image pair determines a bit of
+  // the pattern. Refining by another assigned pair preserves this.
+  // If k sources have the same domain of size < k, no injection exists.
+  // Use its least target to identify the class, without an extra search.
+  uint64_t seen_classes=0;
+  unsigned char capacity_left[64];
+#endif
   int best = -1, minimum = 65;
   uint64_t choices = 0;
   for (uint64_t bits = left; bits; bits &= bits - 1) {
@@ -544,6 +568,22 @@ inline bool extend_domains64(uint64_t left, uint64_t available,
     const uint64_t C = domains[u] & available;
     const int count = __builtin_popcountll(C);
     if (!count) return false;
+#ifdef EPPA_EXPERIMENTAL_BALANCED_DOMAINS
+    const int representative=__builtin_ctzll(C);
+    const uint64_t key=uint64_t{1}<<representative;
+    if (!(seen_classes&key)) {
+      seen_classes|=key;
+      capacity_left[representative]=static_cast<unsigned char>(count-1);
+    } else {
+      if (!capacity_left[representative]) {
+#ifdef EPPA_PROFILE_SEARCH
+        ++profile_domain_overfull;
+#endif
+        return false;
+      }
+      --capacity_left[representative];
+    }
+#endif
     if (count < minimum) {
       minimum = count;
       best = u;
@@ -590,6 +630,9 @@ inline void validate_partial_map(const vertex_map &p) {
 #endif
 
 inline bool extension_decision(const vertex_map &partial_map) {
+#ifdef EPPA_PROFILE_SEARCH
+  ++profile_extension_calls;
+#endif
 #ifndef EPPA_LEGACY_EXTENSION
   if (g.nvertices <= 64) {
     const uint64_t full = g.nvertices == 64 ? ~uint64_t{0}
