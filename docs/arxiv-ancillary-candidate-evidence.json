@@ -1,0 +1,38 @@
+{
+  "schema": "eppa-ancillary-candidate-evidence-v1",
+  "software_commit": "9062cb4f5c9f83182348df96dd62b5dbe064a01c",
+  "catalogue_commit": "73357a10b366fd9c6204c9ffa58220938ea1bf83",
+  "workflow_run": 46187179431,
+  "artifact_id": 15279539884,
+  "archive_checksums_passed": true,
+  "archives": [
+    {
+      "file": "eppa-lean-source.zip",
+      "bytes": 1265161,
+      "sha256": "df7bd1ecba4e8a62c5a91767c5879ed83f4caed21148491e8d31a5ee8c2b3383",
+      "files": 624
+    },
+    {
+      "file": "eppa-computation-source.zip",
+      "bytes": 421566,
+      "sha256": "73dc58f65ac15b5fe1151175d2fb13b2b959b0f13503b2188681c19949c4d7f3",
+      "files": 165
+    },
+    {
+      "file": "eppa-catalogue-27.zip",
+      "bytes": 4070186,
+      "sha256": "41dda52d35169484f462dfd51dfc9392c94db1585f8e5bc42d4ef7019e8f6efb",
+      "hosts": 25129,
+      "selections": 252853
+    },
+    {
+      "file": "eppa-catalogue-31.zip",
+      "bytes": 20465852,
+      "sha256": "9a5a12d51693da946b495589f0ebb3d5ecf7f4c597ebe906097d02f297abf31f",
+      "hosts": 100661,
+      "selections": 1264605
+    }
+  ],
+  "manuscript_candidate_bytes": 290531,
+  "limitations": "Integrity audit, not recomputation of EPPA or proof of group or census completeness. Software archive excludes unapproved binary base figure inputs. Final manuscript approval and third-party permission audit pending. Workflow artifact is temporary, not the final permanent release."
+}

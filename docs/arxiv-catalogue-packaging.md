@@ -93,3 +93,16 @@ manuscript figures are already present in the separate source candidate.
 The packaging workflow runs on a dedicated marker PR, avoiding another
 incremental or strict Lean build. Until its results pass and the authors
 approve the final scope, these remain pre-review artifacts.
+
+## Exact candidate archives: verified
+
+[Run 46187179431](https://github.com/janhubicka/EPPA-III/actions/runs/46187179431) completed successfully; [download candidate artifacts](https://github.com/janhubicka/EPPA-III/actions/runs/46187179431/artifacts/15279539884). All four archive checksums and catalogue record-integrity checks passed. The permanent evidence is recorded in `arxiv-ancillary-candidate-evidence.json` (exact software and catalogue revisions, hashes, byte sizes and counts).
+
+| Archive | Bytes | Scope |
+|---|---:|---|
+| Lean source | 1,265,161 | 624 tracked files |
+| Computational source | 421,566 | 165 tracked files |
+| Catalogue 1–27 | 4,070,186 | 25,129 hosts; 252,853 selections |
+| Catalogue 1–31 | 20,465,852 | 100,661 hosts; 1,264,605 selections |
+
+With the 290,531-byte pre-review manuscript archive, the sum of the four relevant components is 6,047,444 bytes for order 27 or 22,443,110 bytes for order 31 (excluding small metadata and final container overhead). Prefer order 31 if the final submission budget allows it, otherwise 27. This is not a commitment about the arXiv submission system's actual acceptance threshold. The candidate workflow artifacts are temporary; reproduce the final archives after the approved freeze. The binary base-figure exclusions in the software inventory still require review; the main TeX candidate contains all necessary published manuscript figures.

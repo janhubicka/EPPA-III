@@ -32,7 +32,7 @@ This follows the [BANANA release procedure](https://github.com/janhubicka/lean-B
 - [ ] Archive the exact paper-specific model, figure, recognition and solver certificates irrespective of the optional census cutoff. The actual Schläfli obstruction and all 19 Clebsch/Schläfli panels have been checked against the supplied export; retain the paper-specific inputs in the final archive.
 - [ ] Run independent solver regression, finite certificate and catalogue-integrity checks at the frozen snapshot.
 - [x] Measure the compressed catalogue payload by order and prepare a [size-budgeted packager](arxiv-catalogue-packaging.md).
-- [ ] Choose and actually package a size-budgeted complete prefix of the census (initial target orders 1–27; fallback 1–25 or 1–23). The 27-vertex Schläfli model and all paper-specific inputs must remain available even if the general census cutoff is lower.
+- [x] Package and independently audit actual complete prefixes 1–27 and 1–31; both passed in run 46187179431. Record SHA-256 and exact data revision. Prefer order 31 if the final upload budget allows. Final archive freeze remains pending; preserve all paper-specific inputs regardless of cutoff.
 - [ ] Publish the full immutable dataset outside arXiv, preferably with a dataset DOI, and cite it from the paper.
 
 ## D. Release and submission
@@ -77,6 +77,6 @@ The first strict run was interrupted by runner shutdown, not a Lean error.
 The exact-source, dependency setup, 562-file hygiene, module reachability,
 and four release tests passed. A retry of run 46184365388 is underway.
 
-The [ancillary archive candidate workflow](arxiv-catalogue-packaging.md#actual-ancillary-archive-candidate-workflow) is implemented; it packages and audits the frozen 27/31 prefixes plus the software archives. Actual-data results and final licence clearance are pending.
+The [ancillary archive candidate workflow](arxiv-catalogue-packaging.md#actual-ancillary-archive-candidate-workflow) is implemented; it packages and audits the frozen 27/31 prefixes plus the software archives. Actual-data packaging and integrity checks passed. See the [evidence](arxiv-ancillary-candidate-evidence.json). Final licence clearance remains pending.
 
 The [pre-review marker crosswalk](arxiv-marker-crosswalk.md) records all 100 active manuscript markers. The exact compiled inventory comparison will run against the strict audit evidence, without rebuilding Lean solely for this check.
