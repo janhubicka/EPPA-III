@@ -1,0 +1,70 @@
+# Ancillary catalogue packaging
+
+The live website is not the arXiv ancillary archive. Its search indices,
+obstacle analyses and rendering assets are not needed to preserve the
+authoritative catalogue records.
+
+## Measured storage inventory
+
+Published website revision `7e5e273975d3752bc4f3d1260ddd8cdc95f52abc`
+has a gzip storage manifest with 2,751 payload files and total packed
+website size 57,207,616 bytes. The gzip checksum inventory was decoded
+and its CRC and uncompressed size checked. Summing **only** the catalogue
+JSONL payloads (or their lossless browser shards and reconstruction sequence)
+gives:
+
+| Complete orders | Hosts | Compressed catalogue bytes |
+|---|---:|---:|
+| 1–23 | 3,489 | 414,109 |
+| 1–25 | 19,459 | 3,284,975 |
+| 1–26 | 23,695 | 4,005,551 |
+| 1–27 | 25,129 | 4,263,018 |
+| 1–28 | 50,979 | 9,866,011 |
+| 1–29 | 52,161 | 10,070,516 |
+| 1–30 | 98,469 | 21,120,575 |
+| 1–31 | 100,661 | 21,548,475 |
+
+Orders 32 and 34 are missing; 33 and 35 are not part of a contiguous
+complete prefix. These are measured existing compressed payload totals,
+not exact sizes of a newly created ancillary ZIP.
+
+## Build a frozen archive
+
+Use a checkout containing the authoritative catalogue-data commit. For
+example, the current observed data revision is
+`73357a10b366fd9c6204c9ffa58220938ea1bf83`. It is a candidate, not a
+published paper release.
+
+```sh
+git fetch origin eppa-catalogue-data
+python3 scripts/package_arxiv_catalogue.py /path/to/data-checkout ../eppa-catalogue.zip \
+  --commit 73357a10b366fd9c6204c9ffa58220938ea1bf83 \
+  --max-order 27 --min-order 23 --budget-mib 10
+(cd .. && sha256sum --check eppa-catalogue.zip.sha256)
+```
+
+The packager uses exact Git objects, checks the original index and complete
+per-order data digests, row counts, status, and minimum selection threshold,
+and verifies the compressed archive by rereading its data. Its subset index
+identifies precisely the included complete orders, and the provenance
+directory preserves the original index and source attribution. It selects
+the greatest complete cutoff fitting the given budget. Fixed timestamps
+and ordering make the ZIP reproducible with the same Python/zlib version.
+
+The initial 10 MiB budget is an internal catalogue budget, **not a statement
+of an arXiv upload limit**. After the manuscript is approved, measure the
+entire final submission, including the mandatory figures, formalisation
+source archive and exact paper-specific computation certificates. The
+optional general census can be reduced without losing any certificate used
+by the paper. For the 27-vertex Schläfli graph in particular, preserve the
+paper-specific model/check even if the catalogue cutoff is smaller.
+
+The full catalogue stays available independently; record the immutable
+source commit and preferably a dataset DOI. Use arXiv's version-specific
+ancillary-file mechanism, subject to its actual submission constraints.
+See https://info.arxiv.org/help/ancillary_files.html and
+https://info.arxiv.org/help/sizes.html.
+
+**Validation status:** the published size inventory is measured; the
+packager is implemented and awaits a run on the complete frozen source
+checkout and an actual final-package budget check.

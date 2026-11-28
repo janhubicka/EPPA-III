@@ -30,7 +30,8 @@ This follows the [BANANA release procedure](https://github.com/janhubicka/lean-B
 - [ ] Freeze a complete catalogue snapshot by immutable commit, index SHA-256 and per-order data digests. The website remains live.
 - [ ] Archive the exact paper-specific model, figure, recognition and solver certificates irrespective of the optional census cutoff. Verify the actual Schläfli obstruction figure against the manuscript export.
 - [ ] Run independent solver regression, finite certificate and catalogue-integrity checks at the frozen snapshot.
-- [ ] Choose a size-budgeted complete prefix of the census (initial target orders 1–27; fallback 1–25 or 1–23). The 27-vertex Schläfli model and all paper-specific inputs must remain available even if the general census cutoff is lower.
+- [x] Measure the compressed catalogue payload by order and prepare a [size-budgeted packager](arxiv-catalogue-packaging.md).
+- [ ] Choose and actually package a size-budgeted complete prefix of the census (initial target orders 1–27; fallback 1–25 or 1–23). The 27-vertex Schläfli model and all paper-specific inputs must remain available even if the general census cutoff is lower.
 - [ ] Publish the full immutable dataset outside arXiv, preferably with a dataset DOI, and cite it from the paper.
 
 ## D. Release and submission
