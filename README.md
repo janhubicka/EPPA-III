@@ -33,7 +33,7 @@ The fuller historical audit remains in
 
 First target: generalised clique covers (Definitions 1.5--1.6, Lemma 3.7 and Claims 3.8--3.11).
 
-Build with `lake update && lake exe cache get && lake build`, and audit with `lake env lean CheckAxioms.lean` followed by `python3 scripts/check_axioms.py axioms.log CheckAxioms.lean`.
+Build using the pinned toolchain and dependency manifest: `lake exe cache get && lake build`. For the named-declaration audit, run `lake env lean CheckAxioms.lean > axioms.log 2>&1` followed by `python3 scripts/check_axioms.py axioms.log CheckAxioms.lean`. Do not run `lake update` in a release-verification checkout. The new lockfile must pass the release candidate build before certification.
 
 A green build validates only the declarations listed in `CheckAxioms.lean`; the manuscript's classification claims remain open until their exact mathematical statements have Lean proofs.
 The exact complement-transport theorem is in `EPPAIII/EPPA/ComplementTransport.lean`; it complements both selected graph and host.
@@ -59,3 +59,11 @@ A [standalone note (LaTeX)](notes/clebsch-schlafli-obstacles.tex) and its
 give non-enumerative proofs of the arbitrary-selection EPPA criteria in
 Theorem 9.1. These are mathematical proofs awaiting Lean formalization;
 the computational evidence and ongoing proof reconstruction remain separate.
+
+## arXiv release preparation
+
+Follow the [release checklist](docs/arxiv-release-checklist.md), which separates mathematical approval, exact-head Lean verification, independent computation and the versioned source archives. The [interactive catalogue](https://janhubicka.github.io/EPPA-III/) continues to grow independently of the eventual frozen paper snapshot.
+
+## Licence
+
+The original project software is licensed under [Apache-2.0](LICENSE), as in lean-BANANA. See [third-party attribution and licence boundaries](THIRD-PARTY.md). The manuscript, third-party data, and imported materials retain their respective publication and distribution terms.

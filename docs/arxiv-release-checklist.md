@@ -1,0 +1,52 @@
+# EPPA III arXiv release checklist (working candidate)
+
+This follows the [BANANA release procedure](https://github.com/janhubicka/lean-BANANA/blob/main/docs/arxiv-release.md). The paper is **not frozen**: Peter and David are reviewing the manuscript. No arXiv version tag should be published until all four authors approve the exact final text.
+
+## A. Article
+
+- [x] Prepare and audit Lean markers against the last successful verification snapshot.
+- [x] Prepare the catalogue URL and remove review-only warnings as requested by the authors.
+- [ ] Apply the agreed patches to the actual Overleaf source.
+- [ ] Audit bibliography, journal versions, DOIs and AI disclosure.
+- [ ] Receive Peter and David's review and resolve the final mathematical/editorial decisions.
+- [ ] Freeze the approved TeX, bibliography, style files and figures.
+
+## B. Lean
+
+- [x] Checked imprimitive classification and conditional primitive classification at earlier verified snapshots.
+- [ ] Finish exact-head Theorem 9.1 build and named axiom audit. The final reported Schläfli typing repair is on the validation branch (PR #409); a successful prior core proof does not certify the new head.
+- [x] Pin direct and transitive dependencies in lake-manifest.json; candidate lockfile constructed from the pinned mathlib manifest.
+- [ ] Verify this lockfile on the integrated candidate; check that Lake does not alter it.
+- [ ] Build from a clean checkout, without a cached project build.
+- [ ] Fresh kernel replay and direct project declaration inventory; record exact source revision and any limitations.
+- [ ] Confirm statement-to-declaration correspondence for all final markers; distinguish checked results from rank-three/Gardiner assumptions and separate computational inputs.
+- [ ] Archive build logs, axiom reports, source/dependency hashes and verification command.
+
+## C. Software and catalogue
+
+- [x] Add the same Apache-2.0 software licence as lean-BANANA, with explicit third-party boundaries.
+- [ ] Complete file-level third-party attribution and permission audit.
+- [ ] Finish release README, wiki proof map and software citation authorship approval.
+- [ ] Freeze a complete catalogue snapshot by immutable commit, index SHA-256 and per-order data digests. The website remains live.
+- [ ] Archive the exact paper-specific model, figure, recognition and solver certificates irrespective of the optional census cutoff. Verify the actual Schläfli obstruction figure against the manuscript export.
+- [ ] Run independent solver regression, finite certificate and catalogue-integrity checks at the frozen snapshot.
+- [ ] Choose a size-budgeted complete prefix of the census (initial target orders 1–27; fallback 1–25 or 1–23). The 27-vertex Schläfli model and all paper-specific inputs must remain available even if the general census cutoff is lower.
+- [ ] Publish the full immutable dataset outside arXiv, preferably with a dataset DOI, and cite it from the paper.
+
+## D. Release and submission
+
+- [ ] Verify exact final manuscript and formalisation source hashes and update the versioned margin links.
+- [ ] Obtain authors' approval of software citation, AI disclosure and release scope.
+- [ ] Publish the approved immutable arxiv-v1 software tag/release; archive sources, dependency manifest, tests, documentation and licence.
+- [ ] Prepare the final arXiv source archive and optional ancillary archives, measure actual upload size, compile the TeX independently, and verify the arXiv-processed PDF. Do not omit required figures.
+- [ ] Record the assigned arXiv identifier in the repository and software/data citations.
+
+## Catalogue size policy
+
+The catalogue is optional supplementary data, not the source of mathematical proof. Preserve the full set of paper-specific checks independently. Include only a complete prefix of the optional general census, never a silently incomplete order. Choose the final cutoff by the actual compressed package size, after allowing room for all required TeX, figures, Lean sources and computation certificates. The full website includes duplicate search/analysis material and is not the appropriate ancillary archive.
+
+See [arXiv ancillary files](https://info.arxiv.org/help/ancillary_files.html) and [oversized submissions](https://info.arxiv.org/help/sizes.html). Ancillary files are version-specific; keep the manuscript's typesetting independent of them.
+
+## Reproducibility
+
+After merging the validated proof branch, use the candidate lockfile and exact-head verification. Do not run lake update during verification. Commit and record the final verification results rather than treating a prepared checklist or script as a passed audit.
