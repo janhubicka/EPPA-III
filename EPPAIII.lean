@@ -582,3 +582,5 @@ import EPPAIII.Primitive.SchlafliObstacleReduction
 import EPPAIII.Primitive.SchlafliObstacleFull
 import EPPAIII.Primitive.TriangularLiteralObstacles
 import EPPAIII.Primitive.TriangularSmallHomogeneous
+import EPPAIII.Primitive.NamedTaylorObstacleCertificates
+import EPPAIII.TwoGraphs.CrownExceptionalObstacles

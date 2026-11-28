@@ -314,3 +314,24 @@ complementary pairs of edges of K4 give the six-vertex complement of
 3K2. Only the explicit six-vertex table uses finite decision.
 Homogeneity and arbitrary-selection EPPA follow from the existing
 clique-union, complement and heredity lemmas. CI pending.
+
+## Named Taylor examples and homogeneous exception
+
+The new NamedTaylorObstacleCertificates module uses the already
+formalized one-point induction. The potential fixed points for a
+map a -> b split into two classes by adjacency discrepancy. A compatible
+fixed set lies in one class; it suffices to have a mover fixing that
+class pointwise. Independent finite search in JavaScript produced
+15 involutions on the six-point base and 30 on the ten-point base.
+All 60 and 180 ordered-pair/class requirements respectively are
+covered. Their explicit tables are checked in Lean, without searching
+partial automorphisms. This also implements a proof of the
+NamedTaylorFiniteChecks input of the main classification, which was
+previously supplied as a hypothesis. Pair invariance follows from
+the intrinsic-mate even-coverage lemma.
+
+CrownExceptionalObstacles gives structural proofs for every crown
+K_{n,n} minus a matching, n >= 3, and the homogeneous 2K_n exception.
+No enumeration depends on n. The concrete base-model criteria for the
+icosahedral and Johnson doubles are implemented; their graph-model
+identifications remain a separate Lean target. CI pending.
