@@ -1,6 +1,6 @@
 {
   "schema": "eppa-catalogue-index-v1",
-  "source_commit": "97c2a0be2b270b67a4a81e58b954954f2f5c65e9",
+  "source_commit": "6c9b4e34bbee6cbdc669e3839bfee5645109aa62",
   "source": "https://doi.org/10.5281/zenodo.4010122",
   "orders": [
     {
@@ -259,10 +259,9 @@
       "order": 22,
       "hosts": 816,
       "file": "eppa22.jsonl",
-      "sha256": "8a9ec4a590b238a5dc33cdc60e3f7edb2b598305b6a852eda4f1eaf21eb316de",
+      "sha256": "917e2228598eebd18228fe3d13da3a00e579f36158624e209375a32859f53b80",
       "statuses": {
-        "complete": 814,
-        "timeout": 2
+        "complete": 816
       },
       "min_vertices": [
         1
@@ -284,10 +283,9 @@
       "order": 24,
       "hosts": 15506,
       "file": "eppa24.jsonl",
-      "sha256": "39e795df7ccf2a135f1ea7e918a65c93a7922d0b800feefce9b6611a24d98b48",
+      "sha256": "2a50f805678cd6bc6a8e8aa350691b312e6bc4967c7ef2bda5ffb858dee4b8e0",
       "statuses": {
-        "complete": 15504,
-        "timeout": 2
+        "complete": 15506
       },
       "min_vertices": [
         1
@@ -297,15 +295,14 @@
       "order": 25,
       "hosts": 464,
       "file": "eppa25.jsonl",
-      "sha256": "989f1f1435c1f90b01fa8a4c18d76646c5543716daa69a74b6762f4933f83b72",
+      "sha256": "df59e73117217b8a18d368a12acbba132cb74861e6699fe291924cbb82792865",
       "statuses": {
-        "complete": 462,
-        "timeout": 2
+        "complete": 464
       },
       "min_vertices": [
         1
       ]
     }
   ],
-  "complete": false
+  "complete": true
 }
