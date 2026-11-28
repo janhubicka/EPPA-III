@@ -4,8 +4,8 @@
 No build caches, unpublished manuscript sources, historical review notes,
 web data or third-party publication PDFs are included. Data licence review
 is a separate release gate. The computational source archive includes
-the checked-in numerical model/census inputs; base figure PDFs and other
-unapproved binary inputs are listed separately, not silently relicensed.
+the checked-in numerical model/census inputs and the authors' confirmed
+original graphical inputs. Other binary inputs remain subject to review.
 """
 import argparse
 import hashlib
@@ -25,12 +25,20 @@ def digest(raw):
 
 COMMON = {"LICENSE", "THIRD-PARTY.md", "README.md", "CITATION.cff"}
 REQUIRED_CERTIFICATE = "checks/section8_binary_negative_certificate.txt.gz"
+# Original project artwork, provenance confirmed by Jan Hubička.
+APPROVED_GRAPHICAL_INPUTS = {
+    "eppa-tester/data/base_figures/clebsch.pdf",
+    "eppa-tester/data/base_figures/fourgrid.pdf",
+    "eppa-tester/data/base_figures/icosahedron.pdf",
+    "eppa-tester/data/base_figures/schafli.svg",
+}
 RELEASE_DOCS = {
     "docs/arxiv-catalogue-packaging.md", "docs/arxiv-release-checklist.md",
     "docs/arxiv-marker-crosswalk.md", "docs/arxiv-pre-review-markers.txt",
     "docs/arxiv-strict-audit-evidence.json", "docs/arxiv-release-provenance-evidence.json",
     "docs/arxiv-ancillary-candidate-evidence.json", "docs/arxiv-catalogue-producers.md",
     "docs/arxiv-catalogue-producer-provenance.json", "docs/arxiv-computation-reproduction.md",
+    "docs/arxiv-corrected-software-evidence.json", "docs/arxiv-graphical-input-attribution.json",
 }
 LEAN_ROOT = {"EPPAIII.lean", "CheckAxioms.lean", "lean-toolchain", "lakefile.toml", "lake-manifest.json"}
 TEXT = {".py", ".sh", ".lean", ".cpp", ".cc", ".c", ".h", ".hpp", ".json", ".jsonl",
@@ -55,6 +63,8 @@ def groups(path):
         return {"lean", "computation"}
     if path in RELEASE_DOCS:
         return {"lean", "computation"}
+    if path in APPROVED_GRAPHICAL_INPUTS:
+        return {"computation"}
     if path.startswith("eppa-tester/") and (
         suffix in TEXT or p.name in {"Makefile", "LICENSE", "NOTICE", "COPYING"}
     ):
@@ -96,7 +106,7 @@ def main():
             excluded.append(path)
     if not (LEAN_ROOT | COMMON | {REQUIRED_CERTIFICATE}) <= {x[0] for x in members["lean"]}:
         raise ValueError("missing essential Lean archive source")
-    if not (COMMON | {REQUIRED_CERTIFICATE, "eppa-tester/Makefile", "eppa-tester/eppa.cpp", "eppa-tester/eppa_transversal.cpp",
+    if not (COMMON | APPROVED_GRAPHICAL_INPUTS | {REQUIRED_CERTIFICATE, "eppa-tester/Makefile", "eppa-tester/eppa.cpp", "eppa-tester/eppa_transversal.cpp",
                       "checks/primitive_figure_panels.json", "checks/section9_rebuild.cpp",
                       "eppa-tester/data/rank3/small_rank3_graphs.csv",
                       "eppa-tester/schlafli.txt"}) <= {x[0] for x in members["computation"]}:
@@ -122,15 +132,15 @@ def main():
                 "and lake env lean CheckAxioms.lean. Do not run lake update.\n"
                 "The independent solver code and graph inputs are in the computation archive.\n"
                 "The exact compressed Section 8 finite certificate is included.\n"
-                "Four unapproved graphical inputs are omitted (see inventory exclusions);\n"
-                "full figure reproduction needs those files from the exact checkout.\n"
+                "The original graphical inputs (three author drawings and one solver SVG)\n"
+                "are included in the computation archive; see the attribution record.\n"
                 "The manuscript and ancillary catalogue are independent of these source archives.\n"
             ).encode("utf-8")
             z.writestr(member("README-ARCHIVE.txt"), instructions)
             z.writestr(member("archive-inventory.json"), (json.dumps({
                 "schema": "eppa-software-source-v1", "repository_revision": rev, "archive": k,
                 "files": inventory, "excluded_computation_paths": excluded,
-                "licence_review": "Candidate only; third-party clearance remains a final gate."
+                "licence_review": "Candidate; original graphical input authorship confirmed. Preserve upstream licences and attribution."
             }, indent=2) + "\n").encode())
         with zipfile.ZipFile(target) as z:
             if z.testzip() is not None:
