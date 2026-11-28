@@ -1,0 +1,73 @@
+name: Publish EPPA explorer to GitHub Pages
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/deploy-eppa-pages.yml']
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['EPPA web explorer']
+    branches: [arxiv-computational-tools]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Never publish an unsuccessful build, a pull request, or an artifact
+    # from another repository. This workflow runs on the default branch.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Read already published static site (initial/manual deployment)
+        if: github.event_name != 'workflow_run'
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
+      - name: Download the exact tested site build
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: eppa-web-explorer
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: site
+      - name: Validate catalogue and site snapshot (do not execute site code)
+        run: |
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          site=Path('site')
+          for name in ('index.html','app.mjs','worker.mjs','core.mjs','style.css','site-meta.json'):
+              assert (site/name).is_file(),name
+          index=json.loads((site/'catalogue/index.json').read_text())
+          assert index['schema']=='eppa-catalogue-index-v1'
+          assert [o['order'] for o in index['orders']]==list(range(1,26))
+          for item in index['orders']:
+              data=site/'catalogue'/item['file']
+              assert hashlib.sha256(data.read_bytes()).hexdigest()==item['sha256'],data
+              assert (site/'cases'/f"cases{item['order']:02d}.json").is_file()
+          print('Publishing',sum(o['hosts'] for o in index['orders']),'hosts; complete:',index['complete'])
+          print((site/'site-meta.json').read_text())
+          PY
+          rm -rf site/.git
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy from default branch
+        id: deployment
+        uses: actions/deploy-pages@v4
