@@ -95,14 +95,14 @@ class FailClosed(unittest.TestCase):
                     self.assertEqual(data["witnesses"][0]["selected_vertices"],list(range(n)))
 
     def test_strict_forbidden_report(self):
-        # 2P3: all six copies of K2 + K1 fail, although two contain
+        # 2P3: all six independent triples fail, although two contain
         # smaller obstructions.
         with tempfile.TemporaryDirectory() as t:
             t=Path(t);host=t/"host.g6";host.write_text("EQ_O\n")
             r=self.invoke("eppa",host,t/"result.json",extra=("--svg","--base",str(t/"drawing")))
             self.assertEqual(r.returncode,0,r.stderr)
             records=[p.read_text() for p in t.glob("drawing_failure_*_v001.txt")]
-            triples=[s for s in records if "Vertices: 3\n" in s and "Edges: 1\n" in s]
+            triples=[s for s in records if "Vertices: 3\n" in s and "Edges: 0\n" in s]
             self.assertTrue(triples,records)
             for s in triples:
                 self.assertIn("ForbiddenEmbeddings: 6\nForbiddenFailed: 6\nIsStrictForbidden: true",s)

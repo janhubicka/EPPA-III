@@ -78,7 +78,7 @@ independently checkable proof of every maximality assertion.
 ## Follow-up audit
 
 The graph6 host EQ_O (two disjoint P3s) has a minimal obstruction
-inducing K2 + K1. All six embeddings fail EPPA; only four are
+inducing 3K1. All six embeddings fail EPPA; only four are
 themselves minimal, the other two contain smaller obstructions.
 The original report counted 4/6 and wrongly said "not strict".
 Count all embeddings containing a minimal obstruction. This fixes
@@ -93,3 +93,7 @@ uses the same check against the entire independently enumerated group.
 
 The Python reader additionally rejects noncanonical graph6, duplicate
 JSON keys, nonfinite JSON constants, and an unthresholded empty list.
+
+The legacy shell driver now waits for every launched child PID, including
+children that finish before the next scheduling pass, and rejects duplicate
+output basenames. The previous job-counting loop could lose a failed child.
