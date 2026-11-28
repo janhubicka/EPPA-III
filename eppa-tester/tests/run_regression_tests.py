@@ -266,8 +266,8 @@ def test_paper_figures_and_schlafli():
 
 def test_alltrans_subset():
     print("[5/6] Running alltrans catalogue subset regression (orders 4-15 + order 12 disconnected)...")
-    run(["python3", str(ROOT / "run_alltrans_catalogue.py"), "--orders", "4-15"])
-    run(["python3", str(ROOT / "run_alltrans_catalogue.py"), "--orders", "12", "--include-disconnected"])
+    run(["python3", str(ROOT / "run_alltrans_catalogue.py"), "--orders", "4-15", "--backend", "bliss"])
+    run(["python3", str(ROOT / "run_alltrans_catalogue.py"), "--orders", "12", "--include-disconnected", "--backend", "bliss"])
 
 
 def test_alltrans_schlafli():
@@ -284,7 +284,7 @@ def test_alltrans_schlafli():
             sch_g6 = s
             break
     assert sch_g6 is not None, "Could not locate complement-Schlaefli in alltrans27.g6"
-    run(["python3", str(ROOT / "run_alltrans_catalogue.py"), "--orders", "27",
+    run(["python3", str(ROOT / "run_alltrans_catalogue.py"), "--orders", "27", "--backend", "bliss",
          "--filter-g6", sch_g6, "--include-complements"])
 
 

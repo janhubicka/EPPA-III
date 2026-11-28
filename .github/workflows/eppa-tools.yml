@@ -1,0 +1,34 @@
+name: EPPA tools
+on:
+  push:
+    paths:
+      - 'eppa-tester/**'
+      - '.github/workflows/eppa-tools.yml'
+  pull_request:
+    paths:
+      - 'eppa-tester/**'
+      - '.github/workflows/eppa-tools.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  witness-json:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        nauty: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tool dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty2-dev nauty pkg-config
+          python3 -m pip install networkx python-igraph
+      - name: Compile and test
+        run: |
+          make -C eppa-tester NAUTY=${{ matrix.nauty }} test-json
+          python3 eppa-tester/tests/test_classify_eppa_witness.py
+      - name: Check small exact catalogue
+        if: matrix.nauty == 1
+        run: |
+          python3 eppa-tester/run_alltrans_catalogue.py --orders 4-9 --solver both -j 2 --timeout 60 --out-json /tmp/census.json

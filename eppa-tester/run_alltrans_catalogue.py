@@ -1,270 +1,220 @@
 #!/usr/bin/env python3
-"""Run the EPPA solver + Theorem 1.2 classifier over vertex-transitive graph catalogues.
-
-For each order N:
-  1. Loads vertex-transitive graphs from `data/alltrans/alltransN.g6`, extracted
-     `alltransN/alltransN_k=*`, or an explicit `--g6-file`.
-  2. By default filters out disconnected G / complement(G) (unless
-     `--include-disconnected` is passed) and deduplicates complement pairs via
-     Theorem 1.2's complementation symmetry (unless `--include-complements` is
-     passed). Note: `--include-disconnected` tests disconnected hosts too!
-  3. Computes Bliss generators via python-igraph (`get_gens.py` logic), runs
-     `./eppa` (and optionally `./eppa_transversal` with `--solver both`) with
-     `--format new --half --best 1` inside an isolated temporary workdir.
-  4. Reads every emitted maximal EPPA subgraph `*_subgraph_*_v001.txt` and
-     checks `classify_eppa_witness.classify_pair(H, G)`. Fails loudly if any
-     pair is unclassified or if `--solver both` disagrees.
-
-Example usage:
-    python3 run_alltrans_catalogue.py --orders 4-15 -j 8
-    python3 run_alltrans_catalogue.py --orders 27 --filter-g6 schlafli_only
-"""
+"""Run labelled EPPA searches over Holt–Royle alltrans graph6 data."""
 from __future__ import annotations
-
 import argparse
 import concurrent.futures
 import csv
-import glob
+from fractions import Fraction
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import time
-from pathlib import Path
-
-import igraph as ig
 import networkx as nx
-
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
 
 import classify_eppa_witness as cew
 import generate_alltrans as ga
-import get_gens as gg
+from cover_shortcut import find_cover_certificate
+from witness_io import SCHEMA, read_witnesses, same_witness_orbits
 
+HERE = Path(__file__).resolve().parent
 
-def parse_orders_spec(specs: list[str]) -> list[int]:
-    orders: list[int] = []
+def parse_orders_spec(specs):
+    orders = []
     for spec in specs:
         for part in spec.split(","):
-            part = part.strip()
-            if not part:
-                continue
             if "-" in part:
-                a_str, b_str = part.split("-", 1)
-                a, b = int(a_str), int(b_str)
-                orders.extend(range(a, b + 1))
+                a,b = map(int,part.split("-",1))
+                if not 1 <= a <= b <= 128:
+                    raise ValueError("invalid order range")
+                orders.extend(range(a,b+1))
             else:
-                orders.append(int(part))
+                n = int(part)
+                if not 1 <= n <= 128:
+                    raise ValueError("orders must be between 1 and 128")
+                orders.append(n)
     return sorted(set(orders))
 
+def threshold_arg(value):
+    try:
+        if "/" not in value or any(not part.isdigit() or len(part)>9 for part in value.split("/")):
+            raise ValueError()
+        f = Fraction(value)
+        if not 0 < f <= 1:
+            raise ValueError()
+        return f
+    except (ValueError,ZeroDivisionError):
+        raise argparse.ArgumentTypeError("threshold must be a fraction 0 < a/b <= 1")
 
-def solve_and_classify_one(task: tuple) -> dict:
-    order, idx, g6, adj, solver_mode, templates_path, include_outer_only_skip = task
-    n = len(adj)
-    edges = [(u, v) for u, nbrs in enumerate(adj) for v in nbrs if u < v]
+def solve_and_classify_one(task):
+    order,idx,g6,args = task
+    H = nx.from_graph6_bytes(g6.encode("ascii"))
     t0 = time.monotonic()
+    result = {"order":order,"index":idx,"graph6":g6,"edges":H.number_of_edges()}
+    p,q = args.threshold.numerator,args.threshold.denominator
+    threshold = {"numerator":p,"denominator":q,"minimum_vertices":(p*order+q-1)//q}
+    def save(data):
+        if args.witness_dir:
+            path = args.witness_dir / f"n{order}-{idx:05d}.json"
+            path.write_text(json.dumps(data,indent=2)+"\n",encoding="utf-8")
 
-    with tempfile.TemporaryDirectory(prefix=f"eppa_n{order}_{idx}_") as tmp:
-        tmp_path = Path(tmp)
-        txt_file = tmp_path / "host.txt"
-        gens_file = tmp_path / "host_gens.txt"
-        ga.write_eppa(txt_file, adj)
+    try:
+        if args.cover_shortcut and (nx.is_connected(H) or args.include_disconnected):
+            row = find_cover_certificate(H)
+            if row is not None:
+                data = {"schema":SCHEMA,"host_graph6":g6,"threshold":threshold,
+                        "status":"cover_certificate","method":"explicit-uniform-cover",
+                        "automorphism_backend":"constructive","witnesses":[row]}
+                G = nx.from_graph6_bytes(row["subgraph_graph6"].encode("ascii"))
+                save(data)
+                pairs = cew.classify_witness_records(H,[(row,G)],args.templates)
+                if any(r["classification_status"]=="unclassified" for r in pairs):
+                    raise RuntimeError("explicit cover not recognized by classifier")
+                return {**result,"status":"cover_certificate","complete_enumeration":False,
+                        "witness_data":data,"pairs":pairs,"seconds":round(time.monotonic()-t0,4)}
 
-        ig_g = ig.Graph(n=n, edges=edges, directed=False)
-        gens = ig_g.automorphism_group()
-        formatted_gens = "[" + ", ".join(gg.perm_to_cycles(p) for p in gens) + "]"
-        gens_file.write_text(formatted_gens, encoding="utf-8")
+        with tempfile.TemporaryDirectory(prefix=f"eppa_n{order}_{idx}_") as tmp:
+            tmp_path = Path(tmp)
+            graph_file = tmp_path/"host.g6"
+            graph_file.write_text(g6+"\n",encoding="ascii")
+            genargs = []
+            if args.backend == "bliss":
+                # Historical regression backend, explicitly selected only.
+                import igraph as ig
+                import get_gens as gg
+                ig_g = ig.Graph(n=order,edges=list(H.edges),directed=False)
+                gens = ig_g.automorphism_group()
+                gens_file = tmp_path/"gens.txt"
+                gens_file.write_text("["+", ".join(gg.perm_to_cycles(p) for p in gens)+"]",encoding="utf-8")
+                genargs = [str(gens_file)]
 
-        def run_solver(bin_name: str, base_name: str) -> list[tuple[nx.Graph, list[str]]]:
-            cmd = [
-                str(HERE / bin_name),
-                "--format",
-                "new",
-                "--half",
-                "--best",
-                "1",
-                "--base",
-                str(tmp_path / base_name),
-                str(txt_file),
-                str(gens_file),
-            ]
-            proc = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-            if proc.returncode != 0:
-                raise RuntimeError(f"{bin_name} failed on n={order} g6={g6}: {proc.stderr[-500:]}")
-            results = []
-            for meta in sorted(tmp_path.glob(f"{base_name}_subgraph_*_v001.txt")):
-                H_meta, Gs = cew.parse_solver_metadata_txt(meta)
-                if not Gs:
-                    continue
-                G = Gs[0]
-                cases = cew.classify_pair(H_meta, G, templates_path=templates_path)
-                results.append((G, cases))
-            return results
+            def run_solver(binary):
+                outfile = tmp_path/(binary+".json")
+                cmd = [str(HERE/binary),"--format","g6","--threshold",f"{p}/{q}",
+                       "--json",str(outfile)]
+                if args.include_disconnected:
+                    cmd.append("--include-disconnected")
+                cmd += [str(graph_file),*genargs]
+                proc = subprocess.run(cmd,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,
+                                      text=True,timeout=args.timeout)
+                if proc.returncode:
+                    raise RuntimeError(f"{binary} exit {proc.returncode}: {proc.stderr[-1000:]}")
+                data,host,rows = read_witnesses(outfile)
+                if data["host_graph6"] != g6.removeprefix(">>graph6<<"):
+                    raise RuntimeError("solver returned different labelled host")
+                return data,rows
 
-        if solver_mode in ("old", "both"):
-            res_old = run_solver("eppa", "orig")
-        else:
-            res_old = []
+            if args.solver in ("old","both"):
+                old,old_rows = run_solver("eppa")
+            if args.solver in ("new","both"):
+                new,new_rows = run_solver("eppa_transversal")
+            if args.solver == "both":
+                if old["status"] != new["status"] or not same_witness_orbits(H,old["witnesses"],new["witnesses"]):
+                    raise RuntimeError("solvers disagree on marked-host embedding orbits")
+            data,rows = (new,new_rows) if args.solver=="new" else (old,old_rows)
+            save(data)
+            pairs = cew.classify_witness_records(H,rows,args.templates)
+            unclassified = [r["subgraph_graph6"] for r in pairs if r["classification_status"]=="unclassified"]
+            status = ("skipped_disconnected" if data["status"]=="skipped_disconnected"
+                      else "failed" if unclassified else "passed")
+            return {**result,"status":status,"complete_enumeration":data["status"]=="complete",
+                    "witness_data":data,"pairs":pairs,"unclassified":unclassified,
+                    "num_maximal_half":sum(r["subgraph_order"]*2>=order for r in pairs),
+                    "seconds":round(time.monotonic()-t0,4)}
+    except subprocess.TimeoutExpired:
+        return {**result,"status":"timeout","complete_enumeration":False,
+                "seconds":round(time.monotonic()-t0,4)}
+    except Exception as e:
+        return {**result,"status":"error","complete_enumeration":False,"error":str(e),
+                "seconds":round(time.monotonic()-t0,4)}
 
-        if solver_mode in ("new", "both"):
-            res_new = run_solver("eppa_transversal", "trans")
-        else:
-            res_new = []
-
-        if solver_mode == "both":
-            if len(res_old) != len(res_new):
-                raise RuntimeError(
-                    f"Solver count mismatch on n={order} g6={g6}: eppa={len(res_old)} vs transversal={len(res_new)}"
-                )
-            used = set()
-            for ga_sub, _ in res_old:
-                m = next((j for j, (gb_sub, _) in enumerate(res_new) if j not in used and cew.check_iso(ga_sub, gb_sub)), None)
-                if m is None:
-                    raise RuntimeError(f"Solver isomorphism mismatch on n={order} g6={g6}")
-                used.add(m)
-
-        active = res_new if solver_mode == "new" else res_old
-        unclassified = []
-        classified_cases = []
-        for G, cases in active:
-            sub_g6 = cew.graph6(G)
-            if not cases:
-                unclassified.append(sub_g6)
-            else:
-                classified_cases.append({"subgraph_graph6": sub_g6, "subgraph_order": len(G), "cases": cases})
-
-    dt = time.monotonic() - t0
-    return {
-        "order": order,
-        "index": idx,
-        "graph6": g6,
-        "edges": len(edges),
-        "num_maximal_half": len(active),
-        "unclassified": unclassified,
-        "classified": classified_cases,
-        "seconds": round(dt, 4),
-        "status": "passed" if not unclassified else "failed",
-    }
-
-
-def main() -> int:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--orders",
-        nargs="+",
-        default=["4-14"],
-        help="Vertex counts or ranges (e.g. 4-15, 20, 27)",
-    )
-    parser.add_argument("--g6-file", type=Path, default=None, help="Explicit .g6 file (with single order)")
-    parser.add_argument("--alltrans-dir", type=Path, default=None, help="Explicit alltransN/ directory")
-    parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 1, help="Worker processes")
-    parser.add_argument("--solver", choices=("old", "new", "both"), default="old")
-    parser.add_argument("--include-disconnected", action="store_true",
-                        help="Also run disconnected vertex-transitive hosts")
-    parser.add_argument("--include-complements", action="store_true",
-                        help="Do not skip denser complement partners")
-    parser.add_argument("--limit-per-order", type=int, default=0,
-                        help="Optional cap on graphs tested per order (0 = all)")
-    parser.add_argument("--filter-g6", action="append", default=[],
-                        help="Only test specific graph6 strings (can be repeated)")
-    parser.add_argument("--templates", type=Path, default=cew.DEFAULT_TEMPLATES)
-    parser.add_argument("--out-json", type=Path, default=None)
-    parser.add_argument("--out-tsv", type=Path, default=None)
+    parser.add_argument("--orders",nargs="+",default=["4-14"],help="Orders/ranges, e.g. 4-15 20 27")
+    parser.add_argument("--g6-file",type=Path,help="Explicit .g6/.g6.gz file, one order")
+    parser.add_argument("--alltrans-dir",type=Path,help="Explicit degree-split directory, one order")
+    parser.add_argument("-j","--jobs",type=int,default=os.cpu_count() or 1)
+    parser.add_argument("--solver",choices=("old","new","both"),default="old")
+    parser.add_argument("--backend",choices=("native","bliss","enumeration"),default="native")
+    parser.add_argument("--threshold",type=threshold_arg,default=Fraction(1,2))
+    parser.add_argument("--include-disconnected",action="store_true")
+    parser.add_argument("--include-complements",action="store_true")
+    parser.add_argument("--cover-shortcut",action="store_true",
+                        help="Construct an explicit half witness for uniform covers; NOT exhaustive")
+    parser.add_argument("--limit-per-order",type=int,default=0)
+    parser.add_argument("--filter-g6",action="append",default=[])
+    parser.add_argument("--templates",type=Path,default=cew.DEFAULT_TEMPLATES)
+    parser.add_argument("--timeout",type=float,help="Per-solver wall-clock limit in seconds")
+    parser.add_argument("--out-json",type=Path)
+    parser.add_argument("--out-tsv",type=Path)
+    parser.add_argument("--witness-dir",type=Path,help="Save one labelled witness JSON per host")
     args = parser.parse_args()
+    try:
+        orders = parse_orders_spec(args.orders)
+    except ValueError as e:
+        parser.error(str(e))
+    if args.jobs < 1 or args.limit_per_order < 0 or (args.timeout is not None and args.timeout <= 0):
+        parser.error("jobs and timeout must be positive, limit nonnegative")
+    if (args.g6_file or args.alltrans_dir) and len(orders)!=1:
+        parser.error("custom catalogue requires exactly one order")
+    if args.g6_file and args.alltrans_dir:
+        parser.error("choose one custom catalogue source")
+    if args.cover_shortcut and (args.threshold!=Fraction(1,2) or args.solver=="both"):
+        parser.error("cover shortcut is half-threshold only and cannot be used for cross-solver audit")
+    if args.witness_dir:
+        args.witness_dir.mkdir(parents=True,exist_ok=True)
+    bins = ["eppa"] if args.solver=="old" else ["eppa_transversal"] if args.solver=="new" else ["eppa","eppa_transversal"]
+    subprocess.run(["make","-C",str(HERE),"NAUTY="+("1" if args.backend=="native" else "0"),*bins],check=True)
 
-    needed_bins = ["eppa"] if args.solver == "old" else (["eppa_transversal"] if args.solver == "new" else ["eppa", "eppa_transversal"])
-    for b in needed_bins:
-        if not (HERE / b).is_file():
-            subprocess.run(["make", "-C", str(HERE), b], check=True)
-
-    orders = parse_orders_spec(args.orders)
-    filter_set = set(args.filter_g6)
-    tasks = []
-    skipped_stats = {}
-
+    tasks,stats = [],{}
     for n in orders:
-        g6_all = ga.load_alltrans_g6(
-            n,
-            HERE,
-            g6_file=args.g6_file if len(orders) == 1 else None,
-            alltrans_dir=args.alltrans_dir if len(orders) == 1 else None,
-        )
-        if filter_set:
-            g6_all = [s for s in g6_all if s in filter_set]
-        final, disconnected, skip_comp = ga.filter_and_deduplicate(
-            n,
-            g6_all,
-            dedup_complements=not args.include_complements,
-            split_disconnected=not args.include_disconnected,
-        )
-        if args.limit_per_order > 0:
-            final = final[: args.limit_per_order]
-        skipped_stats[n] = {
-            "total_catalog": len(g6_all),
-            "tested": len(final),
-            "skipped_disconnected": len(disconnected),
-            "skipped_complement_pairs": skip_comp,
-        }
-        for idx, (g6, adj, _e) in enumerate(final):
-            tasks.append((n, idx, g6, adj, args.solver, args.templates, True))
-
-    print(f"Dispatching {len(tasks)} vertex-transitive host(s) across orders {orders} using {args.jobs} worker(s)...")
-    t_start = time.monotonic()
+        g6_all = ga.load_alltrans_g6(n,HERE,g6_file=args.g6_file,alltrans_dir=args.alltrans_dir)
+        if args.filter_g6:
+            g6_all = [g for g in g6_all if g in set(args.filter_g6)]
+            if not g6_all and len(orders)==1:
+                parser.error("no catalogue entry matches --filter-g6")
+        # Density-based complement filtering assumes a complete catalogue.
+        # Never drop a requested graph just because its complement is sparse.
+        dedup = not (args.include_complements or args.filter_g6 or args.g6_file or args.alltrans_dir)
+        final,disconnected,skip_comp = ga.filter_and_deduplicate(
+            n,g6_all,dedup_complements=dedup,split_disconnected=not args.include_disconnected)
+        eligible_count = len(final)
+        if args.limit_per_order:
+            final = final[:args.limit_per_order]
+        stats[n] = {"total_catalog":len(g6_all),"tested":len(final),
+                    "skipped_disconnected":len(disconnected),"skipped_complement_pairs":skip_comp,
+                    "skipped_limit":eligible_count-len(final)}
+        for idx,(g6,_,_) in enumerate(final):
+            tasks.append((n,idx,g6,args))
+    print(f"Dispatching {len(tasks)} hosts across orders {orders} using {args.jobs} workers")
+    start = time.monotonic()
     results = []
-    failures = 0
-
-    with concurrent.futures.ProcessPoolExecutor(max_workers=args.jobs) as ex:
-        for res in ex.map(solve_and_classify_one, tasks, chunksize=4):
-            results.append(res)
-            if res["status"] != "passed":
-                failures += 1
-                print(
-                    f"FAIL n={res['order']} g6={res['graph6']} unclassified={res['unclassified']}",
-                    file=sys.stderr,
-                )
-
-    elapsed = time.monotonic() - t_start
-    total_pairs = sum(r["num_maximal_half"] for r in results)
-    print(
-        f"Completed {len(results)} host(s), {total_pairs} maximal half-order EPPA pair(s) "
-        f"in {elapsed:.2f}s — {failures} failure(s)."
-    )
-
+    with concurrent.futures.ProcessPoolExecutor(max_workers=args.jobs) as pool:
+        for r in pool.map(solve_and_classify_one,tasks,chunksize=1):
+            results.append(r)
+            if r["status"] in ("failed","error","timeout"):
+                print(f'{r["status"]} n={r["order"]} g6={r["graph6"]}: {r.get("error",r.get("unclassified",""))}',file=sys.stderr)
+    counts = {s:sum(r["status"]==s for r in results) for s in
+              ("passed","failed","error","timeout","skipped_disconnected","cover_certificate")}
+    failures = counts["failed"]+counts["error"]+counts["timeout"]
+    payload = {"schema":"eppa-census-v1","orders":orders,"solver":args.solver,"backend":args.backend,
+               "threshold":str(args.threshold),"include_disconnected":args.include_disconnected,
+               "include_complements":args.include_complements,"cover_shortcut":args.cover_shortcut,
+               "order_stats":stats,"counts":counts,"elapsed_seconds":round(time.monotonic()-start,3),
+               "failures":failures,"results":results}
+    print(json.dumps(counts,sort_keys=True))
     if args.out_json:
-        payload = {
-            "orders": orders,
-            "solver": args.solver,
-            "include_disconnected": args.include_disconnected,
-            "include_complements": args.include_complements,
-            "order_stats": skipped_stats,
-            "elapsed_seconds": round(elapsed, 3),
-            "failures": failures,
-            "results": results,
-        }
-        args.out_json.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-
+        args.out_json.write_text(json.dumps(payload,indent=2)+"\n",encoding="utf-8")
     if args.out_tsv:
-        with args.out_tsv.open("w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f, delimiter="\t")
-            w.writerow(["order", "index", "graph6", "edges", "num_maximal_half", "status", "seconds", "sample_case"])
+        with args.out_tsv.open("w",newline="",encoding="utf-8") as f:
+            writer = csv.writer(f,delimiter="\t")
+            writer.writerow(["order","index","graph6","edges","status","complete_enumeration","seconds","witness_count"])
             for r in results:
-                sample = r["classified"][0]["cases"][0] if r["classified"] else ""
-                w.writerow([
-                    r["order"],
-                    r["index"],
-                    r["graph6"],
-                    r["edges"],
-                    r["num_maximal_half"],
-                    r["status"],
-                    r["seconds"],
-                    sample,
-                ])
-
+                writer.writerow([r["order"],r["index"],r["graph6"],r["edges"],r["status"],
+                                 r["complete_enumeration"],r["seconds"],len(r.get("pairs",[]))])
     return 1 if failures else 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
