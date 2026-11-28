@@ -47,47 +47,17 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: site
-      - name: Validate catalogue and site snapshot (do not execute site code)
-        run: |
-          python3 - <<'PY'
-          import hashlib,json
-          from pathlib import Path
-          site=Path('site')
-          for name in ('index.html','app.mjs','worker.mjs','core.mjs','style.css','site-meta.json'):
-              assert (site/name).is_file(),name
-          index=json.loads((site/'catalogue/index.json').read_text())
-          assert index['schema']=='eppa-catalogue-index-v1'
-          orders=[o['order'] for o in index['orders']]
-          assert orders==sorted(set(orders)) and orders[:25]==list(range(1,26))
-          if max(orders)>30: assert orders[:30]==list(range(1,31))
-          assert max(orders)<=37
-          gaps=sorted(set(range(1,max(orders)+1))-set(orders))
-          assert index.get('missing_orders',[])==gaps
-          assert index.get('complete_through',max(orders))==(gaps[0]-1 if gaps else max(orders))
-          assert index['complete'] and all(o['statuses']=={'complete':o['hosts']} and o['min_vertices']==[1] for o in index['orders'])
-          analysis=json.loads((site/'analysis/index.json').read_text())
-          assert [o['order'] for o in analysis['orders']]==orders
-          for item in analysis['orders']:
-              n=item['order']
-              assert hashlib.sha256((site/'analysis'/f'filters{n:02d}.json').read_bytes()).hexdigest()==item['filters_sha256']
-              for shard,digest in item['shards'].items():
-                  assert len(shard)==2 and all(c in '0123456789abcdef' for c in shard)
-                  assert hashlib.sha256((site/'analysis'/f'obstacles{n:02d}-{shard}.json').read_bytes()).hexdigest()==digest
-          for item in index['orders']:
-              data=site/'catalogue'/item['file']
-              assert hashlib.sha256(data.read_bytes()).hexdigest()==item['sha256'],data
-              assert (site/'cases'/f"cases{item['order']:02d}.json").is_file()
-          print('Publishing',sum(o['hosts'] for o in index['orders']),'hosts; complete:',index['complete'])
-          print((site/'site-meta.json').read_text())
-          PY
-          rm -rf site/.git
-          touch site/.nojekyll
       - name: Read trusted presentation assets from the default-branch revision
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
           path: presentation
           persist-credentials: false
+      - name: Validate catalogue and site snapshot (do not execute site code)
+        run: |
+          python3 presentation/scripts/eppa_site_storage.py verify site
+          rm -rf site/.git
+          touch site/.nojekyll
       - name: Apply presentation-only mascot update
         run: python3 presentation/scripts/prepare_eppa_mascot.py site presentation/web-assets
       - uses: actions/configure-pages@v5
