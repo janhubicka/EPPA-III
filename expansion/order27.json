@@ -4,16 +4,16 @@
   "hosts": 1434,
   "complement_groups": 717,
   "statuses": {
-    "complete": 1432,
-    "timeout": 2
+    "complete": 1434
   },
-  "complete": false,
-  "previous_complete": 0,
-  "attempted_pairs": 717,
-  "search_budget_seconds": 150.0,
-  "per_host_timeout": 3.0,
+  "complete": true,
+  "previous_complete": 1432,
+  "attempted_pairs": 1,
+  "search_budget_seconds": 110.0,
+  "per_host_timeout": 90.0,
   "jobs": 2,
-  "elapsed_seconds": 9.53,
-  "sha256": "088ffa3aeabf29014e849fadff322069aedb74ecca4d92e74a47a3739864d67f",
+  "elapsed_seconds": 52.087,
+  "unresolved_sample": [],
+  "sha256": "3d9cb1d155334bad3192e8b6d576df34869313aaf8600de3e6f1d5f07024dada",
   "solver_sha256": "2bdc14bd3f95872f656a235ec1cb412a9f50dcd69a3ee1d0b9a123c338fae20b"
 }
