@@ -13,12 +13,33 @@
   <div class="section-head"><h2>Catalogue search</h2><span id="coverage" class="muted">Loading coverage…</span></div>
   <form id="searchForm">
     <div class="search-grid">
-      <label>Search mode<select id="mode"><option value="occupancy">Hosts by occupancy</option><option value="extension">EPPA extension of graph6</option><option value="host">Look up a host graph6</option></select></label>
+      <label>Search mode<select id="mode"><option value="occupancy">Hosts by occupancy</option><option value="extension">Find EPPA witnesses of a graph</option><option value="host">Look up a host graph</option></select></label>
       <label>Host order from<input type="number" id="min" min="1" max="25" value="8"></label>
       <label>Host order to<input type="number" id="max" min="1" max="25" value="12"></label>
       <label>Minimum occupancy<input id="ratio" value="1/2" placeholder="1/3 or 0"></label>
     </div>
-    <label id="queryLabel" hidden>Query graph6<input id="query" autocomplete="off" spellcheck="false" placeholder="e.g. Cl"></label>
+    <div id="queryLabel" hidden>
+      <div class="query-entry"><label for="query">Query graph6<input id="query" autocomplete="off" spellcheck="false" placeholder="Paste graph6 or draw below"></label><button type="button" id="toggleEditor" aria-controls="graphEditor" aria-expanded="false">Draw / edit graph</button></div>
+      <section id="graphEditor" class="query-editor" aria-label="Query graph editor" hidden>
+        <div class="section-head"><h3>Query graph editor</h3><span id="queryStats" class="muted"></span></div>
+        <div class="editor-columns">
+          <div>
+            <svg id="queryDrawing" viewBox="0 0 400 260" aria-label="Editable query graph"></svg>
+            <p id="queryEditorStatus" class="muted small" role="status">Click two vertices to toggle their edge.</p>
+          </div>
+          <div class="editor-controls">
+            <fieldset id="graphEditControls">
+              <div class="tools"><label>Edit mode<select id="editorMode"><option value="edges">Add / remove edges</option><option value="move">Move vertices</option><option value="delete">Delete vertices</option></select></label><label>Layout<select id="editorLayout"><option value="circle">Circle</option><option value="grid">Grid</option></select></label></div>
+              <div class="tools"><button type="button" id="addQueryVertex">+ Add vertex</button><button type="button" id="undoQuery">Undo</button><button type="button" id="redoQuery">Redo</button></div>
+              <div class="tools"><button type="button" id="clearQueryEdges">Clear edges</button><button type="button" id="complementQuery">Complement graph</button></div>
+            </fieldset>
+            <div class="preset-controls"><label>Start from<select id="graphPreset"><option value="empty">Independent set</option><option value="complete">Complete graph</option><option value="path">Path</option><option value="cycle">Cycle</option></select></label><label>Vertices<input id="presetOrder" type="number" min="1" max="25" step="1" value="1"></label><button type="button" id="loadPreset">Create graph</button></div>
+            <p class="small muted" id="queryRangeHint">Changes update graph6 above. Search uses the selected host-order range and minimum occupancy.</p>
+          </div>
+        </div>
+        <details id="matrixDetails"><summary>Adjacency matrix (alternative edge editor)</summary><div id="queryMatrix"></div></details>
+      </section>
+    </div>
     <div class="search-footer"><label class="check"><input type="checkbox" id="connected"> Connected hosts only</label><div><button type="button" id="stop" disabled>Stop</button> <button class="primary" type="submit">Search catalogue</button></div></div>
     <p id="searchHint" class="muted small">Both complement orientations and disconnected graphs are included.</p>
     <div class="tools"><span class="muted small">Try an example:</span><button type="button" id="examplePentagon">C₅</button><button type="button" id="exampleNoncoherent">Non-coherent C₄</button><button type="button" id="exampleCrown">22-vertex crown</button></div>
@@ -44,6 +65,7 @@
     <div class="weight"><label>Vertex weight<select id="weightVertex"></select></label><input id="weight" type="number" min=".01" max="100" step=".1" value="1" aria-label="Vertex goodness weight"><button id="setWeight">Apply weight</button><button id="saveLayout">Save layout</button><label class="upload">Load layout<input id="loadLayout" type="file" accept=".json,application/json"></label></div>
     <div class="section-head"><h3>Selected induced graph</h3><strong id="size"></strong></div>
     <div class="code-line"><code id="subCode"></code><button id="copySub">Copy</button><button id="shareSelection">Share selection</button></div>
+    <div class="tools"><button id="useSelectionQuery">Find witnesses of this graph</button></div>
     <p id="selectedVertices" class="muted small"></p>
     <div id="pairCases" class="case-panel"></div>
     <div class="checks"><div><span class="eyebrow">ORDINARY EPPA</span><strong id="ordinary" class="status">—</strong></div><div><span class="eyebrow">COHERENT EPPA</span><strong id="coherence" class="status">—</strong></div></div>

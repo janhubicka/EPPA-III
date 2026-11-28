@@ -36,6 +36,7 @@ jobs:
           node webapp/test.mjs "$PWD/eppa-tester/graph-index"
           node --check webapp/app.mjs
           node --check webapp/worker.mjs
+          node --check webapp/graph-editor.mjs
       - name: Prepare data snapshot
         run: |
           git fetch origin refs/heads/eppa-catalogue-data
