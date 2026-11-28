@@ -92,3 +92,18 @@ passes, not yet for every isomorphic embedding. Positive finite
 certificates and orbit coverage are still outstanding.
 
 All new Lean statements in this batch await CI. No TeX edited.
+
+## Structural replacement for the finite search
+
+See [Structural proofs of the Clebsch and Schläfli obstacle criteria](section9-clebsch-schlafli-structural-20261128.md).
+This supplies paper-level proofs of both full arbitrary-selection criteria,
+with no exhaustive search assumption. The two model proofs share the
+existing intersection-profile permutation lemma. The ten-point graph is
+explicitly identified with the independent regression mask; the paper's
+figure remains to be compared. Lean formalization of the new structural
+arguments is a separate task.
+
+The second CI run 46172472305 compiled the repaired Taylor module and
+reported only the pair-filter rewrite error in TriangularUniformFocus.
+The next commit attempts the localized change-of-goal repair. No successful
+consolidated axiom audit is claimed yet.

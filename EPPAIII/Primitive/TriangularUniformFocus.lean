@@ -99,7 +99,12 @@ theorem triangularGraph_eppa_of_noStar {V : Type*} [Fintype V] [DecidableEq V]
               rcases hl with rfl | rfl
               · exact h.1
               · exact h.2
-          rw [hFilter A,hFilter B]
+          change
+            (Finset.univ.filter fun x => ∀ l ∈ ({i,j} : Finset D),
+              x ∈ (A l).val.val).card =
+            (Finset.univ.filter fun x => ∀ l ∈ ({i,j} : Finset D),
+              x ∈ (B l).val.val).card
+          rw [hFilter A, hFilter B]
           by_cases hA : (triangularGraph V).Adj (A i).val (A j).val
           · rw [pair_intersection_one _ _ hA,
               pair_intersection_one _ _ ((hAdj i j).mp hA)]
