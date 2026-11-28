@@ -34,15 +34,16 @@ async function shard(base,n,spec,j){
 export async function* recordParts(base,n,spec,preferred=null){
   if(!spec){
     let rows=await readPart(base+'/eppa'+pad(n)+'.jsonl',n);
-    if(preferred!==null){const found=rows.find(r=>r.host_graph6===preferred);if(found)rows=[found];}
-    yield {rows,part:1,total:1};return;
+    let exact=false;
+    if(preferred!==null){const found=rows.find(r=>r.host_graph6===preferred);if(found){rows=[found];exact=true;}}
+    yield {rows,part:1,total:1,exact};return;
   }
   const ids=Array.from({length:spec.buckets},(_,i)=>i).filter(i=>spec.counts[i]>0);
   let first=-1,initial=[];
   if(preferred!==null){
     first=bucketFor(preferred,spec.buckets);initial=await shard(base,n,spec,first);
     const found=initial.find(r=>r.host_graph6===preferred);
-    if(found){yield {rows:[found],part:1,total:1};return;}
+    if(found){yield {rows:[found],part:1,total:1,exact:true};return;}
     // A differently labelled isomorphic query still requires a full search.
     if(ids.includes(first)){ids.splice(ids.indexOf(first),1);ids.unshift(first);}
   }

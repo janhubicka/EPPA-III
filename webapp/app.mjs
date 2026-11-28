@@ -11,7 +11,8 @@ const wiki='https://github.com/janhubicka/EPPA-III/wiki/';
 const state={results:[],page:0,active:null,A:null,P:[],goodness:[],variants:[],ranked:[],variant:0,selected:[],known:false,cert:null,manual:false,annotations:null,annotationState:'loading',orbitTruncated:false,rankTruncated:false};
 let searchWorker=null,variantWorker=null,rankWorker=null,checkWorker=null,rankTimer=null,checkTimer=null,loadGeneration=0;
 const caseCache=new Map(),coherenceCache=new Map(),pageSize=25;
-let browserShards={};
+let browserShards={},catalogueHosts={},catalogueReady=false;
+let searchMeter={checked:0,total:0,mode:'occupancy',n:null,exact:false};
 let pendingLink=null,catalogueLimit=25,availableOrders=Array.from({length:25},(_,i)=>i+1);
 const filterCache=new Map(),obstacleCache=new Map();
 let hostObstacles=[],obstacleToken=0;
@@ -24,6 +25,28 @@ function elem(name,attrs={}){const e=document.createElementNS(ns,name);for(const
 function setText(id,t){$(id).textContent=t;}
 function status(id,s){const e=$(id);e.className='status '+s;e.textContent={yes:'Yes',no:'No',unknown:'Unknown',checking:'Checking…'}[s]||'—';}
 function msg(t){setText('progress',t);}
+function showSearchMeter(phase,d={}){
+  const m=searchMeter,bar=$('searchProgress');
+  if(Number.isSafeInteger(d.checked))m.checked=d.checked;
+  if(d.n!==undefined)m.n=d.n;
+  if(d.exact)m.exact=true;
+  const complete=phase==='complete',active=phase==='running';
+  $('searchProgressBox').hidden=false;bar.max=Math.max(1,m.total);bar.value=complete?bar.max:Math.min(m.checked,bar.max);
+  $('searchProgressBox').dataset.phase=phase;
+  const fmt=n=>n.toLocaleString();
+  const pct=m.total?Math.min(100,Math.floor(100*m.checked/m.total)):0;
+  let label=m.exact?(complete?'Exact labelled lookup complete':'Exact labelled host found'):
+    m.total?fmt(m.checked)+' / '+fmt(m.total)+' catalogue graphs checked'+(complete?' · 100%':' · '+pct+'%'):
+    complete?'No published graphs in this range':'Preparing catalogue search';
+  if(active)label+=(m.n?' · order '+m.n:'')+' · more results may appear';
+  else if(phase==='stopped')label+=' · stopped; results are partial';
+  else if(phase==='error')label+=' · interrupted; results are partial';
+  else if(complete&&d.missingOrders?.length)label+=' · available orders only';
+  setText('searchProgressText',label);
+  setText('searchProgressMatches',fmt(state.results.length)+' matches found');
+  bar.setAttribute('aria-valuetext',label);
+  $('searchProgressBox').setAttribute('aria-busy',String(active));
+}
 async function readJSON(url,options){const r=await fetch(url,options);if(!r.ok)throw Error(r.status+' '+url);return r.json();}
 function option(text,value){const e=document.createElement('option');e.textContent=text;e.value=value;return e;}
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -105,14 +128,14 @@ const queryEditor=mountGraphEditor({query:$('query'),onChange:updateQueryRangeHi
 for(const id of ['min','max','ratio'])$(id).addEventListener('input',updateQueryRangeHint);
 function modeChanged(){
   const mode=$('mode').value;$('queryLabel').hidden=mode==='occupancy';$('ratio').disabled=mode==='host';
-  queryEditor.setMode(mode);updateQueryRangeHint();
+  queryEditor.setMode(mode);updateQueryRangeHint();$('allOrders').disabled=!catalogueReady||mode==='host';
   setText('searchHint',mode==='extension'?'Search for B witnessing the specified graph A. Occupancy refers to the order of A, not its maximal extension inside B.':mode==='host'?'Exact graph6 lookup, including isomorphic relabellings.':'The complete census includes both complement orientations; adjust connectivity filters to include disconnected witnesses.');
 }
 function runSearch(e){
-  e?.preventDefault();stop(searchWorker);searchWorker=null;$('stop').disabled=true;
-  let min=Number($('min').value),max=Number($('max').value),mode=$('mode').value,query=$('query').value.trim();
+  e?.preventDefault();if(searchWorker)showSearchMeter('stopped');stop(searchWorker);searchWorker=null;$('stop').disabled=true;
+  let min=Number($('min').value),max=Number($('max').value),mode=$('mode').value,query=$('query').value.trim(),queryOrder=0;
   try{
-    if(mode!=='occupancy'){const Q=decode(query);if(mode==='host'){min=max=Q.length;$('min').value=min;$('max').value=max;}}
+    if(mode!=='occupancy'){const Q=decode(query);queryOrder=Q.length;if(mode==='host'){min=max=Q.length;$('min').value=min;$('max').value=max;}}
     else query='';
     if(!Number.isInteger(min)||!Number.isInteger(max)||min<1||max>catalogueLimit||min>max)throw Error('Enter a valid order range between 1 and '+catalogueLimit+'.');
     if(!$('primitive').checked&&!$('imprimitive').checked)throw Error('Select primitive or imprimitive witnesses (or both).');
@@ -121,22 +144,26 @@ function runSearch(e){
   variantWorker=rankWorker=checkWorker=null;state.active=null;drag=null;++obstacleToken;
   $('detail').hidden=true;$('emptyState').hidden=false;
   state.results=[];state.page=0;renderResults();$('stop').disabled=false;msg('Searching catalogue…');
+  const total=availableOrders.filter(n=>n>=min&&n<=max&&(!queryOrder||(mode==='host'?n===queryOrder:n>=queryOrder))).reduce((sum,n)=>sum+(catalogueHosts[n]||0),0);
+  searchMeter={checked:0,total,mode,n:null,exact:false};showSearchMeter('running');
   const w=searchWorker=worker();
   w.onmessage=({data:d})=>{
     if(w!==searchWorker)return;
-    if(d.type==='loading'){msg('Loading order '+d.n+'…');}
+    if(d.type==='loading'){showSearchMeter('running',d);msg('Loading order '+d.n+'…');}
     else if(d.type==='batch'){
-      for(const row of d.rows)state.results.push(row);renderResults();
-      msg('Order '+d.n+(d.part<d.total?' · batch '+d.part+'/'+d.total:' checked')+' · '+d.matches.toLocaleString()+' matches · '+d.unknown.toLocaleString()+' unresolved');
+      for(const row of d.rows)state.results.push(row);if(d.rows.length)renderResults();showSearchMeter('running',d);
+      msg('Order '+d.n+(d.part<d.total?' · batch '+d.part+'/'+d.total:' · checking')+' · '+d.matches.toLocaleString()+' matches · '+d.unknown.toLocaleString()+' unresolved');
       if(state.results.length&&!state.active)openResult(state.results[0]);
     }else if(d.type==='done'){
+      if(!d.exact&&d.checked!==searchMeter.total){showSearchMeter('error',d);msg('Catalogue coverage mismatch: expected '+searchMeter.total+' entries, checked '+d.checked+'. Results are partial.');$('stop').disabled=true;stop(w);searchWorker=null;return;}
+      showSearchMeter('complete',d);
       msg(d.matches.toLocaleString()+' matches · '+d.negative.toLocaleString()+' nonmatches · '+d.unknown.toLocaleString()+' unresolved'+(d.excluded?' · '+d.excluded+' excluded':'')+(d.missingOrders?.length?' · not computed: '+orderRanges(d.missingOrders):''));
       $('stop').disabled=true;if(state.results.length&&!state.results.some(r=>r.record.host_graph6===state.active?.record.host_graph6))openResult(state.results[0]);
       if(!state.results.length){$('detail').hidden=true;$('emptyState').hidden=false;state.active=null;}
       stop(w);searchWorker=null;
-    }else if(d.type==='error'){msg(d.message);$('stop').disabled=true;stop(w);searchWorker=null;}
+    }else if(d.type==='error'){showSearchMeter('error',d);msg(d.message);$('stop').disabled=true;stop(w);searchWorker=null;}
   };
-  w.onerror=()=>{msg('Search worker failed. Check the catalogue files.');$('stop').disabled=true;stop(w);};
+  w.onerror=()=>{if(w!==searchWorker)return;showSearchMeter('error');msg('Search worker failed. Check the catalogue files.');$('stop').disabled=true;stop(w);searchWorker=null;};
   w.postMessage({type:'search',base,analysisBase,caseBase,mode,min,max,availableOrders,shards:browserShards,classification:CLASSIFICATION_GROUPS.filter(k=>$('class-'+k).checked),ratio:mode==='host'?'0':$('ratio').value,query,connected:$('connected').checked,coconnected:$('coconnected').checked,primitive:$('primitive').checked,imprimitive:$('imprimitive').checked,nonhomogeneous:$('nonhomogeneous').checked,coherence:$('coherentOnly').checked?'yes':$('noncoherentOnly').checked?'no':'all'});
 }
 function listCases(id,title,cases,note){
@@ -488,6 +515,7 @@ $('noncoherentOnly').onchange=()=>{if($('noncoherentOnly').checked)$('coherentOn
 $('classAll').onclick=()=>{for(const k of CLASSIFICATION_GROUPS)$('class-'+k).checked=true;};
 $('classOtherOnly').onclick=()=>{for(const k of CLASSIFICATION_GROUPS)$('class-'+k).checked=k==='other';};
 $('mode').onchange=modeChanged;$('searchForm').onsubmit=e=>{pendingLink=null;runSearch(e);};
+$('allOrders').onclick=()=>{$('min').value=String(availableOrders[0]);$('max').value=String(catalogueLimit);updateQueryRangeHint();};
 $('resetSearch').onclick=()=>{
   pendingLink=null;
   $('searchForm').reset();
@@ -497,7 +525,7 @@ $('resetSearch').onclick=()=>{
   history.replaceState(null,'',url);
   modeChanged();runSearch();
 };
-$('stop').onclick=()=>{stop(searchWorker);searchWorker=null;$('stop').disabled=true;msg('Search stopped; displayed results are partial.');};
+$('stop').onclick=()=>{stop(searchWorker);searchWorker=null;$('stop').disabled=true;showSearchMeter('stopped');msg('Search stopped; displayed results are partial.');};
 $('prevPage').onclick=()=>{if(state.page>0){state.page--;renderResults();}};
 $('nextPage').onclick=()=>{if((state.page+1)*pageSize<state.results.length){state.page++;renderResults();}};
 $('layout').onchange=()=>{if(!state.active)return;applyGraphLayout();renderSelection();rankVariants(true);};
@@ -541,7 +569,8 @@ try{
   if(!ns.length||ns.some((n,i)=>!Number.isInteger(n)||n<1||n>MAX_CATALOGUE_ORDER||(i&&n<=ns[i-1]))||
       JSON.stringify(ns)!==JSON.stringify(meta.orders.map(r=>r.order)))throw Error('Inconsistent catalogue order coverage.');
   browserShards=await loadShardIndex(base,manifest);
-  availableOrders=ns;catalogueLimit=ns.at(-1);
+  availableOrders=ns;catalogueLimit=ns.at(-1);catalogueHosts=Object.fromEntries(manifest.orders.map(o=>[o.order,o.hosts]));catalogueReady=true;
+  $('allOrders').textContent='All published orders (1–'+catalogueLimit+')';$('allOrders').disabled=$('mode').value==='host';
   const gaps=Array.from({length:catalogueLimit},(_,i)=>i+1).filter(n=>!ns.includes(n));
   $('min').max=String(catalogueLimit);$('max').max=String(catalogueLimit);
   setText('coverage',both.toLocaleString()+' connected & co-connected · '+done.toLocaleString()+' / '+total.toLocaleString()+' witnesses total · orders '+orderRanges(ns)+(gaps.length?' · missing '+orderRanges(gaps):''));

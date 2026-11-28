@@ -24,6 +24,9 @@ try{
   await page.waitForFunction(()=>Number(document.querySelector('#max').max)>=30);
   await page.fill('#min','30');await page.fill('#max','30');await page.fill('#ratio','1/2');
   await page.click('button[type=submit]');await waitDone();
+  assert.equal(await page.locator('#searchProgressBox').getAttribute('data-phase'),'complete');
+  assert.equal(await page.locator('#searchProgress').evaluate(el=>el.max),rows.length);
+  assert.equal(await page.locator('#searchProgress').evaluate(el=>el.value),rows.length);
   assert.equal(await page.locator('#resultCount').textContent(),expected.length.toLocaleString('en-US')+' witnesses');
   assert(requests.some(s=>s.includes('/browser-catalogue/30/')));
   assert(!requests.some(s=>s.endsWith('/catalogue/eppa30.jsonl')));
@@ -31,6 +34,7 @@ try{
   await page.goto(url.href);
   await page.waitForFunction(code=>document.querySelector('#hostCode').textContent===code,record.host_graph6,{timeout:30000});
   await waitDone();
+  assert((await page.locator('#searchProgressText').textContent()).includes('Exact labelled lookup complete'));
   assert.equal(await page.locator('#resultCount').textContent(),'1 witnesses');
   await page.waitForFunction(()=>document.querySelector('#rankingStatus').textContent.includes('ranked choices'),{},{timeout:30000});
   if(!await page.locator('#nextVariant').isDisabled())await page.click('#nextVariant');

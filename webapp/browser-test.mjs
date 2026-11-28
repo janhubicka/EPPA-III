@@ -5,7 +5,23 @@ const page=await browser.newPage({viewport:{width:1280,height:1000}});
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 try{
+  // Hold a later order so the progress state is observable before completion.
+  let release;const held=new Promise(r=>release=r);
+  await page.route('**/catalogue/eppa06.jsonl',async route=>{await held;await route.continue();});
   await page.goto('http://127.0.0.1:8765/');
+  await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('Loading order 6'),{},{timeout:60000});
+  assert.equal(await page.inputValue('#min'),'1');assert.equal(await page.inputValue('#max'),'25');
+  assert(await page.locator('#searchProgress').isVisible());
+  assert.equal(await page.locator('#searchProgressBox').getAttribute('data-phase'),'running');
+  assert.equal(await page.locator('#searchProgress').evaluate(el=>el.value),12);
+  assert.equal(await page.locator('#searchProgress').evaluate(el=>el.max),19459);
+  assert((await page.locator('#searchProgressText').textContent()).includes('more results may appear'));
+  release();await page.unroute('**/catalogue/eppa06.jsonl');
+  await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:60000});
+  assert.equal(await page.locator('#searchProgressBox').getAttribute('data-phase'),'complete');
+  assert.equal(await page.locator('#searchProgress').evaluate(el=>el.value),19459);
+  await page.click('#allOrders');assert.equal(await page.inputValue('#min'),'1');
+  assert.equal(await page.inputValue('#max'),await page.locator('#max').getAttribute('max'));
   await page.waitForFunction(()=>document.querySelector('#resultCount').textContent!=='0 witnesses',{},{timeout:60000});
   await page.waitForSelector('#drawing circle[data-v]');
   await page.selectOption('#mode','host');
@@ -150,7 +166,7 @@ try{
   await page.uncheck('#primitive');await page.check('#nonhomogeneous');await page.check('#coherentOnly');
   await page.click('#resetSearch');
   assert.equal(await page.inputValue('#mode'),'occupancy');
-  assert.equal(await page.inputValue('#min'),'8');assert.equal(await page.inputValue('#max'),'12');
+  assert.equal(await page.inputValue('#min'),'1');assert.equal(await page.inputValue('#max'),'25');
   assert.equal(await page.inputValue('#ratio'),'1/2');assert.equal(await page.inputValue('#query'),'');
   for(const id of ['connected','coconnected','primitive','imprimitive'])assert(await page.locator('#'+id).isChecked(),id);
   for(const id of ['nonhomogeneous','coherentOnly','noncoherentOnly'])assert(!await page.locator('#'+id).isChecked(),id);
