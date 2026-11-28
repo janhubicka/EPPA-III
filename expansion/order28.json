@@ -4,118 +4,33 @@
   "hosts": 25850,
   "complement_groups": 12925,
   "statuses": {
-    "complete": 11872,
-    "pending": 13978
+    "complete": 25844,
+    "timeout": 6
   },
   "complete": false,
-  "previous_complete": 0,
-  "attempted_pairs": 5936,
-  "search_budget_seconds": 150.0,
+  "previous_complete": 11872,
+  "attempted_pairs": 6989,
+  "search_budget_seconds": 300.0,
   "per_host_timeout": 3.0,
   "jobs": 2,
-  "elapsed_seconds": 166.118,
+  "elapsed_seconds": 223.65,
   "unresolved_sample": [
     {
-      "host_graph6": "[saCCA?_C?O?_?????A^~L~xj~bf~B}^@}v_^}WB~V?N}k?^Vw?^Nw?J~s?@~}??",
-      "edges": 168,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?_C?O?_?????A^~L~xj~bj~Bt~@|^_^jwB}n?N~K?^yw?^|W?J~s?@~}??",
-      "edges": 168,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?_C?O?_?????B~r^}X~fb~NB{~@}^_]^wBr~?K~{?X~w?F~w?B~{?B~{??",
-      "edges": 168,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?_C?O?_?_???B~|^~X~zb~nB~^@~^_^nwBz~?N^{?\\~w?Z~w?J~{?@~~??",
+      "host_graph6": "[tm||}}n\\vu~j~f~_?B?@S?LG?yG@yC@|@?~OGNq?`|g@FnO@M~O?l~g?L~x~~??",
       "edges": 182,
-      "status": "pending"
+      "status": "timeout"
     },
     {
-      "host_graph6": "[saCCA?_KAOR`XAEaKijIIelIYpjIZstd|dLZekbnIWnzU?^zP?^mg_N}h?B~r??",
-      "edges": 168,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?_KAOR`XAEaKijIQekiYpjIZstd|dKZekjnIYNzU?^zP?^mg_N}h?B~r??",
-      "edges": 168,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?_KAoT`TaihTPIjLTXYiZijJtSt|Td^iej}jIN|RO^|X?^}e?N~k?B~{_?",
+      "host_graph6": "[{eCKA@_C?o?_@~~_???@^}L~wz~Lb~Ld}]o^fkJr|_NNu@X~k?X~k?b~u??~|_@",
       "edges": 182,
-      "status": "pending"
+      "status": "timeout"
     },
     {
-      "host_graph6": "[saCCA?_kJO[aF?_h@gnDLgho\\ZOyr^DLvac^wXayypNbhKN{w_^]U?Ny{?Bvy_?",
+      "host_graph6": "[~~~}A`c[Ron_~WWIIIQRPP\\BBx`b@PQccdJGgpwopeAadTCchfBBEZ@PQjWKKXn",
       "edges": 168,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?`cBoM`bWCkAOoZEBXxqZrcr{Z@}L_^w]B~BoK}RKX{eWFzX_B|koB~{??",
-      "edges": 168,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?`cBoM`bWCkAOoZEBXxqZrcr{ZL}Le^w]B~BoK}R?X{e?FzW@b|k?r~{??",
-      "edges": 168,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?`dOONb`c]iBPWJSMcndj{JQnslxyUZxYJ}JQM~QP]}dC^}M?N|f?B~n??",
-      "edges": 182,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?`dOONb`c]iBPWJSMd}Dh^JQnslxyU^pYJ^JQM~QP]}dC^}M?N|f?B~n??",
-      "edges": 182,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?cSPoU`RICi@hCdPBSzqizY`^dPVlP]kibyYgluTS\\rTO^w]?N}e?B~UO?",
-      "edges": 168,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?cSPoU`RICi@hCdPBSzqizY`^dTVlT]kiByY_luTP\\rTC^w]?N}e?B~UO?",
-      "edges": 168,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?eCBoMdbbbB@bAfWKx}KZ{Wq~Wo~kWX{xZNfFNm[o]{x_^}M?N}f?B~^??",
-      "edges": 182,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA?wCcpa_ZCc`aOBZWBX~`y}cp|cp^QWNkeBrZCnLkKXzWcXzWWN}[?B~Wo?",
-      "edges": 168,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA@_KoOreH`u_JR`JXUdwdjMsi|JS~YT^hYJ}sal~U_^}L?^|I_N]lOB~^??",
-      "edges": 182,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA@_cGP?b~G?g?O_CZV\\]tp~JbVr_~XoVy[B|ZONZe_]^S_\\^KCMviCBnjA?",
-      "edges": 168,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA@_cGpDeidTcIqDRXTdihhyki|RTvUT]yYbzkgnvLC^|L?^}M?NzqGB~ZC?",
-      "edges": 182,
-      "status": "pending"
-    },
-    {
-      "host_graph6": "[saCCA@_kIpTdT??AiITTYghihbgixiiXwjb^PVJ{VELyj_NywO]|U?M~[?A~y_?",
-      "edges": 168,
-      "status": "pending"
+      "status": "timeout"
     }
   ],
-  "sha256": "905b0ffeb0955cffe43b8fb1eb5bccd1d3664a00c16a3460964c8828a71054c0",
+  "sha256": "a4d9cf7ef2b5535ecf8367fe77580219f384cb3632e2334d9a0acbe0d1d7c828",
   "solver_sha256": "3643ae15e504356f716d71c3632673f22a128c92aa892f118fc3bce5581b08c6"
 }
