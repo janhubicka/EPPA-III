@@ -90,3 +90,19 @@ induced subset. The browser checks the full host structure and the selected
 set before applying either certificate; large groups need not be enumerated.
 The small-family tests compare the certificates with the independent group
 search. Graph6 padding and occupancy fractions are checked exactly.
+
+## Drawing query graphs
+
+In **Find EPPA witnesses of a graph** or **Look up a host graph**, open
+**Draw / edit graph**. Start with an independent set, complete graph, path
+or cycle; add isolated vertices, click two vertices to toggle an edge,
+remove vertices in Delete mode, and drag in Move mode. The optional
+adjacency matrix offers a second precise edge-editing interface. Undo and
+redo apply to graph structure (not layout). Graph6 is updated immediately;
+valid manually entered graph6 loads into the editor. Invalid text is never
+silently replaced by a different graph. The editor supports 1–25 vertices,
+without loops or multiple edges. Creating a preset replaces the query;
+deleting a vertex renumbers the remaining labels. The host range and
+occupancy still constrain search, and the editor indicates the eligible
+orders. **Find witnesses of this graph** copies the currently selected
+induced graph into the editor so it can be modified and searched again.

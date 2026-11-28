@@ -49,6 +49,47 @@ try{
   await page.click('#exampleCrown');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent.startsWith('UsaCCA?')&&document.querySelector('#coherence').textContent==='Yes',{},{timeout:30000});
   assert.equal(await page.locator('#ordinary').textContent(),'Yes');
+  // Draw a three-vertex path without typing graph6; search for its
+  // witnesses and check that the labelled query is actually highlighted.
+  await page.selectOption('#mode','extension');
+  if(!await page.locator('#graphEditor').isVisible())await page.click('#toggleEditor');
+  await page.selectOption('#graphPreset','empty');
+  await page.fill('#presetOrder','3');await page.click('#loadPreset');
+  assert.equal(await page.inputValue('#query'),'B?');
+  await page.locator('#queryDrawing [data-editor-v="0"]').click();
+  await page.locator('#queryDrawing [data-editor-v="1"]').click();
+  await page.locator('#queryDrawing [data-editor-v="1"]').click();
+  await page.locator('#queryDrawing [data-editor-v="2"]').click();
+  const pathCode=await page.inputValue('#query');
+  assert.equal(pathCode,'Bg');
+  assert.equal(await page.locator('#queryStats').textContent(),'3 vertices · 2 edges');
+  await page.click('#addQueryVertex');
+  assert.equal(await page.locator('#queryStats').textContent(),'4 vertices · 2 edges');
+  await page.selectOption('#editorMode','delete');
+  await page.locator('#queryDrawing [data-editor-v="3"]').click();
+  assert.equal(await page.inputValue('#query'),pathCode);
+  await page.click('#undoQuery');
+  assert.equal(await page.locator('#queryStats').textContent(),'4 vertices · 2 edges');
+  await page.click('#redoQuery');assert.equal(await page.inputValue('#query'),pathCode);
+  await page.selectOption('#editorMode','edges');
+  await page.locator('#matrixDetails summary').click();
+  await page.locator('#queryMatrix [data-edge="0,2"]').click();
+  assert.equal(await page.inputValue('#query'),'Bw');
+  await page.click('#undoQuery');assert.equal(await page.inputValue('#query'),pathCode);
+  await page.fill('#query','A@');
+  assert.equal(await page.locator('#queryStats').textContent(),'Invalid or empty graph6');
+  assert(await page.locator('#addQueryVertex').isDisabled());
+  await page.fill('#query',pathCode);
+  assert.equal(await page.locator('#queryStats').textContent(),'3 vertices · 2 edges');
+  await page.fill('#min','3');await page.fill('#max','6');await page.fill('#ratio','0');
+  await page.click('button[type=submit]');
+  await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:30000});
+  assert.notEqual(await page.locator('#resultCount').textContent(),'0 hosts');
+  await page.waitForFunction(()=>document.querySelector('#size').textContent.startsWith('3 / '),{},{timeout:30000});
+  await page.click('#useSelectionQuery');
+  assert.equal(await page.inputValue('#mode'),'extension');
+  assert.equal(await page.locator('#queryStats').textContent(),'3 vertices · 2 edges');
+  assert(await page.locator('#graphEditor').isVisible());
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('Browser smoke test passed: lookup, classification, coherence, dragging, custom selection, induced extension search.');
 }finally{await browser.close();}

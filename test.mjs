@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {decode,encode,induced,findInduced,orbitVariants,coherent,score,checkSelected,budget,validGenerator,fullGroup,familyCoherence,occupancyMinimum,complement} from './core.mjs';
+import {edgeList,decode,encode,induced,findInduced,orbitVariants,coherent,score,checkSelected,budget,validGenerator,fullGroup,familyCoherence,occupancyMinimum,complement} from './core.mjs';
 import {execFileSync} from 'node:child_process';
 const edge=decode('A_'),empty=decode('A?'),path=decode('BW'),triangle=decode('Bw');
 assert.equal(encode(path),'BW');
@@ -58,3 +58,23 @@ assert.equal(familyCoherence(blowup(2),[0,1,4]),null);
 assert(familyCoherence(crown(12),[0,1,2,15,16,17,18,19,20,21,22,23]));
 assert(familyCoherence(blowup(5),[0,1,2,3,4,5,6,7,8,9]));
 console.log('Exact fractions, graph6 validation and coherent-family certificates passed.');
+
+import {GraphEditorModel,presetGraph,addVertex,removeVertex,toggleEdge} from './graph-editor.mjs';
+{
+  const m=new GraphEditorModel(presetGraph('empty',3));
+  assert.equal(m.graph6,'B?');
+  m.toggle(0,2);assert.equal(m.graph6,'BO');
+  assert.equal(m.A[0][2],true);assert.equal(m.A[2][0],true);
+  m.add();assert.equal(m.A.length,4);assert.equal(m.A[3].some(Boolean),false);
+  m.remove(1);assert.equal(m.A.length,3);assert.equal(m.A[0][1],true);assert.equal(m.A[1][0],true);
+  const code=m.graph6;assert(m.undo());assert.equal(m.A.length,4);assert(m.redo());assert.equal(m.graph6,code);
+  assert(m.undo());m.toggle(0,3);assert.equal(m.redo(),false);
+  assert.throws(()=>toggleEdge(m.A,0,0));assert.throws(()=>removeVertex(presetGraph('empty',1),0));
+  assert.throws(()=>addVertex(presetGraph('empty',25)));assert.throws(()=>presetGraph('cycle',2));
+  assert.equal(edgeList(presetGraph('cycle',5)).length,5);
+  assert.equal(edgeList(presetGraph('path',5)).length,4);
+  assert.equal(edgeList(presetGraph('complete',5)).length,10);
+  m.replace(presetGraph('cycle',5),{reset:true});assert.equal(m.undo(),false);
+  assert.deepEqual(decode(m.graph6),m.A);
+}
+console.log('Graph editor model: symmetric edge toggles, vertex renumbering, limits, presets and undo/redo passed.');

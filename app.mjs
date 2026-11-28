@@ -1,4 +1,5 @@
-import {decode,encode,induced,edgeList,vertices,score,findInduced} from './core.mjs';
+import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum} from './core.mjs';
+import {mountGraphEditor} from './graph-editor.mjs';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
 const base=new URL('catalogue/',location.href).href.replace(/\/$/,'');
@@ -65,8 +66,25 @@ function renderResults(){
   setText('pageNo',state.results.length?(start+1)+'–'+end+' / '+state.results.length:'—');
   $('prevPage').disabled=state.page===0;$('nextPage').disabled=end>=state.results.length;
 }
+function updateQueryRangeHint(){
+  const hint=$('queryRangeHint');
+  try{
+    const Q=decode($('query').value),n=Q.length;
+    if($('mode').value==='host'){hint.textContent='The search looks for isomorphic hosts of order '+n+'.';return;}
+    const lo=Number($('min').value),hi=Number($('max').value);
+    if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<1||hi>25||lo>hi){hint.textContent='Choose a valid host-order range.';return;}
+    const allowed=[];
+    for(let k=lo;k<=hi;k++)if(k>=n&&occupancyMinimum($('ratio').value,k)<=n)allowed.push(k);
+    hint.textContent=allowed.length?
+      'Query has '+n+' vertices. Eligible host orders: '+(allowed.length===1?allowed[0]:allowed[0]+'–'+allowed[allowed.length-1])+'. Changes update graph6 above.':
+      'No host order in this range meets the query size and occupancy threshold. Adjust the range or lower the threshold.';
+  }catch(e){hint.textContent='Enter or draw a valid graph, and choose an occupancy threshold.';}
+}
+const queryEditor=mountGraphEditor({query:$('query'),onChange:updateQueryRangeHint});
+for(const id of ['min','max','ratio'])$(id).addEventListener('input',updateQueryRangeHint);
 function modeChanged(){
   const mode=$('mode').value;$('queryLabel').hidden=mode==='occupancy';$('ratio').disabled=mode==='host';
+  queryEditor.setMode(mode);updateQueryRangeHint();
   setText('searchHint',mode==='extension'?'The query may be any induced subgraph of a maximal witness. Occupancy refers to query size.':mode==='host'?'Exact graph6 lookup, including isomorphic relabellings.':'Both complement orientations and disconnected graphs are included.');
 }
 function runSearch(e){
@@ -220,6 +238,7 @@ function renderSelection(){
   if(!state.active)return;
   renderGraph();const S=state.selected,r=state.active.record;
   setText('size',S.length+' / '+r.order+' ('+(100*S.length/r.order).toFixed(1)+'%)');
+  $('useSelectionQuery').disabled=!S.length;
   setText('subCode',S.length?encode(induced(state.A,S)):'—');setText('selectedVertices','Vertices: '+(S.length?S.join(', '):'none'));
   const v=state.ranked[state.variant],sc=S.length?score(state.A,S,state.P,state.goodness).toFixed(2):'—';
   setText('variantCount',state.manual?'Custom selection · score '+sc:state.ranked.length?(state.variant+1)+' / '+state.ranked.length+' · score '+sc:'—');
@@ -306,6 +325,13 @@ $('prevVariant').onclick=()=>applyVariant(state.variant-1);$('nextVariant').oncl
 $('rerank').onclick=()=>{if(state.manual){state.manual=false;$('edit').checked=false;}rankVariants(true);};
 $('checkSelection').onclick=()=>check(false);$('longCheck').onclick=()=>check(true);
 $('copyHost').onclick=()=>copy($('hostCode').textContent);$('copySub').onclick=()=>copy($('subCode').textContent);
+$('useSelectionQuery').onclick=()=>{
+  if(!state.active||!state.selected.length)return;
+  const A=induced(state.A,state.selected);
+  $('query').value=encode(A);$('mode').value='extension';modeChanged();
+  queryEditor.load(A);
+  $('toggleEditor').scrollIntoView({block:'nearest',behavior:'smooth'});
+};
 $('weightVertex').onchange=()=>{$('weight').value=state.goodness[Number($('weightVertex').value)]??1;};
 $('setWeight').onclick=()=>{const v=Number($('weight').value);if(Number.isFinite(v)&&v>0){state.goodness[Number($('weightVertex').value)]=v;renderSelection();rankVariants(false);}};
 $('saveSVG').onclick=()=>{
