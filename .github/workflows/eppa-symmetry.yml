@@ -1,0 +1,68 @@
+name: EPPA generic symmetry regression (all 19,459 hosts)
+on:
+  push:
+    branches: [eppa-symmetry-performance]
+    paths:
+      - 'eppa-tester/**'
+      - '.github/workflows/eppa-symmetry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eppa-symmetry-performance
+  cancel-in-progress: true
+env:
+  DATA_SHA: 516cbcb309d0441b91c7d60f6adf34c960e509c5
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 test-json graph-index -j 3
+      - name: Load complete immutable census
+        run: |
+          git fetch origin "$DATA_SHA"
+          mkdir baseline
+          git archive "$DATA_SHA" catalogue alltrans24.g6 | tar -x -C baseline
+          cp baseline/alltrans24.g6 eppa-tester/data/alltrans/
+      - name: Recompute every host by generic search (family shortcuts disabled)
+        run: |
+          python eppa-tester/regression_catalogue.py baseline/catalogue --no-family-shortcuts --output regression --jobs 3 --timeout 120
+          python eppa-tester/summarize_catalogue_regression.py baseline/catalogue regression --baseline-commit "$DATA_SHA" --solver-commit "$GITHUB_SHA" --output symmetry-regression-summary.json
+      - name: Time all three hard graphs without structural shortcuts
+        run: |
+          python - <<'PY'
+          import json,subprocess,sys,tempfile,time
+          from pathlib import Path
+          for n in (22,24,25):
+              rows=[r for r in map(json.loads,Path(f'baseline/catalogue/eppa{n}.jsonl').read_text().splitlines()) if r['method'] in ('exact-crown-family','exact-pentagon-blowup') and r['computed_from']==r['host_graph6']]
+              for r in rows:
+                  with tempfile.TemporaryDirectory() as tmp:
+                      p=Path(tmp)/'host.g6';p.write_text(r['host_graph6']+'\n')
+                      out=Path(tmp)/'result.json'
+                      t=time.monotonic()
+                      subprocess.run(['eppa-tester/eppa','--format','g6','--json',str(out),'--no-family-shortcuts',str(p)],check=True,timeout=30,stderr=subprocess.DEVNULL)
+                      result=json.loads(out.read_text())
+                      assert result['method']=='exact-bfs'
+                      print('GENERIC',n,time.monotonic()-t,'seconds; sizes',sorted(len(w['selected_vertices']) for w in result['witnesses']))
+          PY
+      - name: Benchmark target symmetry against domain-only native solver
+        run: |
+          cd eppa-tester
+          g++ -O3 -std=c++17 -march=native -DEPPA_WITH_NAUTY -DEPPA_NO_TARGET_SYMMETRY $(pkg-config --cflags nauty) eppa.cpp nauty_backend.cpp -o /tmp/eppa-domain-only $(pkg-config --libs nauty)
+          python benchmarks/compare_extension_search.py --baseline /tmp/eppa-domain-only --new eppa --output ../symmetry-bench.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: symmetry-regression-and-benchmarks
+          path: |
+            symmetry-regression-summary.json
+            symmetry-bench.json

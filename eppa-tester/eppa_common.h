@@ -37,9 +37,67 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
+#include <stdexcept>
+#include <iterator>
+#include <limits>
 
 /// Maximum number of vertices supported by fixed-size bitsets and adjacency matrices.
 inline constexpr int max_vertices = 128;
+
+// Essential safety checks must survive NDEBUG. Expensive internal
+// cross-checks are opt-in, and their predicates are not evaluated otherwise.
+[[noreturn]] inline void eppa_invariant_failure(const char *expr,
+                                                 const char *file,int line) {
+  std::fprintf(stderr,"EPPA invariant failure: %s at %s:%d\n",expr,file,line);
+  std::abort();
+}
+#define EPPA_REQUIRE(expr) do { if (!(expr)) eppa_invariant_failure(#expr,__FILE__,__LINE__); } while(false)
+#ifdef EPPA_SANITY
+#define EPPA_CHECK(expr) EPPA_REQUIRE(expr)
+#else
+#define EPPA_CHECK(expr) do {} while(false)
+#endif
+
+inline constexpr double max_layout_coordinate = 1e12;
+inline bool valid_coordinate(double x) {
+  return std::isfinite(x) && std::abs(x)<=max_layout_coordinate;
+}
+
+// Strict scanner for the two historic bracketed formats. Never silently
+// ignore punctuation, a failed conversion, or a partially consumed file.
+class InputCursor {
+  const std::string &s;
+  size_t pos=0;
+public:
+  explicit InputCursor(const std::string &input):s(input) {}
+  void space() {
+    while(pos<s.size() && std::isspace(static_cast<unsigned char>(s[pos]))) ++pos;
+  }
+  bool take(char c) { space(); if(pos<s.size()&&s[pos]==c){++pos;return true;} return false; }
+  void expect(char c) {
+    if(!take(c)) throw std::runtime_error(std::string("expected '")+c+"' at byte "+std::to_string(pos));
+  }
+  int vertex() {
+    space();
+    if(pos==s.size()||s[pos]<'0'||s[pos]>'9')
+      throw std::runtime_error("expected nonnegative vertex index at byte "+std::to_string(pos));
+    int v=0;
+    while(pos<s.size()&&s[pos]>='0'&&s[pos]<='9') {
+      v=10*v+(s[pos++]-'0');
+      if(v>=max_vertices) throw std::runtime_error("vertex index exceeds supported range");
+    }
+    return v;
+  }
+  void finish() { space(); if(pos!=s.size()) throw std::runtime_error("unexpected trailing input at byte "+std::to_string(pos)); }
+};
+inline std::string read_input_file(const std::string &filename) {
+  std::ifstream f(filename);
+  if(!f) throw std::runtime_error("cannot open "+filename);
+  std::string s((std::istreambuf_iterator<char>(f)),{});
+  if(f.bad()) throw std::runtime_error("cannot read "+filename);
+  return s;
+}
+
 
 /// Fixed-capacity stack-allocated vector (replaces boost::container::static_vector).
 template <typename T, std::size_t Capacity>
@@ -49,24 +107,24 @@ public:
   using const_iterator = const T *;
 
   void push_back(const T &val) {
-    assert(count_ < Capacity);
+    EPPA_REQUIRE(count_ < Capacity);
     data_[count_++] = val;
   }
 
   void pop_back() {
-    assert(count_ > 0);
+    EPPA_REQUIRE(count_ > 0);
     --count_;
   }
 
   bool empty() const { return count_ == 0; }
   std::size_t size() const { return count_; }
   const T &back() const {
-    assert(count_ > 0);
+    EPPA_REQUIRE(count_ > 0);
     return data_[count_ - 1];
   }
 
-  T &operator[](std::size_t idx) { return data_[idx]; }
-  const T &operator[](std::size_t idx) const { return data_[idx]; }
+  T &operator[](std::size_t idx) { EPPA_CHECK(idx<count_); return data_[idx]; }
+  const T &operator[](std::size_t idx) const { EPPA_CHECK(idx<count_); return data_[idx]; }
 
   iterator begin() { return data_.data(); }
   iterator end() { return data_.data() + count_; }
@@ -109,6 +167,7 @@ public:
     goodness.clear();
     has_coords = false;
     edges_.fill(0);
+    adjacency_.fill(0);
   }
 
   /// Adds undirected edge {v1, v2}; rejects out-of-range indices and self-loops.
@@ -125,13 +184,25 @@ public:
     }
     edges_[v1 * max_vertices + v2] = 1;
     edges_[v2 * max_vertices + v1] = 1;
+    if (v1 < 64 && v2 < 64) {
+      adjacency_[v1] |= uint64_t{1} << v2;
+      adjacency_[v2] |= uint64_t{1} << v1;
+    }
   }
 
   bool is_edge(int v1, int v2) const {
+    EPPA_CHECK(v1>=0 && v1<max_vertices && v2>=0 && v2<max_vertices);
     return edges_[v1 * max_vertices + v2] != 0;
   }
 
+  // The compact adjacency cache is used only for hosts of order <= 64.
+  uint64_t adjacency64(int v) const {
+    EPPA_CHECK(v >= 0 && v < 64);
+    return adjacency_[v];
+  }
+
 private:
+  std::array<uint64_t,64> adjacency_{};
   std::array<unsigned char, max_vertices * max_vertices> edges_{};
 };
 
@@ -168,9 +239,9 @@ public:
   vertex_map() { image_of_.fill(-1); }
 
   void add(int source, int target) {
-    assert(source >= 0 && source < max_vertices);
-    assert(target >= 0 && target < max_vertices);
-    assert(!mapped[source] && !used[target]);
+    EPPA_CHECK(source >= 0 && source < g.nvertices);
+    EPPA_CHECK(target >= 0 && target < g.nvertices);
+    EPPA_CHECK(!mapped[source] && !used[target]);
     mapping.push_back({source, target});
     used[target] = 1;
     mapped[source] = 1;
@@ -178,7 +249,8 @@ public:
   }
 
   void pop() {
-    if (!mapping.empty()) {
+    EPPA_REQUIRE(!mapping.empty());
+    {
       auto last = mapping.back();
       mapping.pop_back();
       used[last.second] = 0;
@@ -198,7 +270,7 @@ public:
 
   /// Returns mapped image of v in O(1), or -1 if v is not in the domain.
   int image(int v) const {
-    assert(v >= 0 && v < max_vertices);
+    EPPA_CHECK(v >= 0 && v < max_vertices);
     return image_of_[v];
   }
 
@@ -229,67 +301,23 @@ inline std::vector<vertex_map> generators;
 /// Reads an edge-list file in GAP pair-list format: [(0,1), (1,2), ...].
 inline void make_from_file_gap(const std::string &filename) {
   g.reset();
-  std::ifstream inFile(filename);
-  if (!inFile) {
-    std::fprintf(stderr, "Error: Could not open file %s\n", filename.c_str());
-    std::exit(1);
+  const std::string input=read_input_file(filename);
+  InputCursor p(input);
+  p.expect('[');
+  int max_v=-1;
+  if(!p.take(']')) {
+    do {
+      p.expect('(');
+      int u=p.vertex();p.expect(',');int v=p.vertex();p.expect(')');
+      g.make_edge(u,v);max_v=std::max({max_v,u,v});
+    } while(p.take(','));
+    p.expect(']');
   }
-  std::string input;
-  std::string line;
-  while (std::getline(inFile, line)) {
-    input += line;
-  }
-
-  const char *p = input.c_str();
-  int max_v = -1;
-
-  while (*p) {
-    if (std::isspace(static_cast<unsigned char>(*p)) || *p == '[' || *p == ']' ||
-        *p == ',') {
-      p++;
-      continue;
-    }
-
-    if (*p == '(') {
-      p++;
-      char *end = nullptr;
-      long u = std::strtol(p, &end, 10);
-      if (p == end) {
-        std::fprintf(stderr, "Error: Expected integer after '('\n");
-        std::exit(1);
-      }
-      p = end;
-      while (std::isspace(static_cast<unsigned char>(*p)))
-        p++;
-      if (*p != ',') {
-        std::fprintf(stderr, "Error: Expected ',' after first vertex\n");
-        std::exit(1);
-      }
-      p++;
-      long v = std::strtol(p, &end, 10);
-      if (p == end) {
-        std::fprintf(stderr, "Error: Expected integer after ','\n");
-        std::exit(1);
-      }
-      p = end;
-      while (std::isspace(static_cast<unsigned char>(*p)))
-        p++;
-      if (*p != ')') {
-        std::fprintf(stderr, "Error: Expected ')' at end of pair\n");
-        std::exit(1);
-      }
-      p++;
-
-      g.make_edge(static_cast<int>(u), static_cast<int>(v));
-      max_v = std::max(max_v, std::max(static_cast<int>(u), static_cast<int>(v)));
-    } else {
-      std::fprintf(stderr, "Error: Unexpected character '%c'\n", *p);
-      std::exit(1);
-    }
-  }
-  g.nvertices = (max_v >= 0) ? (max_v + 1) : 0;
-  std::fprintf(stderr, "Constructed graph from %s with %d vertices\n",
-               filename.c_str(), g.nvertices);
+  // GAP statements may have one terminal semicolon.
+  p.take(';');p.finish();
+  g.nvertices=max_v+1;
+  std::fprintf(stderr,"Constructed graph from %s with %d vertices\n",
+               filename.c_str(),g.nvertices);
 }
 
 /**
@@ -301,64 +329,46 @@ inline void make_from_file_gap(const std::string &filename) {
 inline void make_from_file_new(const std::string &filename) {
   g.reset();
   std::ifstream inFile(filename);
-  if (!inFile) {
-    std::fprintf(stderr, "Error: Could not open file %s\n", filename.c_str());
-    std::exit(1);
-  }
-
+  if(!inFile) throw std::runtime_error("cannot open "+filename);
   std::string line;
-  int v_idx = 0;
-  int max_neighbor = -1;
-  while (std::getline(inFile, line)) {
-    if (line.empty())
-      continue;
-    std::stringstream ss(line);
-    double x = 0.0, y = 0.0;
-    if (!(ss >> x >> y))
-      continue;
-    if (v_idx >= max_vertices) {
-      std::fprintf(stderr, "Error: graph exceeds max_vertices (%d)\n",
-                   max_vertices);
-      std::exit(1);
-    }
-
-    g.coords.push_back({x, y});
-
-    // Parse optional goodness value before '['
-    std::string between;
-    char c = '\0';
-    while (ss.get(c) && c != '[') {
-      between += c;
-    }
-
-    double goodness = 1.0;
-    if (!between.empty()) {
-      std::stringstream ss_bet(between);
-      double temp = 1.0;
-      if (ss_bet >> temp) {
-        goodness = temp;
+  int v_idx=0, max_neighbor=-1, line_number=0;
+  while(std::getline(inFile,line)) {
+    ++line_number;
+    if(line.find_first_not_of(" \t\r\n")==std::string::npos) continue;
+    try {
+      if(v_idx>=max_vertices) throw std::runtime_error("too many vertices");
+      const auto bracket=line.find('[');
+      if(bracket==std::string::npos) throw std::runtime_error("missing neighbor list");
+      std::istringstream layout(line.substr(0,bracket));
+      double x,y,goodness=1.0;
+      if(!(layout>>x>>y)||!valid_coordinate(x)||!valid_coordinate(y))
+        throw std::runtime_error("invalid or out-of-range coordinates");
+      layout>>std::ws;
+      if(!layout.eof()) {
+        if(!(layout>>goodness)||!std::isfinite(goodness)||goodness<=0)
+          throw std::runtime_error("invalid goodness weight");
+        layout>>std::ws;
+        if(!layout.eof()) throw std::runtime_error("unexpected layout field");
       }
+      g.coords.push_back({x,y});g.goodness.push_back(goodness);
+      const std::string neighbors=line.substr(bracket);
+      InputCursor p(neighbors);p.expect('[');
+      while(!p.take(']')) {
+        const int v=p.vertex();
+        g.make_edge(v_idx,v);max_neighbor=std::max(max_neighbor,v);
+      }
+      p.finish();
+      ++v_idx;
+    } catch(const std::exception &e) {
+      throw std::runtime_error(filename+":"+std::to_string(line_number)+": "+e.what());
     }
-    g.goodness.push_back(goodness);
-
-    int neighbor = -1;
-    while (ss >> neighbor) {
-      g.make_edge(v_idx, neighbor);
-      max_neighbor = std::max(max_neighbor, neighbor);
-    }
-    v_idx++;
   }
-  g.nvertices = v_idx;
-  if (max_neighbor >= g.nvertices) {
-    std::fprintf(stderr,
-                 "Error: neighbor index %d out of bounds for %d vertices in %s\n",
-                 max_neighbor, g.nvertices, filename.c_str());
-    std::exit(1);
-  }
-  g.has_coords = true;
-  std::fprintf(stderr,
-               "Constructed graph from %s with %d vertices and coordinates\n",
-               filename.c_str(), g.nvertices);
+  if(inFile.bad()) throw std::runtime_error("error reading "+filename);
+  g.nvertices=v_idx;
+  if(max_neighbor>=v_idx) throw std::runtime_error("neighbor index outside declared vertex rows");
+  g.has_coords=true;
+  std::fprintf(stderr,"Constructed graph from %s with %d vertices and coordinates\n",
+               filename.c_str(),g.nvertices);
 }
 
 /**
@@ -387,10 +397,13 @@ inline void make_from_file_g6(const std::string &input_or_file) {
              std::isspace(static_cast<unsigned char>(line[first])))
         first++;
       if (first < line.size()) {
-        g6 = line.substr(first);
-        break;
+        std::string value=line.substr(first);
+        if(value==">>graph6<<" && g6.empty()) continue;
+        if(!g6.empty()) throw std::runtime_error("expected exactly one graph6 record");
+        g6=std::move(value);
       }
     }
+    if (inFile.bad()) throw std::runtime_error("graph6 read failed");
     if (g6.empty()) {
       std::fprintf(stderr, "Error: Empty graph6 file %s\n",
                    input_or_file.c_str());
@@ -431,6 +444,7 @@ inline void make_from_file_g6(const std::string &input_or_file) {
       std::exit(1);
     }
     n = (b1 << 12) | (b2 << 6) | b3;
+    if(n<63) throw std::runtime_error("noncanonical extended graph6 header");
     pos = 4;
   } else {
     std::fprintf(stderr, "Error: Invalid graph6 header byte\n");
@@ -445,10 +459,14 @@ inline void make_from_file_g6(const std::string &input_or_file) {
 
   const std::size_t need_bits = static_cast<std::size_t>(n) * (n - 1) / 2;
   const std::size_t need_chars = (need_bits + 5) / 6;
-  if (g6.size() - pos < need_chars) {
-    std::fprintf(stderr, "Error: Truncated graph6 payload\n");
-    std::exit(1);
+  if (g6.size() - pos != need_chars)
+    throw std::runtime_error("incorrect graph6 payload length");
+  for(size_t i=pos;i<g6.size();++i) {
+    unsigned c=static_cast<unsigned char>(g6[i]);
+    if(c<63||c>126) throw std::runtime_error("invalid graph6 character");
   }
+  if(need_bits%6 && ((static_cast<unsigned char>(g6.back())-63)&((1U<<(6-need_bits%6))-1U)))
+    throw std::runtime_error("nonzero graph6 padding bits");
 
   g.nvertices = n;
   const double pi = std::acos(-1.0);
@@ -510,9 +528,105 @@ inline bool extends_to_automorphism_rec(vertex_map &m, int next_vertex) {
 }
 
 /// Returns true iff partial_map extends to an automorphism of the full graph g.
-inline bool extends_to_automorphism(const vertex_map &partial_map) {
+// Each domain consists of the currently unused images compatible with
+// every assigned source-image pair. Branch on the smallest domain and
+// refine all remaining domains using one adjacency mask intersection.
+// Only entries indexed by 'left' are read. This is exhaustive search,
+// not a relaxation or an assumption about the automorphism group.
+inline bool extend_domains64(uint64_t left, uint64_t available,
+                             const uint64_t *domains) {
+  EPPA_CHECK(__builtin_popcountll(left)==__builtin_popcountll(available));
+  if (!left) return true;
+  int best = -1, minimum = 65;
+  uint64_t choices = 0;
+  for (uint64_t bits = left; bits; bits &= bits - 1) {
+    const int u = __builtin_ctzll(bits);
+    const uint64_t C = domains[u] & available;
+    const int count = __builtin_popcountll(C);
+    if (!count) return false;
+    if (count < minimum) {
+      minimum = count;
+      best = u;
+      choices = C;
+    }
+  }
+  // The last source has a nonempty domain, and exactly one image remains.
+  left &= ~(uint64_t{1} << best);
+  if (!left) { EPPA_CHECK(__builtin_popcountll(available)==1); return true; }
+  const uint64_t neighbors = g.adjacency64(best);
+  for (; choices; choices &= choices - 1) {
+    const int v = __builtin_ctzll(choices);
+    const uint64_t rest = available & ~(uint64_t{1} << v);
+    const uint64_t adj = g.adjacency64(v);
+    uint64_t next[64];
+    bool ok = true;
+    for (uint64_t bits = left; bits; bits &= bits - 1) {
+      const int u = __builtin_ctzll(bits);
+      next[u] = domains[u] & rest & (((neighbors >> u) & 1) ? adj : ~adj);
+      if (!next[u]) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok && extend_domains64(left, rest, next)) return true;
+  }
+  return false;
+}
+
+#ifdef EPPA_SANITY
+inline void validate_partial_map(const vertex_map &p) {
+  subgraph dom,img;
+  for(const auto &e:p.mapping) {
+    EPPA_REQUIRE(e.first>=0&&e.first<g.nvertices&&e.second>=0&&e.second<g.nvertices);
+    EPPA_REQUIRE(!dom[e.first]&&!img[e.second]);
+    dom.set(e.first);img.set(e.second);
+    EPPA_REQUIRE(p.image(e.first)==e.second);
+    for(const auto &f:p.mapping)
+      EPPA_REQUIRE(g.is_edge(e.first,f.first)==g.is_edge(e.second,f.second));
+  }
+  EPPA_REQUIRE(dom==p.mapped&&img==p.used);
+  for(int i=0;i<g.nvertices;++i)if(!dom[i])EPPA_REQUIRE(p.image(i)==-1);
+}
+#endif
+
+inline bool extension_decision(const vertex_map &partial_map) {
+#ifndef EPPA_LEGACY_EXTENSION
+  if (g.nvertices <= 64) {
+    const uint64_t full = g.nvertices == 64 ? ~uint64_t{0}
+        : (uint64_t{1} << g.nvertices) - 1;
+    const uint64_t left = full & ~partial_map.mapped.to_ullong();
+    const uint64_t available = full & ~partial_map.used.to_ullong();
+    if (!left) return true;
+    uint64_t domains[64];
+    for (uint64_t bits = left; bits; bits &= bits - 1) {
+      const int u = __builtin_ctzll(bits);
+      uint64_t C = available;
+      const uint64_t adj = g.adjacency64(u);
+      for (const auto &e : partial_map.mapping)
+        C &= ((adj >> e.first) & 1) ? g.adjacency64(e.second)
+                                   : ~g.adjacency64(e.second);
+      if (!C) return false;
+      domains[u] = C;
+    }
+    return extend_domains64(left, available, domains);
+  }
+#endif
   vertex_map current_map = partial_map;
   return extends_to_automorphism_rec(current_map, 0);
+}
+
+inline bool extends_to_automorphism(const vertex_map &partial_map) {
+#ifdef EPPA_SANITY
+  validate_partial_map(partial_map);
+#endif
+  bool answer=extension_decision(partial_map);
+#ifdef EPPA_SANITY
+  if(g.nvertices<=10) {
+    vertex_map reference=partial_map;
+    EPPA_REQUIRE(answer==extends_to_automorphism_rec(reference,0));
+  }
+#endif
+  return answer;
 }
 
 inline void find_automorphisms_rec(vertex_map &m,
@@ -713,139 +827,46 @@ find_isomorphic_embeddings(const subgraph &F, const graph &outer_g) {
 // Generator File Parser
 // ============================================================================
 
-inline int findMaxElement(const std::string &input, bool &has_digits) {
-  has_digits = false;
-  std::string temp = input;
-  for (char &c : temp) {
-    if (!std::isdigit(static_cast<unsigned char>(c)))
-      c = ' ';
-    else
-      has_digits = true;
-  }
-  std::stringstream ss(temp);
-  int num = 0, max_val = 0;
-  while (ss >> num) {
-    if (num > max_val)
-      max_val = num;
-  }
-  return max_val;
-}
-
-inline void applyCycle(std::vector<int> &perm, const std::vector<int> &cycle) {
-  if (cycle.empty())
-    return;
-  for (std::size_t i = 0; i < cycle.size(); ++i) {
-    int current = cycle[i];
-    int next = cycle[(i + 1) % cycle.size()];
-    if (current < 0 || current >= static_cast<int>(perm.size()) || next < 0 ||
-        next >= static_cast<int>(perm.size())) {
-      std::fprintf(stderr, "Error: generator cycle vertex out of bounds\n");
-      std::exit(1);
-    }
-    perm[current] = next;
-  }
-}
-
-/**
- * @brief Parses GAP/igraph-style cycle permutation generators:
- *        `[(0,1,2)(3,4), (1,3)]`
- *
- * Handles trivial groups (`[]`) and generators fixing vertex `n - 1` cleanly.
- */
+// Parse disjoint cycle notation, e.g. [(0,1,2)(3,4), (1,3)].
+// Explicit () is the identity permutation, and [] is the empty list.
 inline int read_generators(const char *name) {
   generators.clear();
-  std::ifstream inFile(name);
-  if (!inFile) {
-    std::cerr << "Error: Could not open file " << name << std::endl;
-    std::exit(1);
-  }
-
-  std::string input, line;
-  while (std::getline(inFile, line)) {
-    input += line;
-  }
-  inFile.close();
-
-  bool has_digits = false;
-  int max_el = findMaxElement(input, has_digits);
-  if (has_digits && max_el >= g.nvertices) {
-    std::cerr << "Error: generators file contains vertex index " << max_el
-              << " which is out of bounds for graph with " << g.nvertices
-              << " vertices." << std::endl;
-    std::exit(1);
-  }
-  int N = g.nvertices;
-
-  std::vector<std::vector<int>> ggenerators;
-  std::vector<int> current_perm(N);
-  for (int i = 0; i < N; ++i)
-    current_perm[i] = i;
-
-  bool inside_cycle = false;
-  bool seen_cycle_in_perm = false;
-  std::vector<int> current_cycle;
-  std::string num_buffer;
-
-  for (std::size_t i = 0; i < input.length(); ++i) {
-    char c = input[i];
-    if (c == '[') {
-      continue;
-    }
-    if (c == ']') {
-      if (seen_cycle_in_perm || !ggenerators.empty()) {
-        ggenerators.push_back(current_perm);
-      }
-      break;
-    }
-
-    if (c == '(') {
-      inside_cycle = true;
-      seen_cycle_in_perm = true;
-      current_cycle.clear();
-    } else if (c == ')') {
-      if (!num_buffer.empty()) {
-        current_cycle.push_back(std::stoi(num_buffer));
-        num_buffer.clear();
-      }
-      applyCycle(current_perm, current_cycle);
-      inside_cycle = false;
-    } else if (c == ',') {
-      if (inside_cycle) {
-        if (!num_buffer.empty()) {
-          current_cycle.push_back(std::stoi(num_buffer));
-          num_buffer.clear();
+  const std::string input=read_input_file(name);
+  InputCursor p(input);p.expect('[');
+  const int N=g.nvertices;
+  if(!p.take(']')) {
+    do {
+      std::vector<int> perm(N);
+      for(int i=0;i<N;++i)perm[i]=i;
+      subgraph seen;
+      p.expect('(');
+      do {
+        std::vector<int> cycle;
+        if(!p.take(')')) {
+          do {
+            const int v=p.vertex();
+            if(v>=N||seen[v]) throw std::runtime_error("repeated or out-of-range generator cycle vertex");
+            seen.set(v);cycle.push_back(v);
+          } while(p.take(','));
+          p.expect(')');
         }
-      } else {
-        ggenerators.push_back(current_perm);
-        for (int k = 0; k < N; ++k)
-          current_perm[k] = k;
-        seen_cycle_in_perm = false;
+        for(size_t i=0;i<cycle.size();++i)
+          perm[cycle[i]]=cycle[(i+1)%cycle.size()];
+      } while(p.take('('));
+      vertex_map m;
+      for(int i=0;i<N;++i) {
+        const int v=perm[i];
+        if(v<0||v>=N||m.used[v]||!m.can_extend(i,v))
+          throw std::runtime_error("supplied permutation is not a host automorphism");
+        m.add(i,v);
       }
-    } else if (std::isdigit(static_cast<unsigned char>(c))) {
-      num_buffer += c;
-    }
+      generators.push_back(m);
+    } while(p.take(','));
+    p.expect(']');
   }
-
-  std::cerr << "Successfully parsed " << ggenerators.size()
-            << " generators (size " << N << ") from '" << name << "'.\n"
-            << std::endl;
-
-  for (std::size_t i = 0; i < ggenerators.size(); ++i) {
-    std::cerr << "Generator " << i + 1 << ": [ ";
-    vertex_map m;
-    for (int j = 0; j < N; ++j) {
-      int val = ggenerators[i][j];
-      std::cerr << val << " ";
-      if (val < 0 || val >= N || m.used[val] || !m.can_extend(j, val)) {
-        std::cerr << "not an automorphism " << std::endl;
-        std::exit(1);
-      }
-      m.add(j, val);
-    }
-    generators.push_back(m);
-    std::cerr << "]" << std::endl;
-  }
-
+  p.take(';');p.finish();
+  std::fprintf(stderr,"Successfully parsed %zu generators (size %d) from '%s'.\n",
+               generators.size(),N,name);
   return 0;
 }
 
@@ -1694,7 +1715,10 @@ inline double calculate_score(const subgraph &H) {
 
   for (int i = 0; i < g.nvertices; i++) {
     if (H[i] && i < static_cast<int>(g.goodness.size())) {
+      const double before=score;
       score /= g.goodness[i];
+      if(!std::isfinite(score)||(before!=0&&score==0))
+        throw std::runtime_error("layout score overflow/underflow; adjust vertex weights");
     }
   }
   return score;
@@ -1750,8 +1774,7 @@ inline void output_svg(const subgraph &H, int subgraph_num,
   std::snprintf(num_buf, sizeof(num_buf), "%03d", subgraph_num);
   std::string filename = base_filename + "_" + num_buf + suffix + ".svg";
   std::ofstream out(filename);
-  if (!out)
-    return;
+  if (!out) throw std::runtime_error("cannot write "+filename);
 
   double min_x = 1e18, min_y = 1e18, max_x = -1e18, max_y = -1e18;
   for (const auto &p : g.coords) {
@@ -1909,6 +1932,8 @@ inline void output_svg(const subgraph &H, int subgraph_num,
     }
   }
   out << "</svg>\n";
+  out.close();
+  if(!out) throw std::runtime_error("failed writing "+filename);
 }
 
 /// Rescales 2D coordinates to span `target_width` horizontally while preserving aspect ratio.
@@ -1926,6 +1951,8 @@ inline void rescale_coords_to_width(double target_width) {
     for (auto &p : g.coords) {
       p.x *= scale;
       p.y *= scale;
+      if(!valid_coordinate(p.x)||!valid_coordinate(p.y))
+        throw std::runtime_error("rescaled coordinates out of range");
     }
     std::fprintf(stderr,
                  "Rescaled coordinates to span width %.2f (scale factor: %.4f)\n",
@@ -1972,8 +1999,7 @@ inline void write_subgraph_metadata(const subgraph &H, int output_count,
   std::string meta_filename =
       base_filename + "_subgraph_" + num_buf + suffix + ".txt";
   std::ofstream meta_out(meta_filename);
-  if (!meta_out)
-    return;
+  if (!meta_out) throw std::runtime_error("cannot write "+meta_filename);
 
   int edge_count = 0;
   std::vector<int> degrees;
@@ -2025,6 +2051,8 @@ inline void write_subgraph_metadata(const subgraph &H, int output_count,
     meta_out << " " << d;
   meta_out << "\n";
   meta_out << "GraphGraph6: " << to_graph6(full_graph, false) << "\n";
+  meta_out.close();
+  if(!meta_out) throw std::runtime_error("failed writing "+meta_filename);
 }
 
 /// Scores all Aut(G)-orbit variants of maximal EPPA subgraphs and writes outputs.

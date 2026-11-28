@@ -1,0 +1,39 @@
+name: EPPA legacy figure regression
+on:
+  push:
+    branches: [eppa-safety-audit]
+    paths:
+      - 'eppa-tester/**'
+      - '.github/workflows/eppa-legacy-figures.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  figures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config poppler-utils
+          python -m pip install networkx python-igraph
+          make -C eppa-tester NAUTY=1 NATIVE=1 -j 2
+      - name: Check historical CLI and figure reproduction including Schlafli
+        env:
+          NAUTY: '1'
+          NATIVE: '1'
+        run: |
+          cd eppa-tester
+          bash -n solve_graph.sh
+          python - <<'PY'
+          import sys
+          sys.path.insert(0,'tests')
+          from run_regression_tests import test_cli_edge_cases,test_solver_agreement,test_paper_figures_and_schlafli
+          test_cli_edge_cases()
+          test_solver_agreement()
+          test_paper_figures_and_schlafli()
+          PY

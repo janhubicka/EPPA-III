@@ -18,7 +18,7 @@ FILES=()
 while [[ "$#" -gt 0 ]]; do
     case "$1" in
         -j|--jobs)
-            if [[ -n "$2" && "$2" =~ ^[0-9]+$ ]]; then
+            if [[ -n "$2" && "$2" =~ ^[1-9][0-9]*$ ]]; then
                 MAX_JOBS=$2
                 shift 2
             else
@@ -96,7 +96,7 @@ run_single_txt() {
     rm -f "${OUTPUT_BASE}_orig_subgraph_"* "${OUTPUT_BASE}_orig_failure_"* \
           "${OUTPUT_BASE}_trans_subgraph_"* "${OUTPUT_BASE}_trans_failure_"*
 
-    cp "$TXT_FILE" "${BASE_NAME}_parsed.txt"
+    cp "$TXT_FILE" "${BASE_NAME}_parsed.txt" || return 1
 
     echo "[$BASE_NAME] --- Step 1.5: Generating automorphism generators ---"
     python3 get_gens.py "${BASE_NAME}_parsed.txt" "${BASE_NAME}_gens.txt"
@@ -181,34 +181,34 @@ PY
 
 if [[ "$FIRST_ARG" == *.txt ]]; then
     echo "Running in parallel mode using up to $MAX_JOBS thread(s)..."
-    running_jobs=0
-
+    # Keep each PID until its status has actually been collected.
+    declare -A basenames
+    pids=()
     for TXT_FILE in "${FILES[@]}"; do
-        while [ "$running_jobs" -ge "$MAX_JOBS" ]; do
-            wait -n
-            STATUS=$?
-            if [ $STATUS -ne 0 ]; then
-                echo "Error: A background job failed with exit status $STATUS. Terminating all tasks."
-                kill $(jobs -p) 2>/dev/null
-                exit 1
-            fi
-            running_jobs=$(jobs -r -p | wc -l)
-        done
-
-        run_single_txt "$TXT_FILE" &
-        running_jobs=$((running_jobs + 1))
+        name=$(basename "$TXT_FILE" .txt)
+        if [[ -n "${basenames[$name]+x}" ]]; then
+            echo "Error: duplicate output basename $name"; exit 1
+        fi
+        basenames[$name]=1
     done
-
-    while [ "$running_jobs" -gt 0 ]; do
-        wait -n
-        STATUS=$?
-        if [ $STATUS -ne 0 ]; then
-            echo "Error: A background job failed with exit status $STATUS. Terminating all tasks."
-            kill $(jobs -p) 2>/dev/null
+    finish_oldest() {
+        local pid="${pids[0]}"
+        if wait "$pid"; then
+            pids=("${pids[@]:1}")
+        else
+            local status=$?
+            echo "Error: solver task $pid failed (status $status)."
+            for pid in "${pids[@]:1}"; do kill "$pid" 2>/dev/null || :; done
+            for pid in "${pids[@]:1}"; do wait "$pid" 2>/dev/null || :; done
             exit 1
         fi
-        running_jobs=$(jobs -r -p | wc -l)
+    }
+    for TXT_FILE in "${FILES[@]}"; do
+        while (( ${#pids[@]} >= MAX_JOBS )); do finish_oldest; done
+        run_single_txt "$TXT_FILE" &
+        pids+=("$!")
     done
+    while (( ${#pids[@]} )); do finish_oldest; done
     echo "All text files processed successfully!"
 else
     PDF_FILE=${FILES[0]}

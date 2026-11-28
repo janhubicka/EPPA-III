@@ -146,12 +146,14 @@ def disconnected_maxima(H,solve):
     return {"status":"complete","method":"disconnected-component-reduction",
             "witnesses":[{"selected_vertices":S,"subgraph_graph6":induced(H,S)} for S in result]}
 
-def solve_connected(code,timeout,solver,threshold=Fraction(0)):
+def solve_connected(code,timeout,solver,threshold=Fraction(0),*,family_shortcuts=True):
     with tempfile.TemporaryDirectory(prefix="eppa-census-") as tmp:
         path=Path(tmp)/"host.g6"
         path.write_text(code+"\n",encoding="ascii")
         out=Path(tmp)/"witnesses.json"
         cmd=[str(HERE/solver),"--format","g6","--json",str(out),"--include-disconnected"]
+        if not family_shortcuts:
+            cmd+=["--no-family-shortcuts"]
         if threshold:
             cmd+=["--threshold",f"{threshold.numerator}/{threshold.denominator}"]
         try:
@@ -173,6 +175,7 @@ def solve_group(group,args):
     rep=group[0]
     H=read(rep["graph6"])
     threshold=args.threshold
+    family_shortcuts=getattr(args,"family_shortcuts",True)
     minimum=max(1,(len(H)*threshold.numerator+threshold.denominator-1)//threshold.denominator)
     if not nx.is_connected(H):
         if args.skip_disconnected:
@@ -180,9 +183,9 @@ def solve_group(group,args):
         else:
             # A connected component is <= n/2. Its complete list, not a
             # thresholded list, is needed for the reduction.
-            result=disconnected_maxima(H,lambda code:solve_connected(code,args.timeout,args.solver))
+            result=disconnected_maxima(H,lambda code:solve_connected(code,args.timeout,args.solver,family_shortcuts=family_shortcuts))
     else:
-        result=solve_connected(rep["graph6"],args.timeout,args.solver,threshold)
+        result=solve_connected(rep["graph6"],args.timeout,args.solver,threshold,family_shortcuts=family_shortcuts)
     rows=[]
     for target in group:
         record={"schema":"eppa-catalogue-v1","host_graph6":target["graph6"],

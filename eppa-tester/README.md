@@ -153,3 +153,19 @@ hosts are not counted as passes.
 ### Exact family shortcuts
 
 JSON-only searches recognize crown graphs and uniform independent blow-ups of C5 (also complements), and return every inclusion-maximal witness orbit. See [the proof](benchmarks/exact-family-shortcuts.md). Use `--no-family-shortcuts` to force the generic solver. These rules require no automorphism-group enumeration and do not rely on the paper's half-size classification.
+
+### Generic automorphism extension search
+
+For hosts of order at most 64, the extension checker uses bitset domain propagation and minimum-domain-first branching. Larger hosts retain the legacy exact recursion. Compile with `-DEPPA_LEGACY_EXTENSION` to compare the old decision algorithm. See [the profiling report](benchmarks/domain-propagation-profile.md).
+
+### Target symmetry pruning
+
+For the BFS checker, a transposition of two selected vertices is used to prune target choices only after an exact check that it extends to an automorphism of the host fixing every other selected vertex. See [proof and benchmark](benchmarks/target-symmetry-pruning.md). Compile with `-DEPPA_NO_TARGET_SYMMETRY` for a domain-only benchmark. Catalogue regression can disable all crown/pentagon family shortcuts with `--no-family-shortcuts`.
+
+### Diagnostic builds and fail-closed behavior
+
+`make NAUTY=1 SANITIZE=1 SANITY=1 test-json` enables fatal ASan/UBSan diagnostics and expensive independent invariants. Both are disabled by default. See [adversarial audit](benchmarks/adversarial-safety-audit.md). Graph inputs and group hints are validated in all builds; JSON output is atomically published, and exit status must be checked.
+
+### Native minimal EPPA obstacles
+
+`./eppa --format g6 --include-disconnected --obstacles --json result.json host.g6` saves all minimal obstacle orbits, failing partial automorphisms, strictness and a positive copy for sensitive types. It supports the ordinary solver bound of 128 vertices; graph-index now also supports extended graph6. See [algorithm and proof](benchmarks/native-obstacles.md). The threshold filters the positive witness list only. Nonhomogeneous structural shortcuts are bypassed when saving failing maps. The transversal solver does not yet expose this option.
