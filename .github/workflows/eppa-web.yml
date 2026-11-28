@@ -7,6 +7,7 @@ on:
       - 'eppa-tester/annotate_catalogue.py'
       - 'eppa-tester/build_obstacles.py'
       - 'eppa-tester/obstacle_index.cpp'
+      - 'eppa-tester/search_obstacles.py'
       - 'eppa-tester/classify_eppa_witness.py'
       - '.github/workflows/eppa-web.yml'
   workflow_dispatch:
@@ -42,9 +43,11 @@ jobs:
           node --check webapp/worker.mjs
           node --check webapp/graph-editor.mjs
       - name: Prepare data snapshot
+        id: snapshot
         run: |
           git fetch origin refs/heads/eppa-catalogue-data
           DATA_SHA=$(git rev-parse FETCH_HEAD)
+          echo "sha=$DATA_SHA" >> "$GITHUB_OUTPUT"
           mkdir -p site
           git archive "$DATA_SHA" catalogue | tar -x -C site
           cp webapp/index.html webapp/style.css webapp/*.mjs webapp/README.md site/
@@ -55,8 +58,17 @@ jobs:
           python -c 'import json,sys; print(json.dumps({"catalogue_commit":sys.argv[1],"classifier_commit":sys.argv[2]},indent=2))' "$DATA_SHA" "$GITHUB_SHA" > site/site-meta.json
       - name: Compute paper-case annotations
         run: python eppa-tester/annotate_catalogue.py site/catalogue site/cases --jobs 4
-      - name: Compute exact obstacle and host-filter index
-        run: python eppa-tester/build_obstacles.py site/catalogue site/analysis --jobs 4
+      - name: Restore completed obstacle index for unchanged inputs
+        id: obstacle-cache
+        uses: actions/cache@v4
+        with:
+          path: site/analysis
+          key: eppa-obstacles-v2-${{ steps.snapshot.outputs.sha }}-${{ hashFiles('eppa-tester/eppa.cpp','eppa-tester/eppa_common.h','eppa-tester/eppa_cli.h','eppa-tester/eppa_families.h','eppa-tester/nauty_backend.cpp','eppa-tester/build_obstacles.py','eppa-tester/search_obstacles.py','eppa-tester/witness_io.py','eppa-tester/regression_catalogue.py') }}
+      - name: Compute exact obstacle and host-filter index with native partial-automorphism search
+        if: steps.obstacle-cache.outputs.cache-hit != 'true'
+        run: python eppa-tester/build_obstacles.py site/catalogue site/analysis --jobs 4 --native
+      - name: Verify complete obstacle snapshot
+        run: python eppa-tester/build_obstacles.py site/catalogue site/analysis --verify-only
       - name: Browser smoke test
         run: |
           npm install --no-save --no-package-lock playwright

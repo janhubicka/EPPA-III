@@ -135,3 +135,5 @@ actual positive copy. The dual index remains an independent regression.
 Coherence filters on induced queries test a representative embedding per
 maximal orbit; an unmatched representative of a larger maximal witness
 is unresolved, not evidence that no matching embedding exists.
+
+Native obstacle data now include the actual failing partial automorphism and, for sensitive types, an isomorphic EPPA copy (toggle the green view). Large orders are bucketed into small checksummed files so inspecting one host does not download every obstacle of that order. Successful website builds cache the complete verified index using the data and solver-source fingerprints; ordinary UI changes do not rerun the search.

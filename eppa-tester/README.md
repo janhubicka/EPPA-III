@@ -178,3 +178,5 @@ python3 search_obstacles.py larger-hosts.g6 --output obstacle-results --jobs 4 -
 ```
 
 The driver accepts arbitrary graph6 lists, independently of alltrans. Each completed labelled host is saved atomically, and failures/timeouts are explicit in runs.jsonl. Resume reuses only matching complete host/threshold records. Native and standalone solvers support order 128; graph-index supports extended graph6 as well. Worst-case search is still exponential. The existing order-25 dual obstruction index remains an independent cross-check, not a prerequisite for larger searches.
+
+For a supplied alltrans directory, use `python3 search_obstacles.py --orders 27 --output order27 --resume --timeout 600`. Arbitrary-order input is explicit: the driver records source SHA-256 hashes and the solver binary hash, rather than claiming completeness for a census that has not been provided. Checkpoint filenames include solver and threshold identities. The website index builder accepts `--native --checkpoint-dir DIR` and writes checksummed per-order shards; `--verify-only` checks coverage before publication.

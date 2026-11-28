@@ -84,7 +84,7 @@
       <p class="small muted">An <a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#eppa-obstacles">EPPA obstacle</a> is a minimal induced selection that fails EPPA in this host. Strict forbidden graphs have no EPPA embedding; embedding-sensitive obstacles depend on the chosen vertices.</p>
       <div id="obstaclesStatus" class="small muted" role="status"></div>
       <div id="obstacleDetail" hidden>
-        <div class="tools"><label>Obstacle orbit<select id="obstacleOrbit"></select></label><label class="check"><input type="checkbox" id="obstacleInHost"> Show strict obstacle in host</label></div>
+        <div class="tools"><label>Obstacle orbit<select id="obstacleOrbit"></select></label><label class="check"><input type="checkbox" id="obstacleInHost"> Show strict obstacle in host</label><label class="check" id="obstaclePositiveLabel" hidden><input type="checkbox" id="obstaclePositive"> Show an EPPA copy (green)</label></div>
         <svg id="obstacleDrawing" viewBox="0 0 320 260" aria-label="EPPA obstacle"></svg>
         <p id="obstacleDescription" class="small muted"></p>
         <div class="code-line"><code id="obstacleCode"></code><button id="obstacleQuery">Use as query graph</button></div>

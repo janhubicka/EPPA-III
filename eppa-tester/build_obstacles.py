@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Exact obstruction sidecars from complete, unthresholded maximal EPPA orbits."""
-import argparse, json, subprocess, tempfile
+import argparse, json, subprocess, tempfile, hashlib, re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import networkx as nx
 from build_eppa_catalogue import index,read,induced
 from witness_io import read_witnesses
 from regression_catalogue import compare
+from search_obstacles import run_host
 HERE=Path(__file__).resolve().parent
 def mask(S):return sum(1<<v for v in S)
 def run(rows):
@@ -52,23 +53,24 @@ def host_facts(H,gens,witnesses):
     return {"connected":nx.is_connected(H),"coconnected":nx.is_connected(nx.complement(H)),
             "primitive":primitive,"homogeneous":any(len(w["selected_vertices"])==n for w in witnesses)}
 
-def native_host(r,timeout):
+def native_host(r,timeout,checkpoint=None,solver_digest=None):
     code=r["host_graph6"];H=read(code)
     if r["status"]!="complete" or r["minimum_vertices"]!=1:
         raise ValueError("comparison requires an unthresholded complete host")
-    with tempfile.TemporaryDirectory(prefix="eppa-obstacles-") as tmp:
-        p=Path(tmp)/"host.g6";out=Path(tmp)/"out.json";log=Path(tmp)/"stderr.log"
-        p.write_text(code+"\n",encoding="ascii")
-        with log.open("w") as err:
-            proc=subprocess.run([str(HERE/"eppa"),"--format","g6","--include-disconnected","--obstacles",
-                                 "--json",str(out),str(p)],stdout=subprocess.DEVNULL,stderr=err,timeout=timeout)
-        if proc.returncode:raise RuntimeError(f"{code}: solver exit {proc.returncode}: {log.read_text()[-1500:]}")
-        data,_,_=read_witnesses(out)
-        if data["host_graph6"]!=code or data.get("obstacles_status")!="complete":
-            raise ValueError(f"{code}: incomplete search")
-        diff=compare(code,r["witnesses"],data["witnesses"])
-        if diff:raise ValueError(f"{code}: maximal witness discrepancy: {diff}")
-        return {"host_graph6":code,**host_facts(H,r["generators"],data["witnesses"]),"obstacles":data["obstacles"]}
+    if checkpoint is not None:
+        result=run_host(code,checkpoint,timeout,resume=True,solver_digest=solver_digest)
+        if result["status"]!="complete":raise RuntimeError(f"{code}: {result}")
+        data,_,_=read_witnesses(checkpoint/result["path"])
+    else:
+        with tempfile.TemporaryDirectory(prefix="eppa-obstacles-") as tmp:
+            tmp=Path(tmp)
+            result=run_host(code,tmp,timeout,solver_digest=solver_digest)
+            if result["status"]!="complete":raise RuntimeError(f"{code}: {result}")
+            data,_,_=read_witnesses(tmp/result["path"])
+    diff=compare(code,r["witnesses"],data["witnesses"])
+    if diff:raise ValueError(f"{code}: maximal witness discrepancy: {diff}")
+    return {"host_graph6":code,**host_facts(H,r["generators"],data["witnesses"]),
+            "obstacles":data["obstacles"]}
 
 def cross_check(native,dual):
     if len(native)!=len(dual):raise ValueError("native/dual coverage mismatch")
@@ -82,6 +84,40 @@ def cross_check(native,dual):
             diff=compare(code,old,new)
             if diff:raise ValueError(f"{code}: native/dual obstacle mismatch ({strict}): {diff}")
 
+def catalogue_files(path):
+    return sorted((p for p in path.glob("eppa*.jsonl") if re.fullmatch(r"eppa[0-9]{2,3}\.jsonl",p.name)),
+                  key=lambda p:int(p.stem[4:]))
+
+def write_json(path,value):
+    blob=(json.dumps(value,separators=(",",":"))+"\n").encode("utf-8")
+    path.write_bytes(blob)
+    return hashlib.sha256(blob).hexdigest()
+
+def verify_analysis(catalogue,output):
+    manifest=json.loads((output/"index.json").read_text())
+    if manifest.get("schema")!="eppa-obstacles-v2":raise ValueError("wrong analysis schema")
+    paths=catalogue_files(catalogue)
+    if [int(p.stem[4:]) for p in paths]!=[r["order"] for r in manifest["orders"]]:
+        raise ValueError("analysis order coverage mismatch")
+    for p,item in zip(paths,manifest["orders"]):
+        n=item["order"];codes={r["host_graph6"] for r in map(json.loads,p.read_text().splitlines())}
+        f=output/f"filters{n:02d}.json";blob=f.read_bytes()
+        if hashlib.sha256(blob).hexdigest()!=item["filters_sha256"]:raise ValueError("filter checksum mismatch")
+        meta=json.loads(blob)
+        if set(meta)!=codes or len(codes)!=item["hosts"]:raise ValueError("filter host coverage mismatch")
+        seen=set();total=0;strict=0
+        for shard,checksum in item["shards"].items():
+            if not re.fullmatch(r"[0-9a-f]{2}",shard):raise ValueError("bad shard name")
+            blob=(output/f"obstacles{n:02d}-{shard}.json").read_bytes()
+            if hashlib.sha256(blob).hexdigest()!=checksum:raise ValueError("obstacle checksum mismatch")
+            for code,rows in json.loads(blob).items():
+                if code in seen or code not in meta or meta[code]["obstacle_shard"]!=shard or len(rows)!=meta[code]["obstacle_count"]:
+                    raise ValueError("bad obstacle shard coverage")
+                seen.add(code);total+=len(rows);strict+=sum(o["strict"] for o in rows)
+        if seen!=codes or total!=item["obstacle_orbits"] or strict!=item["strict_orbits"]:
+            raise ValueError("obstacle coverage/count mismatch")
+    print("Verified analysis snapshot for",sum(r["hosts"] for r in manifest["orders"]),"hosts.",flush=True)
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("catalogue",type=Path);p.add_argument("output",type=Path)
@@ -89,17 +125,26 @@ def main():
     p.add_argument("--native",action="store_true",help="rerun native BFS and retain failing partial maps")
     p.add_argument("--cross-check-dual",action="store_true",help="compare native output with independent <=25 dual index")
     p.add_argument("--timeout",type=float,default=120)
+    p.add_argument("--checkpoint-dir",type=Path,help="reuse completed native per-host results")
+    p.add_argument("--verify-only",action="store_true")
     a=p.parse_args()
+    if a.verify_only:
+        verify_analysis(a.catalogue,a.output);return
+    if a.checkpoint_dir:
+        if not a.native:p.error("--checkpoint-dir requires --native")
+        a.checkpoint_dir.mkdir(parents=True,exist_ok=True)
+    solver_digest=hashlib.sha256((HERE/"eppa").read_bytes()).hexdigest() if a.native else None
     if a.cross_check_dual and not a.native:p.error("--cross-check-dual requires --native")
     if a.jobs<1 or a.timeout<=0:p.error("positive jobs and timeout required")
     a.output.mkdir(parents=True,exist_ok=True)
-    summary={"schema":"eppa-obstacles-v1","orders":[]}
-    for path in sorted(a.catalogue.glob("eppa[0-9][0-9].jsonl")):
-        n=int(path.stem[-2:]);rows=[json.loads(s) for s in path.read_text().splitlines()]
+    summary={"schema":"eppa-obstacles-v2","method":"native-bfs" if a.native else "dual-maxima","solver_sha256":solver_digest,"orders":[]}
+    for path in catalogue_files(a.catalogue):
+        n=int(path.stem[4:]);rows=[json.loads(s) for s in path.read_text().splitlines()]
+        if n>25 and (not a.native or a.cross_check_dual):raise ValueError("dual checker supports orders through 25; use native search")
         groups=[rows[i:i+128] for i in range(0,len(rows),128)]
         with ThreadPoolExecutor(max_workers=a.jobs) as ex:
             if a.native:
-                result=list(ex.map(lambda r:native_host(r,a.timeout),rows))
+                result=list(ex.map(lambda r:native_host(r,a.timeout,a.checkpoint_dir,solver_digest),rows))
                 if a.cross_check_dual:
                     dual=[r for batch in ex.map(run,groups) for r in batch]
                     cross_check(result,dual)
@@ -113,13 +158,22 @@ def main():
             from collections import Counter
             if Counter((len(o["selected_vertices"]),o["strict"]) for o in x["obstacles"])!=Counter((len(o["selected_vertices"]),o["strict"]) for o in y["obstacles"]):
                 raise ValueError("complement obstacle counts mismatch")
-        # Small filter metadata is separate from full obstruction embeddings.
-        stats={s:{**{k:v for k,v in r.items() if k not in ("obstacles","host_graph6")},"obstacle_count":len(r["obstacles"])} for s,r in by.items()}
-        (a.output/f"filters{n:02d}.json").write_text(json.dumps(stats,separators=(",",":"))+"\n")
-        (a.output/f"obstacles{n:02d}.json").write_text(json.dumps({s:r["obstacles"] for s,r in by.items()},separators=(",",":"))+"\n")
+        # Fetch only a small host-specific bucket, rather than tens of
+        # megabytes of obstacle data for a single order in the browser.
+        stats={};shards={}
+        for code,r in by.items():
+            shard=hashlib.sha256(code.encode("ascii")).hexdigest()[:2] if len(rows)>=1024 else "00"
+            stats[code]={**{k:v for k,v in r.items() if k not in ("obstacles","host_graph6")},
+                         "obstacle_count":len(r["obstacles"]),"obstacle_shard":shard}
+            shards.setdefault(shard,{})[code]=r["obstacles"]
+        filters_digest=write_json(a.output/f"filters{n:02d}.json",stats)
+        shard_digests={k:write_json(a.output/f"obstacles{n:02d}-{k}.json",v) for k,v in sorted(shards.items())}
         row={"order":n,"hosts":len(rows),"both_connected":sum(r["connected"] and r["coconnected"] for r in result),
              "obstacle_orbits":sum(len(r["obstacles"]) for r in result),
-             "strict_orbits":sum(o["strict"] for r in result for o in r["obstacles"])}
+             "strict_orbits":sum(o["strict"] for r in result for o in r["obstacles"]),
+             "filters_sha256":filters_digest,"shards":shard_digests}
         summary["orders"].append(row);print(json.dumps(row),flush=True)
+    if not summary["orders"]:raise ValueError("no catalogue order files")
     (a.output/"index.json").write_text(json.dumps(summary,indent=2)+"\n")
+    verify_analysis(a.catalogue,a.output)
 if __name__=="__main__":main()

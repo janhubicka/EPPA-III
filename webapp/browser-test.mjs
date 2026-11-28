@@ -111,6 +111,9 @@ try{
   await page.selectOption('#obstacleOrbit',sensitive);
   assert((await page.locator('#obstacleDescription').textContent()).includes('Embedding-sensitive'));
   assert.equal(await page.locator('#obstacleDrawing circle').count(),25);
+  assert((await page.locator('#obstacleDescription').textContent()).includes('Nonextendible partial automorphism:'));
+  await page.check('#obstaclePositive');
+  assert(await page.locator('#obstacleDrawing circle[fill="#18806e"]').count()>0);
   await page.click('#examplePentagon');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='DUW'&&document.querySelector('#obstaclesStatus').textContent.includes('No EPPA obstacles'),{},{timeout:30000});
   assert.equal(errors.length,0,errors.join('\n'));

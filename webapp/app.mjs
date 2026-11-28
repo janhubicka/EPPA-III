@@ -162,11 +162,12 @@ function openResult(item){
   if(link&&link.host!==item.record.host_graph6&&link.selected)
     setText('rankingStatus','Shared vertex labels require an exact catalogue graph6; the isomorphic host uses different labels.');
 }
-async function sidecar(cache,kind,n){
-  if(cache.has(n))return cache.get(n);
-  const data=await readJSON(analysisBase+'/'+kind+pad(n)+'.json');
-  if(cache.size>=2)cache.delete(cache.keys().next().value);
-  cache.set(n,data);return data;
+async function sidecar(cache,kind,n,shard=''){
+  const key=kind+pad(n)+(shard?'-'+shard:'');
+  if(cache.has(key))return cache.get(key);
+  const data=await readJSON(analysisBase+'/'+key+'.json');
+  if(cache.size>=4)cache.delete(cache.keys().next().value);
+  cache.set(key,data);return data;
 }
 async function loadHostFacts(record,token){
   setText('hostFacts','Loading host properties…');
@@ -183,7 +184,9 @@ async function loadObstacles(){
   const token=++obstacleToken,r=state.active.record;
   $('obstacleDetail').hidden=true;setText('obstaclesStatus','Loading exact minimal obstacle orbits…');
   try{
-    const data=(await sidecar(obstacleCache,'obstacles',r.order))[r.host_graph6];
+    const meta=(await sidecar(filterCache,'filters',r.order))[r.host_graph6];
+    if(!meta||!meta.obstacle_shard)throw Error('Missing obstacle shard');
+    const data=(await sidecar(obstacleCache,'obstacles',r.order,meta.obstacle_shard))[r.host_graph6];
     if(token!==obstacleToken||state.active?.record.host_graph6!==r.host_graph6)return;
     if(!Array.isArray(data))throw Error('Obstacle data unavailable for this host');
     hostObstacles=data;
@@ -191,7 +194,7 @@ async function loadObstacles(){
     setText('obstaclesStatus',data.length+' minimal obstacle orbit'+(data.length===1?'':'s')+'; '+data.filter(o=>o.strict).length+' strict.');
     const select=$('obstacleOrbit');select.replaceChildren();
     data.forEach((o,i)=>select.append(option('#'+(i+1)+' · '+o.selected_vertices.length+' vertices · '+(o.strict?'strict forbidden':'embedding-sensitive'),String(i))));
-    select.value='0';$('obstacleInHost').checked=false;
+    select.value='0';$('obstacleInHost').checked=false;$('obstaclePositive').checked=false;
     $('obstacleDetail').hidden=false;renderObstacle();
   }catch(e){if(token===obstacleToken)setText('obstaclesStatus',e.message);}
 }
@@ -201,24 +204,29 @@ function renderObstacle(){
   const inside=!o.strict||$('obstacleInHost').checked;
   $('obstacleInHost').disabled=!o.strict;
   if(!o.strict)$('obstacleInHost').checked=true;
-  const A=inside?state.A:decode(o.canonical_graph6),P=inside?state.P:layout(A.length,$('layout').value,A);
-  const S=new Set(inside?o.selected_vertices:vertices(A)),svg=$('obstacleDrawing');
+  const positive=$('obstaclePositive').checked&&Array.isArray(o.positive_vertices);
+  const inHost=inside||positive;
+  const A=inHost?state.A:decode(o.canonical_graph6||o.subgraph_graph6),P=inHost?state.P:layout(A.length,$('layout').value,A);
+  $('obstaclePositiveLabel').hidden=!Array.isArray(o.positive_vertices);
+  const S=new Set(positive?o.positive_vertices:inHost?o.selected_vertices:vertices(A)),svg=$('obstacleDrawing');
+  const edgeColor=positive?'#176b61':'#a63336',fillColor=positive?'#18806e':'#c64d50',strokeColor=positive?'#0d4c45':'#8b2229';
   svg.replaceChildren();
   for(const [u,v] of edgeList(A)){
     const red=S.has(u)&&S.has(v);
-    svg.append(elem('line',{x1:P[u].x,y1:P[u].y,x2:P[v].x,y2:P[v].y,stroke:red?'#a63336':'#c2cecc','stroke-width':red?2:0.85,'stroke-linecap':'round'}));
+    svg.append(elem('line',{x1:P[u].x,y1:P[u].y,x2:P[v].x,y2:P[v].y,stroke:red?edgeColor:'#c2cecc','stroke-width':red?2:0.85,'stroke-linecap':'round'}));
   }
   for(const i of vertices(A)){
     const p=P[i],red=S.has(i);
-    svg.append(elem('circle',{cx:p.x,cy:p.y,r:A.length>20?4.3:5.6,fill:red?'#c64d50':'#e1e9e7',stroke:red?'#8b2229':'#879e9a','stroke-width':1.2}));
-    const t=elem('text',{x:p.x+7,y:p.y-6,fill:red?'#8b2229':'#71837f','font-size':8});t.textContent=i;svg.append(t);
+    svg.append(elem('circle',{cx:p.x,cy:p.y,r:A.length>20?4.3:5.6,fill:red?fillColor:'#e1e9e7',stroke:red?strokeColor:'#879e9a','stroke-width':1.2}));
+    const t=elem('text',{x:p.x+7,y:p.y-6,fill:red?strokeColor:'#71837f','font-size':8});t.textContent=i;svg.append(t);
   }
   setText('obstacleCode',o.subgraph_graph6);
   setText('obstacleDescription',(o.strict?'Strict forbidden type: no induced copy in this host has EPPA.':'Embedding-sensitive: this selected copy fails, but an isomorphic copy has EPPA.')+' Minimal failing vertices: '+o.selected_vertices.join(', ')+'.'+(o.partial_automorphism?' Nonextendible partial automorphism: '+o.partial_automorphism.map(([u,v])=>u+' → '+v).join(', ')+'.':'')+(o.positive_vertices?' EPPA copy: '+o.positive_vertices.join(', ')+'.':''));
 }
 $('obstaclesPanel').addEventListener('toggle',()=>{if($('obstaclesPanel').open)loadObstacles();});
-$('obstacleOrbit').onchange=()=>{$('obstacleInHost').checked=false;renderObstacle();};
+$('obstacleOrbit').onchange=()=>{$('obstacleInHost').checked=false;$('obstaclePositive').checked=false;renderObstacle();};
 $('obstacleInHost').onchange=renderObstacle;
+$('obstaclePositive').onchange=renderObstacle;
 $('obstacleQuery').onclick=()=>{
   const o=hostObstacles[Number($('obstacleOrbit').value)];if(!o)return;
   const A=decode(o.subgraph_graph6);$('query').value=encode(A);$('mode').value='extension';modeChanged();queryEditor.load(A);$('toggleEditor').scrollIntoView({block:'nearest'});
