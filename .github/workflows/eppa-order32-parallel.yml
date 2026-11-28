@@ -1,0 +1,109 @@
+name: Parallel order-32 EPPA strata
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order32-parallel-request.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # The legacy census jobs use this lock as well. Workers never write the data branch.
+  group: eppa-bounded-expansion
+  cancel-in-progress: false
+jobs:
+  compute:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        part: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore pinned base and select one disjoint degree pair
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          set -euo pipefail
+          mkdir result
+          git fetch origin refs/heads/eppa-order32-data
+          git rev-parse FETCH_HEAD > result/base.txt
+          git archive FETCH_HEAD order32 | tar -x
+          python - <<'PY'
+          import json,os,sys
+          sys.path.insert(0,'eppa-tester')
+          # Validate the complete matrix independently of each worker.
+          r=json.load(open('eppa-tester/order32-parallel-request.json'))
+          strata=r['strata']
+          assert len(strata)==3 and len({s['degree'] for s in strata})==3
+          s=strata[int(os.environ['PART'])]
+          assert type(s['degree']) is int and 0<=s['degree']<16
+          assert type(r['seconds']) is int and 1<=r['seconds']<=300
+          assert type(r['host_timeout']) is int and 1<=r['host_timeout']<=90
+          json.dump({'strata':[s]},open('result/request.json','w'))
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write(f"DEGREE={s['degree']:02d}\nSECONDS_BUDGET={r['seconds']}\nHOST_TIMEOUT={r['host_timeout']}\n")
+          PY
+      - uses: actions/cache/restore@v4
+        with:
+          path: source32/alltrans32.tar
+          key: alltrans32-16a56f498afa4fb9cd63a7e8d9e0f297
+      - name: Build exact solver
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j 2
+      - name: Compute this degree pair only
+        run: |
+          python eppa-tester/order32_pilot.py --request result/request.json --archive source32/alltrans32.tar --output order32 --seconds "$SECONDS_BUDGET" --jobs 2 --host-timeout "$HOST_TIMEOUT"
+          cp -a "order32/degree$DEGREE" result/
+          cp order32/summary.json result/report.json
+          cat "result/degree$DEGREE/summary.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order32-part-${{ matrix.part }}
+          path: result/
+          retention-days: 7
+  merge:
+    needs: compute
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: source32/alltrans32.tar
+          key: alltrans32-16a56f498afa4fb9cd63a7e8d9e0f297
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: order32-part-*
+          path: parallel-results
+      - name: Verify and merge all three disjoint checkpoints
+        run: |
+          set -euo pipefail
+          python -m pip install networkx
+          git fetch origin refs/heads/eppa-order32-data
+          BASE=$(git rev-parse FETCH_HEAD)
+          git worktree add --detach /tmp/eppa32-merged "$BASE"
+          python eppa-tester/merge_order32_parallel.py --request eppa-tester/order32-parallel-request.json --archive source32/alltrans32.tar --root /tmp/eppa32-merged/order32 --results parallel-results --base "$BASE"
+          cat /tmp/eppa32-merged/order32/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish only the verified merged checkpoint
+        run: |
+          set -euo pipefail
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C /tmp/eppa32-merged add -A order32/
+          if ! git -C /tmp/eppa32-merged diff --cached --quiet; then
+            git -C /tmp/eppa32-merged commit -m "Merge three verified disjoint order-32 degree checkpoints from $GITHUB_SHA"
+          fi
+          git -C /tmp/eppa32-merged push origin HEAD:refs/heads/eppa-order32-data
