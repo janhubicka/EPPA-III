@@ -135,3 +135,21 @@ independent-four-set criterion and coset reduction in Clebsch, the
 Schläfli local symmetries and uniform-five-clique criterion, and the
 mixed-clique obstruction reduction. The final arbitrary-selection
 theorem surfaces and the manuscript figure identification remain open.
+
+## Clebsch structural extension batch
+
+CI run 46173459489 compiled BoundedIntersectionProfiles and
+TriangularUniformFocus. The only failing modules were the two new
+coordinate files: doc-comment placement before scoped set_option in
+ClebschCoordinates, and an over-broad rcases/try sequence in the
+Schläfli decidability instance. This batch corrects both.
+
+ClebschFourProfile introduces the independent-four-set and
+common-neighbour predicates, proves their invariance under ambient
+automorphisms, and implements the anchored extension theorem and
+sufficiency of uniform status for arbitrary selected subgraphs.
+Only the local triple-intersection identity uses a finite decision
+on 16^3 coordinate triples; the extension itself is structural and
+uses the compiled bounded-intersection theorem. The uniformity
+necessity and the forbidden-graph equivalence still require Lean proofs.
+The new declarations await exact-head CI.

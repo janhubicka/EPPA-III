@@ -572,3 +572,4 @@ import EPPAIII.Primitive.FiniteObstacleNegative
 import EPPAIII.Primitive.BoundedIntersectionProfiles
 import EPPAIII.Primitive.ClebschCoordinates
 import EPPAIII.Primitive.SchlafliLocalCoordinates
+import EPPAIII.Primitive.ClebschFourProfile

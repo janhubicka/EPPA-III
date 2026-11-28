@@ -84,11 +84,20 @@ def schlafliLocalAdj : SchlafliLocalLabel → SchlafliLocalLabel → Prop
   | some (Sum.inr (i,b)), some (Sum.inl A) => (i ∈ A ↔ b = true)
   | _, _ => False
 
-instance : DecidableRel schlafliLocalAdj := by
-  intro a b
-  rcases a with _ | (a | a) <;> rcases b with _ | (b | b) <;>
-    try rcases a with ⟨i,c⟩ <;> try rcases b with ⟨j,d⟩ <;>
-    unfold schlafliLocalAdj <;> infer_instance
+instance : DecidableRel schlafliLocalAdj
+  | none, none => isFalse (fun h => h)
+  | none, some (Sum.inl _) => isTrue trivial
+  | none, some (Sum.inr _) => isFalse (fun h => h)
+  | some (Sum.inl _), none => isTrue trivial
+  | some (Sum.inr _), none => isFalse (fun h => h)
+  | some (Sum.inl A), some (Sum.inl B) =>
+      inferInstanceAs (Decidable ((A \ B).card + (B \ A).card = 2))
+  | some (Sum.inr (i,_)), some (Sum.inr (j,_)) =>
+      inferInstanceAs (Decidable (i ≠ j))
+  | some (Sum.inl A), some (Sum.inr (i,b)) =>
+      inferInstanceAs (Decidable (i ∈ A ↔ b = true))
+  | some (Sum.inr (i,b)), some (Sum.inl A) =>
+      inferInstanceAs (Decidable (i ∈ A ↔ b = true))
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 4000000 in

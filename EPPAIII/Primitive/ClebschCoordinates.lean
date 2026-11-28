@@ -45,9 +45,9 @@ noncomputable def clebschLabelEquiv : Fin 16 ≃ ClebschCoordinate :=
       obtain ⟨v,hv⟩ := clebschLabel_surjective_bounded A.val A.property
       exact ⟨v,Subtype.ext hv⟩)
 
+set_option maxHeartbeats 2000000 in
 /-- Adjacency is determined by the cardinality of the symmetric difference:
 one connection vector, or its four-element complement. -/
-set_option maxHeartbeats 2000000 in
 theorem clebschLabel_adj : ∀ a b : Fin 16,
     clebschGraph.Adj a b ↔
       (clebschLabel a).card + (clebschLabel b).card =
@@ -114,9 +114,9 @@ theorem clebschLabel_card_formula : ∀ v : Fin 16, (clebschLabel v).card =
     if v = 0 then 0 else if clebschGraph.Adj 0 v then 1 else 2 := by
   decide
 
+set_option maxHeartbeats 2000000 in
 /-- Pairwise intersections are determined by equality, label size, and
 adjacency. This is the finite local formula used by the structural proof. -/
-set_option maxHeartbeats 2000000 in
 theorem clebschLabel_inter_card_formula : ∀ a b : Fin 16,
     (clebschLabel a ∩ clebschLabel b).card =
       if a = b then (clebschLabel a).card

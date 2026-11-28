@@ -1600,3 +1600,8 @@ import EPPAIII
 #print axioms EPPAIII.Primitive.schlafliLocalLabel_injective
 #print axioms EPPAIII.Primitive.schlafliLocalLabel_surjective_valid
 #print axioms EPPAIII.Primitive.schlafliLocalLabel_adj
+#print axioms EPPAIII.Primitive.clebschIndependentFour_auto
+#print axioms EPPAIII.Primitive.clebschCommonFour_auto
+#print axioms EPPAIII.Primitive.clebschLabel_triple_card_formula
+#print axioms EPPAIII.Primitive.clebsch_anchored_extension
+#print axioms EPPAIII.Primitive.clebsch_eppa_of_uniformFour
