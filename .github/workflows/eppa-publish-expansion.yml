@@ -55,6 +55,10 @@ jobs:
           from pathlib import Path
           p=Path('site/site-meta.json');m=json.loads(p.read_text());m['expansion_commit']=os.environ['EXPANSION_SHA'];m['classifier_commit']=os.environ['GITHUB_SHA'];p.write_text(json.dumps(m,indent=2)+'\n')
           PY
+      - name: Build exact graph-name and standard-layout overlay (no EPPA recomputation)
+        run: |
+          python eppa-tester/build_named_graphs.py site/catalogue site/named-graphs.json
+          node webapp/test-names-layouts.mjs site/named-graphs.json
       - name: Browser smoke tests on the enlarged snapshot
         run: |
           npm install --no-save --no-package-lock playwright

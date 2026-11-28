@@ -71,16 +71,34 @@ def johnson(n,k):
     return G
 
 def triangular_layout(n):
-    P=ring(n)
-    # Midpoints of chords coincide for opposite diagonals of an even polygon.
-    # Use a small radial perturbation so each pair has its own distinct point.
-    out=[]
-    for i,j in itertools.combinations(range(n),2):
-        x=(P[i][0]+P[j][0])/2;y=(P[i][1]+P[j][1])/2
-        # tiny deterministic offset toward one endpoint
-        x+=.075*P[i][0];y+=.075*P[i][1]
-        out.append([x,y])
-    return out
+    # A triangular array indexed by the edges {i,j} of K_n.
+    # Unlike chord midpoints, its vertices never pile up in the centre.
+    return [[j,i] for i,j in itertools.combinations(range(n),2)]
+
+def tutte_layout(G):
+    """Convex outer-face / barycentric drawing of a polyhedral graph."""
+    G=C.normalise(G)
+    ok,embedding=nx.check_planarity(G)
+    if not ok:return None
+    seen=set();faces=[]
+    for u,v in embedding.edges():
+        if (u,v) not in seen:
+            faces.append(embedding.traverse_face(u,v,seen))
+    outer=max(faces,key=len)
+    if len(outer)<3 or len(set(outer))!=len(outer):return None
+    fixed=dict(zip(outer,ring(len(outer))))
+    P=[fixed.get(v,[0.,0.])[:] for v in G]
+    for _ in range(600):
+        Q=[fixed[v][:] if v in fixed else [sum(P[w][k] for w in G[v])/len(G[v]) for k in range(2)] for v in G]
+        if max(math.dist(a,b) for a,b in zip(P,Q))<1e-9:P=Q;break
+        P=Q
+    return P
+
+def heawood():
+    G=nx.Graph();G.add_nodes_from(range(14))
+    G.add_edges_from((i,7+(i+d)%7) for i in range(7) for d in (0,1,3))
+    assert nx.is_isomorphic(G,nx.heawood_graph())
+    return G,ring(7)+ring(7,.54,phase=-math.pi/2+math.pi/7)
 
 def hypercube(d):
     G=nx.Graph();G.add_nodes_from(range(1<<d))
@@ -121,15 +139,16 @@ def model_list():
         ("Pentagonal prism",5,1,None,None)]:
         G,P=gp(n,k)
         if builtin is not None:assert nx.is_isomorphic(G,builtin()),name
+        if name=="Dodecahedral graph":P=tutte_layout(G)
         add(name,G,P,hog,[f"GP({n},{k})"])
-    add("Heawood graph",nx.heawood_graph(),None,1154)
+    G,P=heawood();add("Heawood graph",G,P,1154)
     add("Pappus graph",nx.pappus_graph())
     add("Coxeter graph",coxeter(),None,981)
-    add("Icosahedral graph",nx.icosahedral_graph())
-    add("Octahedral graph",nx.octahedral_graph())
+    G=nx.icosahedral_graph();add("Icosahedral graph",G,tutte_layout(G))
+    G=nx.octahedral_graph();add("Octahedral graph",G,tutte_layout(G))
     add("Tetrahedral graph",nx.tetrahedral_graph(),[[0,-1],[-1,.65],[1,.65],[0,0]])
-    add("Truncated cube graph",nx.truncated_cube_graph())
-    add("Truncated tetrahedral graph",nx.truncated_tetrahedron_graph())
+    G=nx.truncated_cube_graph();add("Truncated cube graph",G,tutte_layout(G))
+    G=nx.truncated_tetrahedron_graph();add("Truncated tetrahedral graph",G,tutte_layout(G))
     add("Wagner graph",C.wagner_graph(),ring(8),aliases=["Möbius ladder M8"])
     add("Clebsch graph",C.clebsch_graph())
     add("Schläfli graph",C.schlaefli_graph(),schlaefli_layout())
@@ -140,7 +159,14 @@ def model_list():
     # Other sporadic witnesses in the manuscript.
     add("R3 prism",nx.cartesian_product(C.rook(3),nx.complete_graph(2)))
     add("R3 and its complement with matching",C.r3_union_complement_matching())
-    add("Pappus graph",nx.pappus_graph())
+    G=nx.line_graph(nx.cubical_graph());add("Cuboctahedral graph",G,tutte_layout(G))
+    G=nx.line_graph(nx.dodecahedral_graph());add("Icosidodecahedral graph",G,tutte_layout(G))
+    V=list(itertools.combinations(range(7),3))
+    G=nx.Graph();G.add_nodes_from(range(len(V)))
+    G.add_edges_from((i,j) for i,j in itertools.combinations(G,2) if not set(V[i])&set(V[j]))
+    add("Odd graph O4",G,aliases=["Kneser graph KG(7,3)"])
+    G=nx.cartesian_product(nx.cartesian_product(nx.complete_graph(3),nx.complete_graph(3)),nx.complete_graph(3))
+    add("Hamming graph H(3,3)",G,rectangular(3,9))
     # Exact standard families, with useful natural coordinates.
     for n in range(1,MAX_ORDER+1):
         add(f"Complete graph K{n}",nx.complete_graph(n),ring(n) if n>1 else [[0,0]])

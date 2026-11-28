@@ -185,6 +185,18 @@ try{
   await page.click('#examplePentagon');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='DUW',{},{timeout:30000});
   assert((await page.locator('#results .result-class').first().textContent()).includes('Case 1'));
+  const registry=await page.evaluate(async()=>await(await fetch('named-graphs.json')).json());
+  const namedHost=Object.entries(registry.hosts).find(([code,r])=>registry.models[r.model].name==='Petersen graph');
+  assert(namedHost);
+  await page.selectOption('#mode','host');await page.fill('#query',namedHost[0]);await page.click('button[type=submit]');
+  await page.waitForFunction(code=>document.querySelector('#hostCode').textContent===code,namedHost[0],{timeout:30000});
+  assert.equal(await page.locator('#hostTitle').textContent(),'Petersen graph');
+  assert.equal(await page.locator('#hostHog').getAttribute('href'),'https://houseofgraphs.org/graphs/660');
+  assert((await page.locator('#results .result strong').first().textContent()).includes('Petersen graph'));
+  await page.selectOption('#layout','auto');
+  assert.equal(await page.locator('#layoutNote').textContent(),'Standard graph layout');
+  assert.equal(await page.locator('#drawing circle[data-v]').count(),10);
+  assert(await page.locator('#subHog').isVisible());
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('Browser smoke test passed: lookup, classification, coherence, dragging, custom selection, induced extension search.');
 }finally{await browser.close();}
