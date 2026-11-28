@@ -210,14 +210,36 @@ private theorem distinguished_member : ∀ x : Fin 27, x ∈ distinguishedFive �
 private theorem excluded_makes_O6 : ∀ z : Fin 27, ¬ allowedVertex z →
     ∃ x : Fin 27, SchlafliAlmostSix distinguishedFive z x := by decide
 
+/-- A compact computational presentation of the same adjacency
+relation. Each row stores its 27 neighbours as a bit mask. The finite
+identity relating it to the actual graph is checked once in the kernel,
+instead of repeatedly unfolding the double-six model during the local
+clique computation. -/
+private def localAdjMask (a : Fin 27) : Nat :=
+  (![134086782,132243645,119394619,81506871,45577263,24049695,134090625,132247362,119398084,81509832,45579216,24049632,2092860,14933690,52805046,88701870,110163870,16531065,54156661,89561965,110040925,63335667,95070955,108209883,107792871,95765975,64586703] : Fin 27 → Nat) a
+
+private def localFastAdj (a b : Fin 27) : Prop :=
+  (localAdjMask a).testBit b.val = true
+
+private instance (a b : Fin 27) : Decidable (localFastAdj a b) := by
+  unfold localFastAdj
+  infer_instance
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
+private theorem localFastAdj_iff : ∀ a b : Fin 27,
+    localFastAdj a b ↔ schlafliGraph.Adj a b := by decide
+
+private def localChildren (T : Finset (Fin 27)) : List (Finset (Fin 27)) :=
+  ((List.finRange 27).filter fun z =>
+    decide (allowedVertex z ∧ ∀ a ∈ T, a < z ∧ localFastAdj z a)).map
+      (fun z => insert z T)
+
 /-- Increasing clique enumeration for the normalized double-six
 calculation. No subgraph EPPA search is involved. -/
 private def localCliques : ℕ → List (Finset (Fin 27))
   | 0 => [∅]
-  | n + 1 => (localCliques n).flatMap fun T =>
-      ((List.finRange 27).filter fun z =>
-        decide (allowedVertex z ∧ ∀ a ∈ T, a < z ∧ schlafliGraph.Adj z a)).map
-          (fun z => insert z T)
+  | n + 1 => (localCliques n).flatMap localChildren
 
 /-- Coverage of the local enumeration follows by erasing the maximum.
 This proof does not use a finite decision about completeness. -/
@@ -241,12 +263,10 @@ private theorem localCliques_complete (n : ℕ) (T : Finset (Fin 27))
     have huCli : SchlafliCliqueSet U := fun a ha b hb hn =>
       hT a (hUs ha) b (hUs hb) hn
     have hPrev := ih U hU huCli (fun a ha => hAllowed a (hUs ha))
-    change T ∈ (localCliques n).flatMap (fun V =>
-      ((List.finRange 27).filter fun x =>
-        decide (allowedVertex x ∧ ∀ a ∈ V, a < x ∧ schlafliGraph.Adj x a)).map
-          (fun x => insert x V))
+    rw [localCliques]
     apply List.mem_flatMap.mpr
     refine ⟨U,hPrev,?_⟩
+    unfold localChildren
     apply List.mem_map.mpr
     refine ⟨z,?_,Finset.insert_erase hz⟩
     apply List.mem_filter.mpr
@@ -254,7 +274,7 @@ private theorem localCliques_complete (n : ℕ) (T : Finset (Fin 27))
     refine ⟨hAllowed z hz,?_⟩
     intro a ha
     have hlt : a < z := T.lt_max'_of_mem_erase_max' ha
-    exact ⟨hlt,hT z hz a (hUs ha) hlt.ne.symm⟩
+    exact ⟨hlt,(localFastAdj_iff z a).mpr (hT z hz a (hUs ha) hlt.ne.symm)⟩
 
 private def xLeft : Fin 10 → Fin 5 → Fin 27 :=
 ![![2,3,4,0,1],
@@ -301,16 +321,39 @@ instance (T : Finset (Fin 27)) : Decidable (LocalMixedOutcome T) := by
   unfold LocalMixedOutcome
   infer_instance
 
+/-- The finite decision is computed on the compact adjacency
+table, and transferred to the actual graph via its checked identity. -/
+private def FastLocalMixedOutcome (T : Finset (Fin 27)) : Prop :=
+  (∃ z : Fin 27, ∀ a ∈ T, localFastAdj z a) ∨
+    (∃ z ∈ distinguishedFive, ∃ x ∈ T,
+      z ∉ T ∧ ¬ localFastAdj z x ∧
+      ∀ a ∈ T, a ≠ x → localFastAdj z a) ∨
+    ∃ k : Fin 10, T = xRightSet k
+
+private instance (T : Finset (Fin 27)) : Decidable (FastLocalMixedOutcome T) := by
+  unfold FastLocalMixedOutcome
+  infer_instance
+
+private theorem fastLocalMixedOutcome_sound (T : Finset (Fin 27))
+    (h : FastLocalMixedOutcome T) : LocalMixedOutcome T := by
+  rcases h with ⟨z,hz⟩ | ⟨z,hz,x,hx,hn,hNx,hAdj⟩ | hX
+  · exact Or.inl ⟨z,fun a ha => (localFastAdj_iff z a).mp (hz a ha)⟩
+  · exact Or.inr (Or.inl ⟨z,hz,x,hn,hx,
+      fun h => hNx ((localFastAdj_iff z x).mpr h),
+      fun a ha hne => (localFastAdj_iff z a).mp (hAdj a ha hne)⟩)
+  · exact Or.inr (Or.inr hX)
+
 set_option maxRecDepth 100000 in
-set_option maxHeartbeats 80000000 in
+set_option maxHeartbeats 40000000 in
 private theorem local_mixed_check :
-    (localCliques 5).all (fun T => decide (LocalMixedOutcome T)) = true := by decide
+    (localCliques 5).all (fun T => decide (FastLocalMixedOutcome T)) = true := by decide
 
 private theorem local_mixed_outcome (T : Finset (Fin 27))
     (hc : T.card = 5) (hCli : SchlafliCliqueSet T)
     (hAllowed : ∀ z ∈ T, allowedVertex z) : LocalMixedOutcome T :=
-  of_decide_eq_true ((List.all_eq_true.mp local_mixed_check) T
-    (localCliques_complete 5 T hc hCli hAllowed))
+  fastLocalMixedOutcome_sound T
+    (of_decide_eq_true ((List.all_eq_true.mp local_mixed_check) T
+      (localCliques_complete 5 T hc hCli hAllowed)))
 
 /-- Once the first five-clique has been normalized, the second one
 forces one of the exact abstract induced patterns. -/

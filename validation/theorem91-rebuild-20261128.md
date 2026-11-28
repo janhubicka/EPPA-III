@@ -348,3 +348,27 @@ The previous consolidated CI run 46179563090 was still building when
 this new batch was prepared. Publish with CI skipped at the tip to
 avoid cancelling that expensive run. The named-model batch still needs
 its own exact-head build and axiom audit after the previous result.
+
+## Consolidated CI repair and faster local decision
+
+Run 46179563090 failed in TriangularLiteralObstacles on two uses
+of field notation .symm on a negated equality, and in
+SchlafliObstacleReduction on elaborating the recursive clique list in
+the coverage proof. The latter module took 466 seconds to process.
+The dependency-blocked modules did not compile, so neither complete
+triangular nor complete Schläfli may yet be marked verified.
+
+The triangular fix explicitly reverses the equality in each proof.
+The Schläfli fix factors the one-step enumeration into localChildren
+and rewrites with the recurrence equation rather than trying to
+change to an elaborated filter. The local enumeration and outcome
+test now use a 27-row bit-mask adjacency table whose equivalence to
+the original double-six adjacency is checked in Lean. A soundness
+lemma translates the fast decision predicate into the original
+mathematical one. The clique coverage argument and statement are
+unchanged. This avoids repeatedly evaluating the original
+Finset-based adjacency and avoids searching for the missing vertex
+outside the five-clique.
+
+The entire named-Taylor implementation is included in the next build.
+No new claim of successful compilation or axiom audit is made.

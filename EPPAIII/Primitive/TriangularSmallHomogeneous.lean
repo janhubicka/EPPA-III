@@ -5,6 +5,7 @@ import EPPAIII.TwoGraphs.HomogeneityTransport
 import EPPAIII.CliqueCovers.CliqueUnionHomogeneity
 import EPPAIII.EPPA.ComplementTransport
 import Mathlib.Data.Fin.VecNotation
+import Mathlib.Data.Fintype.Powerset
 
 /-!
 # Small triangular graphs are homogeneous

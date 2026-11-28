@@ -108,7 +108,7 @@ private theorem incident_of_no_diamond {V : Type*} [DecidableEq V]
   · subst t
     exact Or.inr he
   exact (hNo (triangular_extra_edge_gives_diamond S hxy hxz hyz
-    hxt hty.symm htz.symm hA hB hC (he ▸ e.property))).elim
+    hxt (fun h => hty h.symm) (fun h => htz h.symm) hA hB hC (he ▸ e.property))).elim
 
 private theorem no_three_incident {V : Type*} [DecidableEq V]
     {S : Set (TwoSet V)} {a b : TwoSet V}
