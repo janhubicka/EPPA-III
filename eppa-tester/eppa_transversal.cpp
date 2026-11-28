@@ -14,7 +14,7 @@
  *     obstruction hypergraph and repeats until every candidate passes.
  */
 
-#include "eppa_common.h"
+#include "eppa_cli.h"
 
 namespace {
 
@@ -249,6 +249,11 @@ void print_help(const char *progname) {
               "width w\n");
   std::printf("  -n, --no-blocks      Disable block-system visualization in "
               "SVG output\n");
+  std::printf("  --threshold a/b      Require at least ceil(a*n/b) vertices\n");
+  std::printf("  --json FILE          Write labelled maximal witness selections; no drawings by default\n");
+  std::printf("  --svg                Also render legacy SVG and metadata with --json\n");
+  std::printf("  --include-disconnected  Solve disconnected hosts (default in legacy mode)\n");
+  std::printf("  --skip-disconnected     Skip disconnected hosts before group computation\n");
   std::printf("  --help               Show this help\n");
 }
 
@@ -257,7 +262,9 @@ void print_help(const char *progname) {
 int main(int argc, char **argv) {
   std::string format = "gap";
   std::string base_filename = "subgraph";
-  bool only_half = false;
+  Occupancy occupancy;
+  std::string json_path;
+  bool draw = false, allow_disconnected = false, skip_disconnected = false;
   int best_n = 1;
   double target_width = 0.0;
 
@@ -265,6 +272,11 @@ int main(int argc, char **argv) {
       {"format", required_argument, 0, 'f'},
       {"base", required_argument, 0, 'b'},
       {"half", no_argument, 0, 'H'},
+      {"threshold", required_argument, 0, 'T'},
+      {"json", required_argument, 0, 'J'},
+      {"svg", no_argument, 0, 'S'},
+      {"include-disconnected", no_argument, 0, 'D'},
+      {"skip-disconnected", no_argument, 0, 'd'},
       {"best", required_argument, 0, 'B'},
       {"width", required_argument, 0, 'w'},
       {"no-blocks", no_argument, 0, 'n'},
@@ -272,7 +284,7 @@ int main(int argc, char **argv) {
       {0, 0, 0, 0}};
 
   int opt = 0;
-  while ((opt = getopt_long(argc, argv, "f:b:HB:w:nh", long_options, nullptr)) !=
+  while ((opt = getopt_long(argc, argv, "f:b:HT:J:SDdB:w:nh", long_options, nullptr)) !=
          -1) {
     switch (opt) {
     case 'f':
@@ -282,8 +294,18 @@ int main(int argc, char **argv) {
       base_filename = optarg;
       break;
     case 'H':
-      only_half = true;
+      occupancy.set("1/2");
       break;
+    case 'T':
+      try { occupancy.set(optarg); }
+      catch (const std::exception& e) {
+        std::cerr << e.what() << "\n"; return 1;
+      }
+      break;
+    case 'J': json_path = optarg; break;
+    case 'S': draw = true; break;
+    case 'D': allow_disconnected = true; break;
+    case 'd': skip_disconnected = true; break;
     case 'B':
       best_n = std::stoi(optarg);
       break;
@@ -322,14 +344,25 @@ int main(int argc, char **argv) {
 
   rescale_coords_to_width(target_width);
 
-  if (optind < argc)
-    read_generators(argv[optind]);
-  else
-    find_all_automorphisms();
+  if (g.nvertices == 0) {
+    std::cerr << "Empty host is not supported\n"; return 1;
+  }
+  if ((skip_disconnected || (!json_path.empty() && !allow_disconnected)) &&
+      !host_connected()) {
+    write_witness_json(json_path, occupancy, "skipped_disconnected", "none", "none", {});
+    std::cerr << "Disconnected host skipped\n";
+    return 0;
+  }
+  if (!json_path.empty() && !draw &&
+      (homogeneous_cluster(false) || homogeneous_cluster(true))) {
+    write_witness_json(json_path, occupancy, "complete", "homogeneous-cluster", "none", {all_vertices()});
+    return 0;
+  }
+  const std::string backend = init_solver_group(optind < argc ? argv[optind] : nullptr);
 
   seed_obstructions();
 
-  const int min_subgraph_size = only_half ? (g.nvertices + 1) / 2 : 1;
+  const int min_subgraph_size = occupancy.minimum();
   std::vector<subgraph> true_maximal_eppa;
   std::unordered_set<subgraph, SubgraphHash> verified_set;
 
@@ -397,6 +430,8 @@ int main(int argc, char **argv) {
             << " UNIQUE isomorphism classes of maximal EPPA subgraphs!"
             << std::endl;
 
+  write_witness_json(json_path, occupancy, "complete", "exact-transversal", backend, unique_maximal);
+  if (!json_path.empty() && !draw) return 0;
   const std::vector<vertex_map> &gens_for_label =
       !automorphisms.empty() ? automorphisms : generators;
   std::string graph_label = compute_graph_label(gens_for_label, g.nvertices);
@@ -405,7 +440,7 @@ int main(int argc, char **argv) {
 
   report_host_summary(graph_label);
   emit_maximal_subgraphs(unique_maximal, base_filename, graph_label,
-                         block_system, only_half, best_n, /*emit_dot=*/false);
+                         block_system, false, best_n, /*emit_dot=*/false);
 
   return 0;
 }
