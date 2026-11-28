@@ -25,6 +25,7 @@ std::vector<subgraph> maximal_transversals;
 size_t transversal_nwill_extend = 0;
 
 void add_obstruction_orbit(const subgraph &obs) {
+  EPPA_REQUIRE(obs.count()>=2 && !obstruction_set.count(obs));
   minimal_obstructions.push_back(obs);
   for (const auto &img : expand_orbit(obs)) {
     if (obstruction_set.insert(img).second) {
@@ -260,7 +261,7 @@ void print_help(const char *progname) {
 
 } // namespace
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv) try {
   std::string format = "gap";
   std::string base_filename = "subgraph";
   Occupancy occupancy;
@@ -311,10 +312,13 @@ int main(int argc, char **argv) {
     case 'D': allow_disconnected = true; break;
     case 'd': skip_disconnected = true; break;
     case 'B':
-      best_n = std::stoi(optarg);
+      { size_t end=0; best_n=std::stoi(optarg,&end);
+        if(end!=std::string(optarg).size()||best_n<=0)throw std::runtime_error("--best requires a positive integer"); }
       break;
     case 'w':
-      target_width = std::stod(optarg);
+      { size_t end=0; target_width=std::stod(optarg,&end);
+        if(end!=std::string(optarg).size()||!valid_coordinate(target_width)||target_width<=0)
+          throw std::runtime_error("--width requires a positive finite coordinate range"); }
       break;
     case 'n':
       show_blocks = false;
@@ -346,7 +350,14 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+  if(argc-optind>1)throw std::runtime_error("unexpected positional arguments");
+  if(skip_disconnected&&allow_disconnected)throw std::runtime_error("conflicting disconnected-host options");
+  if(draw&&json_path.empty())throw std::runtime_error("--svg requires --json (legacy mode already draws)");
+  validate_host();
   rescale_coords_to_width(target_width);
+  validate_host();
+  const bool supplied=optind<argc;
+  if(supplied) read_generators(argv[optind]);
 
   if (g.nvertices == 0) {
     std::cerr << "Empty host is not supported\n"; return 1;
@@ -371,7 +382,7 @@ int main(int argc, char **argv) {
       return 0;
     }
   }
-  const std::string backend = init_solver_group(optind < argc ? argv[optind] : nullptr);
+  const std::string backend = init_solver_group(supplied);
 
   seed_obstructions();
 
@@ -392,6 +403,7 @@ int main(int argc, char **argv) {
     std::cerr << "Generated " << maximal_transversals.size()
               << " candidate transversals." << std::endl;
     if (maximal_transversals.empty()) {
+      EPPA_REQUIRE(min_subgraph_size>1);
       std::cerr << "No transversals found of required size!" << std::endl;
       break;
     }
@@ -456,5 +468,7 @@ int main(int argc, char **argv) {
                          block_system, false, best_n, /*emit_dot=*/false);
 
   return 0;
+} catch(const std::exception &e) {
+  std::fprintf(stderr,"EPPA error: %s\n",e.what());
+  return 1;
 }
-

@@ -45,6 +45,7 @@ class FoundSubgraphs {
 
 public:
   explicit FoundSubgraphs(int n) {
+    EPPA_REQUIRE(n>=1&&n<=max_vertices);
     if (n <= 28)
       dense.resize(((1ULL << n) + 63) / 64);
   }
@@ -52,12 +53,14 @@ public:
     if (dense.empty())
       return sparse.find(S) != sparse.end();
     uint64_t m = S.to_ullong();
+    EPPA_CHECK((S&all_vertices())==S && (m>>6)<dense.size());
     return (dense[m >> 6] >> (m & 63)) & 1ULL;
   }
   bool insert(const subgraph &S) {
     if (dense.empty())
       return sparse.insert(S).second;
     uint64_t m = S.to_ullong(), mask = 1ULL << (m & 63);
+    EPPA_CHECK((S&all_vertices())==S && (m>>6)<dense.size());
     uint64_t &word = dense[m >> 6];
     if (word & mask)
       return false;
@@ -146,7 +149,7 @@ bool check_extension_property(
       seen = true;
     }
   }
-  assert(seen);
+  EPPA_REQUIRE(seen && H[new_vertex]);
   H_vertices.push_back(new_vertex);
 
   vertex_map current_map;
@@ -177,9 +180,20 @@ bool check_extension_property(
       }
     }
   }
-  if (pruning)
-    return check_extension_property_rec<true>(H, H_vertices, current_map,
-        static_cast<int>(H_vertices.size()), found, classes);
+  if (pruning) {
+    bool answer=check_extension_property_rec<true>(H,H_vertices,current_map,
+        static_cast<int>(H_vertices.size()),found,classes);
+#ifdef EPPA_SANITY
+    EPPA_REQUIRE(current_map.size()==0);
+    if(g.nvertices<=12) {
+      auto old_count=nwill_extend;
+      EPPA_REQUIRE(answer==check_extension_property_rec<false>(H,H_vertices,current_map,
+        static_cast<int>(H_vertices.size()),found,classes));
+      nwill_extend=old_count;
+    }
+#endif
+    return answer;
+  }
 #endif
   return check_extension_property_rec<false>(H, H_vertices, current_map,
       static_cast<int>(H_vertices.size()), found, classes);
@@ -220,6 +234,7 @@ void add_candidate(std::vector<subgraph> &candidates, const subgraph &sg,
 void record_failure(const subgraph &current,
                     std::unordered_set<subgraph, SubgraphHash> &failed,
                     std::array<std::vector<subgraph>, max_vertices> &failed_by_vertex) {
+  EPPA_REQUIRE(current.count()>=2);
   nfailed++;
   std::fprintf(stderr, "New failed subgraph: ");
   for (int j = 0; j < g.nvertices; j++)
@@ -310,7 +325,7 @@ void find_subgraphs_bfs(
       bool skip_found =
           (optimization_found && found.contains(current));
 
-      assert(!skip_failed || !skip_found);
+      EPPA_REQUIRE(!skip_failed || !skip_found);
       if (!skip_failed && !skip_found && !failed.empty()) {
         if (contains_failed_subset(current, v, vertices, nv, failed,
                                    failed_by_vertex)) {
@@ -522,7 +537,8 @@ void emit_failure_analysis(
       std::string meta_filename =
           base_filename + "_failure_" + num_buf + suffix + ".txt";
       std::ofstream meta_out(meta_filename);
-      if (meta_out) {
+      if (!meta_out) throw std::runtime_error("cannot write "+meta_filename);
+      {
         std::vector<int> nodes;
         for (int v = 0; v < g.nvertices; v++)
           if (H[v])
@@ -572,6 +588,8 @@ void emit_failure_analysis(
               g_edges++;
         meta_out << "GraphEdges: " << g_edges << "\n";
         meta_out << "GraphGraph6: " << to_graph6(full_graph, false) << "\n";
+        meta_out.close();
+        if(!meta_out)throw std::runtime_error("failed writing "+meta_filename);
       }
     }
   }
@@ -603,7 +621,7 @@ void print_help(const char *progname) {
 
 } // namespace
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv) try {
   std::string format = "gap";
   std::string base_filename = "subgraph";
   Occupancy occupancy;
@@ -654,10 +672,13 @@ int main(int argc, char **argv) {
     case 'D': allow_disconnected = true; break;
     case 'd': skip_disconnected = true; break;
     case 'B':
-      best_n = std::stoi(optarg);
+      { size_t end=0; best_n=std::stoi(optarg,&end);
+        if(end!=std::string(optarg).size()||best_n<=0)throw std::runtime_error("--best requires a positive integer"); }
       break;
     case 'w':
-      target_width = std::stod(optarg);
+      { size_t end=0; target_width=std::stod(optarg,&end);
+        if(end!=std::string(optarg).size()||!valid_coordinate(target_width)||target_width<=0)
+          throw std::runtime_error("--width requires a positive finite coordinate range"); }
       break;
     case 'n':
       show_blocks = false;
@@ -689,7 +710,14 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+  if(argc-optind>1)throw std::runtime_error("unexpected positional arguments");
+  if(skip_disconnected&&allow_disconnected)throw std::runtime_error("conflicting disconnected-host options");
+  if(draw&&json_path.empty())throw std::runtime_error("--svg requires --json (legacy mode already draws)");
+  validate_host();
   rescale_coords_to_width(target_width);
+  validate_host();
+  const bool supplied=optind<argc;
+  if(supplied) read_generators(argv[optind]);
 
   if (g.nvertices == 0) {
     std::cerr << "Empty host is not supported\n"; return 1;
@@ -714,7 +742,7 @@ int main(int argc, char **argv) {
       return 0;
     }
   }
-  const std::string backend = init_solver_group(optind < argc ? argv[optind] : nullptr);
+  const std::string backend = init_solver_group(supplied);
 
   std::unordered_set<subgraph, SubgraphHash> failed_set;
   auto maximal_subgraphs = find_maximal_extension_subgraphs(&failed_set);
@@ -736,5 +764,7 @@ int main(int argc, char **argv) {
                         best_n);
 
   return 0;
+} catch(const std::exception &e) {
+  std::fprintf(stderr,"EPPA error: %s\n",e.what());
+  return 1;
 }
-

@@ -3,6 +3,9 @@
 #include "eppa_common.h"
 #include "eppa_families.h"
 #include <stdexcept>
+#include <unistd.h>
+#include <cerrno>
+#include <sys/stat.h>
 
 #ifdef EPPA_WITH_NAUTY
 std::vector<std::vector<int>> eppa_nauty_generators(
@@ -74,34 +77,136 @@ inline bool homogeneous_cluster(bool complement) {
   return true;
 }
 
-inline std::string init_solver_group(const char* supplied) {
-  if (supplied) {
-    read_generators(supplied);
-    return "supplied-generators";
-  }
+inline std::string init_solver_group(bool supplied) {
+  automorphisms.clear();
+  if(!supplied) generators.clear();
 #ifdef EPPA_WITH_NAUTY
   std::vector<std::pair<int,int>> edges;
-  for (int i=0; i<g.nvertices; ++i)
-    for (int j=i+1; j<g.nvertices; ++j)
-      if (g.is_edge(i,j)) edges.emplace_back(i,j);
-  generators.clear();
-  automorphisms.clear();
-  for (const auto& perm : eppa_nauty_generators(g.nvertices, edges)) {
+  for(int i=0;i<g.nvertices;++i)
+    for(int j=i+1;j<g.nvertices;++j)
+      if(g.is_edge(i,j))edges.emplace_back(i,j);
+  for(const auto &perm:eppa_nauty_generators(g.nvertices,edges)) {
+    if(perm.size()!=static_cast<size_t>(g.nvertices))
+      throw std::runtime_error("nauty permutation has wrong order");
     vertex_map m;
-    for (int i=0; i<g.nvertices; ++i) {
-      int v=perm.at(i);
-      if (v<0 || v>=g.nvertices || m.used[v] || !m.can_extend(i,v))
+    for(int i=0;i<g.nvertices;++i) {
+      int v=perm[i];
+      if(v<0||v>=g.nvertices||m.used[v]||!m.can_extend(i,v))
         throw std::runtime_error("nauty returned invalid automorphism");
       m.add(i,v);
     }
-    generators.push_back(m);
+    bool duplicate=false;
+    for(const auto &p:generators) {
+      bool equal=true;
+      for(int i=0;i<g.nvertices;++i) if(p.image(i)!=m.image(i)) {equal=false;break;}
+      if(equal){duplicate=true;break;}
+    }
+    if(!duplicate)generators.push_back(m);
   }
-  return "nauty";
+  return supplied?"nauty-with-validated-hints":"nauty";
 #else
+  // A proper subgroup cannot certify completeness of the ambient orbit
+  // list. Without nauty, recompute the full group; never silently trust [].
+  generators.clear();
   find_all_automorphisms();
+  EPPA_REQUIRE(!automorphisms.empty());
   return "enumerated-automorphisms";
 #endif
 }
+
+inline void validate_host() {
+  if(g.nvertices<1||g.nvertices>max_vertices)
+    throw std::runtime_error("unsupported host order");
+  if(g.has_coords) {
+    EPPA_REQUIRE(g.coords.size()==static_cast<size_t>(g.nvertices));
+    EPPA_REQUIRE(g.goodness.size()==g.coords.size());
+    for(size_t i=0;i<g.coords.size();++i)
+      if(!valid_coordinate(g.coords[i].x)||!valid_coordinate(g.coords[i].y)
+         ||!std::isfinite(g.goodness[i])||g.goodness[i]<=0)
+        throw std::runtime_error("invalid layout");
+  }
+#ifdef EPPA_SANITY
+  for(int i=0;i<max_vertices;++i)for(int j=0;j<max_vertices;++j) {
+    EPPA_REQUIRE(g.is_edge(i,j)==g.is_edge(j,i));
+    if(i==j||i>=g.nvertices||j>=g.nvertices)EPPA_REQUIRE(!g.is_edge(i,j));
+    if(i<64&&j<64) EPPA_REQUIRE(g.is_edge(i,j)==bool((g.adjacency64(i)>>j)&1));
+  }
+#endif
+}
+
+// An independent exhaustive oracle for the complete output, on small hosts.
+// Enumerate all partial induced maps, and mark their domain/image unions
+// whenever the *legacy* exact extension search says no. Then derive all
+// literal maximal sets and independently quotient by the full group.
+#ifdef EPPA_SANITY
+inline void oracle_bad_sets(int u,vertex_map &p,std::vector<bool> &bad) {
+  if(u==g.nvertices) {
+    const auto S=(p.mapped|p.used).to_ullong();
+    if(!bad[S]) {
+      vertex_map ref=p;
+      if(!extends_to_automorphism_rec(ref,0)) bad[S]=true;
+    }
+    return;
+  }
+  oracle_bad_sets(u+1,p,bad);
+  for(int v=0;v<g.nvertices;++v) if(!p.used[v]&&p.can_extend(u,v)) {
+    p.add(u,v);oracle_bad_sets(u+1,p,bad);p.pop();
+  }
+}
+inline void audit_small_output(const std::vector<subgraph>&maximal,const Occupancy&threshold) {
+  if(g.nvertices>7)return;
+  const unsigned limit=1U<<g.nvertices;
+  std::vector<bool> bad(limit,false);
+  vertex_map p;oracle_bad_sets(0,p,bad);
+  for(int i=0;i<g.nvertices;++i)
+    for(unsigned S=1;S<limit;++S)if(S&(1U<<i)) bad[S]=bad[S]||bad[S^(1U<<i)];
+  std::vector<vertex_map> full_group;
+  find_automorphisms_rec(p,full_group,0);
+  EPPA_REQUIRE(!full_group.empty());
+  auto canonical=[&](const subgraph &S) {
+    auto best=S.to_ullong();
+    for(const auto &a:full_group)best=std::min(best,apply_automorphism(S,a).to_ullong());
+    return best;
+  };
+  std::set<unsigned long long> expected,actual;
+  for(unsigned S=1;S<limit;++S) {
+    if(bad[S]||__builtin_popcount(S)<threshold.minimum())continue;
+    bool max=true;
+    for(int i=0;i<g.nvertices;++i)if(!(S&(1U<<i))&&!bad[S|(1U<<i)]){max=false;break;}
+    if(max)expected.insert(canonical(subgraph(S)));
+  }
+  for(const auto &S:maximal)if(S.count()>=static_cast<size_t>(threshold.minimum()))
+    EPPA_REQUIRE(actual.insert(canonical(S)).second);
+  EPPA_REQUIRE(actual==expected);
+}
+#endif
+
+// Publish JSON atomically: no successful-looking partial record on an I/O
+// error, signal, or crash. An existing destination survives a failed run.
+// The sibling temporary path is unique even with concurrent solver invocations.
+class AtomicJSON {
+  std::string temporary,target;
+public:
+  std::ofstream out;
+  explicit AtomicJSON(const std::string &path):target(path) {
+    std::string pattern=path+".tmp.XXXXXX";
+    std::vector<char> buf(pattern.begin(),pattern.end());buf.push_back('\0');
+    int fd=mkstemp(buf.data());
+    if(fd<0)throw std::runtime_error("cannot create temporary output for "+path);
+    temporary=buf.data();
+    if(close(fd)!=0){std::remove(temporary.c_str());throw std::runtime_error("cannot close temporary output");}
+    out.open(temporary,std::ios::binary|std::ios::trunc);
+    if(!out){std::remove(temporary.c_str());throw std::runtime_error("cannot open temporary output");}
+  }
+  ~AtomicJSON(){if(!temporary.empty())std::remove(temporary.c_str());}
+  void commit() {
+    out.close();
+    if(!out)throw std::runtime_error("failed writing "+target);
+    if(std::rename(temporary.c_str(),target.c_str())!=0)
+      throw std::runtime_error("cannot publish "+target);
+    temporary.clear();
+  }
+};
 
 // graph6 strings contain printable ASCII only; std::quoted escapes backslashes.
 // The selection preserves the actual labelled embedding, not merely its type.
@@ -109,8 +214,28 @@ inline void write_witness_json(const std::string& path, const Occupancy& thresho
     const std::string& status, const std::string& method, const std::string& backend,
     const std::vector<subgraph>& maximal) {
   if (path.empty()) return;
-  std::ofstream out(path);
-  if (!out) throw std::runtime_error("cannot open JSON output: " + path);
+  if(status=="complete") {
+    const subgraph full=all_vertices();
+    std::unordered_set<subgraph,SubgraphHash> unique;
+    for(const auto &S:maximal) {
+      EPPA_REQUIRE(S.any() && (S&full)==S);
+      EPPA_REQUIRE(unique.insert(S).second);
+    }
+    if(threshold.minimum()==1) EPPA_REQUIRE(!maximal.empty());
+#ifdef EPPA_SANITY
+    audit_small_output(maximal,threshold);
+#endif
+  } else {
+    EPPA_REQUIRE(status=="skipped_disconnected" && maximal.empty());
+  }
+  // Never overwrite a directory, device, FIFO or symlink. In particular
+  // /dev/full must fail, not be replaced by an ordinary file.
+  struct stat st{};
+  if(lstat(path.c_str(),&st)==0) {
+    if(!S_ISREG(st.st_mode))throw std::runtime_error("JSON output must be a regular file");
+  } else if(errno!=ENOENT)throw std::runtime_error("cannot inspect JSON destination");
+  AtomicJSON writer(path);
+  auto &out=writer.out;
   out << "{\n  \"schema\": \"eppa-witnesses-v1\",\n"
       << "  \"host_graph6\": " << std::quoted(to_graph6(all_vertices(),false))
       << ",\n  \"threshold\": {\"numerator\": " << threshold.numerator
@@ -135,7 +260,6 @@ inline void write_witness_json(const std::string& path, const Occupancy& thresho
     out << "], \"subgraph_graph6\": " << std::quoted(to_graph6(S,false)) << "}";
   }
   out << "\n  ]\n}\n";
-  out.close();
-  if (!out) throw std::runtime_error("failed writing JSON: " + path);
+  writer.commit();
 }
 #endif

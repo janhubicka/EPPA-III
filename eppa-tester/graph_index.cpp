@@ -40,6 +40,10 @@ int main() {
       int n=static_cast<unsigned char>(s[0])-63;
       if (n<1 || n>62 || s.size()!=1+static_cast<size_t>((n*(n-1)/2+5)/6))
         throw std::runtime_error("invalid small graph6");
+      for(unsigned char ch:s)if(ch<63||ch>126)throw std::runtime_error("invalid graph6 byte");
+      const int bits=n*(n-1)/2;
+      if(bits%6 && ((s.back()-63)&((1<<(6-bits%6))-1)))
+        throw std::runtime_error("nonzero graph6 padding");
       std::vector<std::vector<bool>> a(n,std::vector<bool>(n));
       Edges e,c;
       int k=0;
@@ -51,6 +55,19 @@ int main() {
       }
       const auto h=eppa_nauty_info(n,e), hc=eppa_nauty_info(n,c);
       if (h.empty() || hc.empty()) throw std::runtime_error("missing canonical labelling");
+      for(const auto *info:{&h,&hc}) {
+        for(size_t p=0;p<info->size();++p) {
+          const auto &perm=(*info)[p];
+          if(perm.size()!=static_cast<size_t>(n))throw std::runtime_error("bad nauty permutation length");
+          std::vector<bool> seen(n,false);
+          for(int v:perm) {
+            if(v<0||v>=n||seen[v])throw std::runtime_error("bad nauty permutation");
+            seen[v]=true;
+          }
+          if(p)for(int i=0;i<n;++i)for(int j=0;j<i;++j)
+            if(a[i][j]!=a[perm[i]][perm[j]])throw std::runtime_error("bad nauty generator");
+        }
+      }
       std::cout << "{\"graph6\":" << std::quoted(s)
         << ",\"canonical\":" << std::quoted(code(a,h[0],false))
         << ",\"complement_canonical\":" << std::quoted(code(a,hc[0],true))
@@ -60,5 +77,6 @@ int main() {
       for(size_t i=1;i<h.size();++i) { if(i>1) std::cout << ","; array(h[i]); }
       std::cout << "]}\n";
     }
+    if(std::cin.bad()||!std::cout.flush())throw std::runtime_error("graph-index I/O failure");
   } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

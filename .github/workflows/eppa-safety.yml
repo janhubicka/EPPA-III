@@ -1,0 +1,69 @@
+name: EPPA sanitizers and fail-closed audit
+on:
+  push:
+    branches: [eppa-safety-audit]
+    paths:
+      - 'eppa-tester/**'
+      - '.github/workflows/eppa-safety.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eppa-safety-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DATA_SHA: 516cbcb309d0441b91c7d60f6adf34c960e509c5
+  ASAN_OPTIONS: detect_leaks=1:halt_on_error=1:abort_on_error=1
+  UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+jobs:
+  diagnostics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        nauty: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx python-igraph
+          make -C eppa-tester NAUTY=${{ matrix.nauty }} SANITIZE=1 SANITY=1 test-json -j 2
+      - name: Exercise generic search on larger hosts and legacy drawings
+        if: matrix.nauty == 1
+        run: |
+          cd eppa-tester
+          python tests/test_sanitizer_hosts.py
+          make NAUTY=1 SANITIZE=1 SANITY=1 graph-index
+          printf 'A_\nDUW\n' | ./graph-index
+          if printf 'A@\n' | ./graph-index; then exit 1; fi
+  release-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 test-json graph-index -j 3
+      - run: |
+          git fetch origin "$DATA_SHA"
+          mkdir baseline
+          git archive "$DATA_SHA" catalogue alltrans24.g6 | tar -x -C baseline
+          cp baseline/alltrans24.g6 eppa-tester/data/alltrans/
+      - run: |
+          python eppa-tester/regression_catalogue.py baseline/catalogue --no-family-shortcuts --output regression --jobs 3 --timeout 120
+          python eppa-tester/summarize_catalogue_regression.py baseline/catalogue regression --baseline-commit "$DATA_SHA" --solver-commit "$GITHUB_SHA" --output safety-regression-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safety-regression
+          path: safety-regression-summary.json

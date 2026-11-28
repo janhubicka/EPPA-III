@@ -161,3 +161,7 @@ For hosts of order at most 64, the extension checker uses bitset domain propagat
 ### Target symmetry pruning
 
 For the BFS checker, a transposition of two selected vertices is used to prune target choices only after an exact check that it extends to an automorphism of the host fixing every other selected vertex. See [proof and benchmark](benchmarks/target-symmetry-pruning.md). Compile with `-DEPPA_NO_TARGET_SYMMETRY` for a domain-only benchmark. Catalogue regression can disable all crown/pentagon family shortcuts with `--no-family-shortcuts`.
+
+### Diagnostic builds and fail-closed behavior
+
+`make NAUTY=1 SANITIZE=1 SANITY=1 test-json` enables fatal ASan/UBSan diagnostics and expensive independent invariants. Both are disabled by default. See [adversarial audit](benchmarks/adversarial-safety-audit.md). Graph inputs and group hints are validated in all builds; JSON output is atomically published, and exit status must be checked.
