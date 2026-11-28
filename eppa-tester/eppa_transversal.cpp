@@ -254,6 +254,7 @@ void print_help(const char *progname) {
   std::printf("  --svg                Also render legacy SVG and metadata with --json\n");
   std::printf("  --include-disconnected  Solve disconnected hosts (default in legacy mode)\n");
   std::printf("  --skip-disconnected     Skip disconnected hosts before group computation\n");
+  std::printf("  --no-family-shortcuts  Use generic search instead of exact crown/C5-blowup rules\n");
   std::printf("  --help               Show this help\n");
 }
 
@@ -265,6 +266,7 @@ int main(int argc, char **argv) {
   Occupancy occupancy;
   std::string json_path;
   bool draw = false, allow_disconnected = false, skip_disconnected = false;
+  bool family_shortcuts = true;
   int best_n = 1;
   double target_width = 0.0;
 
@@ -275,6 +277,7 @@ int main(int argc, char **argv) {
       {"threshold", required_argument, 0, 'T'},
       {"json", required_argument, 0, 'J'},
       {"svg", no_argument, 0, 'S'},
+      {"no-family-shortcuts", no_argument, 0, 'F'},
       {"include-disconnected", no_argument, 0, 'D'},
       {"skip-disconnected", no_argument, 0, 'd'},
       {"best", required_argument, 0, 'B'},
@@ -284,7 +287,7 @@ int main(int argc, char **argv) {
       {0, 0, 0, 0}};
 
   int opt = 0;
-  while ((opt = getopt_long(argc, argv, "f:b:HT:J:SDdB:w:nh", long_options, nullptr)) !=
+  while ((opt = getopt_long(argc, argv, "f:b:HT:J:SFDdB:w:nh", long_options, nullptr)) !=
          -1) {
     switch (opt) {
     case 'f':
@@ -304,6 +307,7 @@ int main(int argc, char **argv) {
       break;
     case 'J': json_path = optarg; break;
     case 'S': draw = true; break;
+    case 'F': family_shortcuts = false; break;
     case 'D': allow_disconnected = true; break;
     case 'd': skip_disconnected = true; break;
     case 'B':
@@ -357,6 +361,15 @@ int main(int argc, char **argv) {
       (homogeneous_cluster(false) || homogeneous_cluster(true))) {
     write_witness_json(json_path, occupancy, "complete", "homogeneous-cluster", "none", {all_vertices()});
     return 0;
+  }
+  // The family formulas give all maximal orbits, not just a half witness.
+  // Leave legacy figure/failure generation and explicit generator files alone.
+  if (family_shortcuts && !json_path.empty() && !draw && optind == argc) {
+    if (auto result = exact_family_maxima()) {
+      write_witness_json(json_path, occupancy, "complete", result->method,
+                         "constructive", result->maximal);
+      return 0;
+    }
   }
   const std::string backend = init_solver_group(optind < argc ? argv[optind] : nullptr);
 

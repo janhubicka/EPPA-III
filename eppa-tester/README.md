@@ -149,3 +149,7 @@ The CI job trains and tests on one runner (CPU-native binaries must not
 be copied to runners with different architectures), then recomputes the
 19,453 completed baseline entries. Six previously incomplete baseline
 hosts are not counted as passes.
+
+### Exact family shortcuts
+
+JSON-only searches recognize crown graphs and uniform independent blow-ups of C5 (also complements), and return every inclusion-maximal witness orbit. See [the proof](benchmarks/exact-family-shortcuts.md). Use `--no-family-shortcuts` to force the generic solver. These rules require no automorphism-group enumeration and do not rely on the paper's half-size classification.

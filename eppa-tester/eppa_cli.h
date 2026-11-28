@@ -1,6 +1,7 @@
 #ifndef EPPA_CLI_H
 #define EPPA_CLI_H
 #include "eppa_common.h"
+#include "eppa_families.h"
 #include <stdexcept>
 
 #ifdef EPPA_WITH_NAUTY

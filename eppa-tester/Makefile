@@ -29,10 +29,10 @@ $(BACKEND_STAMP):
 
 all: $(BINARIES)
 
-eppa: eppa.cpp eppa_common.h eppa_cli.h $(BACKEND) $(BACKEND_STAMP)
+eppa: eppa.cpp eppa_common.h eppa_cli.h eppa_families.h $(BACKEND) $(BACKEND_STAMP)
 	$(CXX) $(CXXFLAGS) $(ARCH_FLAGS) $(BACKEND_FLAGS) eppa.cpp $(BACKEND) -o $@ $(BACKEND_LIBS)
 
-eppa_transversal: eppa_transversal.cpp eppa_common.h eppa_cli.h $(BACKEND) $(BACKEND_STAMP)
+eppa_transversal: eppa_transversal.cpp eppa_common.h eppa_cli.h eppa_families.h $(BACKEND) $(BACKEND_STAMP)
 	$(CXX) $(CXXFLAGS) $(ARCH_FLAGS) $(BACKEND_FLAGS) eppa_transversal.cpp $(BACKEND) -o $@ $(BACKEND_LIBS)
 
 graph-index: graph_index.cpp nauty_backend.cpp $(BACKEND_STAMP)
@@ -49,6 +49,7 @@ pgo-benchmark:
 test-json: all
 	python3 tests/test_witness_json.py
 	python3 tests/test_maximal_filter.py
+	python3 tests/test_families.py
 
 test: all test-json
 	python3 tests/test_classify_eppa_witness.py

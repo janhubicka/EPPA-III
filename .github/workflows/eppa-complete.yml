@@ -1,0 +1,93 @@
+name: Complete EPPA catalogue using exact family rules
+on:
+  push:
+    branches: [eppa-catalogue-completion]
+    paths:
+      - 'eppa-tester/**'
+      - '.github/workflows/eppa-complete.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eppa-catalogue-completion
+  cancel-in-progress: false
+env:
+  DATA_SHA: 69753d5d0c95debad8f9db882b3dda26d897997f
+jobs:
+  validate-and-complete:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build both native solvers and verify family rules
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 eppa eppa_transversal graph-index -j 3
+          python eppa-tester/tests/test_families.py
+          python eppa-tester/tests/test_maximal_filter.py
+      - name: Load exact original data snapshot
+        run: |
+          git fetch origin "$DATA_SHA"
+          mkdir baseline
+          git archive "$DATA_SHA" catalogue alltrans24.g6 | tar -x -C baseline
+          cp baseline/alltrans24.g6 eppa-tester/data/alltrans/
+      - name: Recompute all 19,453 saved complete lists (no cache reuse)
+        run: |
+          python eppa-tester/regression_catalogue.py baseline/catalogue --output regression --jobs 3 --timeout 120
+          python eppa-tester/summarize_catalogue_regression.py baseline/catalogue regression --baseline-commit "$DATA_SHA" --solver-commit "$GITHUB_SHA" --output regression-summary.json
+      - name: Measure generic and structural search on formerly unresolved graphs
+        run: python eppa-tester/profile_missing.py baseline/catalogue --binary eppa-tester/eppa --output profile --seconds 15
+      - name: Compute missing records and check complete coverage
+        run: |
+          python eppa-tester/build_eppa_catalogue.py --orders 1-25 --output shard --resume-dir baseline/catalogue --jobs 3 --timeout 120
+          python eppa-tester/merge_eppa_catalogue.py shard catalogue --source-commit "$GITHUB_SHA"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          index=json.loads(Path('catalogue/index.json').read_text())
+          assert index['complete'],index
+          count=0
+          for old in sorted(Path('baseline/catalogue').glob('eppa*.jsonl')):
+              before={r['host_graph6']:r for r in map(json.loads,old.read_text().splitlines())}
+              after={r['host_graph6']:r for r in map(json.loads,(Path('catalogue')/old.name).read_text().splitlines())}
+              assert before.keys()==after.keys()
+              for k,r in before.items():
+                  if r['status']=='complete':
+                      assert after[k]==r,(old,k,'previous complete record changed')
+                  else:
+                      w=after[k]
+                      assert w['method'] in ('exact-crown-family','exact-pentagon-blowup')
+                      print('NEW',k,w['method'],[len(v['selected_vertices']) for v in w['witnesses']])
+                      count+=1
+          assert count==6
+          print('All 19,459 hosts complete; preserved every previous record.')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: completed-catalogue-and-regression
+          path: |
+            catalogue/
+            regression-summary.json
+            profile/
+      - name: Publish completed data, preserving the baseline history
+        run: |
+          set -eu
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git worktree add --detach /tmp/eppa-complete "$DATA_SHA"
+          cp catalogue/* /tmp/eppa-complete/catalogue/
+          cp eppa-tester/CATALOGUE.md /tmp/eppa-complete/README.md
+          cp eppa-tester/benchmarks/exact-family-shortcuts.md /tmp/eppa-complete/exact-family-shortcuts.md
+          cp regression-summary.json /tmp/eppa-complete/regression-summary.json
+          cd /tmp/eppa-complete
+          git add -A
+          git commit -m "Complete all 19,459 EPPA catalogue entries using exact family rules"
+          git push origin HEAD:refs/heads/eppa-catalogue-data
