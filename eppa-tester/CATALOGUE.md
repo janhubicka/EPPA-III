@@ -65,3 +65,25 @@ computed threshold. The full group generators permit the viewer to cycle
 through actual embeddings of each stored selection without storing all of
 them. A browser can recompute the current drawing score after dragging
 vertices, using the same formula as the existing C++ figure generator.
+
+### Command-line search
+
+Search a downloaded catalogue directory for EPPA extensions of a graph
+given by graph6, regardless of the query's labelling. The returned JSONL
+contains a query-to-host embedding inside each matching maximal witness.
+
+```sh
+python3 query_eppa_catalogue.py catalogue --graph6 'Dhc' --orders 5-25
+python3 query_eppa_catalogue.py catalogue --orders 10-25 --min-occupancy 1/3
+```
+
+The first command searches for an induced copy of the specified graph inside
+a known maximal EPPA selection. Both complement orientations are indexed
+directly, so the query never needs manual complementation. With a query,
+the occupancy constraint refers to the query's size relative to the host;
+without a query, it refers to the stored maximal witness. The second
+command lists the maximal selections meeting the specified fraction.
+A coverage summary on stderr distinguishes no match from unknown
+(incomplete host searches or insufficient computed thresholds). A result
+with `all_matching_orbits_known=false` is a valid positive answer, but
+the stored maximal witness list may omit other matches.
