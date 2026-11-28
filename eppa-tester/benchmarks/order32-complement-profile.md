@@ -86,3 +86,12 @@ up to marked-host automorphism orbits. Only the changed compressed shards
 and summary are committed. The workflow has no request file yet and does
 not trigger an extra run while the profiling job is active. This recovery
 path needs its first end-to-end validation before use.
+
+## Profiling outcome and exact structural solution
+
+The paired profile succeeded as a validation experiment, but none of the
+four hard orientations completed in 18 seconds. The baseline and candidate
+agreed on all completed controls. The actual hard hosts have now been
+recognized as a cocktail-party prism and a uniform clique blow-up of the
+crown. See [the exact proofs and independent exhaustive audit](exact-double-families.md).
+The family-only recovery route avoids all remaining brute-force search.

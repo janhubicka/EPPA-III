@@ -31,8 +31,9 @@ jobs:
           assert re.fullmatch('[0-9a-f]{40}',r['checkpoint'])
           assert type(r['profile_run']) is int and r['profile_run']>0
           assert type(r['seconds']) is int and 1<=r['seconds']<=120
+          assert type(r.get('family_only',False)) is bool
           with open(os.environ['GITHUB_ENV'],'a') as f:
-              f.write(f"BASE={r['checkpoint']}\nPROFILE_RUN={r['profile_run']}\nSECONDS_LIMIT={r['seconds']}\n")
+              f.write(f"BASE={r['checkpoint']}\nPROFILE_RUN={r['profile_run']}\nSECONDS_LIMIT={r['seconds']}\nFAMILY_ONLY={str(r.get('family_only',False)).lower()}\n")
           PY
       - name: Restore exact current checkpoint
         run: |
@@ -41,6 +42,7 @@ jobs:
           test "$(git rev-parse FETCH_HEAD)" = "$BASE"
           git worktree add --detach /tmp/eppa32-recovery "$BASE"
       - uses: actions/download-artifact@v4
+        if: env.FAMILY_ONLY != 'true'
         with:
           name: order32-complement-pair-profile
           run-id: ${{ env.PROFILE_RUN }}
@@ -56,6 +58,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y libnauty-dev pkg-config time
           python -m pip install networkx
+          if [ "$FAMILY_ONLY" = true ]; then
+            make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j 2
+            python eppa-tester/tests/test_exact_double_families.py
+            exit 0
+          fi
           make -C eppa-tester NAUTY=1 NATIVE=1 eppa eppa_transversal graph-index -j 2
           cp eppa-tester/eppa /tmp/eppa-recovery-base
           cd eppa-tester
@@ -67,7 +74,11 @@ jobs:
       - name: Recover only unresolved pairs and compare exact completed results
         run: |
           set -euo pipefail
-          python eppa-tester/recover_order32_timeouts.py --root /tmp/eppa32-recovery/order32 --archive source32/alltrans32.tar --profile prior-profile --baseline /tmp/eppa-recovery-base --candidate eppa-tester/eppa --transversal eppa-tester/eppa_transversal --output recovery --seconds "$SECONDS_LIMIT"
+          if [ "$FAMILY_ONLY" = true ]; then
+            python eppa-tester/recover_order32_timeouts.py --root /tmp/eppa32-recovery/order32 --archive source32/alltrans32.tar --family-only --output recovery --seconds "$SECONDS_LIMIT"
+          else
+            python eppa-tester/recover_order32_timeouts.py --root /tmp/eppa32-recovery/order32 --archive source32/alltrans32.tar --profile prior-profile --baseline /tmp/eppa-recovery-base --candidate eppa-tester/eppa --transversal eppa-tester/eppa_transversal --output recovery --seconds "$SECONDS_LIMIT"
+          fi
           cat recovery/recovery.json >> "$GITHUB_STEP_SUMMARY"
       - name: Publish only verified changed shards
         run: |

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Recover the final order-32 pairs without re-running complete strata.
 
-Reuse the exact completed profiles when available. Experimental results
-are accepted only with agreement from the production BFS or the independent
-transversal solver. A failed or incomplete run cannot modify a checkpoint.
+Use independently proved exact family formulas when recognized and audited.
+Otherwise reuse completed profiles; experimental generic results are accepted
+only with agreement from production BFS or the independent transversal solver.
+A failed or incomplete run cannot modify a checkpoint.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -19,6 +20,7 @@ import time
 
 import build_eppa_catalogue as C
 import order32_pilot as P
+import exact_double_families as F
 from witness_io import read_witnesses
 from benchmarks.profile_complement_pairs import equal_orbits, run
 
@@ -89,8 +91,21 @@ def completed_profile_outputs(profile, codes):
             outputs.append((data["host_graph6"],"profile-"+mode,data["witnesses"]))
     return outputs
 
-def solve_pair(entries, profile, bins, work, seconds):
+def solve_pair(entries, profile, bins, work, seconds, family_only=False):
     codes=[e["graph6"] for e in entries]
+    start=time.monotonic()
+    models=[F.solve(C.read(code),audit=True) for code in codes]
+    if any(m is not None for m in models):
+        require(all(m is not None for m in models),"family must recognize both orientations")
+        require(models[0]["method"]==models[1]["method"],"different complement families")
+        transported=C.transport(entries[1],entries[0],models[1]["witnesses"])
+        require(equal_orbits(codes[0],models[0]["witnesses"],transported),"structural complement disagreement")
+        stats={"method":models[0]["method"],"status":"complete","wall_seconds":round(time.monotonic()-start,5),
+               "recognition":[m["recognition"] for m in models],"complement_orbits_agree":True}
+        (work/"structural-certificate.json").write_text(json.dumps(stats,indent=2)+"\n")
+        return (models[0]["method"],models[0]["witnesses"]),[stats]
+    if family_only:
+        raise ValueError("family-only recovery requires exact recognition of both hosts")
     observed=completed_profile_outputs(profile,codes)
     comparisons=[]
     def normalized():
@@ -136,15 +151,17 @@ def main():
     a.add_argument("--root",type=Path,required=True)
     a.add_argument("--archive",type=Path,required=True)
     a.add_argument("--profile",type=Path)
-    a.add_argument("--baseline",type=Path,required=True)
-    a.add_argument("--candidate",type=Path,required=True)
-    a.add_argument("--transversal",type=Path,required=True)
+    a.add_argument("--baseline",type=Path)
+    a.add_argument("--candidate",type=Path)
+    a.add_argument("--transversal",type=Path)
+    a.add_argument("--family-only",action="store_true")
     a.add_argument("--output",type=Path,required=True)
     a.add_argument("--seconds",type=int,default=90)
     args=a.parse_args()
     require(1<=args.seconds<=120,"invalid per-search budget")
     args.output=args.output.resolve();args.output.mkdir(parents=True,exist_ok=True)
-    bins={"production-bfs":args.baseline.resolve(),"candidate":args.candidate.resolve(),"transversal":args.transversal.resolve()}
+    if not args.family_only:require(all((args.baseline,args.candidate,args.transversal)),"missing generic recovery executables")
+    bins={} if args.family_only else {"production-bfs":args.baseline.resolve(),"candidate":args.candidate.resolve(),"transversal":args.transversal.resolve()}
     P.fetch(args.archive);by=P.source_codes(args.archive)
     summary,degree,rank,pending,touched=recoverable_pairs(args.root,by)
     tasks=[]
@@ -160,7 +177,7 @@ def main():
         tasks.append((s,path,rows,entries))
     def worker(task):
         s,path,rows,entries=task;work=args.output/hashlib.sha256(s.encode()).hexdigest()[:16];work.mkdir(exist_ok=True)
-        result,stats=solve_pair(entries,args.profile,bins,work,args.seconds)
+        result,stats=solve_pair(entries,args.profile,bins,work,args.seconds,args.family_only)
         return task,result,stats
     replacements={};audit=[]
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -172,7 +189,7 @@ def main():
                 entry["accepted_method"]=method;entry["maximal_orbits"]=len(witnesses)
                 for x,old in zip(entries,rows):
                     selections=C.transport(entries[0],x,witnesses)
-                    rec=dict(old,status="complete",method="targeted-"+method,
+                    rec=dict(old,status="complete",method=method if method.startswith("exact-") else "targeted-"+method,
                              witnesses=sorted(selections,key=lambda w:(-len(w["selected_vertices"]),w["selected_vertices"])))
                     rec.pop("error",None)
                     replacements[old["host_graph6"]]=rec
@@ -206,7 +223,8 @@ def main():
         summary["complete_pairs"]+=count//2;summary["complete_graphs"]+=count
         summary["complete"]=summary["complete_graphs"]==summary["source_graphs"]
         summary["targeted_recovery"]={"recovered_graphs":count,"methods":audit,
-              "solver_sha256":{m:P.digest_file(p) for m,p in bins.items()}}
+              "solver_sha256":{m:P.digest_file(p) for m,p in bins.items()},
+              "family_sha256":P.digest_file(Path(F.__file__))}
         (args.root/"degree15/summary.json").write_text(json.dumps(degree,indent=2)+"\n")
         (args.root/"summary.json").write_text(json.dumps(summary,indent=2)+"\n")
     report={"before_graphs":summary["complete_graphs"]-count,"recovered_graphs":count,
