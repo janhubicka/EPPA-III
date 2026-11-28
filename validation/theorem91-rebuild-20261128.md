@@ -286,3 +286,23 @@ abstract forbidden graphs, not just labelled representatives.
 New code still awaits CI. The identification of X with the actual
 manuscript figure and the other remaining Section 9 clauses are
 separate tasks. No manuscript markers changed.
+
+## Literal triangular obstruction criterion
+
+TriangularLiteralObstacles implements the precise induced diamond
+criterion and the disjoint mixed-focus two-triangle criterion.
+If an extra selected edge meets a root triangle in exactly one point,
+the four selected pairs induce a diamond. In a diamond-free selection,
+the only edges incident with a root triangle point are its two edges
+through that point. Consequently a selected three-edge star must be
+disjoint from every selected root triangle. Conversely the two
+triangles of a diamond have different focus types: their shared edge
+determines the unique centre, and the only possible third edge not
+through that centre is the closing edge of the root triangle.
+The argument is structural and uniform in the ground set, not a
+finite test for several orders. The final n >= 5 theorem is assembled
+with the verified uniform-focus characterization.
+
+This batch awaits CI. Small n <= 4 and concrete Taylor examples still
+need the exact source-facing statements. The Schläfli figure comparison
+is also still outstanding.

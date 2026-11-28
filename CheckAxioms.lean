@@ -1644,3 +1644,9 @@ import EPPAIII
 #print axioms EPPAIII.Primitive.schlafli_X_mixed
 #print axioms EPPAIII.Primitive.schlafli_X_not_uniform
 #print axioms EPPAIII.Primitive.schlafli_eppa_iff_no_O6_X
+#print axioms EPPAIII.Primitive.triangular_extra_edge_gives_diamond
+#print axioms EPPAIII.Primitive.triangular_mixed_focus_of_no_diamond
+#print axioms EPPAIII.Primitive.triangular_diamond_mixed_focus
+#print axioms EPPAIII.Primitive.triangular_mixedTwoTriangles_mixed_focus
+#print axioms EPPAIII.Primitive.triangular_uniform_focus_iff_no_obstacles
+#print axioms EPPAIII.Primitive.triangularGraph_eppa_iff_no_diamond_mixedTriangles
