@@ -14,6 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import build_eppa_catalogue as C
 from extend_order import pending_rows, validate_cached
+from graph6_selection import Graph6Selection
 
 N=32
 MD5="16a56f498afa4fb9cd63a7e8d9e0f297"
@@ -149,10 +150,11 @@ def complete_sources(cache):
         if a["complement_graph6"]!=b["host_graph6"] or b["complement_graph6"]!=a["host_graph6"]:raise ValueError("broken saved complement pair")
         if sorted(len(w["selected_vertices"]) for w in a["witnesses"])!=sorted(len(w["selected_vertices"]) for w in b["witnesses"]):raise ValueError("inconsistent saved maxima")
         for r in rows:
-            H=C.read(r["host_graph6"]);seen=set()
+            H=Graph6Selection(r["host_graph6"]);seen=set()
+            if H.order!=r["order"]:raise ValueError("wrong saved host order")
             for w in r["witnesses"]:
                 S=w["selected_vertices"]
-                if not S or S!=sorted(set(S)) or not set(S)<=set(H) or tuple(S) in seen or C.induced(H,S)!=w["subgraph_graph6"]:raise ValueError("invalid saved selection")
+                if H.induced(S)!=w["subgraph_graph6"] or tuple(S) in seen:raise ValueError("invalid saved selection")
                 seen.add(tuple(S))
         complete.add(s)
     return complete
