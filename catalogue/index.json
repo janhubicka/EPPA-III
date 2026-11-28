@@ -302,7 +302,34 @@
       "min_vertices": [
         1
       ]
+    },
+    {
+      "order": 26,
+      "hosts": 4236,
+      "file": "eppa26.jsonl",
+      "sha256": "3236fb9334a10eea60c73d2e83df870efcfbebd613ad1d6f32293c720b953884",
+      "statuses": {
+        "complete": 4236
+      },
+      "min_vertices": [
+        1
+      ],
+      "expansion_data_commit": "9549e3fc8d82682adbe436aa6a5623fe988c1500"
+    },
+    {
+      "order": 27,
+      "hosts": 1434,
+      "file": "eppa27.jsonl",
+      "sha256": "3d9cb1d155334bad3192e8b6d576df34869313aaf8600de3e6f1d5f07024dada",
+      "statuses": {
+        "complete": 1434
+      },
+      "min_vertices": [
+        1
+      ],
+      "expansion_data_commit": "9549e3fc8d82682adbe436aa6a5623fe988c1500"
     }
   ],
-  "complete": true
+  "complete": true,
+  "expansion_data_commit": "9549e3fc8d82682adbe436aa6a5623fe988c1500"
 }
