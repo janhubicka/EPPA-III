@@ -48,15 +48,21 @@ jobs:
       - name: Check scope and fetch checkpoints
         run: |
           set -euo pipefail
-          [[ "$ORDER" =~ ^(26|27|28|29|30)$ ]]
+          [[ "$ORDER" =~ ^(26|27|28|29|30|31|33|35|37)$ ]]
           [[ "$SECONDS_BUDGET" =~ ^[0-9]+$ ]] && (( SECONDS_BUDGET >= 1 && SECONDS_BUDGET <= 300 ))
           [[ "$HOST_TIMEOUT" =~ ^[0-9]+$ ]] && (( HOST_TIMEOUT >= 1 && HOST_TIMEOUT <= 90 ))
           mkdir -p expansion
+          PREV=$((ORDER-1))
+          # The larger even orders are deliberately deferred. Check the
+          # previous requested complete order rather than claiming continuity.
+          if (( ORDER >= 33 )); then PREV=$((ORDER-2)); fi
           if git fetch origin refs/heads/eppa-catalogue-expansion-data; then
-            git archive FETCH_HEAD expansion | tar -x
+            DATA=$(git rev-parse FETCH_HEAD)
+            for f in "expansion/order${PREV}.json" "expansion/order${ORDER}.json" "expansion/eppa${ORDER}.jsonl" "expansion/eppa${ORDER}.journal.jsonl" "expansion/alltrans${ORDER}.g6" "expansion/alltrans${ORDER}.source.json"; do
+              if git cat-file -e "$DATA:$f" 2>/dev/null; then git archive "$DATA" "$f" | tar -x; fi
+            done
           fi
           if (( ORDER > 26 )); then
-            PREV=$((ORDER-1))
             python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["complete"]' "expansion/order${PREV}.json"
           fi
       - name: Build solver and obtain one verified order
@@ -98,7 +104,7 @@ jobs:
             git -C /tmp/eppa-expansion switch --orphan expansion-data
           fi
           mkdir -p /tmp/eppa-expansion/expansion
-          cp -a expansion/. /tmp/eppa-expansion/expansion/
+          for f in "expansion/eppa${ORDER}.jsonl" "expansion/order${ORDER}.json" "expansion/alltrans${ORDER}.g6" "expansion/alltrans${ORDER}.source.json"; do cp "$f" /tmp/eppa-expansion/expansion/; done
           if [ ! -f "expansion/eppa${ORDER}.journal.jsonl" ]; then rm -f "/tmp/eppa-expansion/expansion/eppa${ORDER}.journal.jsonl"; fi
           cd /tmp/eppa-expansion
           git add expansion/

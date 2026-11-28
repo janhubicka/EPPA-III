@@ -7,6 +7,7 @@ from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
 import build_eppa_catalogue as C
+from fetch_alltrans_order import MD5
 def pending_rows(group,status="pending"):
     rep=group[0];n=len(rep["lab"])
     return [{"schema":"eppa-catalogue-v1","host_graph6":x["graph6"],"canonical_graph6":x["canonical"],
@@ -27,7 +28,7 @@ def validate_cached(group,cache):
             seen.add(tuple(S))
     return True
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--order",type=int,required=True,choices=range(26,31))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--order",type=int,required=True,choices=sorted(MD5))
     p.add_argument("--output",type=Path,required=True);p.add_argument("--resume",type=Path)
     p.add_argument("--jobs",type=int,default=2);p.add_argument("--seconds",type=float,default=150)
     p.add_argument("--host-timeout",type=float,default=3);p.add_argument("--max-pairs",type=int,default=0)

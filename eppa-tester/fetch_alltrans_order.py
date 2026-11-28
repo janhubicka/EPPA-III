@@ -6,7 +6,9 @@ import networkx as nx
 from build_eppa_catalogue import DATA,COUNTS
 MD5={26:"03ec5257de23b150f1643e7dc4f40e72",27:"05e34040be7cb6f333f5fb82bbd1b101",
      28:"b338223be7eb76b997e0ee1965b2336b",29:"591b85b3d76ed3a0888aaeca540c3f3a",
-     30:"31ccffc012fa41fb21af7be885f813e5"}
+     30:"31ccffc012fa41fb21af7be885f813e5",
+     31:"2f2fc65b7de8f207db66d02b8e35ea2d",33:"15b93c84eb8f7e4e2a45cce7defa5b56",
+     35:"d0be7ffd96eeb05508d6032e3f12a05f",37:"004607e357f2f55da7a5f15bda5b40d6"}
 def check(codes,n):
     if len(codes)!=COUNTS[n] or len(set(codes))!=COUNTS[n]:
         raise ValueError(f"order {n}: expected {COUNTS[n]} distinct codes, got {len(codes)}")
