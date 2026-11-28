@@ -1,5 +1,5 @@
 // Batch graph6 indexing for the catalogue (orders <= 62).
-// Output original label -> canonical label maps and full group generators.
+// Output canonical position -> original label maps and full group generators.
 #include <algorithm>
 #include <iostream>
 #include <string>

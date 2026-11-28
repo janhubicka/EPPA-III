@@ -8,10 +8,8 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
-import hashlib
 import itertools
 import json
-import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -20,7 +18,7 @@ from witness_io import read_witnesses
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE/"data"/"alltrans"
-COUNTS = [0,1,2,2,4,4,8,4,14,8,22,8,74,14,56,48,286,36,380,60,1214,240,816,188,15506,464]
+COUNTS = [0,1,2,2,4,3,8,4,14,9,22,8,74,14,56,48,286,36,380,60,1214,240,816,188,15506,464]
 
 def g6(H):
     return nx.to_graph6_bytes(H,header=False).decode("ascii").strip()
@@ -129,9 +127,12 @@ def disconnected_maxima(H,solve):
             result.append([base[i] for i in S])
         for Q in nx.find_cliques(C.subgraph(S)):
             good_cliques.update(orbit(sum(1<<v for v in Q),local_info["generators"]))
-    # Remove cliques that extend by one vertex, then choose orbit representatives.
-    maximal_cliques={a for a in good_cliques if
-                     not any((a|(1<<v)) in good_cliques for v in C if not a>>v&1)}
+    # Only maximal cliques of each witness are in good_cliques, so test
+    # arbitrary containment (a one-vertex extension need not be listed).
+    maximal_cliques=set()
+    for a in sorted(good_cliques,key=lambda b:(-b.bit_count(),b)):
+        if not any(a&b==a for b in maximal_cliques):
+            maximal_cliques.add(a)
     maps=[]
     for block in blocks:
         matcher=nx.algorithms.isomorphism.GraphMatcher(C,H.subgraph(block))
@@ -190,6 +191,7 @@ def solve_group(group,args):
                 "connected":nx.is_connected(read(target["graph6"])),
                 "complement_graph6":next((a["graph6"] for a in group if a is not target),target["graph6"]),
                 "minimum_vertices":minimum,"computed_from":rep["graph6"],
+                "complement_transport":target["canonical"]!=rep["canonical"],
                 "status":result["status"],"method":result["method"]}
         if result["status"]=="complete":
             witnesses=transport(rep,target,result["witnesses"])
@@ -215,6 +217,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--orders",default="1-25")
     p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--resume-dir",type=Path,help="Prior merged per-order catalogue, reuse compatible complete entries")
     p.add_argument("--shards",type=int,default=1)
     p.add_argument("--shard",type=int,default=0)
     p.add_argument("--jobs",type=int,default=2)
@@ -234,8 +237,9 @@ def main():
         groups=[g for i,(_,g) in enumerate(group_hosts(entries,n)) if i%a.shards==a.shard]
         path=a.output/f"eppa{n:02d}-{a.shard:03d}.jsonl"
         cache={}
-        if path.exists():
-            for line in path.read_text().splitlines():
+        previous=(a.resume_dir/f"eppa{n:02d}.jsonl") if a.resume_dir else None
+        for source in ([previous] if previous and previous.is_file() else []) + ([path] if path.exists() else []):
+            for line in source.read_text().splitlines():
                 try:
                     row=json.loads(line)
                     cache[row["host_graph6"]]=row

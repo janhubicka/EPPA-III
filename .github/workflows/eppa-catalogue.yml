@@ -1,0 +1,142 @@
+name: EPPA catalogue 1-25
+on:
+  push:
+    branches: [arxiv-computational-tools]
+    paths:
+      - '.github/workflows/eppa-catalogue.yml'
+      - 'eppa-tester/build_eppa_catalogue.py'
+      - 'eppa-tester/merge_eppa_catalogue.py'
+      - 'eppa-tester/graph_index.cpp'
+      - 'eppa-tester/fetch_alltrans24.py'
+  workflow_dispatch:
+    inputs:
+      timeout:
+        description: 'Seconds per exact host search (first pass 5, increase on retry)'
+        default: '5'
+      threshold:
+        description: 'Minimum occupied fraction (0 = all maximal selections)'
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: eppa-catalogue-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source24:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install networkx
+      - run: python eppa-tester/fetch_alltrans24.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alltrans24
+          path: eppa-tester/data/alltrans/alltrans24.g6
+          if-no-files-found: error
+  small:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 eppa eppa_transversal graph-index -j 3
+          python eppa-tester/tests/test_catalogue.py
+      - run: python eppa-tester/build_eppa_catalogue.py --orders 1-15 --output shard --jobs 3 --timeout 60 --threshold "${{ inputs.threshold || '0' }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: census-small
+          path: shard
+          if-no-files-found: error
+  large:
+    needs: source24
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: alltrans24
+          path: eppa-tester/data/alltrans
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 eppa eppa_transversal graph-index -j 3
+      - name: Load previous complete results, if available
+        run: |
+          mkdir -p previous
+          if git fetch origin refs/heads/eppa-catalogue-data; then
+            git archive FETCH_HEAD catalogue | tar -x -C previous
+          fi
+      - name: Compute shard
+        env:
+          SEARCH_TIMEOUT: ${{ inputs.timeout || '5' }}
+          THRESHOLD: ${{ inputs.threshold || '0' }}
+        run: python eppa-tester/build_eppa_catalogue.py --orders 16-25 --shards 8 --shard ${{ matrix.shard }} --jobs 3 --timeout "$SEARCH_TIMEOUT" --threshold "$THRESHOLD" --output shard --resume-dir previous/catalogue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: census-shard-${{ matrix.shard }}
+          path: shard
+          if-no-files-found: error
+  assemble:
+    needs: [source24,small,large]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install networkx
+      - uses: actions/download-artifact@v4
+        with:
+          name: alltrans24
+          path: eppa-tester/data/alltrans
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: census-*
+          path: shards
+      - run: python eppa-tester/merge_eppa_catalogue.py shards catalogue --source-commit "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eppa-catalogue-1-25
+          path: catalogue
+      - name: Publish versioned data branch (including explicit incomplete statuses)
+        run: |
+          set -eu
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          mkdir -p /tmp/eppa-publication
+          cp -r catalogue /tmp/eppa-publication/
+          cp eppa-tester/data/alltrans/alltrans24.g6 /tmp/eppa-publication/
+          cp eppa-tester/CATALOGUE.md /tmp/eppa-publication/README.md
+          if git fetch origin refs/heads/eppa-catalogue-data; then
+            git worktree add --detach /tmp/eppa-data FETCH_HEAD
+          else
+            git worktree add --detach /tmp/eppa-data HEAD
+            git -C /tmp/eppa-data switch --orphan eppa-catalogue-data
+          fi
+          rm -rf /tmp/eppa-data/catalogue
+          cp -r /tmp/eppa-publication/. /tmp/eppa-data/
+          cd /tmp/eppa-data
+          git add README.md catalogue alltrans24.g6
+          if ! git diff --cached --quiet; then git commit -m "EPPA census from $GITHUB_SHA"; fi
+          git push origin HEAD:refs/heads/eppa-catalogue-data

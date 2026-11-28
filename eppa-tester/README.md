@@ -93,3 +93,7 @@ python3 run_alltrans_catalogue.py --orders 27 --filter-g6 'Z{eCKA@_C?iiTISqIUAYP
 ```
 
 See the wiki pages [Computational Tools](../docs/wiki/Computational-Tools.md) and [Transitive Graph Catalogue](../docs/wiki/Transitive-Graph-Catalogue.md) for full documentation.
+
+## Complement-complete EPPA witness census
+
+See [CATALOGUE.md](CATALOGUE.md) for the new native canonical-label pipeline, orders 1–25, and resumable exact search results in graph6/JSONL.

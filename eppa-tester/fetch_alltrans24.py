@@ -19,9 +19,20 @@ def main():
         if len(lines)==15506 and len(set(lines))==15506:
             return
         raise ValueError("existing order-24 file has wrong census count")
-    request = urllib.request.Request(URL,headers={"User-Agent":"EPPA-III catalogue/1"})
-    with urllib.request.urlopen(request,timeout=120) as response:
-        data = response.read()
+    import time
+    errors=[]
+    for attempt in range(4):
+        try:
+            url = URL if attempt%2==0 else "https://zenodo.org/api/records/4010122/files/alltrans24.tar/content"
+            request = urllib.request.Request(url,headers={"User-Agent":"EPPA-III catalogue/1"})
+            with urllib.request.urlopen(request,timeout=120) as response:
+                data = response.read()
+            break
+        except Exception as exc:
+            errors.append(str(exc))
+            time.sleep(2**attempt)
+    else:
+        raise RuntimeError("order-24 download failed: "+str(errors))
     if hashlib.md5(data).hexdigest()!=MD5:
         raise ValueError("Holt--Royle archive checksum mismatch")
     codes = []
