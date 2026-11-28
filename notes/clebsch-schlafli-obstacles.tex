@@ -4,10 +4,10 @@
 \title{EPPA obstacles in the Clebsch and Schläfli graphs}
 \date{28 November 2026}
 \begin{document}
-\maketitle
 \begin{abstract}
 We characterize the induced subgraphs of the Clebsch and Schläfli graphs for which the ambient graph is an EPPA witness. Our proofs use a common incidence-profile argument and elementary coordinate models, replacing exhaustive enumeration of partial automorphisms and induced subgraphs. In particular, the ten-vertex Schläfli obstruction has an explicit description.
 \end{abstract}
+\maketitle
 
 An induced subgraph $G$ of a finite graph $H$ has $H$ as an EPPA witness if every isomorphism between induced subgraphs of $G$ extends to an automorphism of $H$. We always fix the actual inclusion $G\subseteq H$, and not just the abstract isomorphism type of $G$. There is no lower bound on the size of $G$ in this note.
 
@@ -166,16 +166,12 @@ $(i,0)=b_i$, $(i,1)=c_{i6}$ for $i\in\Omega$.
 Directly from the double-six adjacency rules:
 \begin{itemize}
 \item two distinct even subsets are adjacent iff their symmetric difference
-\end{itemize}
   has size two;
-\begin{itemize}
 \item two signed coordinates are adjacent iff their coordinate indices
-\end{itemize}
   differ;
-\begin{itemize}
 \item a signed coordinate $(i,\epsilon)$ is adjacent to an even subset $E$
-\end{itemize}
   iff $\mathbf 1_{i\in E}=\epsilon$.
+\end{itemize}
 
 For the first rule, the empty subset is adjacent exactly to the
 two-subsets; two distinct four-subsets have symmetric difference of
@@ -228,16 +224,12 @@ All remaining vertices are described by labelled subsets of $\Omega$
 of size one or two, with a type and, where applicable, a sign:
 \begin{itemize}
 \item adjacent to both $p,q$: a two-subset;
-\end{itemize}
-\begin{itemize}
 \item adjacent to $p$ but not $q$: a four-subset, represented by its
-\end{itemize}
   missing singleton;
-\begin{itemize}
 \item not adjacent to $p$: a signed coordinate, represented by its index
-\end{itemize}
   singleton, with sign determined by adjacency to $q$ (sign zero
   exactly when adjacent).
+\end{itemize}
 
 These types and signs are preserved by the partial isomorphism.
 Corresponding pairwise intersection sizes of the representing
@@ -330,25 +322,18 @@ since an $a$ and a $b$ of different indices are nonadjacent.
 
 \begin{itemize}
 \item $r=0$: the five same-side vertices extend to the sixth.
-\end{itemize}
-\begin{itemize}
 \item $r=1$: the four same-side indices are exactly the complement
-\end{itemize}
   in $\{1,\ldots,6\}$ of the selected pair $\{i,j\}\subseteq\Omega$.
   If the side is $a$, then $a_i\in A$ has precisely four
   neighbours in $T$, giving an induced $K_6-e$. If the side is
   $b$, the four $b$'s comprise $b_6$ and the three $b$'s with
   indices in $\Omega\setminus\{i,j\}$. Their union with
   $c_{ij}$ and $A$ induces exactly $X$.
-\begin{itemize}
 \item $r=2$: the two pairs intersect in one point and their union
-\end{itemize}
   has three indices. The three same-side vertices have precisely
   the complementary indices. Adding the pair joining the two
   noncommon endpoints extends $T$, a contradiction.
-\begin{itemize}
 \item $r=3$: if the pairs form a triangle, their union has three
-\end{itemize}
   indices, leaving three outside. If the remaining two vertices
   of $T$ are on the same side, add the third available index on
   that side to extend $T$. If on opposite sides, they must be
@@ -366,16 +351,13 @@ since an $a$ and a $b$ of different indices are nonadjacent.
   $a$'s and precisely two of the three $c$'s, giving $K_6-e$.
   In the second case $a_k\in A$ meets all three $c$'s and $b_k$
   but not $b_6$, also giving $K_6-e$.
-\begin{itemize}
 \item $r=4$: the pairs form a star on all five indices of $\Omega$.
-\end{itemize}
   The remaining vertex must be $a_6$ or $b_6$. Adding the
   other extends $T$.
-\begin{itemize}
 \item $r=5$: impossible, since a pairwise intersecting family of five
-\end{itemize}
   distinct pairs on five indices would have to be a star, which
   has at most four pairs.
+\end{itemize}
 
 Only the $b$-side subcase of $r=1$ is possible without an induced
 $K_6-e$, and that subcase gives $X$.
