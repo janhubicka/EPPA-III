@@ -1,0 +1,66 @@
+name: Strict EPPA III release audit
+
+# Run only on an integrated release candidate, not every development push.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check exact source revision
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+
+      - name: Restore Lean toolchain
+        id: toolchain-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.elan/toolchains
+          key: lean-toolchain-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}
+
+      # Cache dependencies only, never the root project's .olean files.
+      # No broad restore-key across different manifests.
+      - name: Restore pinned dependency workspace
+        id: dependency-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: .lake/packages
+          key: lake-dependencies-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}
+
+      - name: Install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Download Mathlib cache using committed pins
+        run: |
+          lake exe cache get
+          git diff --exit-code HEAD -- lean-toolchain lakefile.toml lake-manifest.json
+
+      - name: Strict release-grade verification
+        run: bash scripts/verify_release_candidate.sh
+
+      - name: Archive exact-head verification evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: eppa-release-audit-${{ env.EXPECTED_SHA }}
+          path: .lake/eppa-release-audit/
+          include-hidden-files: true
+          if-no-files-found: error
+

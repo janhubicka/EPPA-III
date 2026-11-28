@@ -51,3 +51,21 @@ See [arXiv ancillary files](https://info.arxiv.org/help/ancillary_files.html) an
 ## Reproducibility
 
 After merging the validated proof branch, use the candidate lockfile and exact-head verification. Do not run lake update during verification. Commit and record the final verification results rather than treating a prepared checklist or script as a passed audit.
+
+## Strict release audit prepared
+
+The manually triggered workflow `.github/workflows/eppa-release-audit.yml`
+is intentionally separate from the incremental development workflow. After
+PR #409 is integrated, it verifies the exact selected revision using the
+committed transitive dependency lockfile, a clean project build, the existing
+named axiom audit, a direct visible-declaration inventory, fresh Lean kernel
+replay, source hygiene, module reachability and existing independent finite
+checks. It archives exact-head evidence. The new audit tools are adapted
+from lean-BANANA (Apache-2.0). Inaccessible private declarations are counted
+separately, not silently claimed to be directly audited. The exact final
+manuscript declaration crosswalk is still a separate gate.
+
+Use `lake exe cache get` and `bash scripts/verify_release_candidate.sh`
+in a clean checkout. The strict audit is implemented, not yet run on an
+integrated release candidate. Do not trigger it before the current
+Theorem 9.1 regression checks finish.
