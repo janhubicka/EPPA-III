@@ -97,3 +97,24 @@ See the wiki pages [Computational Tools](../docs/wiki/Computational-Tools.md) an
 ## Complement-complete EPPA witness census
 
 See [CATALOGUE.md](CATALOGUE.md) for the new native canonical-label pipeline, orders 1–25, and resumable exact search results in graph6/JSONL.
+
+## Native performance build and catalogue regression
+
+`make NAUTY=1 NATIVE=1` adds `-march=native` for the local machine.
+The default remains portable C++17; switching the native option invalidates
+the build configuration stamp. Do not distribute CPU-specific executables.
+
+The saved-catalogue regression uses an immutable baseline data commit,
+recomputes one host per complement pair and checks a bijection between
+the old and new maximal selection orbits in **both** original labellings.
+A matching graph6 type or a matching count alone is not sufficient. The
+same component reduction is used for disconnected vertex-transitive hosts.
+The six baseline timeouts are explicitly excluded, not counted as passes.
+This is a regression check, not a new independent mathematical proof.
+
+```sh
+make NAUTY=1 NATIVE=1 eppa graph-index
+python3 regression_catalogue.py /path/to/pinned/catalogue --output regression --jobs 4
+```
+For order 24, put the verified original alltrans24.g6 in data/alltrans/.
+The GitHub Actions workflow fetches it from the pinned data snapshot.

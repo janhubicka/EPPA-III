@@ -1,0 +1,72 @@
+name: EPPA saved-catalogue regression
+on:
+  push:
+    branches: [eppa-search-performance]
+    paths:
+      - 'eppa-tester/**'
+      - '.github/workflows/eppa-performance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eppa-performance-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DATA_SHA: 69753d5d0c95debad8f9db882b3dda26d897997f
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build optimized native solver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 eppa eppa_transversal graph-index -j 3
+      - name: Read immutable baseline
+        run: |
+          git fetch origin "$DATA_SHA"
+          mkdir baseline
+          git archive "$DATA_SHA" catalogue alltrans24.g6 | tar -x -C baseline
+          cp baseline/alltrans24.g6 eppa-tester/data/alltrans/
+      - name: Independently recompute all maximal witness lists in this shard
+        run: python eppa-tester/regression_catalogue.py baseline/catalogue --output regression --shards 8 --shard ${{ matrix.shard }} --jobs 3 --timeout 120
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-shard-${{ matrix.shard }}
+          path: regression
+          if-no-files-found: error
+  summarize:
+    needs: regression
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          git fetch origin "$DATA_SHA"
+          mkdir baseline
+          git archive "$DATA_SHA" catalogue | tar -x -C baseline
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: regression-shard-*
+          path: regression
+      - name: Verify all original hosts covered and all complete orbits agree
+        run: python eppa-tester/summarize_catalogue_regression.py baseline/catalogue regression --baseline-commit "$DATA_SHA" --solver-commit "$GITHUB_SHA" --output regression-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-summary
+          path: regression-summary.json
+          if-no-files-found: error
