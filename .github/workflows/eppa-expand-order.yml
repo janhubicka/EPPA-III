@@ -2,7 +2,7 @@ name: Bounded EPPA catalogue extension
 on:
   push:
     branches: [eppa-order-expansion]
-    paths: ['.github/workflows/eppa-expand-order.yml','eppa-tester/extend_order.py']
+    paths: ['.github/workflows/eppa-expand-order.yml','eppa-tester/extension-request.json']
   workflow_dispatch:
     inputs:
       order:
@@ -24,14 +24,27 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     env:
-      ORDER: ${{ inputs.order || '26' }}
-      SECONDS_BUDGET: ${{ inputs.seconds || '150' }}
-      HOST_TIMEOUT: ${{ inputs.host_timeout || '3' }}
+      ORDER: ${{ inputs.order || '' }}
+      SECONDS_BUDGET: ${{ inputs.seconds || '' }}
+      HOST_TIMEOUT: ${{ inputs.host_timeout || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Read the single requested order
+        run: |
+          python3 - <<'PY'
+          import json,os
+          with open('eppa-tester/extension-request.json') as f:
+              r=json.load(f)
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              for key,field in [('ORDER','order'),('SECONDS_BUDGET','seconds'),('HOST_TIMEOUT','host_timeout')]:
+                  v=os.environ.get(key) or str(r[field])
+                  if not v.isascii() or not v.isdecimal():
+                      raise ValueError(key)
+                  f.write(key+'='+v+'\n')
+          PY
       - name: Check scope and fetch checkpoints
         run: |
           set -euo pipefail
