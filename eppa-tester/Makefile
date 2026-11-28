@@ -46,6 +46,9 @@ pgo:
 pgo-benchmark:
 	python3 train_pgo.py --cxx "$(CXX)" --cxxflags "$(CXXFLAGS)" $(if $(filter 1,$(NATIVE)),--native,) --benchmark
 
+obstacle-index: obstacle_index.cpp nauty_backend.cpp $(BACKEND_STAMP)
+	$(CXX) $(CXXFLAGS) $(ARCH_FLAGS) $(NAUTY_CFLAGS) obstacle_index.cpp nauty_backend.cpp -o $@ $(NAUTY_LIBS)
+
 test-json: all
 	python3 tests/test_witness_json.py
 	python3 tests/test_maximal_filter.py
