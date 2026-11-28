@@ -62,11 +62,13 @@
   <div id="emptyState" class="empty"><h2>Inspect an EPPA witness</h2><p>Choose an EPPA witness B from the results. Drag vertices to tune its drawing, or use the layout selector.</p></div>
   <div id="detail" hidden>
     <div class="section-head"><div><p class="eyebrow" id="hostKind">EPPA WITNESS B</p><h2 id="hostTitle"></h2></div><div class="tools witness-nav"><button id="jumpObstacles">EPPA obstacles</button><button id="complement" title="Open complementary catalogue entry">Complement</button></div></div>
+    <p id="hostNameMeta" class="small muted" hidden></p>
     <div class="code-line"><code id="hostCode"></code><button id="copyHost" aria-label="Copy graph6 of B">Copy</button></div>
+    <p class="graph-reference small"><a id="hostHog" target="_blank" rel="noopener noreferrer" href="https://houseofgraphs.org/search">Copy graph6 &amp; search House of Graphs</a></p>
     <p id="hostFacts" class="muted small"></p>
     <div id="hostCases" class="case-panel"></div>
     <div class="tools">
-      <label>Layout<select id="layout"><option value="circle">Circle</option><option value="grid">Grid</option><option value="rows">Two rows</option><option value="force">Force directed</option></select></label>
+      <label>Layout<select id="layout"><option value="auto" selected>Automatic (structural)</option><option value="circle">Circle</option><option value="grid">Grid</option><option value="rows">Two rows</option><option value="blocks">Imprimitivity blocks</option><option value="force">Force directed</option></select><span class="small muted" id="layoutNote"></span></label>
       <label>Graph A orbit<select id="orbit"></select></label>
       <label id="showQueryLabel" class="check" hidden><input type="checkbox" id="showQuery"> Highlight query copy</label>
       <label class="check"><input type="checkbox" id="edit"> Edit selection</label>
@@ -77,7 +79,9 @@
     <p class="small muted" id="rankingStatus"></p>
     <div class="weight"><label>Vertex weight<select id="weightVertex"></select></label><input id="weight" type="number" min=".01" max="100" step=".1" value="1" aria-label="Vertex goodness weight"><button id="setWeight">Apply weight</button><button id="saveLayout">Save layout</button><label class="upload">Load layout<input id="loadLayout" type="file" accept=".json,application/json"></label></div>
     <div class="section-head"><h3>Graph A (selected induced subgraph)</h3><strong id="size"></strong></div>
+    <p id="subName" class="graph-name small" hidden></p>
     <div class="code-line"><code id="subCode"></code><button id="copySub">Copy</button><button id="shareSelection">Share selection</button></div>
+    <p class="graph-reference small"><a id="subHog" target="_blank" rel="noopener noreferrer" href="https://houseofgraphs.org/search">Copy graph6 &amp; search House of Graphs</a></p>
     <div class="tools"><button id="useSelectionQuery">Find EPPA witnesses for A</button></div>
     <p id="selectedVertices" class="muted small"></p>
     <div id="pairCases" class="case-panel"></div>
@@ -93,7 +97,9 @@
         <div class="tools"><label>Obstacle orbit<select id="obstacleOrbit"></select></label><label class="check"><input type="checkbox" id="obstacleInHost"> Show strict obstacle inside B</label><label class="check" id="obstaclePositiveLabel" hidden><input type="checkbox" id="obstaclePositive"> Show a copy that B witnesses (green)</label></div>
         <svg id="obstacleDrawing" viewBox="0 0 320 260" aria-label="EPPA obstacle"></svg>
         <p id="obstacleDescription" class="small muted"></p>
+        <p id="obstacleName" class="graph-name small" hidden></p>
         <div class="code-line"><code id="obstacleCode"></code><button id="obstacleQuery">Use as query graph</button></div>
+        <p class="graph-reference small"><a id="obstacleHog" target="_blank" rel="noopener noreferrer" href="https://houseofgraphs.org/search">Copy graph6 &amp; search House of Graphs</a></p>
       </div>
     </details>
   </div>

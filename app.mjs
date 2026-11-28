@@ -1,5 +1,6 @@
 import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,orderRanges} from './core.mjs';
 import {mountGraphEditor} from './graph-editor.mjs';
+import {NamedGraphs,graphLayout} from './layouts.mjs';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
 const base=new URL('catalogue/',location.href).href.replace(/\/$/,'');
@@ -12,7 +13,8 @@ const caseCache=new Map(),coherenceCache=new Map(),recordCache=new Map(),pageSiz
 let pendingLink=null,catalogueLimit=25,availableOrders=Array.from({length:25},(_,i)=>i+1);
 const filterCache=new Map(),obstacleCache=new Map();
 let hostObstacles=[],obstacleToken=0;
-const blockCache=new Map();
+const blockCache=new Map(),miniCache=new Map(),hostNameCache=new Map();
+let namedGraphs=new NamedGraphs();
 state.blockSystems=[];state.blockError='';
 const worker=()=>new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'});
 function stop(w){if(w)w.terminate();}
@@ -31,29 +33,44 @@ async function getRecords(n){
 function option(text,value){const e=document.createElement('option');e.textContent=text;e.value=value;return e;}
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function copy(text){try{await navigator.clipboard.writeText(text);}catch{window.prompt('Copy graph6:',text);}}
-function layout(n,kind,A){
-  if(kind==='grid'){const k=Math.ceil(Math.sqrt(n)),s=180/Math.max(1,k-1);return Array.from({length:n},(_,i)=>({x:70+(i%k)*s,y:40+Math.floor(i/k)*s}));}
-  if(kind==='rows'){const k=Math.ceil(n/2);return Array.from({length:n},(_,i)=>({x:k===1?160:35+(i%k)*250/(k-1),y:i<k?65:195}));}
-  const P=Array.from({length:n},(_,i)=>({x:160+90*Math.cos(-Math.PI/2+2*Math.PI*i/n),y:130+90*Math.sin(-Math.PI/2+2*Math.PI*i/n)}));
-  if(n===1)return [{x:160,y:130}];
-  if(kind==='force'){
-    for(let t=0;t<180;t++){
-      const F=P.map(()=>({x:0,y:0}));
-      for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
-        const dx=P[j].x-P[i].x,dy=P[j].y-P[i].y,d=Math.max(1,Math.hypot(dx,dy));
-        const a= -1000/(d*d)+(A[i][j]?(d-65)*.012:0);
-        const x=dx/d*a,y=dy/d*a;F[i].x+=x;F[i].y+=y;F[j].x-=x;F[j].y-=y;
-      }
-      const step=2*(1-t/220);
-      P.forEach((p,i)=>{p.x=Math.max(15,Math.min(305,p.x+step*(F[i].x+(160-p.x)*.006)));p.y=Math.max(15,Math.min(245,p.y+step*(F[i].y+(130-p.y)*.006)));});
-    }
+function hostName(code,A=null){
+  if(hostNameCache.has(code))return hostNameCache.get(code);
+  const info=namedGraphs.host(code,A||decode(code));
+  if(hostNameCache.size>=512)hostNameCache.delete(hostNameCache.keys().next().value);
+  hostNameCache.set(code,info);return info;
+}
+const hogSearch='https://houseofgraphs.org/search';
+function graphReference(nameId,linkId,info,code){
+  if(nameId){
+    const e=$(nameId);e.hidden=!info;e.textContent=info?info.name:'';
+    e.title=info?.aliases?.join(' · ')||'';
   }
-  return P;
+  const a=$(linkId);a.hidden=!code||code==='—';
+  if(a.hidden){a.removeAttribute('href');a.onclick=null;return;}
+  const direct=Number.isInteger(info?.hog)&&info.hog>0;
+  a.href=direct?'https://houseofgraphs.org/graphs/'+info.hog:hogSearch;
+  a.textContent=direct?'House of Graphs #'+info.hog:'Copy graph6 & search House of Graphs';
+  a.title=direct?'Open the verified House of Graphs entry in a new tab':'Copy this graph6 string, then paste it into the House of Graphs graph6 search.';
+  a.onclick=direct?null:()=>{copy(code);};
+}
+function applyGraphLayout(){
+  if(!state.active)return;
+  const blocks=state.blockSystems[Number($('blockSystem').value)]||state.blockSystems[0]||null;
+  const r=graphLayout(state.A,$('layout').value,{template:state.nameInfo?.coords,blocks});
+  state.P=r.points;setText('layoutNote',r.method);
 }
 function mini(code){
-  const A=decode(code),P=vertices(A).map(i=>({x:32+21*Math.cos(-Math.PI/2+i*2*Math.PI/A.length),y:25+21*Math.sin(-Math.PI/2+i*2*Math.PI/A.length)})),s=elem('svg',{viewBox:'0 0 64 50',class:'mini','aria-hidden':'true'});
-  for(const [i,j] of edgeList(A))s.append(elem('line',{x1:P[i].x,y1:P[i].y,x2:P[j].x,y2:P[j].y,stroke:'#a8bcba','stroke-width':.55}));
-  for(const p of P)s.append(elem('circle',{cx:p.x,cy:p.y,r:A.length>16?1.5:2,fill:'#346d65'}));
+  let cached=miniCache.get(code);
+  if(!cached){
+    const A=decode(code),info=hostName(code,A),layout=graphLayout(A,'auto',{template:info?.coords,fast:true});
+    const P=layout.points.map(p=>({x:6+(p.x-22)*52/276,y:4+(p.y-22)*42/216}));
+    cached={P,E:edgeList(A),n:A.length};
+    if(miniCache.size>=256)miniCache.delete(miniCache.keys().next().value);
+    miniCache.set(code,cached);
+  }
+  const {P,E,n}=cached,s=elem('svg',{viewBox:'0 0 64 50',class:'mini','aria-hidden':'true'});
+  for(const [i,j] of E)s.append(elem('line',{x1:P[i].x,y1:P[i].y,x2:P[j].x,y2:P[j].y,stroke:'#a8bcba','stroke-width':.55}));
+  for(const p of P)s.append(elem('circle',{cx:p.x,cy:p.y,r:n>16?1.5:2,fill:'#346d65'}));
   return s;
 }
 function renderResults(){
@@ -62,11 +79,12 @@ function renderResults(){
   for(let i=start;i<end;i++){
     const item=state.results[i],r=item.record,b=document.createElement('button');b.className='result'+(state.active?.record.host_graph6===r.host_graph6?' active':'');
     const text=document.createElement('div'),name=document.createElement('strong'),code=document.createElement('code'),detail=document.createElement('span');
-    name.textContent=r.order+' vertices · '+(r.edges??'?')+' edges';
+    const info=hostName(r.host_graph6),counts=r.order+' vertices · '+(r.edges??'?')+' edges';
+    name.textContent=info?.name||counts;name.title=info?.aliases?.join(' · ')||'';
     code.textContent=r.host_graph6;code.title=r.host_graph6;
     const sizes=item.matches.map(w=>w.selected_vertices.length);
     detail.textContent=sizes.length?item.matches.length+' orbit'+(item.matches.length===1?'':'s')+' · max '+Math.max(...sizes)+(item.partial?' · partial matches':''):r.status==='complete'?'No selections at this coverage':r.status;
-    text.append(name,code,detail);
+    text.append(name);if(info){const stats=document.createElement('span');stats.textContent=counts;text.append(stats);}text.append(code,detail);
     if(item.classification?.length){const tag=document.createElement('span');tag.className='result-class';tag.textContent=item.classification.map(k=>k==='other'?'Outside classification':k==='unknown'?'Classification unresolved':'Case '+k.replace(/^3([abc])$/,'3($1)')).join(' · ');text.append(tag);}
     b.append(mini(r.host_graph6),text);b.onclick=()=>open(item);parent.append(b);
   }
@@ -211,7 +229,7 @@ function renderObstacle(){
   if(!o.strict)$('obstacleInHost').checked=true;
   const positive=$('obstaclePositive').checked&&Array.isArray(o.positive_vertices);
   const inHost=inside||positive;
-  const A=inHost?state.A:decode(o.canonical_graph6||o.subgraph_graph6),P=inHost?state.P:layout(A.length,$('layout').value,A);
+  const A=inHost?state.A:decode(o.canonical_graph6||o.subgraph_graph6),P=inHost?state.P:graphLayout(A,'auto',{template:namedGraphs.recognize(A)?.coords}).points;
   $('obstaclePositiveLabel').hidden=!Array.isArray(o.positive_vertices);
   const S=new Set(positive?o.positive_vertices:inHost?o.selected_vertices:vertices(A)),svg=$('obstacleDrawing');
   const edgeColor=positive?'#176b61':'#a63336',fillColor=positive?'#18806e':'#c64d50',strokeColor=positive?'#0d4c45':'#8b2229';
@@ -226,7 +244,7 @@ function renderObstacle(){
     svg.append(elem('circle',{cx:p.x,cy:p.y,r:A.length>20?4.3:5.6,fill:red?fillColor:'#e1e9e7',stroke:red?strokeColor:'#879e9a','stroke-width':1.2}));
     const t=elem('text',{x:p.x+7,y:p.y-6,fill:red?strokeColor:'#71837f','font-size':8});t.textContent=i;svg.append(t);
   }
-  setText('obstacleCode',o.subgraph_graph6);
+  setText('obstacleCode',o.subgraph_graph6);graphReference('obstacleName','obstacleHog',namedGraphs.recognize(decode(o.subgraph_graph6)),o.subgraph_graph6);
   setText('obstacleDescription',(o.strict?'Strict forbidden type: B is not an EPPA witness for any induced copy.':'Embedding-sensitive: B fails to witness this copy, but witnesses an isomorphic copy.')+' Minimal failing vertices: '+o.selected_vertices.join(', ')+'.'+(o.partial_automorphism?' Nonextendible partial automorphism: '+o.partial_automorphism.map(([u,v])=>u+' → '+v).join(', ')+'.':'')+(o.positive_vertices?' Positive copy in B: '+o.positive_vertices.join(', ')+'.':''));
 }
 $('obstaclesPanel').addEventListener('toggle',()=>{if($('obstaclesPanel').open)loadObstacles();});
@@ -307,13 +325,15 @@ function drawBlockOverlay(svg,P,system,radius){
   }
 }
 $('showBlocks').onchange=()=>{updateBlockControls();if(state.active){renderGraph();renderObstacle();}};
-$('blockSystem').onchange=()=>{updateBlockLegend();if(state.active){renderGraph();renderObstacle();}};
+$('blockSystem').onchange=()=>{updateBlockLegend();if(state.active){if($('layout').value==='blocks'){applyGraphLayout();renderSelection();rankVariants(false);}else{renderGraph();renderObstacle();}}};
 
 function open(item,selected=null){
   const token=++loadGeneration;++obstacleToken;hostObstacles=[];$('jumpObstacles').textContent='EPPA obstacles';$('obstacleDetail').hidden=true;setText('obstacleCount','');setText('obstaclesStatus','');stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);
-  state.active=item;const r=item.record;state.A=decode(r.host_graph6);state.P=layout(r.order,$('layout').value,state.A);state.goodness=vertices(state.A).map(()=>1);state.selected=[];state.known=false;state.checkedMaximal=null;state.repIndex=-1;state.manual=false;state.variants=[];state.ranked=[];
-  $('detail').hidden=false;$('emptyState').hidden=true;$('edit').checked=false;drag=null;setupBlocks(r);
-  setText('hostTitle',r.order+' vertices · '+(r.edges??edgeList(state.A).length)+' edges');
+  state.active=item;const r=item.record;state.A=decode(r.host_graph6);state.nameInfo=hostName(r.host_graph6,state.A);state.P=[];state.goodness=vertices(state.A).map(()=>1);state.selected=[];state.known=false;state.checkedMaximal=null;state.repIndex=-1;state.manual=false;state.variants=[];state.ranked=[];
+  $('detail').hidden=false;$('emptyState').hidden=true;$('edit').checked=false;drag=null;setupBlocks(r);applyGraphLayout();
+  const counts=r.order+' vertices · '+(r.edges??edgeList(state.A).length)+' edges';
+  setText('hostTitle',state.nameInfo?.name||counts);$('hostNameMeta').hidden=!state.nameInfo;setText('hostNameMeta',counts+(state.nameInfo?.aliases?.length?' · Also: '+state.nameInfo.aliases.join('; '):''));
+  graphReference(null,'hostHog',state.nameInfo,r.host_graph6);
   setText('hostCode',r.host_graph6);loadHostFacts(r,token);if($('obstaclesPanel').open)loadObstacles();setText('hostKind',r.status==='complete'?'EPPA WITNESS B · COMPLETE':'EPPA WITNESS B · '+r.status.toUpperCase());
   $('complement').disabled=!r.complement_graph6||r.complement_graph6===r.host_graph6;
   $('orbit').replaceChildren();
@@ -392,7 +412,7 @@ function renderSelection(){
   renderGraph();renderObstacle();const S=state.selected,r=state.active.record;
   setText('size',S.length+' / '+r.order+' ('+(100*S.length/r.order).toFixed(1)+'%)');
   $('useSelectionQuery').disabled=!S.length;
-  setText('subCode',S.length?encode(induced(state.A,S)):'—');setText('selectedVertices','Vertices: '+(S.length?S.join(', '):'none'));
+  const sub=S.length?induced(state.A,S):null,code=sub?encode(sub):'—';setText('subCode',code);graphReference('subName','subHog',sub?namedGraphs.recognize(sub):null,code);setText('selectedVertices','Vertices: '+(S.length?S.join(', '):'none'));
   const v=state.ranked[state.variant],sc=S.length?score(state.A,S,state.P,state.goodness).toFixed(2):'—';
   setText('variantCount',state.manual?'Custom selection · score '+sc:state.ranked.length?(state.variant+1)+' / '+state.ranked.length+' · score '+sc:'—');
   $('prevVariant').disabled=state.ranked.length<2;$('nextVariant').disabled=state.ranked.length<2;
@@ -441,7 +461,7 @@ $('drawing').addEventListener('pointermove',e=>{
 function finishDrag(e){
   if(!drag||drag.pointer!==e.pointerId)return;const d=drag;drag=null;
   if(!d.moved&&$('edit').checked){toggle(d.i);return;}
-  if(d.moved){renderSelection();clearTimeout(rankTimer);rankTimer=setTimeout(()=>rankVariants(false),150);}
+  if(d.moved){setText('layoutNote','Manually adjusted');renderSelection();clearTimeout(rankTimer);rankTimer=setTimeout(()=>rankVariants(false),150);}
 }
 $('drawing').addEventListener('pointerup',finishDrag);$('drawing').addEventListener('pointercancel',()=>{drag=null;});
 $('drawing').addEventListener('keydown',e=>{const i=e.target.dataset?.v;if(i!==undefined&&$('edit').checked&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(Number(i));}});
@@ -484,7 +504,7 @@ $('resetSearch').onclick=()=>{
 $('stop').onclick=()=>{stop(searchWorker);searchWorker=null;$('stop').disabled=true;msg('Search stopped; displayed results are partial.');};
 $('prevPage').onclick=()=>{if(state.page>0){state.page--;renderResults();}};
 $('nextPage').onclick=()=>{if((state.page+1)*pageSize<state.results.length){state.page++;renderResults();}};
-$('layout').onchange=()=>{if(!state.active)return;state.P=layout(state.A.length,$('layout').value,state.A);renderSelection();rankVariants(false);};
+$('layout').onchange=()=>{if(!state.active)return;applyGraphLayout();renderSelection();rankVariants(false);};
 $('orbit').onchange=startVariants;$('showQuery').onchange=()=>{if(state.ranked.length){applyVariant(state.variant);rankVariants(true);}};
 $('edit').onchange=()=>{if($('edit').checked){setText('rankingStatus','Click vertices to toggle selection; dragging changes layout.');}};
 $('prevVariant').onclick=()=>applyVariant(state.variant-1);$('nextVariant').onclick=()=>applyVariant(state.variant+1);
@@ -507,7 +527,7 @@ $('saveLayout').onclick=()=>{if(state.active)download('eppa-layout.json',JSON.st
 $('loadLayout').onchange=async e=>{
   try{const file=e.target.files[0];if(!file)return;const d=JSON.parse(await file.text());
     if(d.schema!=='eppa-layout-v1'||d.host_graph6!==state.active.record.host_graph6||d.coords.length!==state.A.length||d.goodness.length!==state.A.length||!d.coords.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))||!d.goodness.every(x=>Number.isFinite(x)&&x>0))throw Error('Layout must use the same labelled host and valid coordinates/weights.');
-    state.P=d.coords;state.goodness=d.goodness;renderSelection();rankVariants(false);
+    state.P=d.coords;state.goodness=d.goodness;setText('layoutNote','Imported layout');renderSelection();rankVariants(false);
   }catch(e){setText('rankingStatus',e.message);}finally{e.target.value='';}
 };
 $('complement').onclick=async()=>{
@@ -518,6 +538,7 @@ $('complement').onclick=async()=>{
 };
 modeChanged();renderResults();
 try{
+  try{const names=await readJSON(new URL('named-graphs.json',location.href));if(names.schema==='eppa-named-graphs-v1')namedGraphs=new NamedGraphs(names);}catch{}
   const manifest=await readJSON(base+'/index.json'),total=manifest.orders.reduce((a,r)=>a+r.hosts,0),done=manifest.orders.reduce((a,r)=>a+(r.statuses.complete||0),0);
   const meta=await readJSON(analysisBase+'/index.json'),both=meta.orders.reduce((a,r)=>a+r.both_connected,0);
   const ns=manifest.orders.map(r=>r.order);
