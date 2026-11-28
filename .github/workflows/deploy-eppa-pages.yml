@@ -58,7 +58,12 @@ jobs:
           index=json.loads((site/'catalogue/index.json').read_text())
           assert index['schema']=='eppa-catalogue-index-v1'
           orders=[o['order'] for o in index['orders']]
-          assert 25<=len(orders)<=30 and orders==list(range(1,len(orders)+1))
+          assert orders==sorted(set(orders)) and orders[:25]==list(range(1,26))
+          if max(orders)>30: assert orders[:30]==list(range(1,31))
+          assert max(orders)<=37
+          gaps=sorted(set(range(1,max(orders)+1))-set(orders))
+          assert index.get('missing_orders',[])==gaps
+          assert index.get('complete_through',max(orders))==(gaps[0]-1 if gaps else max(orders))
           assert index['complete'] and all(o['statuses']=={'complete':o['hosts']} and o['min_vertices']==[1] for o in index['orders'])
           analysis=json.loads((site/'analysis/index.json').read_text())
           assert [o['order'] for o in analysis['orders']]==orders

@@ -40,7 +40,7 @@ The sporadic alternatives (notation below):
 | 4(j) | Johnson graph J(6,3), 20 vertices | A switching mate of the Petersen graph |
 | 4(k) | Schläfli graph, 27 vertices | An induced subgraph of one of the fourteen figure models |
 
-In 4(e) the matching pairs corresponding vertices under the isomorphism from the lower rook graph to the complement of the upper graph; this is not an arbitrary matching. The Schläfli graph is outside the current order-25 database. The R₄, Clebsch and Schläfli figure models are available in the [exact machine-readable templates](https://github.com/janhubicka/EPPA-III/blob/arxiv-computational-tools/eppa-tester/classification_templates.json).
+In 4(e) the matching pairs corresponding vertices under the isomorphism from the lower rook graph to the complement of the upper graph; this is not an arbitrary matching. The Schläfli graph can now be explored in the database at order 27. The R₄, Clebsch and Schläfli figure models are available in the [exact machine-readable templates](https://github.com/janhubicka/EPPA-III/blob/arxiv-computational-tools/eppa-tester/classification_templates.json).
 
 ## Notation and graph models
 

@@ -26,13 +26,24 @@ figure="""<figure class="mascot">
 </figure>"""
 # Obtain the actual published coverage, rather than hard-code a census bound.
 manifest=json.loads((site/"catalogue/index.json").read_text())
-max_order=max(r["order"] for r in manifest["orders"])
+orders=sorted(r["order"] for r in manifest["orders"])
+spans=[]
+for n in orders:
+    if spans and spans[-1][1]+1==n:
+        spans[-1][1]=n
+    else:
+        spans.append([n,n])
+coverage=", ".join(str(a) if a==b else f"{a}–{b}" for a,b in spans)
+gaps=sorted(set(range(1,max(orders)+1))-set(orders))
+coverage_note=f"Complete at the published orders {coverage}."
+if gaps:
+    coverage_note+=" Not yet computed: "+", ".join(map(str,gaps))+"."
 # Some old site builds predate the filter update. It is important
 # not to claim its default search already filters disconnected complements.
 if 'id="coconnected"' in html:
-    scope=f"Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A. The complete database covers witnesses on at most {max_order} vertices. By default B and its complement are connected; change the filters to include the remaining witnesses."
+    scope=f"Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A. {coverage_note} By default B and its complement are connected; change the filters to include the remaining witnesses."
 else:
-    scope=f"Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A, on at most {max_order} vertices. Both complement orientations and disconnected witnesses are included."
+    scope=f"Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A. {coverage_note} Both complement orientations and disconnected witnesses are included."
 base="https://github.com/janhubicka/EPPA-III/wiki/"
 header=f"""<header>{figure}<div class="header-copy">
   <p class="eyebrow">EPPA III · Research companion</p>

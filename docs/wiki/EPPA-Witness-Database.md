@@ -24,6 +24,10 @@ An induced embedding of G in H is an **EPPA witness embedding** if every partial
 
 A graph is **homogeneous** if it is its own EPPA witness. Gardiner's finite classification consists of the pentagon C₅, the 3×3 rook graph R₃, disjoint unions of equally sized complete graphs, and their complements.
 
+## Classification filters
+
+The Theorem 1.2 filters refer to the structural form of B, independently of the occupancy of the selected graph A. Cases 1, 2, 3(a), 3(b), 3(c), and the sporadic Case 4 are selectable, including complementary orientations. A witness belonging to several forms is included if any of its forms is enabled. **Outside classification** means that B matches no listed form; unresolved classification checks are separate. Choose Only unlisted and lower the occupancy threshold to explore additional witnesses. This is not a counterexample to Theorem 1.2 when the selected graph has occupancy below one half. The pair (A, B) is annotated separately.
+
 ## Occupancy
 
 The occupancy of a graph A in its EPPA witness B is
@@ -56,4 +60,4 @@ The database does not infer the EPPA status of a host outside the census from a 
 
 ## Recomputing and extending the database
 
-The solver supports graph6 orders through 128 (feasibility depends on the graph). After building with `make NAUTY=1 NATIVE=1`, use `./eppa --format g6 --include-disconnected --obstacles --json result.json host.g6`. For expensive batches, `python3 search_obstacles.py hosts.g6 --output results --jobs 4 --timeout 600 --resume` saves each completed host atomically, records the solver and input SHA-256 fingerprints, and distinguishes timeouts and errors from complete results. See [native obstacle output](https://github.com/janhubicka/EPPA-III/blob/arxiv-computational-tools/eppa-tester/benchmarks/native-obstacles.md). The browser reads the published order range from its catalogue manifest. The expansion tooling computes larger orders one at a time with bounded, resumable searches.
+The solver supports graph6 orders through 128 (feasibility depends on the graph). After building with `make NAUTY=1 NATIVE=1`, use `./eppa --format g6 --include-disconnected --obstacles --json result.json host.g6`. For expensive batches, `python3 search_obstacles.py hosts.g6 --output results --jobs 4 --timeout 600 --resume` saves each completed host atomically, records the solver and input SHA-256 fingerprints, and distinguishes timeouts and errors from complete results. See [native obstacle output](https://github.com/janhubicka/EPPA-III/blob/arxiv-computational-tools/eppa-tester/benchmarks/native-obstacles.md). The browser reads the published orders from its catalogue manifest. Missing orders are reported explicitly rather than counted as negative search results. The expansion tooling computes larger orders one at a time with bounded, resumable searches.
