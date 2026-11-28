@@ -11,12 +11,27 @@ async function search(d){
   for(let n=min;n<=max;n++){
     if(Q&&(d.mode==='host'?Q.length!==n:Q.length>n))continue;
     let data=await records(d.base,n);const rows=[];
+    const meta=await json(d.analysisBase+'/filters'+pad(n)+'.json');
+    const cases=d.coherence!=='all'?await json(d.caseBase+'/cases'+pad(n)+'.json'):{};
     if(d.mode==='host'){const exact=data.find(r=>r.host_graph6===encode(Q));if(exact)data=[exact];}
     for(const r of data){
-      if(d.connected&&!r.connected){excluded++;continue;}
+      const f=meta[r.host_graph6];if(!f)throw Error('Missing host metadata for '+r.host_graph6);
+      if((d.connected&&!f.connected)||(d.coconnected&&!f.coconnected)||(f.primitive&&!d.primitive)||(!f.primitive&&!d.imprimitive)||(d.nonhomogeneous&&f.homogeneous)){excluded++;continue;}
+      const filterCoherence=(w)=>{
+        if(d.coherence==='all')return 'yes';
+        const certificate=cases[r.host_graph6]?.pairs?.[w.selected_vertices.join(',')]?.coherent_certificate;
+        const status=certificate?'yes':coherent(decode(r.host_graph6),w.query_embedding||w.selected_vertices,r.generators||[],true,budget(120,300000),10000).status;
+        // A single query embedding in a larger maximal witness need not
+        // represent every possible query embedding. A failed filter
+        // cannot establish nonexistence of a matching coherent copy.
+        if(status===d.coherence)return 'yes';
+        return status==='unknown'||(w.query_embedding&&w.query_embedding.length<w.selected_vertices.length)?'unknown':'no';
+      };
       if(d.mode==='host'){
         try{if(r.host_graph6!==encode(Q)&&!findInduced(Q,decode(r.host_graph6),budget(100,100000)))continue;
-          rows.push({record:r,matches:r.witnesses||[],hostLookup:true});matches++;
+          const ws=[];let limited=false;
+          for(const w of r.witnesses||[]){const s=filterCoherence(w);if(s==='yes')ws.push(w);else if(s==='unknown')limited=true;}
+          if(d.coherence==='all'||ws.length){rows.push({record:r,matches:ws,hostLookup:true,partial:limited});matches++;}else if(limited)unknown++;else negative++;
         }catch(e){if(e instanceof Limit)unknown++;else throw e;}
         continue;
       }
@@ -26,8 +41,8 @@ async function search(d){
       const ws=[];let limited=false;
       for(const w of r.witnesses){
         if(w.selected_vertices.length<(Q?Q.length:required))continue;
-        if(!Q){ws.push(w);continue;}
-        try{const p=findInduced(Q,decode(w.subgraph_graph6),budget(120,120000));if(p)ws.push({...w,query_embedding:p.map(i=>w.selected_vertices[i])});}
+        if(!Q){const s=filterCoherence(w);if(s==='yes')ws.push(w);else if(s==='unknown')limited=true;continue;}
+        try{const p=findInduced(Q,decode(w.subgraph_graph6),budget(120,120000));if(p){const a={...w,query_embedding:p.map(i=>w.selected_vertices[i])},s=filterCoherence(a);if(s==='yes')ws.push(a);else if(s==='unknown')limited=true;}}
         catch(e){if(e instanceof Limit)limited=true;else throw e;}
       }
       if(ws.length){rows.push({record:r,matches:ws,partial:limited||r.minimum_vertices>(Q?Q.length:required)});matches++;}

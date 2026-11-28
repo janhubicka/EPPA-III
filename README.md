@@ -106,3 +106,36 @@ deleting a vertex renumbers the remaining labels. The host range and
 occupancy still constrain search, and the editor indicates the eligible
 orders. **Find witnesses of this graph** copies the currently selected
 induced graph into the editor so it can be modified and searched again.
+
+## Database scope and obstacles
+
+The default search selects connected and co-connected vertex-transitive hosts;
+all 19,459 host records remain available. Host-property filters use an exact
+full-group orbital block-system test and homogeneity from the full maximal
+list. Coherence filters refer to the actual selected copy (or a maximal orbit
+in occupancy/host mode). The bounded filter may report unresolved results;
+these are not classified as negative. A certified coherent maximal selection
+also certifies its subsets, but non-coherent maximal selections may have
+coherent subsets.
+
+The build derives the complete minimal-obstacle orbits independently of the
+solvers by taking the downward closure of maximal selection orbits, then
+checking one-vertex extensions and all deletions. A type is strict iff no
+positive selection has that abstract type. The native index uses nauty
+canonical labels and cross-checks complementary hosts. The per-order JSON
+sidecars in analysis/ are generated for every host, including an empty list
+for homogeneous hosts. They are available in the published site artifact.
+The viewer draws strict types in red on their own, and sensitive obstacles
+in red inside their original host. The existing Řehořek illustration is reused
+from BANANA's standalone rehorek.pdf (source blob dc8ae2565eb05b4b1820b5d24eff3755ea08f34f), rasterized during the build.
+
+The native BFS can emit obstacles and failing partial maps directly, via
+`--json result.json --obstacles`. For sensitive types it also supplies an
+actual positive copy. The dual index remains an independent regression.
+Coherence filters on induced queries test a representative embedding per
+maximal orbit; an unmatched representative of a larger maximal witness
+is unresolved, not evidence that no matching embedding exists.
+
+Native obstacle data now include the actual failing partial automorphism and, for sensitive types, an isomorphic EPPA copy (toggle the green view). Large orders are bucketed into small checksummed files so inspecting one host does not download every obstacle of that order. Successful website builds cache the complete verified index using the data and solver-source fingerprints; ordinary UI changes do not rerun the search.
+
+The public terminology distinguishes the selected graph A from its EPPA witness B (the manuscript uses G and H). The obstacle panel is open by default, with a jump button and an exact count. Website rebuilds default to the exact dual of the verified maximal selection orbits for orders 1–25. This index includes positive copies for sensitive types. The independent native audit is not repeated on every web deployment. Use the native_obstacles workflow input to regenerate the certificates with actual nonextendible maps once that computation is complete; the viewer only displays such maps when present.
