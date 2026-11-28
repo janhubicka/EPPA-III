@@ -108,8 +108,8 @@ def main():
     for part in args.orders.split(","):
         a,sep,b=part.partition("-")
         orders.update(range(int(a),int(b)+1) if sep else [int(a)])
-    if not orders or min(orders)<1 or max(orders)>30:
-        p.error("supported census orders: 1..30")
+    if not orders or min(orders)<1 or max(orders)>37:
+        p.error("supported census orders: 1..37")
     try:
         Q=decode(args.graph6) if args.graph6 is not None else None
     except (ValueError,nx.NetworkXException) as e:

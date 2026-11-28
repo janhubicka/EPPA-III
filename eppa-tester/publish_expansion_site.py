@@ -53,18 +53,18 @@ def verify_staged(n,expansion):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("site",type=Path);p.add_argument("expansion",type=Path)
-    p.add_argument("--through",type=int,choices=range(26,31),required=True);p.add_argument("--data-commit",required=True)
+    p.add_argument("--through",type=int,choices=sorted(MD5),required=True);p.add_argument("--data-commit",required=True)
     p.add_argument("--seconds-per-order",type=int,default=100)
     p.add_argument("--annotation-seconds",type=int,default=40);a=p.parse_args()
     site=a.site;cat=site/"catalogue";analysis=site/"analysis";cases=site/"cases"
     manifest=json.loads((cat/"index.json").read_text());am=json.loads((analysis/"index.json").read_text())
     old=[r["order"] for r in manifest["orders"]]
-    if old!=list(range(1,len(old)+1)) or not manifest["complete"] or len(old)<25:raise ValueError("invalid base catalogue")
+    if old!=sorted(set(old)) or old[:25]!=list(range(1,26)) or not manifest["complete"]:raise ValueError("invalid base catalogue")
     if [r["order"] for r in am["orders"]]!=old:raise ValueError("invalid base obstacle index")
     for r in manifest["orders"]:
         if sha(cat/r["file"])!=r["sha256"] or not (cases/f"cases{r['order']:02d}.json").is_file():raise ValueError("invalid base files")
     verify_analysis(cat,analysis)
-    for n in range(len(old)+1,a.through+1):
+    for n in sorted(set(k for k in MD5 if k<=a.through)-set(old)):
         path,rows,s=verify_staged(n,a.expansion)
         with tempfile.TemporaryDirectory(prefix=f"eppa-site-{n}-") as tmp:
             tmp=Path(tmp);new=tmp/"catalogue";new.mkdir();dest=new/f"eppa{n:02d}.jsonl"
@@ -81,7 +81,13 @@ def main():
                 "statuses":{"complete":len(rows)},"min_vertices":[1],"expansion_data_commit":a.data_commit})
             am["orders"].extend(ao)
             print(f"Appended complete order {n}: {len(rows)} witnesses",flush=True)
-    manifest["complete"]=True;manifest["expansion_data_commit"]=a.data_commit
+    manifest["orders"].sort(key=lambda r:r["order"]);am["orders"].sort(key=lambda r:r["order"])
+    published={r["order"] for r in manifest["orders"]}
+    missing=sorted(set(range(1,max(published)+1))-published)
+    manifest["complete"]=True # all INCLUDED orders; not a claim about gaps
+    manifest["missing_orders"]=missing
+    manifest["complete_through"]=missing[0]-1 if missing else max(published)
+    manifest["expansion_data_commit"]=a.data_commit
     am["method"]="dual-maxima";write(cat/"index.json",manifest);write(analysis/"index.json",am)
     verify_analysis(cat,analysis)
     print("Published-order snapshot prepared through",manifest["orders"][-1]["order"],flush=True)

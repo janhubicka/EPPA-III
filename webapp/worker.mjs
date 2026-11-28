@@ -1,4 +1,4 @@
-import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum,MAX_CATALOGUE_ORDER} from './core.mjs';
+import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,classificationGroups} from './core.mjs';
 
 const pad=n=>String(n).padStart(2,'0');
 async function json(url){const r=await fetch(url);if(!r.ok)throw Error("Cannot read "+url+" ("+r.status+")");return r.json();}
@@ -8,18 +8,25 @@ async function search(d){
   const Q=d.query?decode(d.query):null,min=Math.max(1,d.min),max=Math.min(MAX_CATALOGUE_ORDER,d.max);
   occupancyMinimum(d.ratio,1);
   let matches=0,unknown=0,negative=0,excluded=0;
+  const published=new Set(d.availableOrders||Array.from({length:MAX_CATALOGUE_ORDER},(_,i)=>i+1));
+  const enabled=new Set(d.classification||CLASSIFICATION_GROUPS),missingOrders=[];
   for(let n=min;n<=max;n++){
     if(Q&&(d.mode==='host'?Q.length!==n:Q.length>n))continue;
+    if(!published.has(n)){missingOrders.push(n);continue;}
     let data=await records(d.base,n);const rows=[];
     const meta=await json(d.analysisBase+'/filters'+pad(n)+'.json');
-    const cases=d.coherence!=='all'?await json(d.caseBase+'/cases'+pad(n)+'.json'):{};
+    // Case sidecars are sparse. An unavailable sidecar is unresolved,
+    // never an empty (known-negative) classification.
+    let cases=null;try{cases=await json(d.caseBase+'/cases'+pad(n)+'.json');}catch{}
     if(d.mode==='host'){const exact=data.find(r=>r.host_graph6===encode(Q));if(exact)data=[exact];}
     for(const r of data){
       const f=meta[r.host_graph6];if(!f)throw Error('Missing host metadata for '+r.host_graph6);
       if((d.connected&&!f.connected)||(d.coconnected&&!f.coconnected)||(f.primitive&&!d.primitive)||(!f.primitive&&!d.imprimitive)||(d.nonhomogeneous&&f.homogeneous)){excluded++;continue;}
+      const classification=classificationGroups(cases===null?null:cases[r.host_graph6]);
+      if(!classification.some(k=>enabled.has(k))){if(classification.includes('unknown'))unknown++;else excluded++;continue;}
       const filterCoherence=(w)=>{
         if(d.coherence==='all')return 'yes';
-        const certificate=cases[r.host_graph6]?.pairs?.[w.selected_vertices.join(',')]?.coherent_certificate;
+        const certificate=cases?.[r.host_graph6]?.pairs?.[w.selected_vertices.join(',')]?.coherent_certificate;
         const status=certificate?'yes':coherent(decode(r.host_graph6),w.query_embedding||w.selected_vertices,r.generators||[],true,budget(120,300000),10000).status;
         // A single query embedding in a larger maximal witness need not
         // represent every possible query embedding. A failed filter
@@ -31,7 +38,7 @@ async function search(d){
         try{if(r.host_graph6!==encode(Q)&&!findInduced(Q,decode(r.host_graph6),budget(100,100000)))continue;
           const ws=[];let limited=false;
           for(const w of r.witnesses||[]){const s=filterCoherence(w);if(s==='yes')ws.push(w);else if(s==='unknown')limited=true;}
-          if(d.coherence==='all'||ws.length){rows.push({record:r,matches:ws,hostLookup:true,partial:limited});matches++;}else if(limited)unknown++;else negative++;
+          if(d.coherence==='all'||ws.length){rows.push({record:r,matches:ws,classification,hostLookup:true,partial:limited});matches++;}else if(limited)unknown++;else negative++;
         }catch(e){if(e instanceof Limit)unknown++;else throw e;}
         continue;
       }
@@ -45,12 +52,12 @@ async function search(d){
         try{const p=findInduced(Q,decode(w.subgraph_graph6),budget(120,120000));if(p){const a={...w,query_embedding:p.map(i=>w.selected_vertices[i])},s=filterCoherence(a);if(s==='yes')ws.push(a);else if(s==='unknown')limited=true;}}
         catch(e){if(e instanceof Limit)limited=true;else throw e;}
       }
-      if(ws.length){rows.push({record:r,matches:ws,partial:limited||r.minimum_vertices>(Q?Q.length:required)});matches++;}
+      if(ws.length){rows.push({record:r,matches:ws,classification,partial:limited||r.minimum_vertices>(Q?Q.length:required)});matches++;}
       else if(limited||r.minimum_vertices>(Q?Q.length:required))unknown++;else negative++;
     }
     postMessage({type:'batch',rows,n,matches,unknown,negative,excluded});
   }
-  postMessage({type:'done',matches,unknown,negative,excluded});
+  postMessage({type:'done',matches,unknown,negative,excluded,missingOrders});
 }
 onmessage=async ({data:d})=>{
   try{

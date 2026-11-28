@@ -1,6 +1,6 @@
 // Browser graph algorithms, also runnable under Node for regression tests.
-// All vertex indices are the original graph6 labels. Orders <=30 fit in a nonnegative signed 32-bit bitmask.
-export const MAX_CATALOGUE_ORDER=30;
+// All vertex indices are original graph6 labels. BigInt masks avoid signed/32-bit truncation.
+export const MAX_CATALOGUE_ORDER=37;
 export class Limit extends Error {}
 export function budget(ms=3000, max=5000000) {
   const deadline=Date.now()+ms; let count=0;
@@ -9,7 +9,7 @@ export function budget(ms=3000, max=5000000) {
 export function decode(code) {
   code=code.trim().replace(/^>>graph6<</,"");
   const n=code.charCodeAt(0)-63;
-  if (!(n>=1&&n<=MAX_CATALOGUE_ORDER)||code.length!==1+Math.ceil(n*(n-1)/12)||[...code].some(c=>c.charCodeAt(0)<63||c.charCodeAt(0)>126)) throw Error("Invalid graph6 (supported orders 1–30)");
+  if (!(n>=1&&n<=MAX_CATALOGUE_ORDER)||code.length!==1+Math.ceil(n*(n-1)/12)||[...code].some(c=>c.charCodeAt(0)<63||c.charCodeAt(0)>126)) throw Error("Invalid graph6 (supported orders 1–37)");
   const bits=n*(n-1)/2;
   if(bits%6 && ((code.charCodeAt(code.length-1)-63)&((1<<(6-bits%6))-1)))throw Error("Nonzero graph6 padding bits");
   const A=Array.from({length:n},()=>Array(n).fill(false)); let k=0;
@@ -36,10 +36,40 @@ export const vertices=A=>A.map((_,i)=>i);
 export const induced=(A,S)=>S.map(i=>S.map(j=>A[i][j]));
 export const edgeList=A=>A.flatMap((r,i)=>r.flatMap((v,j)=>v&&j>i?[[i,j]]:[]));
 export const complement=A=>A.map((r,i)=>r.map((v,j)=>i!==j&&!v));
-export const mask=S=>S.reduce((m,v)=>m|(1<<v),0);
-export const fromMask=(m,n)=>Array.from({length:n},(_,i)=>i).filter(i=>m&(1<<i));
-export const count=m=>{let c=0;while(m){m&=m-1;c++;}return c;};
-export const imageMask=(m,p)=>{let b=0;while(m){const v=31-Math.clz32(m&-m);b|=1<<p[v];m&=m-1;}return b;};
+export const mask=S=>S.reduce((m,v)=>m|(1n<<BigInt(v)),0n);
+export const fromMask=(m,n)=>Array.from({length:n},(_,i)=>i).filter(i=>m&(1n<<BigInt(i)));
+export const count=m=>{let c=0;while(m){m&=m-1n;c++;}return c;};
+export const imageMask=(m,p)=>{let b=0n;while(m){const bit=m&-m,lo=Number(bit&0xffffffffn);
+  const v=lo?31-Math.clz32(lo):63-Math.clz32(Number(bit>>32n));b|=1n<<BigInt(p[v]);m^=bit;}return b;};
+
+// Theorem 1.2 classifies pairs at occupancy >= 1/2. These filters
+// deliberately describe only the structural form of B, independent
+// of the particular selected graph A or its occupancy.
+// The case files are sparse: a missing row in a successfully loaded
+// file is a known unlisted form. A missing FILE is not evidence of this.
+export const CLASSIFICATION_GROUPS=['1','2','3a','3b','3c','4','other','unknown'];
+export function classificationGroups(annotation){
+  if(annotation===undefined)return ['other'];
+  if(annotation===null||!Array.isArray(annotation.outer_cases))return ['unknown'];
+  const found=new Set();
+  let unknown=annotation.status!=='complete';
+  for(const label of annotation.outer_cases){
+    const m=String(label).match(/\bCase\s+(1|2|3\(([abc])\)|4(?:\([a-k]\))?)(?=[:\s\]])/);
+    if(!m){unknown=true;continue;}
+    found.add(m[2]?'3'+m[2]:m[1][0]);
+  }
+  if(unknown)found.add('unknown');
+  else if(!found.size)found.add('other');
+  return CLASSIFICATION_GROUPS.filter(k=>found.has(k));
+}
+export function orderRanges(orders){
+  const spans=[];
+  for(const n of [...new Set(orders)].sort((a,b)=>a-b)){
+    const last=spans.at(-1);
+    if(last&&last[1]+1===n)last[1]=n;else spans.push([n,n]);
+  }
+  return spans.map(([a,b])=>a===b?String(a):a+'–'+b).join(', ');
+}
 export const permKey=p=>String.fromCharCode(...p);
 const identity=n=>Array.from({length:n},(_,i)=>i);
 const compose=(p,q)=>q.map(i=>p[i]); // p after q
@@ -129,7 +159,7 @@ export function findInduced(Q,A,check=budget()) {
 export function orbitVariants(witnesses,gens,n,cap=2500,check=budget()) {
   const out=[];let truncated=false;
   for(let cls=0;cls<witnesses.length;cls++){
-    const w=witnesses[cls],a=mask(w.selected_vertices),q=w.query_embedding?mask(w.query_embedding):0;
+    const w=witnesses[cls],a=mask(w.selected_vertices),q=w.query_embedding?mask(w.query_embedding):0n;
     const states=[{a,q}],seen=new Set([a+":"+q]);
     try{
       for(let i=0;i<states.length;i++){
@@ -296,7 +326,7 @@ export function coherent(A,S,gens,knownEPPA,check=budget(8000,8000000),cap=80000
   try{
     const G=fullGroup(A,gens,check,cap),SM=mask(S),seen=new Set();
     // Larger subsets first: counterexamples often already occur on S.
-    for(let t=SM;t;t=(t-1)&SM){
+    for(let t=SM;t;t=(t-1n)&SM){
       check();if(seen.has(t))continue;
       const D=fromMask(t,A.length);if(D.length<2)continue;
       const K=[];

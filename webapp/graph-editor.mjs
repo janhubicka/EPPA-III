@@ -2,19 +2,19 @@
 // modified: the only search input produced here is a labelled graph6 code.
 import {decode,encode,edgeList,vertices,complement} from './core.mjs';
 
-export const MAX_QUERY_VERTICES=30;
+export const MAX_QUERY_VERTICES=37;
 const copyGraph=A=>A.map(row=>row.slice());
 function validate(A){
   if(!Array.isArray(A)||A.length<1||A.length>MAX_QUERY_VERTICES||
       !A.every(r=>Array.isArray(r)&&r.length===A.length&&r.every(v=>typeof v==='boolean')))
-    throw Error('Query graphs must have 1–30 vertices.');
+    throw Error('Query graphs must have 1–37 vertices.');
   if(!A.every((r,i)=>!r[i]&&r.every((v,j)=>v===A[j][i])))throw Error('Expected a simple undirected graph.');
 }
 function index(A,v){
   if(!Number.isInteger(v)||v<0||v>=A.length)throw Error('Invalid vertex.');
 }
 export function presetGraph(kind,n){
-  if(!Number.isInteger(n)||n<1||n>MAX_QUERY_VERTICES)throw Error('Choose an order between 1 and 30.');
+  if(!Number.isInteger(n)||n<1||n>MAX_QUERY_VERTICES)throw Error('Choose an order between 1 and 37.');
   if(!['empty','complete','path','cycle'].includes(kind))throw Error('Invalid graph preset.');
   if(kind==='cycle'&&n<3)throw Error('A simple cycle needs at least three vertices.');
   return Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i!==j&&(
@@ -24,7 +24,7 @@ export function presetGraph(kind,n){
 }
 export function addVertex(A){
   validate(A);
-  if(A.length===MAX_QUERY_VERTICES)throw Error('The catalogue supports query graphs of at most 30 vertices.');
+  if(A.length===MAX_QUERY_VERTICES)throw Error('The catalogue supports query graphs of at most 37 vertices.');
   return [...A.map(r=>[...r,false]),Array(A.length+1).fill(false)];
 }
 export function removeVertex(A,v){

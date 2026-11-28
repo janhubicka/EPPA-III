@@ -140,7 +140,7 @@ def main():
     summary={"schema":"eppa-obstacles-v2","method":"native-bfs" if a.native else "dual-maxima","solver_sha256":solver_digest,"orders":[]}
     for path in catalogue_files(a.catalogue):
         n=int(path.stem[4:]);rows=[json.loads(s) for s in path.read_text().splitlines()]
-        if n>30 and (not a.native or a.cross_check_dual):raise ValueError("dual checker supports orders through 30; use native search")
+        if n>37 and (not a.native or a.cross_check_dual):raise ValueError("dual checker supports orders through 37; use native search")
         groups=[rows[i:i+128] for i in range(0,len(rows),128)]
         with ThreadPoolExecutor(max_workers=a.jobs) as ex:
             if a.native:

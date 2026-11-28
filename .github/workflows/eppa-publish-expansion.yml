@@ -35,7 +35,7 @@ jobs:
           python - <<'PY'
           import json,os
           r=json.load(open('eppa-tester/publication-request.json'))
-          assert type(r['through']) is int and 26<=r['through']<=30
+          assert type(r['through']) is int and r['through'] in (26,27,28,29,30,31,33,35,37)
           with open(os.environ['GITHUB_ENV'],'a') as f: f.write('THROUGH='+str(r['through'])+'\n')
           PY
       - name: Build and verify native analysis and browser algorithms
@@ -86,7 +86,9 @@ jobs:
               assert hashlib.sha256((new/r['file']).read_bytes()).hexdigest()==r['sha256']
           PY
           cp -a site/catalogue/. /tmp/eppa-expanded-data/catalogue/
-          for n in $(seq 26 "$THROUGH"); do cp "expansion/alltrans$n.g6" "expansion/alltrans$n.source.json" /tmp/eppa-expanded-data/; done
+          for n in $(python -c 'import json; print(*[r["order"] for r in json.load(open("site/catalogue/index.json"))["orders"] if r["order"]>=26])'); do
+            if [ -f "expansion/alltrans$n.g6" ]; then cp "expansion/alltrans$n.g6" "expansion/alltrans$n.source.json" /tmp/eppa-expanded-data/; fi
+          done
           git -C /tmp/eppa-expanded-data add catalogue/ alltrans*.g6 alltrans*.source.json
           if ! git -C /tmp/eppa-expanded-data diff --cached --quiet; then git -C /tmp/eppa-expanded-data commit -m "Verified EPPA census through order $THROUGH"; fi
           git -C /tmp/eppa-expanded-data push origin HEAD:refs/heads/eppa-catalogue-data
