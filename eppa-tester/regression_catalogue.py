@@ -61,11 +61,11 @@ def compare(host, old, new):
             return "no corresponding ambient automorphism orbit for "+str(S)
     return None
 
-def regression(group, baseline, timeout, solver):
+def regression(group, baseline, timeout, solver, family_shortcuts):
     known=[a for a in group if baseline[a["graph6"]]["status"]=="complete"]
     if not known:
         return [{"host_graph6":a["graph6"],"status":"baseline_incomplete"} for a in group]
-    args=SimpleNamespace(threshold=Fraction(0),timeout=timeout,solver=solver,skip_disconnected=False)
+    args=SimpleNamespace(threshold=Fraction(0),timeout=timeout,solver=solver,skip_disconnected=False,family_shortcuts=family_shortcuts)
     start=time.monotonic()
     actual={r["host_graph6"]:r for r in safe_group(group,args)}
     result=[]
@@ -97,6 +97,7 @@ def main():
     p.add_argument("--jobs",type=int,default=3)
     p.add_argument("--timeout",type=float,default=120)
     p.add_argument("--solver",default="eppa",choices=("eppa","eppa_transversal","eppa-pgo"))
+    p.add_argument("--no-family-shortcuts",action="store_true",help="Recompute every host using generic search, not family formulas")
     args=p.parse_args()
     if not 0<=args.shard<args.shards or args.jobs<1 or args.timeout<=0:
         p.error("invalid shard, worker count, or timeout")
@@ -120,7 +121,7 @@ def main():
         groups=[group for i,(_,group) in enumerate(group_hosts(index(codes),n)) if i%args.shards==args.shard]
         counts=Counter()
         with (args.output/f"regression-{n:02d}-{args.shard:03d}.jsonl").open("w") as out, ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            futures=[pool.submit(regression,g,old,args.timeout,args.solver) for g in groups]
+            futures=[pool.submit(regression,g,old,args.timeout,args.solver,not args.no_family_shortcuts) for g in groups]
             for f in as_completed(futures):
                 for r in f.result():
                     r["order"]=n

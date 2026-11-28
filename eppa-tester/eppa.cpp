@@ -75,21 +75,32 @@ size_t skip1 = 0;
 size_t skip2 = 0;
 std::vector<subgraph> raw_failures;
 
+template <bool prune>
 bool check_extension_property_rec(
     const subgraph &H, FixedVector<int, max_vertices> &H_vertices,
     vertex_map &m, int idx,
-    const FoundSubgraphs &found) {
+    const FoundSubgraphs &found,
+    const std::array<int,max_vertices> &classes) {
   bool extends = false;
   for (int i = idx - 1; i >= 0; i--) {
     int v = H_vertices[i];
     if (m.mapped[v])
       continue;
+    subgraph tried;
     for (int target : H_vertices) {
       if (m.used[target])
         continue;
+      // Every transposition within a class extends to an ambient
+      // automorphism fixing all other vertices of H. Two still-unused
+      // targets in the class are interchangeable in the entire subtree.
+      if constexpr (prune) {
+        const int c = classes[target];
+        if (tried[c]) continue;
+        tried.set(c);
+      }
       if (m.can_extend(v, target)) {
         m.add(v, target);
-        extends = check_extension_property_rec(H, H_vertices, m, i, found);
+        extends = check_extension_property_rec<prune>(H, H_vertices, m, i, found, classes);
         m.pop();
         if (!extends)
           return false;
@@ -139,9 +150,39 @@ bool check_extension_property(
   H_vertices.push_back(new_vertex);
 
   vertex_map current_map;
-  return check_extension_property_rec(H, H_vertices, current_map,
-                                      static_cast<int>(H_vertices.size()),
-                                      found);
+  // Twin vertices in the candidate need not be twins in the host.
+  // Only merge them after an exact test that their transposition fixing
+  // the remaining selected vertices extends to a host automorphism.
+  // Transpositions along a connected class generate its full symmetric
+  // group, so the relation is transitive and representative tests suffice.
+  std::array<int,max_vertices> classes{};
+#ifndef EPPA_NO_TARGET_SYMMETRY
+  bool pruning = false;
+  if (g.nvertices <= 64 && H_vertices.size() >= 6) {
+    const uint64_t S = H.to_ullong();
+    for (int u : H_vertices) classes[u] = u;
+    for (int u : H_vertices) {
+      if (classes[u] != u) continue;
+      for (int v : H_vertices) {
+        if (u == v || classes[v] != v) continue;
+        const uint64_t endpoints = (uint64_t{1} << u) | (uint64_t{1} << v);
+        if ((g.adjacency64(u) ^ g.adjacency64(v)) & S & ~endpoints)
+          continue;
+        vertex_map p;
+        for (int x : H_vertices) p.add(x, x == u ? v : (x == v ? u : x));
+        if (extends_to_automorphism(p)) {
+          classes[v] = u;
+          pruning = true;
+        }
+      }
+    }
+  }
+  if (pruning)
+    return check_extension_property_rec<true>(H, H_vertices, current_map,
+        static_cast<int>(H_vertices.size()), found, classes);
+#endif
+  return check_extension_property_rec<false>(H, H_vertices, current_map,
+      static_cast<int>(H_vertices.size()), found, classes);
 }
 
 void add_candidate(std::vector<subgraph> &candidates, const subgraph &sg,

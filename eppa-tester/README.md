@@ -157,3 +157,7 @@ JSON-only searches recognize crown graphs and uniform independent blow-ups of C5
 ### Generic automorphism extension search
 
 For hosts of order at most 64, the extension checker uses bitset domain propagation and minimum-domain-first branching. Larger hosts retain the legacy exact recursion. Compile with `-DEPPA_LEGACY_EXTENSION` to compare the old decision algorithm. See [the profiling report](benchmarks/domain-propagation-profile.md).
+
+### Target symmetry pruning
+
+For the BFS checker, a transposition of two selected vertices is used to prune target choices only after an exact check that it extends to an automorphism of the host fixing every other selected vertex. See [proof and benchmark](benchmarks/target-symmetry-pruning.md). Compile with `-DEPPA_NO_TARGET_SYMMETRY` for a domain-only benchmark. Catalogue regression can disable all crown/pentagon family shortcuts with `--no-family-shortcuts`.
