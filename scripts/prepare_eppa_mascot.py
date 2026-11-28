@@ -30,7 +30,7 @@ if 'id="coconnected"' in html:
 else:
     scope="Explore EPPA witness embeddings in all vertex-transitive graphs of order at most 25, including connected and disconnected hosts and both complement orientations."
 base="https://github.com/janhubicka/EPPA-III/wiki/"
-header=f"""<header><div class="header-copy">
+header=f"""<header>{figure}<div class="header-copy">
   <p class="eyebrow">EPPA III · Research companion</p>
   <h1>EPPA witness database</h1>
   <p class="lede">{scope}</p>
@@ -43,7 +43,7 @@ header=f"""<header><div class="header-copy">
   </nav>
   <p class="small muted">Companion to <em>Graphs with small EPPA witnesses</em> (forthcoming), by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička.</p>
   <p class="small muted">Web interface prepared with ChatGPT, a.k.a. Řehořek.</p>
-</div>{figure}</header>"""
+</div></header>"""
 html,n=re.subn(r"<header>[\s\S]*?</header>",lambda _:header,html)
 if n!=1: raise ValueError("expected exactly one site header")
 html,n=re.subn(r"<title>[^<]*</title>", "<title>EPPA witness database · Graphs with small EPPA witnesses</title>",html)
@@ -57,4 +57,5 @@ shutil.copyfile(art,site/"rehorek.webp")
 shutil.copyfile(assets/"mascot.css",site/"mascot.css")
 assert html.count('src="rehorek.webp"')==1
 assert html.count(link)==1
+assert html.index('<figure class="mascot">') < html.index('<div class="header-copy">')
 print("Applied verified 800 × 800 Řehořek illustration and responsive header; data and search code unchanged.")

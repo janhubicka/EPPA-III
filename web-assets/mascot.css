@@ -1,5 +1,5 @@
 /* The public website's artwork layer is independent of the census build. */
-header { align-items: center; }
+header { align-items: flex-start; }
 header .header-copy { flex: 1 1 auto; min-width: 0; max-width: 920px; }
 header .reference-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0; font-size: 13px; }
 header .reference-links a { font-weight: 600; }
@@ -17,5 +17,5 @@ header .mascot figcaption span { font-weight: 400; color: var(--muted); }
 @media(max-width: 460px) {
   header { flex-wrap: wrap; }
   header .header-copy { flex-basis: 100%; }
-  header .mascot { flex-basis: 120px; margin-left: auto; margin-right: auto; }
+  header .mascot { flex-basis: 120px; margin-left: 0; margin-right: auto; }
 }
