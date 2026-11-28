@@ -80,3 +80,5 @@ and four release tests passed. A retry of run 46184365388 is underway.
 The [ancillary archive candidate workflow](arxiv-catalogue-packaging.md#actual-ancillary-archive-candidate-workflow) is implemented; it packages and audits the frozen 27/31 prefixes plus the software archives. Actual-data packaging and integrity checks passed. See the [evidence](arxiv-ancillary-candidate-evidence.json). Final licence clearance remains pending.
 
 The [pre-review marker crosswalk](arxiv-marker-crosswalk.md) records all 100 active manuscript markers. The exact compiled inventory comparison will run against the strict audit evidence, without rebuilding Lean solely for this check.
+
+All 100 pre-review marker anchors have been individually re-read at the certified source. The 87 distinct targets in the successful named audit are identified, and the remaining 11 targets are added to CheckAxioms.lean (1481 distinct entries). The full compiled inventory comparison remains outstanding; this does not modify any formal proof.

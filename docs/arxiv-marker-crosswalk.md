@@ -33,3 +33,22 @@ remains pending. This checks source/compiled identities; it does not
 replace the final mathematical statement correspondence review. Regenerate
 the inventory after Peter and David approve the manuscript and before
 repinning to the immutable public release.
+
+## Independently rechecked source anchors and named audit coverage
+
+The patched TeX SHA-256 was rechecked against the manifest. It contains
+58 verified, 33 related/conditional and 9 partial markers (100 occurrences,
+98 distinct declaration anchors, 86 files). All 100 anchors were read at
+the certified source revision; every anchor is a genuine declaration.
+Comparing the declaration names with the 1470 individual entries in
+`CheckAxioms.lean` certified in run 46182993591 gives 87 distinct linked
+declarations already explicitly named. The remaining 11 declarations
+were present in the successfully compiled project but were not individually
+listed in that audit. They are now explicitly added to the named audit list
+on main (1481 distinct entries). This adds no mathematical claims and
+changes no proof source. Their individual axiom checks remain pending.
+The already running strict audit covers all visible declarations in its
+unchanged proof source and has not been restarted for this documentation
+and audit-list refinement. Compare its complete inventory with the exact
+marker manifest once available; the final release run must also check the
+expanded named list.

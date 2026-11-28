@@ -1676,3 +1676,17 @@ import EPPAIII
 #print axioms EPPAIII.Primitive.johnson63Label_mates
 #print axioms EPPAIII.Primitive.icosahedralRingLabel_mates
 #print axioms EPPAIII.TwoGraphs.taylor_full_fibre_triple_edges
+
+-- Remaining individually listed declaration targets of the pre-review manuscript.
+-- The proof sources are unchanged; the full visible-declaration audit is separate.
+#print axioms EPPAIII.IsEPPAEmbedding
+#print axioms EPPAIII.Primitive.triangularGraph_eppa_induce
+#print axioms EPPAIII.Primitive.exists_perm_of_intersection_card_eq
+#print axioms EPPAIII.Primitive.namedTaylorWitnessCases_of_nonclusterTaylorWitnessCases
+#print axioms EPPAIII.Primitive.eppa_of_namedTaylorWitnessCases
+#print axioms EPPAIII.BlockSystems.nonhomogeneous_transitive_imprimitive_eppa_with_taylor_base
+#print axioms EPPAIII.BlockSystems.twoCliqueMatchedGraph_eppa
+#print axioms EPPAIII.BlockSystems.RookSmallHostPatterns.eppa
+#print axioms EPPAIII.BlockSystems.CycleFiveSmallHostPatterns.eppa
+#print axioms EPPAIII.BlockSystems.rook_eppa_singleton_host_two_matching_graphs
+#print axioms EPPAIII.Primitive.RecognizedRankThreeFamily.exclusion
