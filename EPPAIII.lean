@@ -575,3 +575,5 @@ import EPPAIII.Primitive.SchlafliLocalCoordinates
 import EPPAIII.Primitive.ClebschFourProfile
 import EPPAIII.Primitive.ClebschObstacleFull
 import EPPAIII.Primitive.SchlafliLocalSymmetries
+import EPPAIII.Primitive.SchlafliRootedExtension
+import EPPAIII.Primitive.SchlafliNormalization

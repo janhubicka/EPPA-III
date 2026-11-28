@@ -180,3 +180,24 @@ extension and mixed-clique reductions are the next Lean targets.
 
 The exact-head build and axiom audit are still required. No
 manuscript marks changed.
+
+## Rooted Schläfli extension and ordered-pair normalization
+
+SchlafliRootedExtension implements the size-at-most-two supports
+and types of vertices after an adjacent pair is normalized to
+(a_6,b_6). The local pair and triple cardinality identities were
+independently checked on 729 pairs and 19683 triples in Python.
+The new Lean proofs use local decisions for these identities
+and the already compiled bounded-intersection theorem for the
+actual coordinate extension. They also prove necessity of uniform
+five-clique extendability using the general obstruction lemma.
+
+SchlafliNormalization implements vertex and ordered-edge
+normalization by the two explicitly given double-six involutions
+and local coordinate shifts/permutations. The two involutions were
+independently checked against all adjacency pairs.
+
+Next: handle independent partial maps, transfer the rooted
+extension theorem back to arbitrary selected graphs, and prove
+the mixed-five-clique reduction to O6 and X. All new Lean work
+awaits CI; these are not yet full checked Schläfli criteria.

@@ -1617,3 +1617,14 @@ import EPPAIII
 #print axioms EPPAIII.Primitive.schlafliLiftPerm_auto
 #print axioms EPPAIII.Primitive.schlafliShiftLabel_adj
 #print axioms EPPAIII.Primitive.schlafliLiftShift_auto
+#print axioms EPPAIII.Primitive.schlafliRootKind_formula
+#print axioms EPPAIII.Primitive.schlafliRootSupport_card
+#print axioms EPPAIII.Primitive.schlafliRoot_pair_formula
+#print axioms EPPAIII.Primitive.schlafliRootTriangle_iff_fiveClique
+#print axioms EPPAIII.Primitive.schlafliRoot_triple_formula
+#print axioms EPPAIII.Primitive.schlafli_uniformFive_of_eppa
+#print axioms EPPAIII.Primitive.schlafli_rooted_extension
+#print axioms EPPAIII.Primitive.schlafliSideSwap_auto
+#print axioms EPPAIII.Primitive.schlafliIndexSwap_auto
+#print axioms EPPAIII.Primitive.schlafli_normalize_vertex
+#print axioms EPPAIII.Primitive.schlafli_normalize_edge
