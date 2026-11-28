@@ -15,9 +15,10 @@ jobs:
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      max-parallel: 2
+      # Only degree 16/17 remains. Match the request's runners=1.
+      max-parallel: 1
       matrix:
-        part: [0, 1]
+        part: [0]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

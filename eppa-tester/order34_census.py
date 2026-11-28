@@ -58,6 +58,8 @@ def request(path):
     s=json.loads(path.read_text())
     require(type(s["seconds"]) is int and 1<=s["seconds"]<=300,"invalid budget")
     require(type(s["host_timeout"]) is int and 1<=s["host_timeout"]<=90,"invalid timeout")
+    s.setdefault("runners",2)
+    require(type(s["runners"]) is int and 1<=s["runners"]<=2,"invalid runner count")
     return s
 
 def old_summary(root):
@@ -72,13 +74,13 @@ def old_summary(root):
     require(sum(r["complete_pairs"] for r in rows.values())*2==s["complete_graphs"],"invalid checkpoint count")
     return rows
 
-def assignment(old):
+def assignment(old,runners=2):
     missing=[(d,n-old.get(d,{}).get("complete_pairs",0)) for d,n in enumerate(P.COUNTS)]
     require(all(n>=0 for d,n in missing),"invalid remaining count")
-    groups=[[],[]];loads=[0,0]
+    groups=[[] for _ in range(runners)];loads=[0]*runners
     for d,n in sorted(missing,key=lambda x:(-x[1],x[0])):
         if not n:continue
-        i=min(range(2),key=lambda j:(loads[j],j))
+        i=min(range(runners),key=lambda j:(loads[j],j))
         groups[i].append(d);loads[i]+=n
     # Finish smaller strata first in each independent partition.
     for g in groups:g.sort(key=lambda d:(P.COUNTS[d]-old.get(d,{}).get("complete_pairs",0),d))
@@ -86,7 +88,7 @@ def assignment(old):
 
 def worker(a):
     spec=request(a.request);by=configure(a.archive);old=old_summary(a.root)
-    groups,loads=assignment(old);degrees=groups[a.part]
+    groups,loads=assignment(old,spec['runners']);degrees=groups[a.part]
     a.results.mkdir(parents=True,exist_ok=True)
     print("ASSIGNMENT",json.dumps({"counts":P.COUNTS,"degrees":groups,"remaining_pairs":loads}),flush=True)
     start=time.monotonic();deadline=start+spec["seconds"];updated=[]
@@ -103,8 +105,8 @@ def worker(a):
 
 def merge(a):
     spec=request(a.request);by=configure(a.archive);old=old_summary(a.root)
-    groups,loads=assignment(old);replacements=[];reports=[]
-    for i in range(2):
+    groups,loads=assignment(old,spec['runners']);replacements=[];reports=[]
+    for i in range(spec['runners']):
         part=a.results/f"order34-part-{i}"
         r=json.loads((part/"report.json").read_text())
         require(r["schema"]==SCHEMA and r["order"]==N and r["archive_md5"]==MD5 and r["base"]==a.base and r["part"]==i and r["assigned_degrees"]==groups[i] and r["source_counts"]==P.COUNTS,"wrong worker provenance")
