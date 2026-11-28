@@ -57,8 +57,12 @@ The complete statement of `lemma:gtg`, including arbitrary finite-domain partial
 A [standalone note (LaTeX)](notes/clebsch-schlafli-obstacles.tex) and its
 [annotated Markdown proof](validation/section9-clebsch-schlafli-structural-20261128.md)
 give non-enumerative proofs of the arbitrary-selection EPPA criteria in
-Theorem 9.1. These are mathematical proofs awaiting Lean formalization;
-the computational evidence and ongoing proof reconstruction remain separate.
+Theorem 9.1. The complete Lean obstruction criteria passed the [exact-head
+build and axiom audit](https://github.com/janhubicka/EPPA-III/actions/runs/46182993591)
+and independent regressions. PR #409 integrated the proof sources. The
+strict integrated release audit with the new lockfile remains separate.
+The Schläfli figure-generation source identifies the intended obstruction;
+the archived figure PDF has not been inspected directly.
 
 ## arXiv release preparation
 

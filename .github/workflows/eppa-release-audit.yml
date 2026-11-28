@@ -3,6 +3,9 @@ name: Strict EPPA III release audit
 # Run only on an integrated release candidate, not every development push.
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'docs/arxiv-release-candidate.json'
 
 permissions:
   contents: read

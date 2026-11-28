@@ -379,6 +379,8 @@ mathematical argument does not depend on them.
 The second Schläfli obstruction is identified with the independently
 computed labelled ten-point representative. Compare it with the
 actual manuscript figure before replacing that figure by a
-textual definition or upgrading the manuscript marker. These
-English proofs have been self-audited but are not yet Lean-verified.
+textual definition or upgrading the manuscript marker. The complete criteria have now passed the Lean build, named axiom audit
+and independent regression checks in run 46182993591 at
+`a039e6eefc5cce4d4f344bc4af197cbeedf1816e`. The Lean implementation uses
+small local finite decisions while the English argument remains structural.
 The paper remains unchanged.

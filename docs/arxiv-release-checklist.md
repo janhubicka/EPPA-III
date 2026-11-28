@@ -14,7 +14,7 @@ This follows the [BANANA release procedure](https://github.com/janhubicka/lean-B
 ## B. Lean
 
 - [x] Checked imprimitive classification and conditional primitive classification at earlier verified snapshots.
-- [ ] Finish exact-head Theorem 9.1 build and named axiom audit. The final reported Schläfli typing repair is on the validation branch (PR #409); a successful prior core proof does not certify the new head.
+- [x] Complete Theorem 9.1 build, named axiom audit and independent regressions: [run 46182993591](https://github.com/janhubicka/EPPA-III/actions/runs/46182993591) at a039e6eefc5cce4d4f344bc4af197cbeedf1816e, merged by PR #409 into cc38c3469a0e15b71e376c8fc12f452f50523c07. The separate integrated lockfile/strict replay audit is still pending.
 - [x] Pin direct and transitive dependencies in lake-manifest.json; candidate lockfile constructed from the pinned mathlib manifest.
 - [ ] Verify this lockfile on the integrated candidate; check that Lake does not alter it.
 - [ ] Build from a clean checkout, without a cached project build.
@@ -54,9 +54,10 @@ After merging the validated proof branch, use the candidate lockfile and exact-h
 
 ## Strict release audit prepared
 
-The manually triggered workflow `.github/workflows/eppa-release-audit.yml`
-is intentionally separate from the incremental development workflow. After
-PR #409 is integrated, it verifies the exact selected revision using the
+The workflow `.github/workflows/eppa-release-audit.yml`
+is intentionally separate from the incremental development workflow. It
+runs manually or on a PR changing only the release-candidate marker.
+PR #409 has been integrated; the release workflow verifies the exact selected revision using the
 committed transitive dependency lockfile, a clean project build, the existing
 named axiom audit, a direct visible-declaration inventory, fresh Lean kernel
 replay, source hygiene, module reachability and existing independent finite
@@ -66,6 +67,6 @@ separately, not silently claimed to be directly audited. The exact final
 manuscript declaration crosswalk is still a separate gate.
 
 Use `lake exe cache get` and `bash scripts/verify_release_candidate.sh`
-in a clean checkout. The strict audit is implemented, not yet run on an
-integrated release candidate. Do not trigger it before the current
-Theorem 9.1 regression checks finish.
+in a clean checkout. The strict audit is implemented and the release-candidate marker PR will
+trigger the integrated run. No permanent release tag is authorized until
+manuscript review is complete.

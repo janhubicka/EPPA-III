@@ -66,5 +66,9 @@ See https://info.arxiv.org/help/ancillary_files.html and
 https://info.arxiv.org/help/sizes.html.
 
 **Validation status:** the published size inventory is measured; the
-packager is implemented and awaits a run on the complete frozen source
-checkout and an actual final-package budget check.
+packager has passed local synthetic Git-checkout tests using the exact
+committed source blob 1ce188be24f2cf37ed3c3eb0e832bae434218ff7:
+reproducible bytes, exact data and SHA-256 preservation, automatic cutoff,
+budget-floor rejection, corrupt checksum rejection, threshold rejection,
+and rejection of gaps. The full-data frozen checkout and actual final
+package size still need checking.

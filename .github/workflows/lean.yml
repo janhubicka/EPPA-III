@@ -2,7 +2,11 @@ name: Lean
 
 on:
   push:
+    paths-ignore:
+      - 'docs/arxiv-release-candidate.json'
   pull_request:
+    paths-ignore:
+      - 'docs/arxiv-release-candidate.json'
   workflow_dispatch:
 
 permissions:

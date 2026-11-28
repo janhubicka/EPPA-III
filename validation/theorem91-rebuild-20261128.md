@@ -410,3 +410,13 @@ The new proof explicitly projects the selected-vertex equality to
 Fin 27 before applying injectivity of the four-clique enumeration.
 This is a local typing repair; the statement and proof strategy are
 unchanged. The next exact-head build and global axiom audit are required.
+
+## Exact-head validation completed
+
+Run 46182993591 passed all steps on a039e6eefc5cce4d4f344bc4af197cbeedf1816e.
+All five Theorem 9.1 clauses now have compiled declarations and passed the
+named axiom audit. PR #409 was merged into main as cc38c3469a0e15b71e376c8fc12f452f50523c07.
+The merged root, CheckAxioms and final Schläfli proof have identical blobs
+ to the certified head. The stricter release gate using the new lockfile
+remains to be run. The Schläfli figure provenance is source-based, not
+inspection of the original PDF.
