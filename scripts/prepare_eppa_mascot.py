@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Apply a trusted, presentation-only mascot update to the tested static site.
+
+The deployment checks the original data snapshot first. This script changes
+only the header, the title and a stylesheet link, and installs two static
+assets from the pinned default-branch checkout. It never executes site code.
+"""
+from pathlib import Path
+import hashlib
+import re
+import shutil
+import sys
+
+site=Path(sys.argv[1])
+assets=Path(sys.argv[2])
+art=assets/"rehorek.webp"
+assert hashlib.sha256(art.read_bytes()).hexdigest()=="77b596d472d8dd7b66e3629d203a42e80bbf933dc75c4dbb3d5c618f075ff505"
+page=site/"index.html"
+html=page.read_text(encoding="utf-8")
+figure="""<figure class="mascot">
+  <a href="rehorek.webp" target="_blank" rel="noopener" aria-label="See Řehořek's EPPA cataloguing lab at full size">
+    <img src="rehorek.webp" width="800" height="800" alt="Řehořek the robot catalogues EPPA witnesses: green successes, red obstacles, a broken extension cord and a BANANA paperweight.">
+  </a>
+  <figcaption>Catalogued with Řehořek<br><span>Click to inspect the lab</span></figcaption>
+</figure>"""
+# The current published site predates the filter update. It is important
+# not to claim its default search already filters disconnected complements.
+if 'id="coconnected"' in html:
+    scope="Explore every vertex-transitive graph of order at most 25 for which both the host and its complement are connected. Change the filters to include the additional disconnected and co-disconnected hosts."
+else:
+    scope="Explore EPPA witness embeddings in all vertex-transitive graphs of order at most 25, including connected and disconnected hosts and both complement orientations."
+base="https://github.com/janhubicka/EPPA-III/wiki/"
+header=f"""<header><div class="header-copy">
+  <p class="eyebrow">EPPA III · Research companion</p>
+  <h1>EPPA witness database</h1>
+  <p class="lede">{scope}</p>
+  <nav class="reference-links" aria-label="Mathematical background">
+    <a href="{base}EPPA-Witness-Database#eppa-and-eppa-witnesses">What is EPPA?</a>
+    <a href="{base}Small-Witness-Classification">Theorem 1.2</a>
+    <a href="{base}EPPA-Witness-Database#occupancy">Occupancy</a>
+    <a href="{base}EPPA-Witness-Database#eppa-obstacles">EPPA obstacles</a>
+    <a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a>
+  </nav>
+  <p class="small muted">Companion to <em>Graphs with small EPPA witnesses</em> (forthcoming), by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička.</p>
+  <p class="small muted">Web interface prepared with ChatGPT, a.k.a. Řehořek.</p>
+</div>{figure}</header>"""
+html,n=re.subn(r"<header>[\s\S]*?</header>",lambda _:header,html)
+if n!=1: raise ValueError("expected exactly one site header")
+html,n=re.subn(r"<title>[^<]*</title>", "<title>EPPA witness database · Graphs with small EPPA witnesses</title>",html)
+if n!=1: raise ValueError("expected exactly one site title")
+link='<link rel="stylesheet" href="mascot.css">'
+if link not in html:
+    if html.count("</head>")!=1: raise ValueError("expected exactly one head")
+    html=html.replace("</head>",link+"\n</head>")
+page.write_text(html,encoding="utf-8")
+shutil.copyfile(art,site/"rehorek.webp")
+shutil.copyfile(assets/"mascot.css",site/"mascot.css")
+assert html.count('src="rehorek.webp"')==1
+assert html.count(link)==1
+print("Applied verified 800 × 800 Řehořek illustration and responsive header; data and search code unchanged.")

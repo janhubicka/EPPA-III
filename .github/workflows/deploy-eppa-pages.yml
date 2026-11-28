@@ -2,7 +2,10 @@ name: Publish EPPA explorer to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/deploy-eppa-pages.yml']
+    paths:
+      - '.github/workflows/deploy-eppa-pages.yml'
+      - 'web-assets/**'
+      - 'scripts/prepare_eppa_mascot.py'
   workflow_dispatch:
   workflow_run:
     workflows: ['EPPA web explorer']
@@ -64,6 +67,14 @@ jobs:
           PY
           rm -rf site/.git
           touch site/.nojekyll
+      - name: Read trusted presentation assets from the default-branch revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: presentation
+          persist-credentials: false
+      - name: Apply presentation-only mascot update
+        run: python3 presentation/scripts/prepare_eppa_mascot.py site presentation/web-assets
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
