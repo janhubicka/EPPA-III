@@ -69,9 +69,15 @@ author decisions.
 
 ## Remaining checks
 
-The corrected software-archive workflow is prepared, not yet executed.
+The corrected software-archive workflow passed; see the evidence below.
 After final approval, archive these exact inputs and the approved
 attribution notices, record the new archive hashes and assemble the
 final arXiv source package. The `anc/` data must not be required to
 typeset the article. Do not replace the final TeX compilation with a
 successful computational test.
+
+## Corrected archive checks passed
+
+[Run 46195874377](https://github.com/janhubicka/EPPA-III/actions/runs/46195874377) passed all steps. The extracted Lean archive independently replays the compressed Section 8 certificate for the six binary orthogonal models. The extracted computational archive builds both C++ solvers and passes the portable classifier, rank-three and C++ regression tests. After downloading the [artifact](https://github.com/janhubicka/EPPA-III/actions/runs/46195874377/artifacts/15284015062), all source-file inventory hashes, nested ZIP checksums and the artifact SHA-256 were rechecked locally. The only excluded computation paths in the corrected ZIPs are the four graphical inputs listed above. The full figure regeneration has not been run from those archives.
+
+The corrected archives are 1,615,541 and 771,723 bytes, respectively. The previous archive sizes and hashes are historical. See [corrected software archive evidence](arxiv-corrected-software-evidence.json).

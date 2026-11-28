@@ -114,3 +114,5 @@ The [verified producer companion archive](arxiv-catalogue-producers.md#successfu
 ## Software archive correction
 
 The previous software ZIP hashes record historical candidates. The [file-specific reproduction audit](arxiv-computation-reproduction.md) identified one essential compressed Section 8 certificate omitted by the old extension filter. The revised packager requires that certificate in both source ZIPs and includes the newer release metadata and citation. Recompute the software sizes and total submission budget after the dedicated lightweight check passes. The already verified catalogue and producer archives are unaffected.
+
+The corrected software archive workflow has passed. With the updated software ZIPs (1,615,541 and 771,723 bytes), the sum of all six main candidate components, including the TeX package, producer archive and strict audit evidence, is 9,457,719 bytes for order 27 and 25,853,385 bytes for order 31. These are measured component totals, not a guarantee of arXiv acceptance. See [updated checksums](arxiv-corrected-software-evidence.json).

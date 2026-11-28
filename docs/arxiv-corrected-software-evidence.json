@@ -1,0 +1,40 @@
+{
+  "schema": "eppa-corrected-software-archives-v1",
+  "workflow_run": 46195874377,
+  "workflow_commit": "a5fbf1b226c18fc4327bac7c6ffabea266232416",
+  "artifact_id": 15284015062,
+  "artifact_sha256": "6d6b9fa3aa449435a61495c6a591391ae35e0eb06e6ab27b9ce11d7dd31db040",
+  "artifact_hash_and_all_source_inventory_hashes_verified_locally": true,
+  "archives": [
+    {
+      "file": "eppa-lean-source.zip",
+      "bytes": 1615541,
+      "files": 636,
+      "sha256": "f810d518537c3fa02d560ce2e06a663548aaa9868cbef1f7aca4ffb57241e875"
+    },
+    {
+      "file": "eppa-computation-source.zip",
+      "bytes": 771723,
+      "files": 177,
+      "sha256": "4b7086b4bc822e961c5c9e9d50a1b6c54d2aa4ce796a9b5d80a9dcd0519f0901"
+    }
+  ],
+  "section8_certificate": {
+    "path": "checks/section8_binary_negative_certificate.txt.gz",
+    "sha256": "b801d5a95e9eb8aca23dbfcad463b9389119817661c0a9310ab868bca71325ba",
+    "included_in_both": true,
+    "replay_passed": true
+  },
+  "portable_solver_tests": "both original C++ solvers compile; classifier tests, rank-three CSV/generator, independent parameter-screening and adversarial C++ tests pass",
+  "excluded_graphical_inputs": [
+    "eppa-tester/data/base_figures/clebsch.pdf",
+    "eppa-tester/data/base_figures/fourgrid.pdf",
+    "eppa-tester/data/base_figures/icosahedron.pdf",
+    "eppa-tester/data/base_figures/schafli.svg"
+  ],
+  "component_bytes": {
+    "prefix27": 9457719,
+    "prefix31": 25853385
+  },
+  "scope": "Candidate archives only; complete figure regeneration and individual artwork attribution remain pending. Existing strict Lean audit and catalogue proofs/data are unchanged."
+}
