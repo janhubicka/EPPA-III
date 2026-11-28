@@ -26,9 +26,9 @@ figure="""<figure class="mascot">
 # The current published site predates the filter update. It is important
 # not to claim its default search already filters disconnected complements.
 if 'id="coconnected"' in html:
-    scope="Explore every vertex-transitive graph of order at most 25 for which both the host and its complement are connected. Change the filters to include the additional disconnected and co-disconnected hosts."
+    scope="Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A. The complete database covers witnesses on at most 25 vertices. By default B and its complement are connected; change the filters to include the remaining witnesses."
 else:
-    scope="Explore EPPA witness embeddings in all vertex-transitive graphs of order at most 25, including connected and disconnected hosts and both complement orientations."
+    scope="Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A, on at most 25 vertices. Both complement orientations and disconnected witnesses are included."
 base="https://github.com/janhubicka/EPPA-III/wiki/"
 header=f"""<header>{figure}<div class="header-copy">
   <p class="eyebrow">EPPA III · Research companion</p>

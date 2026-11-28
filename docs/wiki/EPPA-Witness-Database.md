@@ -14,6 +14,8 @@ Source: [Holt and Royle, vertex-transitive graphs](https://doi.org/10.5281/zenod
 
 ## EPPA and EPPA witnesses
 
+The interactive database uses **A** for the selected graph and **B** for its EPPA witness (the larger graph). The paper uses G and H, respectively. Thus every partial automorphism of the chosen copy of A extends to an automorphism of B.
+
 All graphs here are finite, simple and undirected. An **induced subgraph** on a vertex set S of H, denoted H[S], has exactly the edges of H whose endpoints lie in S.
 
 A **partial automorphism** of G is an isomorphism between two induced subgraphs of G (the domain and image need not be equal). An **automorphism** of H is a permutation of its vertices preserving edges and nonedges.
@@ -24,9 +26,9 @@ A graph is **homogeneous** if it is its own EPPA witness. Gardiner's finite clas
 
 ## Occupancy
 
-The occupancy of an embedded graph G in its host H is
+The occupancy of a graph A in its EPPA witness B is
 
-**Occupancy(G, H) = |V(G)| / |V(H)|.**
+**Occupancy(A, B) = |V(A)| / |V(B)|.**
 
 For example, a five-vertex selection in a ten-vertex host has occupancy 1/2. The [main classification theorem](Small-Witness-Classification.md) concerns occupancy at least 1/2. The database does not impose this threshold on its stored witnesses; in searches for a particular query graph, the occupancy is that of the **query**, not its containing maximal selection. A zero threshold requests every nonempty selection.
 
