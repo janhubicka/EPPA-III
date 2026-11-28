@@ -91,6 +91,8 @@ def history(root, checkpoint, order, fetch):
         result.append({"data_commit": data_rev, "producer_commit": producer,
                        "commit_subject": subject, "metadata_sha256": digest(raw),
                        "metadata": meta})
+    require(result[-1]["metadata"].get("previous_complete") == 0,
+            f"order {order}: earliest recovered checkpoint already reused results; fetch complete history")
     return result
 
 
@@ -153,6 +155,10 @@ def main():
     a.output.parent.mkdir(parents=True, exist_ok=True)
     inventory = []
     with zipfile.ZipFile(a.output, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        # Preserve the release's original-software licence and upstream notice.
+        release_root = Path(__file__).resolve().parents[1]
+        for notice in ("LICENSE", "THIRD-PARTY.md"):
+            put(z, notice, (release_root / notice).read_bytes())
         put(z, "provenance/catalogue-index.json", index_raw)
         put(z, "provenance/final-checkpoints.json", jbytes(record))
         put(z, "provenance/checkpoint-history.json", jbytes(all_passes))

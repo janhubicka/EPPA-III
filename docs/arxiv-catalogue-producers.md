@@ -53,8 +53,9 @@ Use a non-shallow checkout for the checkpoint history. The script obtains
 missing exact source commits if requested, archives source blobs and
 checks the archive against its inventory. It excludes bulk graph6
 census data already represented in the catalogue and cited Holt–Royle
-dataset. The final package should include the Apache-2.0 licence and
-third-party notices alongside the producer companion. The manuscript
+dataset. The script includes the release's Apache-2.0 licence and third-party
+notices in the producer companion. It rejects a truncated checkpoint
+history if the earliest recovered pass already reused completed rows. The manuscript
 archive and the original paper-specific computation archive stay
 separate. Actual full-history archive execution and size verification
 are pending. The provenance check is not a fresh EPPA computation, nor
