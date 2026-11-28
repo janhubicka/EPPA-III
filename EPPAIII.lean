@@ -579,3 +579,4 @@ import EPPAIII.Primitive.SchlafliRootedExtension
 import EPPAIII.Primitive.SchlafliNormalization
 import EPPAIII.Primitive.SchlafliUniformFive
 import EPPAIII.Primitive.SchlafliObstacleReduction
+import EPPAIII.Primitive.SchlafliObstacleFull

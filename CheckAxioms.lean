@@ -1639,3 +1639,8 @@ import EPPAIII
 #print axioms EPPAIII.Primitive.schlafli_normalized_mixed_forces_obstacle
 #print axioms EPPAIII.Primitive.schlafli_mixed_five_forces_obstacle
 #print axioms EPPAIII.Primitive.schlafli_eppa_of_no_O6_X
+#print axioms EPPAIII.Primitive.schlafli_rooted_diamond_mixed
+#print axioms EPPAIII.Primitive.schlafli_O6_not_uniform
+#print axioms EPPAIII.Primitive.schlafli_X_mixed
+#print axioms EPPAIII.Primitive.schlafli_X_not_uniform
+#print axioms EPPAIII.Primitive.schlafli_eppa_iff_no_O6_X

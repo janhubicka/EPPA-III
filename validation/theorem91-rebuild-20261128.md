@@ -262,3 +262,27 @@ The new final sufficiency theorem is implemented pending CI. Still
 needed: prove both forbidden patterns force mixed extendability in all
 actual embeddings, and identify X with the original manuscript figure.
 No manuscript marker changed.
+
+## Converse for the two abstract Schläfli obstructions
+
+The new SchlafliObstacleFull module implements both necessity arguments
+and the final arbitrary-selection equivalence schlafli_eppa_iff_no_O6_X.
+An ordered edge in the common four-clique of O6 is normalized to (5,11);
+the remaining four vertices lie among its ten common neighbours.
+An independent check of the local patterns found 240 ordered rooted
+diamond configurations, all with opposite extension status.
+
+For X, normalize the first two vertices of the first five-clique.
+The vertex w adjacent to the first three and not the last two forces
+the first five-clique to be extendable; all 120 rooted configurations
+satisfy this. The existing structural extension theorem then normalizes
+the entire first five-clique to (0,1,2,3,4). Its five cross-adjacency
+signatures uniquely determine the opposite vertices (6,7,8,11,24);
+their five-clique has no common neighbour. These are local coordinate
+checks only, not a search over EPPA selections or automorphism groups.
+
+The final Lean statement now treats all actual embeddings of both
+abstract forbidden graphs, not just labelled representatives.
+New code still awaits CI. The identification of X with the actual
+manuscript figure and the other remaining Section 9 clauses are
+separate tasks. No manuscript markers changed.
