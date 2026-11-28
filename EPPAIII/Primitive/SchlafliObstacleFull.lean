@@ -77,7 +77,9 @@ theorem schlafli_O6_not_uniform (S : Set (Fin 27))
   let b : S := ⟨z,hz⟩
   have hw : Function.Injective w := by
     intro i j h
-    exact e.injective (Subtype.ext (congrArg Subtype.val h))
+    apply e.injective
+    apply Subtype.ext
+    exact congrArg (fun z : S => z.val) h
   have hwT (i : Fin 4) : (w i).val ∈ T := (Finset.mem_erase.mp (e i).property).2
   have hwx (i : Fin 4) : (w i).val ≠ x := (Finset.mem_erase.mp (e i).property).1
   have hww (i j : Fin 4) (hne : i ≠ j) : schlafliGraph.Adj (w i).val (w j).val :=

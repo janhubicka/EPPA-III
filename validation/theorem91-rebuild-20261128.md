@@ -398,3 +398,15 @@ The original archived PDF has not been inspected.
 
 Next exact-head build includes all these fixes. Do not upgrade any
 remaining manuscript markers until its build and axiom audit pass.
+
+## Final reported compilation repair
+
+Run 46181317583 reported exactly one failing required target,
+SchlafliObstacleFull, at line 80. All the named Taylor certificates,
+model isomorphisms, literal triangular criteria and Schläfli sufficiency
+module had no reported build errors. The equality between the two
+selected vertices was passed to the wrong inferred subtype projection.
+The new proof explicitly projects the selected-vertex equality to
+Fin 27 before applying injectivity of the four-clique enumeration.
+This is a local typing repair; the statement and proof strategy are
+unchanged. The next exact-head build and global axiom audit are required.
