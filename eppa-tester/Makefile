@@ -50,6 +50,7 @@ test-json: all
 	python3 tests/test_witness_json.py
 	python3 tests/test_maximal_filter.py
 	python3 tests/test_families.py
+	@tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT; $(CXX) $(CXXFLAGS) $(ARCH_FLAGS) tests/test_extension_domains.cpp -o "$tmp" && "$tmp"
 
 test: all test-json
 	python3 tests/test_classify_eppa_witness.py

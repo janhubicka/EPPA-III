@@ -109,6 +109,7 @@ public:
     goodness.clear();
     has_coords = false;
     edges_.fill(0);
+    adjacency_.fill(0);
   }
 
   /// Adds undirected edge {v1, v2}; rejects out-of-range indices and self-loops.
@@ -125,13 +126,24 @@ public:
     }
     edges_[v1 * max_vertices + v2] = 1;
     edges_[v2 * max_vertices + v1] = 1;
+    if (v1 < 64 && v2 < 64) {
+      adjacency_[v1] |= uint64_t{1} << v2;
+      adjacency_[v2] |= uint64_t{1} << v1;
+    }
   }
 
   bool is_edge(int v1, int v2) const {
     return edges_[v1 * max_vertices + v2] != 0;
   }
 
+  // The compact adjacency cache is used only for hosts of order <= 64.
+  uint64_t adjacency64(int v) const {
+    assert(v >= 0 && v < 64);
+    return adjacency_[v];
+  }
+
 private:
+  std::array<uint64_t,64> adjacency_{};
   std::array<unsigned char, max_vertices * max_vertices> edges_{};
 };
 
@@ -510,7 +522,72 @@ inline bool extends_to_automorphism_rec(vertex_map &m, int next_vertex) {
 }
 
 /// Returns true iff partial_map extends to an automorphism of the full graph g.
+// Each domain consists of the currently unused images compatible with
+// every assigned source-image pair. Branch on the smallest domain and
+// refine all remaining domains using one adjacency mask intersection.
+// Only entries indexed by 'left' are read. This is exhaustive search,
+// not a relaxation or an assumption about the automorphism group.
+inline bool extend_domains64(uint64_t left, uint64_t available,
+                             const uint64_t *domains) {
+  if (!left) return true;
+  int best = -1, minimum = 65;
+  uint64_t choices = 0;
+  for (uint64_t bits = left; bits; bits &= bits - 1) {
+    const int u = __builtin_ctzll(bits);
+    const uint64_t C = domains[u] & available;
+    const int count = __builtin_popcountll(C);
+    if (!count) return false;
+    if (count < minimum) {
+      minimum = count;
+      best = u;
+      choices = C;
+    }
+  }
+  // The last source has a nonempty domain, and exactly one image remains.
+  left &= ~(uint64_t{1} << best);
+  if (!left) return true;
+  const uint64_t neighbors = g.adjacency64(best);
+  for (; choices; choices &= choices - 1) {
+    const int v = __builtin_ctzll(choices);
+    const uint64_t rest = available & ~(uint64_t{1} << v);
+    const uint64_t adj = g.adjacency64(v);
+    uint64_t next[64];
+    bool ok = true;
+    for (uint64_t bits = left; bits; bits &= bits - 1) {
+      const int u = __builtin_ctzll(bits);
+      next[u] = domains[u] & rest & (((neighbors >> u) & 1) ? adj : ~adj);
+      if (!next[u]) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok && extend_domains64(left, rest, next)) return true;
+  }
+  return false;
+}
+
 inline bool extends_to_automorphism(const vertex_map &partial_map) {
+#ifndef EPPA_LEGACY_EXTENSION
+  if (g.nvertices <= 64) {
+    const uint64_t full = g.nvertices == 64 ? ~uint64_t{0}
+        : (uint64_t{1} << g.nvertices) - 1;
+    const uint64_t left = full & ~partial_map.mapped.to_ullong();
+    const uint64_t available = full & ~partial_map.used.to_ullong();
+    if (!left) return true;
+    uint64_t domains[64];
+    for (uint64_t bits = left; bits; bits &= bits - 1) {
+      const int u = __builtin_ctzll(bits);
+      uint64_t C = available;
+      const uint64_t adj = g.adjacency64(u);
+      for (const auto &e : partial_map.mapping)
+        C &= ((adj >> e.first) & 1) ? g.adjacency64(e.second)
+                                   : ~g.adjacency64(e.second);
+      if (!C) return false;
+      domains[u] = C;
+    }
+    return extend_domains64(left, available, domains);
+  }
+#endif
   vertex_map current_map = partial_map;
   return extends_to_automorphism_rec(current_map, 0);
 }

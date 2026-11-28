@@ -153,3 +153,7 @@ hosts are not counted as passes.
 ### Exact family shortcuts
 
 JSON-only searches recognize crown graphs and uniform independent blow-ups of C5 (also complements), and return every inclusion-maximal witness orbit. See [the proof](benchmarks/exact-family-shortcuts.md). Use `--no-family-shortcuts` to force the generic solver. These rules require no automorphism-group enumeration and do not rely on the paper's half-size classification.
+
+### Generic automorphism extension search
+
+For hosts of order at most 64, the extension checker uses bitset domain propagation and minimum-domain-first branching. Larger hosts retain the legacy exact recursion. Compile with `-DEPPA_LEGACY_EXTENSION` to compare the old decision algorithm. See [the profiling report](benchmarks/domain-propagation-profile.md).
