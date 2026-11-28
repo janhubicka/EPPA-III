@@ -24,6 +24,14 @@ try{
   assert.equal(await page.inputValue('#max'),await page.locator('#max').getAttribute('max'));
   await page.waitForFunction(()=>document.querySelector('#resultCount').textContent!=='0 witnesses',{},{timeout:60000});
   await page.waitForSelector('#drawing circle[data-v]');
+  // The selected graph takes visual priority over its controls and metadata.
+  const hierarchy=await page.evaluate(()=>{
+    const q=id=>document.getElementById(id),before=(a,b)=>!!(q(a).compareDocumentPosition(q(b))&Node.DOCUMENT_POSITION_FOLLOWING);
+    const controls=['layout','orbit','edit','showBlocks','prevVariant','nextVariant','rerank','weightVertex','setWeight','saveLayout','loadLayout'];
+    const metadata=['hostCode','hostHog','hostFacts','hostCases','subCode','pairCases','ordinary','coherence','obstaclesPanel'];
+    return before('hostTitle','drawing')&&controls.every(id=>before('drawing',id)&&metadata.every(m=>before(id,m)));
+  });
+  assert(hierarchy,'drawing must precede controls, which precede all catalogue metadata');
   // Both panels have independent desktop scroll containers. A result
   // selection must not reset the left list's position.
   await page.locator('.workspace').evaluate(e=>e.scrollIntoView({block:'start'}));
