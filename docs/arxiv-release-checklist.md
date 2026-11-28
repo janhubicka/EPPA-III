@@ -27,7 +27,7 @@ This follows the [BANANA release procedure](https://github.com/janhubicka/lean-B
 ## C. Software and catalogue
 
 - [x] Add the same Apache-2.0 software licence as lean-BANANA, with explicit third-party boundaries.
-- [x] Resolve the outstanding graphical-input attribution: the three PDF drawings are by Sofia Brenner and Jan Hubička, and the SVG is solver-generated. Preserve the recorded Holt–Royle and dependency attribution.
+- [x] Resolve the outstanding graphical-input attribution: fourgrid.pdf is Sofia Brenner's drawing; the final Clebsch and icosahedron panels and schafli.svg are solver-generated; the base PDFs are project-owned inputs. Preserve the recorded Holt–Royle and dependency attribution.
 - [ ] Finish release README, wiki proof map and software citation authorship approval.
 - [ ] Freeze a complete catalogue snapshot by immutable commit, index SHA-256 and per-order data digests. The website remains live.
 - [ ] Archive the exact paper-specific model, figure, recognition and solver certificates irrespective of the optional census cutoff. The actual Schläfli obstruction and all 19 Clebsch/Schläfli panels have been checked against the supplied export; retain the paper-specific inputs in the final archive.

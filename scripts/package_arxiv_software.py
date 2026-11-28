@@ -132,8 +132,8 @@ def main():
                 "and lake env lean CheckAxioms.lean. Do not run lake update.\n"
                 "The independent solver code and graph inputs are in the computation archive.\n"
                 "The exact compressed Section 8 finite certificate is included.\n"
-                "The original graphical inputs (three author drawings and one solver SVG)\n"
-                "are included in the computation archive; see the attribution record.\n"
+                "The original project graphical inputs (including Sofia's fourgrid drawing)\n"
+                "are included in the computation archive; final Clebsch and icosahedron panels are solver-generated. See the attribution record.\n"
                 "The manuscript and ancillary catalogue are independent of these source archives.\n"
             ).encode("utf-8")
             z.writestr(member("README-ARCHIVE.txt"), instructions)
