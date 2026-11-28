@@ -372,3 +372,29 @@ outside the five-clique.
 
 The entire named-Taylor implementation is included in the next build.
 No new claim of successful compilation or axiom audit is made.
+
+## Second consolidated build: triangular clause compiled
+
+Run 46180596877 reached the new modules. Its only required target
+failures were NamedTaylorObstacleCertificates (two distinct proof
+sites: decide could not synthesize decidability of the opaque
+OddBaseTriple predicate) and SchlafliObstacleReduction (the max/erase
+lemma requires its nonemptiness witness explicitly).
+The literal triangular and small-order modules and the crown/2Kn
+module did not report failures. The global axiom audit was not reached.
+
+The named parity checks now unfold OddBaseTriple before deciding the
+concrete Boolean equalities; the Schläfli coverage proof passes the
+required nonemptiness argument. The compact adjacency table reduced
+the reported Schläfli module processing time from 466s to 257s.
+No additional change to the mathematical criterion was needed.
+
+The source-facing Taylor assertion that the distinguished triple
+induces exactly one edge is now also an explicit declaration included
+in CheckAxioms. The main-branch provenance audit
+validation/section9-schlafli-figure-provenance.md identifies the
+intended X figure through the solver source and actual input.
+The original archived PDF has not been inspected.
+
+Next exact-head build includes all these fixes. Do not upgrade any
+remaining manuscript markers until its build and axiom audit pass.

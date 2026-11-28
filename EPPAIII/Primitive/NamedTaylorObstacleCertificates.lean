@@ -200,6 +200,7 @@ private theorem icosaMoves_pres : ∀ (k : Fin 15) (x y z : Fin 6),
     OddBaseTriple icosahedralTaylorBase (icosaLabel x) (icosaLabel y) (icosaLabel z) ↔
     OddBaseTriple icosahedralTaylorBase (icosaLabel (icosaMoves k x))
       (icosaLabel (icosaMoves k y)) (icosaLabel (icosaMoves k z)) := by
+  unfold OddBaseTriple
   intro k
   fin_cases k <;> decide
 
@@ -209,6 +210,7 @@ private theorem johnsonMoves_pres : ∀ (k : Fin 30) (x y z : Fin 10),
     OddBaseTriple johnsonTaylorBase (johnsonLabel x) (johnsonLabel y) (johnsonLabel z) ↔
     OddBaseTriple johnsonTaylorBase (johnsonLabel (johnsonMoves k x))
       (johnsonLabel (johnsonMoves k y)) (johnsonLabel (johnsonMoves k z)) := by
+  unfold OddBaseTriple
   intro k
   fin_cases k <;> decide
 

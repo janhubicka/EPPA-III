@@ -106,4 +106,20 @@ theorem taylor_eppa_iff_no_full_fibre_and_third
     rw [heq] at h
     exact h
 
+
+/-- The full fibre with a third vertex from a different fibre induces
+exactly one edge. The natural pair is its distinguished nonedge.
+This records the additional literal assertion in Theorem 9.1(1). -/
+theorem taylor_full_fibre_triple_edges {V : Type*} (G : SimpleGraph V)
+    (x y : V) (b : Bool) (hxy : x ≠ y) :
+    ¬ (taylorPairGraph G).Adj (false,x) (true,x) ∧
+      ((taylorPairGraph G).Adj (false,x) (b,y) ↔
+        ¬ (taylorPairGraph G).Adj (true,x) (b,y)) := by
+  constructor
+  · exact taylor_mates_not_adj G false x
+  · change (x ≠ y ∧ (G.Adj x y ↔ (false : Bool) = b)) ↔
+      ¬ (x ≠ y ∧ (G.Adj x y ↔ (true : Bool) = b))
+    classical
+    cases b <;> simp [hxy]
+
 end EPPAIII.TwoGraphs

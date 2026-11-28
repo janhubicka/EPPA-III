@@ -1675,3 +1675,4 @@ import EPPAIII
 #print axioms EPPAIII.Primitive.johnsonTaylor63Iso
 #print axioms EPPAIII.Primitive.johnson63Label_mates
 #print axioms EPPAIII.Primitive.icosahedralRingLabel_mates
+#print axioms EPPAIII.TwoGraphs.taylor_full_fibre_triple_edges

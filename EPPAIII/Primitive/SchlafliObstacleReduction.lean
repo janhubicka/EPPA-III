@@ -273,7 +273,7 @@ private theorem localCliques_complete (n : ℕ) (T : Finset (Fin 27))
     refine ⟨by simp,decide_eq_true ?_⟩
     refine ⟨hAllowed z hz,?_⟩
     intro a ha
-    have hlt : a < z := T.lt_max'_of_mem_erase_max' ha
+    have hlt : a < z := T.lt_max'_of_mem_erase_max' hne ha
     exact ⟨hlt,(localFastAdj_iff z a).mpr (hT z hz a (hUs ha) hlt.ne.symm)⟩
 
 private def xLeft : Fin 10 → Fin 5 → Fin 27 :=
