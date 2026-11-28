@@ -1,0 +1,65 @@
+name: Bounded order-32 EPPA strata
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order32-request.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: eppa-bounded-expansion
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore order-32 checkpoints only
+        run: |
+          mkdir -p order32
+          if git fetch origin refs/heads/eppa-order32-data; then
+            git archive FETCH_HEAD order32 | tar -x
+          fi
+      - name: Cache the checksum-pinned source archive
+        uses: actions/cache@v4
+        with:
+          path: source32/alltrans32.tar
+          key: alltrans32-16a56f498afa4fb9cd63a7e8d9e0f297
+      - name: Build exact solver
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j 2
+      - name: Compute bounded degree-paired sample
+        run: |
+          python eppa-tester/order32_pilot.py --request eppa-tester/order32-request.json --archive source32/alltrans32.tar --output order32 --seconds 240 --jobs 2 --host-timeout 3
+          cat order32/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Save only the compressed results and coverage
+        run: |
+          set -euo pipefail
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          if git fetch origin refs/heads/eppa-order32-data; then
+            git worktree add --detach /tmp/eppa32-data FETCH_HEAD
+          else
+            git worktree add --detach /tmp/eppa32-data HEAD
+            git -C /tmp/eppa32-data switch --orphan order32-data
+          fi
+          mkdir -p /tmp/eppa32-data/order32
+          rsync -a --delete order32/ /tmp/eppa32-data/order32/
+          git -C /tmp/eppa32-data add -A order32/
+          if ! git -C /tmp/eppa32-data diff --cached --quiet; then git -C /tmp/eppa32-data commit -m "Checkpoint bounded order-32 strata from $GITHUB_SHA"; fi
+          git -C /tmp/eppa32-data push origin HEAD:refs/heads/eppa-order32-data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order32-pilot-report
+          path: |
+            order32/summary.json
+            order32/degree*/summary.json
+          retention-days: 7
