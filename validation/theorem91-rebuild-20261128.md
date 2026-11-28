@@ -40,3 +40,55 @@ Schläfli six-point 70906 and ten-point 39116; zero matches to the respective
 bad representative in each test. The two Schläfli graph6 encodings in the
 local labelling are `E~|w` and `I~}AHKFxw`. No half-order assumption is used.
 The searches were completed locally, not in GitHub Actions.
+
+## Second reconstruction batch
+
+The first CI build (run 46172049919) compiled the recovered infrastructure
+but failed on the two final rewrites of the composite embedding in the
+new Taylor proof. These now use the standard `f.trans e` expression.
+
+The triangular uniform-focus criterion is implemented for every actual
+selection and ambient order at least five. If no root triangle is
+selected, use the existing triangle-free theorem. If no three-edge
+star is selected, any intersection of three or more distinct edges
+is empty, pair intersections are determined by adjacency, and the
+previously proved intersection-profile permutation lemma applies.
+The printed two-obstruction formulation is equivalent at paper level:
+if a selected root triangle meets a selected star, an additional
+selected edge incident with a vertex of the root triangle yields
+a diamond. Otherwise the triangles are disjoint. In a diamond the
+two triangles have different focus types: two intersecting edges
+identify their shared endpoint, and a third adjacent edge not
+containing that endpoint is the unique closing edge. The exact Lean
+bridge to these two forbidden induced configurations, and the small
+ambient orders, remain to be implemented.
+
+The exact R4 criterion is implemented directly, not by a large
+finite search. A parallel matching uses every coordinate on the
+varying axis. A point outside its two lines meets exactly one of
+its four points, producing the forbidden path plus edge. If there
+is no such point, an opposite matching cannot exist in the two
+lines. Conversely the two edges of the induced path have different
+directions, so pairing them separately with the disjoint edge
+produces conflicting matchings. This reduces the only finite check
+to exhaustion of four distinct coordinate values.
+
+For the three labelled finite obstacles, the following selected
+tuple pairs have the same induced adjacency matrix but different
+ambient common-neighbour counts (left 0, right 1):
+
+| Host | Left tuple | Right tuple |
+|---|---|---|
+| Clebsch | 12,10,6,0 | 1,6,10,12 |
+| Schläfli O6 | 1,2,3,4,16 | 4,3,2,1,0 |
+| Schläfli ten-point | 6,7,8,11,24 | 4,3,2,1,0 |
+
+These facts were recomputed locally by enumerating all ordered
+subtuples of the obstruction representatives and comparing ambient
+common-neighbour counts. They are encoded as small `decide` goals
+and an abstract non-extension lemma. They certify non-extension
+for selections containing those *labelled* subsets once Lean CI
+passes, not yet for every isomorphic embedding. Positive finite
+certificates and orbit coverage are still outstanding.
+
+All new Lean statements in this batch await CI. No TeX edited.

@@ -70,14 +70,11 @@ theorem taylor_eppa_iff_no_full_fibre_and_third
       (selectedSubsetGraph H S) (H.comap e) H f e hModel
       (taylor_single_fibre_eppa G x)
     -- The composite has the same underlying map as the inclusion.
-    have heq : (show {w : Bool × V // w ∈ S} ↪ Bool × V from
-        ⟨fun a => e (f a), e.injective.comp f.injective⟩) =
-        selectedSubsetInclusion S := by
+    have heq : f.trans e = selectedSubsetInclusion S := by
       apply Function.Embedding.ext
       intro a
       exact Prod.ext rfl (hCoord a).symm
-    change IsEPPAEmbedding (selectedSubsetGraph H S) H
-      (⟨fun a => e (f a), e.injective.comp f.injective⟩) at h
+    change IsEPPAEmbedding (selectedSubsetGraph H S) H (f.trans e) at h
     rw [heq] at h
     exact h
   · let t : V → Bool := fun x => if (true,x) ∈ S then true else false
@@ -101,14 +98,11 @@ theorem taylor_eppa_iff_no_full_fibre_and_third
     have h := eppa_embedding_of_induced_embedding
       (selectedSubsetGraph H S) (taylorTransversalGraph G t) H f e hModel
       (homogeneous_two_graph_all_transversals_eppa G hHomogeneous t)
-    have heq : (show {w : Bool × V // w ∈ S} ↪ Bool × V from
-        ⟨fun a => e (f a), e.injective.comp f.injective⟩) =
-        selectedSubsetInclusion S := by
+    have heq : f.trans e = selectedSubsetInclusion S := by
       apply Function.Embedding.ext
       intro a
       exact hEq a
-    change IsEPPAEmbedding (selectedSubsetGraph H S) H
-      (⟨fun a => e (f a), e.injective.comp f.injective⟩) at h
+    change IsEPPAEmbedding (selectedSubsetGraph H S) H (f.trans e) at h
     rw [heq] at h
     exact h
 

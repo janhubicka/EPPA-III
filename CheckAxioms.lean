@@ -1576,3 +1576,11 @@ import EPPAIII
 #print axioms EPPAIII.TwoGraphs.taylor_ep_subset_has_no_full_fibre_and_third
 #print axioms EPPAIII.TwoGraphs.taylor_single_fibre_eppa
 #print axioms EPPAIII.TwoGraphs.taylor_eppa_iff_no_full_fibre_and_third
+#print axioms EPPAIII.Primitive.triangularGraph_eppa_of_noStar
+#print axioms EPPAIII.Primitive.triangularGraph_eppa_iff_uniform_focus
+#print axioms EPPAIII.Primitive.rookFour_pathEdge_iff_conflicts
+#print axioms EPPAIII.Primitive.rookFour_eppa_iff_no_pathEdge
+#print axioms EPPAIII.Primitive.not_eppa_of_tuple_common_neighbour
+#print axioms EPPAIII.Primitive.clebsch_obstacle_not_eppa
+#print axioms EPPAIII.Primitive.schlafli_six_obstacle_not_eppa
+#print axioms EPPAIII.Primitive.schlafli_ten_obstacle_not_eppa

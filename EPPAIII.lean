@@ -566,3 +566,6 @@ import EPPAIII.EPPA.IncidenceSignature
 import EPPAIII.EPPA.MinimalObstructions
 import EPPAIII.TwoGraphs.TaylorObstacleNecessary
 import EPPAIII.TwoGraphs.TaylorObstacleFull
+import EPPAIII.Primitive.TriangularUniformFocus
+import EPPAIII.Primitive.RookFourObstacle
+import EPPAIII.Primitive.FiniteObstacleNegative
