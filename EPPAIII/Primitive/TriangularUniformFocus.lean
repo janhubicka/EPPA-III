@@ -1,5 +1,6 @@
 import EPPAIII.Primitive.TriangularObstruction
 import EPPAIII.EPPA.IncidenceSignature
+import EPPAIII.Primitive.BoundedIntersectionProfiles
 
 /-!
 # Theorem 9.1: the triangular graph, without an order bound on the selection
@@ -21,7 +22,7 @@ def TriangularHasStar {V : Type*} (S : Set (TwoSet V)) : Prop :=
 private theorem starFree_intersection_zero {I V : Type*} [Fintype V]
     [DecidableEq V] {S : Set (TwoSet V)} (hS : ¬ TriangularHasStar S)
     (A : I ↪ S) (J : Finset I) (hJ : 2 < J.card) :
-    (Finset.univ.filter fun x => ∀ i ∈ J, x ∈ (A i).val.val).card = 0 := by
+    (coordinateIntersection (fun i => (A i).val.val) J).card = 0 := by
   classical
   apply Finset.card_eq_zero.mpr
   apply Finset.eq_empty_iff_forall_notMem.mpr
@@ -32,19 +33,19 @@ private theorem starFree_intersection_zero {I V : Type*} [Fintype V]
   obtain ⟨k,hk,hn⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
   have hki : k ≠ i := fun he => hn (by simp [he])
   have hkj : k ≠ j := fun he => hn (by simp [he])
-  have hx' := (Finset.mem_filter.mp hx).2
+  have hx' := (mem_coordinateIntersection _ J x).mp hx
   exact hS ⟨x,A i,A j,A k,A.injective.ne hij,A.injective.ne hki.symm,
     A.injective.ne hkj.symm,hx' i hi,hx' j hj,hx' k hk⟩
 
 private theorem pair_intersection_one {V : Type*} [Fintype V] [DecidableEq V]
     (a b : TwoSet V) (hAdj : (triangularGraph V).Adj a b) :
-    (Finset.univ.filter fun x => x ∈ a.val ∧ x ∈ b.val).card = 1 := by
+    (a.val ∩ b.val).card = 1 := by
   classical
   obtain ⟨hab,x,ha,hb⟩ := hAdj
   have hne : a.val ≠ b.val := fun h => hab (Subtype.ext h)
-  have hEq : (Finset.univ.filter fun y => y ∈ a.val ∧ y ∈ b.val) = {x} := by
+  have hEq : a.val ∩ b.val = {x} := by
     ext y
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [Finset.mem_inter, Finset.mem_singleton]
     constructor
     · intro h
       exact EPPAIII.LineGraph.distinct_two_edges_unique_shared_point
@@ -55,12 +56,12 @@ private theorem pair_intersection_one {V : Type*} [Fintype V] [DecidableEq V]
 
 private theorem pair_intersection_zero {V : Type*} [Fintype V] [DecidableEq V]
     (a b : TwoSet V) (hab : a ≠ b) (hAdj : ¬ (triangularGraph V).Adj a b) :
-    (Finset.univ.filter fun x => x ∈ a.val ∧ x ∈ b.val).card = 0 := by
+    (a.val ∩ b.val).card = 0 := by
   classical
   apply Finset.card_eq_zero.mpr
   apply Finset.eq_empty_iff_forall_notMem.mpr
   intro x hx
-  obtain ⟨ha,hb⟩ := (Finset.mem_filter.mp hx).2
+  obtain ⟨ha,hb⟩ := Finset.mem_inter.mp hx
   exact hAdj ⟨hab,x,ha,hb⟩
 
 /-- Star-free selections (including root triangles) also have EPPA,
@@ -77,34 +78,15 @@ theorem triangularGraph_eppa_of_noStar {V : Type*} [Fintype V] [DecidableEq V]
       (triangularGraph V).Adj (A i).val (A j).val ↔
         (triangularGraph V).Adj (B i).val (B j).val :=
     hp i.val j.val i.property j.property
-  obtain ⟨e,he⟩ := exists_perm_of_intersection_card_eq
-    (fun i : D => (A i).val.val) (fun i : D => (B i).val.val) (by
-      intro J
+  obtain ⟨e,he⟩ := exists_perm_of_bounded_intersection_card_eq 2
+    (fun i : D => (A i).val.val) (fun i : D => (B i).val.val)
+    (fun i => (A i).val.property.le) (fun i => (B i).val.property.le) (by
+      intro J hBound
       by_cases hJ : 2 < J.card
       · rw [starFree_intersection_zero hS A J hJ, starFree_intersection_zero hS B J hJ]
       · by_cases hTwo : J.card = 2
         · obtain ⟨i,j,hij,rfl⟩ := Finset.card_eq_two.mp hTwo
-          have hFilter (C : D ↪ S) :
-              (Finset.univ.filter fun x => ∀ l ∈ ({i,j} : Finset D),
-                x ∈ (C l).val.val) =
-              (Finset.univ.filter fun x =>
-                x ∈ (C i).val.val ∧ x ∈ (C j).val.val) := by
-            ext x
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-            constructor
-            · intro h
-              exact ⟨h i (by simp),h j (by simp)⟩
-            · intro h l hl
-              simp only [Finset.mem_insert, Finset.mem_singleton] at hl
-              rcases hl with rfl | rfl
-              · exact h.1
-              · exact h.2
-          change
-            (Finset.univ.filter fun x => ∀ l ∈ ({i,j} : Finset D),
-              x ∈ (A l).val.val).card =
-            (Finset.univ.filter fun x => ∀ l ∈ ({i,j} : Finset D),
-              x ∈ (B l).val.val).card
-          rw [hFilter A, hFilter B]
+          simp only [coordinateIntersection_pair]
           by_cases hA : (triangularGraph V).Adj (A i).val (A j).val
           · rw [pair_intersection_one _ _ hA,
               pair_intersection_one _ _ ((hAdj i j).mp hA)]

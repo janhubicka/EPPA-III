@@ -569,3 +569,6 @@ import EPPAIII.TwoGraphs.TaylorObstacleFull
 import EPPAIII.Primitive.TriangularUniformFocus
 import EPPAIII.Primitive.RookFourObstacle
 import EPPAIII.Primitive.FiniteObstacleNegative
+import EPPAIII.Primitive.BoundedIntersectionProfiles
+import EPPAIII.Primitive.ClebschCoordinates
+import EPPAIII.Primitive.SchlafliLocalCoordinates

@@ -107,3 +107,31 @@ The second CI run 46172472305 compiled the repaired Taylor module and
 reported only the pair-filter rewrite error in TriangularUniformFocus.
 The next commit attempts the localized change-of-goal repair. No successful
 consolidated axiom audit is claimed yet.
+
+## Shared coordinate infrastructure
+
+The standalone structural note is now on main, in
+`notes/clebsch-schlafli-obstacles.tex` and its annotated Markdown version.
+
+The third CI run 46173034502 reported a single triangular filter
+definitional-equality failure; the other required targets compiled.
+Instead of attempting further changes of the same elaborated filter,
+we now use an explicit coordinateIntersection definition and membership
+lemmas. The new bounded-intersection theorem reconstructs all intersection
+cardinalities from subfamilies of at most r+1 members, by choosing one
+member and an exclusion witness for every point outside the total
+intersection. This applies with r=2 to all three structural proofs.
+The triangular uniform-focus proof now uses this same interface.
+
+The new Clebsch coordinates give the explicit 16 labels, bounded-set
+bijection, adjacency and intersection formulae, and the coordinate
+permutations and translations. The new Schläfli coordinates give the
+27 labels and the three local adjacency rules of the structural note.
+The small finite formula checks are confined to those explicit coordinate
+models; there is no finite decision over all selected graphs.
+
+New Lean declarations await CI. Remaining: prove the full uniform
+independent-four-set criterion and coset reduction in Clebsch, the
+Schläfli local symmetries and uniform-five-clique criterion, and the
+mixed-clique obstruction reduction. The final arbitrary-selection
+theorem surfaces and the manuscript figure identification remain open.
