@@ -62,23 +62,28 @@
 <section class="panel detail-panel" id="detailPanel">
   <div id="emptyState" class="empty"><h2>Inspect an EPPA witness</h2><p>Choose an EPPA witness B from the results. Drag vertices to tune its drawing, or use the layout selector.</p></div>
   <div id="detail" hidden>
-    <div class="section-head"><div><p class="eyebrow" id="hostKind">EPPA WITNESS B</p><h2 id="hostTitle"></h2></div><div class="tools witness-nav"><button id="jumpObstacles">EPPA obstacles</button><button id="complement" title="Open complementary catalogue entry">Complement</button></div></div>
-    <p id="hostNameMeta" class="small muted" hidden></p>
-    <div class="code-line"><code id="hostCode"></code><button id="copyHost" aria-label="Copy graph6 of B">Copy</button></div>
-    <p class="graph-reference small"><a id="hostHog" target="_blank" rel="noopener noreferrer" href="https://houseofgraphs.org/search">Copy graph6 &amp; search House of Graphs</a></p>
-    <p id="hostFacts" class="muted small"></p>
-    <div id="hostCases" class="case-panel"></div>
-    <div class="tools">
-      <label>Layout<select id="layout"><option value="auto" selected>Automatic (structural)</option><option value="circle">Circle</option><option value="grid">Grid</option><option value="rows">Two rows</option><option value="blocks">Imprimitivity blocks</option><option value="force">Force directed</option></select><span class="small muted" id="layoutNote"></span></label>
-      <label>Graph A orbit<select id="orbit"></select></label>
-      <label id="showQueryLabel" class="check" hidden><input type="checkbox" id="showQuery"> Highlight query copy</label>
-      <label class="check"><input type="checkbox" id="edit"> Edit selection</label>
-    </div>
-    <div class="tools block-controls"><label class="check"><input type="checkbox" id="showBlocks"> Show blocks of imprimitivity</label><label id="blockSystemLabel" hidden>Block system<select id="blockSystem"></select></label><span id="blockStatus" class="small muted" role="status"></span></div>
+    <div class="section-head detail-heading"><div><p class="eyebrow" id="hostKind">EPPA WITNESS B</p><h2 id="hostTitle"></h2></div></div>
     <div class="drawing"><svg id="drawing" viewBox="0 0 320 260" aria-label="Interactive drawing of the EPPA witness B"></svg><div class="legend"><span><i class="dot selected"></i> Graph A</span><span><i class="dot outside"></i> Remaining vertices of B</span></div><div id="blockLegend" class="block-legend" hidden></div></div>
-    <div class="tools nav"><button id="prevVariant">← Previous</button><span id="variantCount">—</span><button id="nextVariant">Next →</button><button id="rerank">Rank by layout</button><button id="saveSVG">Export SVG</button></div>
-    <p class="small muted" id="rankingStatus"></p>
-    <div class="weight"><label>Vertex weight<select id="weightVertex"></select></label><input id="weight" type="number" min=".01" max="100" step=".1" value="1" aria-label="Vertex goodness weight"><button id="setWeight">Apply weight</button><button id="saveLayout">Save layout</button><label class="upload">Load layout<input id="loadLayout" type="file" accept=".json,application/json"></label></div>
+    <section class="render-controls" aria-label="Drawing controls">
+      <div class="tools">
+        <label>Layout<select id="layout"><option value="auto" selected>Automatic (structural)</option><option value="circle">Circle</option><option value="grid">Grid</option><option value="rows">Two rows</option><option value="blocks">Imprimitivity blocks</option><option value="force">Force directed</option></select><span class="small muted" id="layoutNote"></span></label>
+        <label>Graph A orbit<select id="orbit"></select></label>
+        <label id="showQueryLabel" class="check" hidden><input type="checkbox" id="showQuery"> Highlight query copy</label>
+        <label class="check"><input type="checkbox" id="edit"> Edit selection</label>
+      </div>
+      <div class="tools block-controls"><label class="check"><input type="checkbox" id="showBlocks"> Show blocks of imprimitivity</label><label id="blockSystemLabel" hidden>Block system<select id="blockSystem"></select></label><span id="blockStatus" class="small muted" role="status"></span></div>
+      <div class="tools nav"><button id="prevVariant">← Previous</button><span id="variantCount">—</span><button id="nextVariant">Next →</button><button id="rerank">Rank by layout</button><button id="saveSVG">Export SVG</button></div>
+      <p class="small muted" id="rankingStatus"></p>
+      <div class="weight"><label>Vertex weight<select id="weightVertex"></select></label><input id="weight" type="number" min=".01" max="100" step=".1" value="1" aria-label="Vertex goodness weight"><button id="setWeight">Apply weight</button><button id="saveLayout">Save layout</button><label class="upload">Load layout<input id="loadLayout" type="file" accept=".json,application/json"></label></div>
+    </section>
+    <section class="host-metadata" aria-label="Graph B information">
+      <div class="section-head"><h3>Graph B (EPPA witness)</h3><div class="tools witness-nav"><button id="jumpObstacles">EPPA obstacles</button><button id="complement" title="Open complementary catalogue entry">Complement</button></div></div>
+      <p id="hostNameMeta" class="small muted" hidden></p>
+      <div class="code-line"><code id="hostCode"></code><button id="copyHost" aria-label="Copy graph6 of B">Copy</button></div>
+      <p class="graph-reference small"><a id="hostHog" target="_blank" rel="noopener noreferrer" href="https://houseofgraphs.org/search">Copy graph6 &amp; search House of Graphs</a></p>
+      <p id="hostFacts" class="muted small"></p>
+      <div id="hostCases" class="case-panel"></div>
+    </section>
     <div class="section-head"><h3>Graph A (selected induced subgraph)</h3><strong id="size"></strong></div>
     <p id="subName" class="graph-name small" hidden></p>
     <div class="code-line"><code id="subCode"></code><button id="copySub">Copy</button><button id="shareSelection">Share selection</button></div>
