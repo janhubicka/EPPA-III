@@ -61,6 +61,8 @@ def request(path):
     s.setdefault("runners",2)
     require(type(s["runners"]) is int and 1<=s["runners"]<=2,"invalid runner count")
     require(type(s["pairs_per_runner"]) is int and 1<=s["pairs_per_runner"]<=32768,"invalid prefix budget")
+    s.setdefault("minimum_checkpoint_graphs",0)
+    require(type(s["minimum_checkpoint_graphs"]) is int and 0<=s["minimum_checkpoint_graphs"]<=TOTAL,"invalid minimum checkpoint")
     return s
 
 def old_summary(root):
@@ -105,6 +107,7 @@ def assignment(old,runners=2,pairs_per_runner=24576):
 
 def worker(a):
     spec=request(a.request);by=configure(a.archive);old=old_summary(a.root)
+    require(2*sum(s["complete_pairs"] for s in old.values())>=spec["minimum_checkpoint_graphs"],"predecessor checkpoint has not reached required coverage")
     groups,loads=assignment(old,spec['runners'],spec["pairs_per_runner"]);tasks=groups[a.part]
     a.results.mkdir(parents=True,exist_ok=True)
     print("ASSIGNMENT",json.dumps({"counts":P.COUNTS,"tasks":groups,"target_pairs":loads}),flush=True)
@@ -123,6 +126,7 @@ def worker(a):
 
 def merge(a):
     spec=request(a.request);by=configure(a.archive);old=old_summary(a.root)
+    require(2*sum(s["complete_pairs"] for s in old.values())>=spec["minimum_checkpoint_graphs"],"predecessor checkpoint has not reached required coverage")
     groups,loads=assignment(old,spec['runners'],spec["pairs_per_runner"]);replacements=[];reports=[]
     for i in range(spec['runners']):
         part=a.results/f"order36-part-{i}"

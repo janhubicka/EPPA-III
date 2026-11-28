@@ -34,6 +34,17 @@ jobs:
           else
             echo initial > base.txt
           fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path("eppa-tester/order36-request.json").read_text())
+          p=Path("order36/summary.json")
+          actual=json.loads(p.read_text())["complete_graphs"] if p.exists() else 0
+          required=r.get("minimum_checkpoint_graphs",0)
+          if actual<required:
+              raise SystemExit(f"Predecessor checkpoint has only {actual} completed graphs, need {required}")
+          print(f"Verified predecessor checkpoint coverage: {actual}")
+          PY
       - uses: actions/cache@v4
         with:
           path: source36/alltrans36.tar
