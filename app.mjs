@@ -5,7 +5,8 @@ const base=new URL('catalogue/',location.href).href.replace(/\/$/,'');
 const caseBase=new URL('cases/',location.href).href.replace(/\/$/,'');
 const state={results:[],page:0,active:null,A:null,P:[],goodness:[],variants:[],ranked:[],variant:0,selected:[],known:false,cert:null,manual:false,annotations:null,annotationState:'loading',orbitTruncated:false,rankTruncated:false};
 let searchWorker=null,variantWorker=null,rankWorker=null,checkWorker=null,rankTimer=null,checkTimer=null,loadGeneration=0;
-const caseCache=new Map(),coherenceCache=new Map(),pageSize=25;
+const caseCache=new Map(),coherenceCache=new Map(),recordCache=new Map(),pageSize=25;
+let pendingLink=null;
 const worker=()=>new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'});
 function stop(w){if(w)w.terminate();}
 function elem(name,attrs={}){const e=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;}
@@ -13,7 +14,13 @@ function setText(id,t){$(id).textContent=t;}
 function status(id,s){const e=$(id);e.className='status '+s;e.textContent={yes:'Yes',no:'No',unknown:'Unknown',checking:'Checking…'}[s]||'—';}
 function msg(t){setText('progress',t);}
 async function readJSON(url){const r=await fetch(url);if(!r.ok)throw Error(r.status+' '+url);return r.json();}
-async function getRecords(n){const r=await fetch(base+'/eppa'+pad(n)+'.jsonl');if(!r.ok)throw Error('Order '+n+' unavailable');return (await r.text()).split('\n').filter(Boolean).map(JSON.parse);}
+async function getRecords(n){
+  if(recordCache.has(n))return recordCache.get(n);
+  const r=await fetch(base+'/eppa'+pad(n)+'.jsonl');if(!r.ok)throw Error('Order '+n+' unavailable');
+  const rows=(await r.text()).split('\n').filter(Boolean).map(JSON.parse);
+  if(recordCache.size>=2)recordCache.delete(recordCache.keys().next().value);
+  recordCache.set(n,rows);return rows;
+}
 function option(text,value){const e=document.createElement('option');e.textContent=text;e.value=value;return e;}
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function copy(text){try{await navigator.clipboard.writeText(text);}catch{window.prompt('Copy graph6:',text);}}
@@ -70,6 +77,9 @@ function runSearch(e){
     else query='';
     if(!Number.isInteger(min)||!Number.isInteger(max)||min<1||max>25||min>max)throw Error('Enter a valid order range between 1 and 25.');
   }catch(e){msg(e.message);return;}
+  stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);++loadGeneration;
+  variantWorker=rankWorker=checkWorker=null;state.active=null;
+  $('detail').hidden=true;$('emptyState').hidden=false;
   state.results=[];state.page=0;renderResults();$('stop').disabled=false;msg('Searching catalogue…');
   const w=searchWorker=worker();
   w.onmessage=({data:d})=>{
@@ -77,10 +87,10 @@ function runSearch(e){
     if(d.type==='batch'){
       state.results.push(...d.rows);renderResults();
       msg('Order '+d.n+' checked · '+d.matches+' matches · '+d.unknown+' unresolved');
-      if(state.results.length&&!state.active)open(state.results[0]);
+      if(state.results.length&&!state.active)openResult(state.results[0]);
     }else if(d.type==='done'){
       msg(d.matches.toLocaleString()+' matches · '+d.negative.toLocaleString()+' nonmatches · '+d.unknown.toLocaleString()+' unresolved'+(d.excluded?' · '+d.excluded+' excluded':''));
-      $('stop').disabled=true;if(state.results.length&&!state.results.some(r=>r.record.host_graph6===state.active?.record.host_graph6))open(state.results[0]);
+      $('stop').disabled=true;if(state.results.length&&!state.results.some(r=>r.record.host_graph6===state.active?.record.host_graph6))openResult(state.results[0]);
       if(!state.results.length){$('detail').hidden=true;$('emptyState').hidden=false;state.active=null;}
       stop(w);searchWorker=null;
     }else if(d.type==='error'){msg(d.message);$('stop').disabled=true;stop(w);searchWorker=null;}
@@ -123,7 +133,13 @@ async function loadCases(r,token){
     state.annotationState='ready';showCases();scheduleCheck();
   }catch{if(token!==loadGeneration)return;state.annotationState='missing';showCases();}
 }
-function open(item){
+function openResult(item){
+  const link=pendingLink;pendingLink=null;
+  open(item,link&&link.host===item.record.host_graph6?link.selected:null);
+  if(link&&link.host!==item.record.host_graph6&&link.selected)
+    setText('rankingStatus','Shared vertex labels require an exact catalogue graph6; the isomorphic host uses different labels.');
+}
+function open(item,selected=null){
   const token=++loadGeneration;stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);
   state.active=item;const r=item.record;state.A=decode(r.host_graph6);state.P=layout(r.order,$('layout').value,state.A);state.goodness=vertices(state.A).map(()=>1);state.selected=[];state.known=false;state.checkedMaximal=null;state.repIndex=-1;state.manual=false;state.variants=[];state.ranked=[];
   $('detail').hidden=false;$('emptyState').hidden=true;$('edit').checked=false;
@@ -136,7 +152,15 @@ function open(item){
   item.matches.forEach((w,i)=>$('orbit').append(option('#'+(i+1)+' · '+w.selected_vertices.length+' vertices',String(i))));
   $('orbit').disabled=!item.matches.length;if(item.matches.length)$('orbit').value='0';
   $('weightVertex').replaceChildren(...vertices(state.A).map(i=>option('Vertex '+i,String(i))));$('weight').value=1;
-  renderResults();loadCases(r,token);startVariants();
+  renderResults();
+  if(selected!==null){
+    state.manual=true;$('edit').checked=true;state.selected=selected.slice();
+    const match=item.matches.findIndex(w=>selected.every(v=>w.selected_vertices.includes(v)));
+    if(match>=0){state.known=true;state.repIndex=match;$('orbit').value=String(match);}
+    state.annotations=null;state.annotationState='loading';renderSelection();
+    setText('rankingStatus','Shared labelled selection. Choose a witness orbit to resume ranked navigation.');
+    scheduleCheck();loadCases(r,token);
+  }else{loadCases(r,token);startVariants();}
 }
 function startVariants(){
   if(!state.active)return;
@@ -255,7 +279,23 @@ function toggle(i){
   state.selected=[...S].sort((a,b)=>a-b);state.manual=true;state.known=false;state.repIndex=-1;state.checkedMaximal=null;
   renderSelection();status('coherence','unknown');setText('coherenceReason','Custom selection: click Check selection.');
 }
-$('mode').onchange=modeChanged;$('searchForm').onsubmit=runSearch;
+function hostLink(host,selected=null){
+  const A=decode(host),canonical=encode(A);
+  if(selected!==null&&(!selected.length||new Set(selected).size!==selected.length||selected.some(v=>!Number.isInteger(v)||v<0||v>=A.length)))throw Error('Invalid shared vertex selection.');
+  pendingLink={host:canonical,selected:selected?.slice().sort((a,b)=>a-b)??null};
+  $('mode').value='host';$('query').value=canonical;$('connected').checked=false;modeChanged();runSearch();
+}
+$('examplePentagon').onclick=()=>hostLink('DUW');
+$('exampleNoncoherent').onclick=()=>hostLink('Ms_??@eTPeHWJOF_?',[0,1,2,8]);
+$('exampleCrown').onclick=()=>hostLink('UsaCCA?_C???^|^zNzb|w^^@z{BnwB^w@^{?N~??');
+$('shareSelection').onclick=()=>{
+  if(!state.active||!state.selected.length)return;
+  const url=new URL(location.href);url.search='';url.hash='';
+  url.searchParams.set('host',state.active.record.host_graph6);
+  url.searchParams.set('vertices',state.selected.join(','));
+  copy(url.href);
+};
+$('mode').onchange=modeChanged;$('searchForm').onsubmit=e=>{pendingLink=null;runSearch(e);};
 $('stop').onclick=()=>{stop(searchWorker);searchWorker=null;$('stop').disabled=true;msg('Search stopped; displayed results are partial.');};
 $('prevPage').onclick=()=>{if(state.page>0){state.page--;renderResults();}};
 $('nextPage').onclick=()=>{if((state.page+1)*pageSize<state.results.length){state.page++;renderResults();}};
@@ -288,5 +328,16 @@ modeChanged();renderResults();
 try{
   const manifest=await readJSON(base+'/index.json'),total=manifest.orders.reduce((a,r)=>a+r.hosts,0),done=manifest.orders.reduce((a,r)=>a+(r.statuses.complete||0),0);
   setText('coverage',done.toLocaleString()+' / '+total.toLocaleString()+' hosts computed · orders 1–25');
-  runSearch();
+  try{
+    const meta=await readJSON(new URL('site-meta.json',location.href));
+    setText('snapshot','Catalogue snapshot: '+meta.catalogue_commit.slice(0,12)+'.');
+  }catch{}
+  const params=new URLSearchParams(location.search);
+  if(params.has('host')){
+    try{
+      const raw=params.get('vertices');
+      if(raw!==null&&!/^\d+(,\d+)*$/.test(raw))throw Error('Invalid shared vertex list.');
+      hostLink(params.get('host'),raw===null?null:raw.split(',').map(Number));
+    }catch(e){msg(e.message);}
+  }else runSearch();
 }catch(e){setText('coverage','Catalogue unavailable');msg('Open the published site or serve a release archive via HTTP. '+e.message);}
