@@ -2,7 +2,7 @@
 """Apply a trusted, presentation-only mascot update to the tested static site.
 
 The deployment checks the original data snapshot first. This script changes
-only the header, the title and a stylesheet link, and installs two static
+only the header, the title and a stylesheet link, and installs three static
 assets from the pinned default-branch checkout. It never executes site code.
 """
 from pathlib import Path
@@ -16,6 +16,8 @@ site=Path(sys.argv[1])
 assets=Path(sys.argv[2])
 art=assets/"rehorek.webp"
 assert hashlib.sha256(art.read_bytes()).hexdigest()=="77b596d472d8dd7b66e3629d203a42e80bbf933dc75c4dbb3d5c618f075ff505"
+search_art=assets/"rehorek-search.png"
+assert hashlib.sha256(search_art.read_bytes()).hexdigest()=="ae6e5c837fda919df553f37a4455f3078acbc5fcf35b08c6a240a5c9d216a323"
 page=site/"index.html"
 html=page.read_text(encoding="utf-8")
 figure="""<figure class="mascot">
@@ -69,8 +71,9 @@ if link not in html:
     html=html.replace("</head>",link+"\n</head>")
 page.write_text(html,encoding="utf-8")
 shutil.copyfile(art,site/"rehorek.webp")
+shutil.copyfile(search_art,site/"rehorek-search.png")
 shutil.copyfile(assets/"mascot.css",site/"mascot.css")
 assert html.count('src="rehorek.webp"')==1
 assert html.count(link)==1
 assert html.index('<figure class="mascot">') < html.index('<div class="header-copy">')
-print("Applied verified 800 × 800 Řehořek illustration and responsive header; data and search code unchanged.")
+print("Applied verified Řehořek header and search sprite; data and search code unchanged.")

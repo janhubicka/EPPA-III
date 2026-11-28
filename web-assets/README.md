@@ -1,3 +1,5 @@
 # Website presentation assets
 
 The colorful robot illustration was generated with ChatGPT for the EPPA witness database. The original is scaled to 800 × 800 and encoded as WebP. The default-branch Pages deployment applies these static presentation assets to a verified catalogue site without rerunning the numerical searches. The image links to the full web-size illustration; its content is playful decoration, not a mathematical certificate.
+
+`rehorek-search.png` is a transparent 144 × 144 PNG sprite sheet containing the nine 48 × 48 frames of the ChatGPT-generated graph-search animation (row-major order, 220 ms per frame, 1.98 s per loop). The stylesheet shows the decorative sprite beside the existing progress meter only while `#searchProgressBox` has `aria-busy="true"`. Completed, stopped and failed searches retain their normal progress information without animation. Reduced-motion users see the first frame without animation. The sprite is 5,685 bytes and its SHA-256 is checked before publication. No numerical search, graph data, worker or application JavaScript is changed.

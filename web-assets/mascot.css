@@ -19,3 +19,49 @@ header .mascot figcaption span { font-weight: 400; color: var(--muted); }
   header .header-copy { flex-basis: 100%; }
   header .mascot { flex-basis: 120px; margin-left: 0; margin-right: auto; }
 }
+
+/* Search companion: the worker already maintains aria-busy on the progress box.
+ * Nine 48px frames, row-major, 220ms per frame. Decorative only; the progress
+ * text and bar remain the source of status, including on stop/error. */
+#searchProgressBox[aria-busy="true"]:not([hidden]) {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+}
+#searchProgressBox[aria-busy="true"]:not([hidden])::before {
+  content: "";
+  width: 48px;
+  height: 48px;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  background: url("rehorek-search.png") no-repeat 0 0 / 144px 144px;
+  animation: rehorek-search 1.98s steps(1, end) infinite;
+}
+#searchProgressBox[aria-busy="true"] > .progress-heading {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#searchProgressBox[aria-busy="true"] > progress {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  margin-top: 5px;
+}
+@keyframes rehorek-search {
+  0%, 100% { background-position: 0 0; }
+  11.111111% { background-position: -48px 0; }
+  22.222222% { background-position: -96px 0; }
+  33.333333% { background-position: 0 -48px; }
+  44.444444% { background-position: -48px -48px; }
+  55.555556% { background-position: -96px -48px; }
+  66.666667% { background-position: 0 -96px; }
+  77.777778% { background-position: -48px -96px; }
+  88.888889% { background-position: -96px -96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #searchProgressBox[aria-busy="true"]:not([hidden])::before { animation: none; }
+}
