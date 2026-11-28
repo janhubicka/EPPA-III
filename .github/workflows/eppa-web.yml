@@ -5,6 +5,8 @@ on:
     paths:
       - 'webapp/**'
       - 'eppa-tester/annotate_catalogue.py'
+      - 'eppa-tester/build_obstacles.py'
+      - 'eppa-tester/obstacle_index.cpp'
       - 'eppa-tester/classify_eppa_witness.py'
       - '.github/workflows/eppa-web.yml'
   workflow_dispatch:
@@ -30,9 +32,10 @@ jobs:
       - name: Build and test native and browser algorithms
         run: |
           sudo apt-get update
-          sudo apt-get install -y libnauty-dev pkg-config
+          sudo apt-get install -y libnauty-dev pkg-config poppler-utils
           python -m pip install networkx
-          make -C eppa-tester NAUTY=1 graph-index
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index obstacle-index -j 2
+          python eppa-tester/tests/test_obstacles.py
           node webapp/test.mjs "$PWD/eppa-tester/graph-index"
           node --check webapp/app.mjs
           node --check webapp/worker.mjs
@@ -44,10 +47,15 @@ jobs:
           mkdir -p site
           git archive "$DATA_SHA" catalogue | tar -x -C site
           cp webapp/index.html webapp/style.css webapp/*.mjs webapp/README.md site/
+          base64 -d webapp/rehorek.pdf.b64 >/tmp/rehorek.pdf
+          test "$(pdfinfo /tmp/rehorek.pdf | awk '/^Pages:/{print $2}')" = 1
+          pdftoppm -png -scale-to 512 -singlefile /tmp/rehorek.pdf site/rehorek
           touch site/.nojekyll
           python -c 'import json,sys; print(json.dumps({"catalogue_commit":sys.argv[1],"classifier_commit":sys.argv[2]},indent=2))' "$DATA_SHA" "$GITHUB_SHA" > site/site-meta.json
       - name: Compute paper-case annotations
         run: python eppa-tester/annotate_catalogue.py site/catalogue site/cases --jobs 4
+      - name: Compute exact obstacle and host-filter index
+        run: python eppa-tester/build_obstacles.py site/catalogue site/analysis --jobs 4
       - name: Browser smoke test
         run: |
           npm install --no-save --no-package-lock playwright

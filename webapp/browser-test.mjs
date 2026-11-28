@@ -90,6 +90,18 @@ try{
   assert.equal(await page.inputValue('#mode'),'extension');
   assert.equal(await page.locator('#queryStats').textContent(),'3 vertices · 2 edges');
   assert(await page.locator('#graphEditor').isVisible());
+  // The default scope is connected and co-connected; exact host links
+  // can bypass these filters. The full database is still accessible.
+  assert.equal(await page.locator('h1').textContent(),'EPPA witness database');
+  assert(await page.locator('.mascot img').evaluate(e=>e.complete&&e.naturalWidth>0));
+  await page.click('#exampleCrown');
+  await page.waitForFunction(()=>document.querySelector('#hostCode').textContent.startsWith('UsaCCA?')&&document.querySelector('#hostFacts').textContent.includes('imprimitive'),{},{timeout:30000});
+  await page.locator('#obstaclesPanel summary').click();
+  await page.waitForFunction(()=>!document.querySelector('#obstacleDetail').hidden,{},{timeout:30000});
+  assert((await page.locator('#obstacleDescription').textContent()).includes('Embedding-sensitive'));
+  assert(await page.locator('#obstacleDrawing circle[fill="#c64d50"]').count()>0);
+  await page.click('#examplePentagon');
+  await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='DUW'&&document.querySelector('#obstaclesStatus').textContent.includes('No EPPA obstacles'),{},{timeout:30000});
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('Browser smoke test passed: lookup, classification, coherence, dragging, custom selection, induced extension search.');
 }finally{await browser.close();}

@@ -106,3 +106,25 @@ deleting a vertex renumbers the remaining labels. The host range and
 occupancy still constrain search, and the editor indicates the eligible
 orders. **Find witnesses of this graph** copies the currently selected
 induced graph into the editor so it can be modified and searched again.
+
+## Database scope and obstacles
+
+The default search selects connected and co-connected vertex-transitive hosts;
+all 19,459 host records remain available. Host-property filters use an exact
+full-group orbital block-system test and homogeneity from the full maximal
+list. Coherence filters refer to the actual selected copy (or a maximal orbit
+in occupancy/host mode). The bounded filter may report unresolved results;
+these are not classified as negative. A certified coherent maximal selection
+also certifies its subsets, but non-coherent maximal selections may have
+coherent subsets.
+
+The build derives the complete minimal-obstacle orbits independently of the
+solvers by taking the downward closure of maximal selection orbits, then
+checking one-vertex extensions and all deletions. A type is strict iff no
+positive selection has that abstract type. The native index uses nauty
+canonical labels and cross-checks complementary hosts. The per-order JSON
+sidecars in analysis/ are generated for every host, including an empty list
+for homogeneous hosts. They are available in the published site artifact.
+The viewer draws strict types in red on their own, and sensitive obstacles
+in red inside their original host. The existing Řehořek illustration is reused
+from BANANA's standalone rehorek.pdf (source blob dc8ae2565eb05b4b1820b5d24eff3755ea08f34f), rasterized during the build.

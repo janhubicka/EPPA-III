@@ -49,7 +49,7 @@ def main():
             if Counter((len(o["selected_vertices"]),o["strict"]) for o in x["obstacles"])!=Counter((len(o["selected_vertices"]),o["strict"]) for o in y["obstacles"]):
                 raise ValueError("complement obstacle counts mismatch")
         # Small filter metadata is separate from full obstruction embeddings.
-        stats={s:{k:v for k,v in r.items() if k not in ("obstacles","host_graph6")} for s,r in by.items()}
+        stats={s:{**{k:v for k,v in r.items() if k not in ("obstacles","host_graph6")},"obstacle_count":len(r["obstacles"])} for s,r in by.items()}
         (a.output/f"filters{n:02d}.json").write_text(json.dumps(stats,separators=(",",":"))+"\n")
         (a.output/f"obstacles{n:02d}.json").write_text(json.dumps({s:r["obstacles"] for s,r in by.items()},separators=(",",":"))+"\n")
         row={"order":n,"hosts":len(rows),"both_connected":sum(r["connected"] and r["coconnected"] for r in result),

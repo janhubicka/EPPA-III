@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EPPA explorer · Graphs with small witnesses</title>
+<title>EPPA witness database · Graphs with small EPPA witnesses</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div><p class="eyebrow">EPPA III · Research companion</p><h1>EPPA witness explorer</h1><p class="lede">Browse vertex-transitive graphs, find EPPA extensions and inspect their embeddings.</p></div><a class="repo" href="https://github.com/janhubicka/EPPA-III">Source on GitHub ↗</a></header>
+<header><div class="header-copy"><p class="eyebrow">EPPA III · Research companion</p><h1>EPPA witness database</h1><p class="lede">Explore all EPPA witness embeddings in vertex-transitive graphs of order at most 25, with both the host and its complement connected. Additional disconnected and co-disconnected hosts are included; change the filters to explore them.</p><nav class="reference-links" aria-label="Mathematical background"><a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#eppa-and-eppa-witnesses">What is EPPA?</a><a href="https://github.com/janhubicka/EPPA-III/wiki/Small-Witness-Classification">Theorem 1.2</a><a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#eppa-obstacles">EPPA obstacles</a><a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a></nav><p class="small muted">Companion to <em>Graphs with small EPPA witnesses</em> (forthcoming), by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička.</p></div><figure class="mascot"><img src="rehorek.png" alt="Řehořek, the group's AI research mascot"><figcaption>Web interface by Řehořek<br><span>AI-assisted research companion</span></figcaption></figure></header>
 <main>
 <section class="panel search-panel" aria-label="Catalogue search">
   <div class="section-head"><h2>Catalogue search</h2><span id="coverage" class="muted">Loading coverage…</span></div>
@@ -16,7 +16,7 @@
       <label>Search mode<select id="mode"><option value="occupancy">Hosts by occupancy</option><option value="extension">Find EPPA witnesses of a graph</option><option value="host">Look up a host graph</option></select></label>
       <label>Host order from<input type="number" id="min" min="1" max="25" value="8"></label>
       <label>Host order to<input type="number" id="max" min="1" max="25" value="12"></label>
-      <label>Minimum occupancy<input id="ratio" value="1/2" placeholder="1/3 or 0"></label>
+      <label><span>Minimum <a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#occupancy">occupancy</a></span><input id="ratio" value="1/2" placeholder="1/3 or 0"></label>
     </div>
     <div id="queryLabel" hidden>
       <div class="query-entry"><label for="query">Query graph6<input id="query" autocomplete="off" spellcheck="false" placeholder="Paste graph6 or draw below"></label><button type="button" id="toggleEditor" aria-controls="graphEditor" aria-expanded="false">Draw / edit graph</button></div>
@@ -40,7 +40,13 @@
         <details id="matrixDetails"><summary>Adjacency matrix (alternative edge editor)</summary><div id="queryMatrix"></div></details>
       </section>
     </div>
-    <div class="search-footer"><label class="check"><input type="checkbox" id="connected"> Connected hosts only</label><div><button type="button" id="stop" disabled>Stop</button> <button class="primary" type="submit">Search catalogue</button></div></div>
+    <p class="small muted">Occupancy = selected vertices ÷ host vertices. Theorem 1.2 concerns occupancy ≥ 1/2; use 0 for no occupancy restriction.</p>
+    <div class="search-filters" aria-label="Host and selection filters">
+      <div class="filter-group"><span class="filter-title">Host connectivity</span><label class="check"><input type="checkbox" id="connected" checked> Connected H</label><label class="check"><input type="checkbox" id="coconnected" checked> Connected complement</label></div>
+      <div class="filter-group"><a class="filter-title" href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#transitivity-and-primitivity">Full group action</a><label class="check"><input type="checkbox" id="primitive" checked> Primitive</label><label class="check"><input type="checkbox" id="imprimitive" checked> Imprimitive</label><label class="check"><input type="checkbox" id="nonhomogeneous"> Nonhomogeneous only</label></div>
+      <div class="filter-group"><a class="filter-title" href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#coherent-eppa">Selection coherence</a><label class="check"><input type="checkbox" id="coherentOnly"> Coherent only</label><label class="check"><input type="checkbox" id="noncoherentOnly"> Non-coherent only</label><span class="small muted">Bounded checks; unresolved results are reported.</span></div>
+    </div>
+    <div class="search-footer"><span class="small muted">Both connectivity filters are enabled initially.</span><div><button type="button" id="stop" disabled>Stop</button> <button class="primary" type="submit">Search catalogue</button></div></div>
     <p id="searchHint" class="muted small">Both complement orientations and disconnected graphs are included.</p>
     <div class="tools"><span class="muted small">Try an example:</span><button type="button" id="examplePentagon">C₅</button><button type="button" id="exampleNoncoherent">Non-coherent C₄</button><button type="button" id="exampleCrown">22-vertex crown</button></div>
   </form>
@@ -52,6 +58,7 @@
   <div id="detail" hidden>
     <div class="section-head"><div><p class="eyebrow" id="hostKind">CATALOGUE HOST</p><h2 id="hostTitle"></h2></div><button id="complement" title="Open complementary catalogue entry">Complement</button></div>
     <div class="code-line"><code id="hostCode"></code><button id="copyHost" aria-label="Copy host graph6">Copy</button></div>
+    <p id="hostFacts" class="muted small"></p>
     <div id="hostCases" class="case-panel"></div>
     <div class="tools">
       <label>Layout<select id="layout"><option value="circle">Circle</option><option value="grid">Grid</option><option value="rows">Two rows</option><option value="force">Force directed</option></select></label>
@@ -72,6 +79,17 @@
     <p id="coherenceReason" class="small muted" role="status"></p>
     <div class="tools"><button id="checkSelection">Check selection</button><button id="longCheck">Larger coherence budget</button></div>
     <p class="small muted">Coherence is checked for this embedding, not just the abstract graph. A computation limit is not a negative result.</p>
+    <details id="obstaclesPanel" class="obstacles-panel">
+      <summary>EPPA obstacles <span id="obstacleCount" class="muted small"></span></summary>
+      <p class="small muted">An <a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#eppa-obstacles">EPPA obstacle</a> is a minimal induced selection that fails EPPA in this host. Strict forbidden graphs have no EPPA embedding; embedding-sensitive obstacles depend on the chosen vertices.</p>
+      <div id="obstaclesStatus" class="small muted" role="status"></div>
+      <div id="obstacleDetail" hidden>
+        <div class="tools"><label>Obstacle orbit<select id="obstacleOrbit"></select></label><label class="check"><input type="checkbox" id="obstacleInHost"> Show strict obstacle in host</label></div>
+        <svg id="obstacleDrawing" viewBox="0 0 320 260" aria-label="EPPA obstacle"></svg>
+        <p id="obstacleDescription" class="small muted"></p>
+        <div class="code-line"><code id="obstacleCode"></code><button id="obstacleQuery">Use as query graph</button></div>
+      </div>
+    </details>
   </div>
 </section>
 </div>
