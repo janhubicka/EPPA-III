@@ -1,4 +1,4 @@
-import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum} from './core.mjs';
+import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems} from './core.mjs';
 import {mountGraphEditor} from './graph-editor.mjs';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
@@ -12,6 +12,8 @@ const caseCache=new Map(),coherenceCache=new Map(),recordCache=new Map(),pageSiz
 let pendingLink=null;
 const filterCache=new Map(),obstacleCache=new Map();
 let hostObstacles=[],obstacleToken=0;
+const blockCache=new Map();
+state.blockSystems=[];state.blockError='';
 const worker=()=>new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'});
 function stop(w){if(w)w.terminate();}
 function elem(name,attrs={}){const e=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;}
@@ -92,7 +94,7 @@ function modeChanged(){
   setText('searchHint',mode==='extension'?'Search for B witnessing the specified graph A. Occupancy refers to the order of A, not its maximal extension inside B.':mode==='host'?'Exact graph6 lookup, including isomorphic relabellings.':'The complete census includes both complement orientations; adjust connectivity filters to include disconnected witnesses.');
 }
 function runSearch(e){
-  e?.preventDefault();stop(searchWorker);
+  e?.preventDefault();stop(searchWorker);searchWorker=null;$('stop').disabled=true;
   let min=Number($('min').value),max=Number($('max').value),mode=$('mode').value,query=$('query').value.trim();
   try{
     if(mode!=='occupancy'){const Q=decode(query);if(mode==='host'){min=max=Q.length;$('min').value=min;$('max').value=max;}}
@@ -101,7 +103,7 @@ function runSearch(e){
     if(!$('primitive').checked&&!$('imprimitive').checked)throw Error('Select primitive or imprimitive witnesses (or both).');
   }catch(e){msg(e.message);return;}
   stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);++loadGeneration;
-  variantWorker=rankWorker=checkWorker=null;state.active=null;
+  variantWorker=rankWorker=checkWorker=null;state.active=null;drag=null;++obstacleToken;
   $('detail').hidden=true;$('emptyState').hidden=false;
   state.results=[];state.page=0;renderResults();$('stop').disabled=false;msg('Searching catalogue…');
   const w=searchWorker=worker();
@@ -176,6 +178,7 @@ async function loadHostFacts(record,token){
     if(token!==loadGeneration)return;
     if(!meta)throw Error('Missing witness properties');
     setText('hostFacts',[meta.connected?'Connected':'Disconnected',meta.coconnected?'connected complement':'disconnected complement',meta.primitive?'primitive':'imprimitive',meta.homogeneous?'homogeneous':'nonhomogeneous'].join(' · '));
+    if(!state.blockError&&meta.primitive!==(state.blockSystems.length===0)){state.blockError='Catalogue primitivity disagrees with computed block systems.';updateBlockControls();renderGraph();renderObstacle();}
     setText('obstacleCount',meta.obstacle_count+' minimal orbit'+(meta.obstacle_count===1?'':'s'));$('jumpObstacles').textContent='Obstacles ('+meta.obstacle_count+')';
   }catch(e){if(token===loadGeneration)setText('hostFacts','Witness properties unavailable.');}
 }
@@ -215,6 +218,7 @@ function renderObstacle(){
     const red=S.has(u)&&S.has(v);
     svg.append(elem('line',{x1:P[u].x,y1:P[u].y,x2:P[v].x,y2:P[v].y,stroke:red?edgeColor:'#c2cecc','stroke-width':red?2:0.85,'stroke-linecap':'round'}));
   }
+  if(inHost)drawBlockOverlay(svg,P,currentBlocks(),A.length>20?4.3:5.6);
   for(const i of vertices(A)){
     const p=P[i],red=S.has(i);
     svg.append(elem('circle',{cx:p.x,cy:p.y,r:A.length>20?4.3:5.6,fill:red?fillColor:'#e1e9e7',stroke:red?strokeColor:'#879e9a','stroke-width':1.2}));
@@ -232,12 +236,83 @@ $('obstacleQuery').onclick=()=>{
   const o=hostObstacles[Number($('obstacleOrbit').value)];if(!o)return;
   const A=decode(o.subgraph_graph6);$('query').value=encode(A);$('mode').value='extension';modeChanged();queryEditor.load(A);$('toggleEditor').scrollIntoView({block:'nearest'});
 };
+const blockColors=['#336bc5','#ce922a','#9745b4','#258b8c','#b7476c','#697d2a','#db692b','#5d64af'];
+function partitionKey(blocks){return blocks.map(b=>b.join(',')).join(';');}
+function currentBlocks(){
+  if(!$('showBlocks').checked||state.blockError)return null;
+  return state.blockSystems[Number($('blockSystem').value)]||null;
+}
+function updateBlockLegend(){
+  const legend=$('blockLegend');legend.replaceChildren();const B=currentBlocks();
+  legend.hidden=!B;if(!B)return;
+  if(B[0].length===2){
+    const span=document.createElement('span');span.className='block-pair-key';span.textContent='Dashed red: paired vertices (not edges)';legend.append(span);
+  }else{
+    B.forEach((b,i)=>{
+      const span=document.createElement('span'),dot=document.createElement('i');
+      dot.className='block-swatch';dot.style.backgroundColor=blockColors[i];
+      span.append(dot,document.createTextNode('Block '+(i+1)+': '+b.join(', ')));legend.append(span);
+    });
+    const hint=document.createElement('span');hint.className='muted';hint.textContent='Vertex centres retain selection colours.';legend.append(hint);
+  }
+}
+function updateBlockControls(){
+  const enabled=$('showBlocks').checked,systems=state.blockSystems;
+  $('blockSystemLabel').hidden=!enabled||!systems.length||!!state.blockError;
+  $('blockSystem').disabled=!enabled||!systems.length||!!state.blockError;
+  setText('blockStatus',state.blockError?'Block systems unavailable: '+state.blockError:
+    systems.length?(systems.length+' nontrivial block system'+(systems.length===1?'':'s')):
+    'Primitive: no nontrivial blocks.');
+  updateBlockLegend();
+}
+function setupBlocks(record){
+  // Preserve a particular partition across equal-labelled views (e.g.
+  // complementation), rather than reusing an unrelated numeric index.
+  const old=state.blockSystems[Number($('blockSystem').value)];
+  const preferred=old?partitionKey(old):null;
+  state.blockSystems=[];state.blockError='';
+  try{
+    if(!blockCache.has(record.host_graph6)){
+      if(blockCache.size>=64)blockCache.delete(blockCache.keys().next().value);
+      blockCache.set(record.host_graph6,blockSystems(state.A,record.generators));
+    }
+    state.blockSystems=blockCache.get(record.host_graph6);
+  }catch(e){state.blockError=e.message;}
+  const select=$('blockSystem');select.replaceChildren();
+  state.blockSystems.forEach((b,i)=>{
+    select.append(option('#'+(i+1)+' · '+b.length+' blocks × '+b[0].length+' vertices',String(i)));
+  });
+  const same=preferred===null?-1:state.blockSystems.findIndex(b=>partitionKey(b)===preferred);
+  if(state.blockSystems.length)select.value=String(same>=0?same:0);
+  updateBlockControls();
+}
+function drawBlockOverlay(svg,P,system,radius){
+  if(!system)return;
+  if(system[0].length===2){
+    for(const [u,v] of system){
+      const p=P[u],q=P[v],dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy)||1;
+      // A small bow separates the dashed relation from a real edge.
+      const bend=7;
+      const d='M '+p.x+' '+p.y+' Q '+((p.x+q.x)/2-bend*dy/len)+' '+((p.y+q.y)/2+bend*dx/len)+' '+q.x+' '+q.y;
+      const path=elem('path',{d,fill:'none',stroke:'#bd3138','stroke-width':1.5,'stroke-dasharray':'4 3','stroke-linecap':'round','pointer-events':'none','data-block-pair':u+','+v});
+      const t=elem('title');t.textContent='Block: '+u+', '+v+' (not an edge)';path.append(t);svg.append(path);
+    }
+  }else{
+    system.forEach((b,i)=>b.forEach(v=>{
+      const p=P[v],c=elem('circle',{cx:p.x,cy:p.y,r:radius+3.3,fill:blockColors[i],stroke:'#fff','stroke-width':.65,'pointer-events':'none','data-block-ring':i+1});
+      svg.append(c);
+    }));
+  }
+}
+$('showBlocks').onchange=()=>{updateBlockControls();if(state.active){renderGraph();renderObstacle();}};
+$('blockSystem').onchange=()=>{updateBlockLegend();if(state.active){renderGraph();renderObstacle();}};
+
 function open(item,selected=null){
   const token=++loadGeneration;++obstacleToken;hostObstacles=[];$('jumpObstacles').textContent='EPPA obstacles';$('obstacleDetail').hidden=true;setText('obstacleCount','');setText('obstaclesStatus','');stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);
   state.active=item;const r=item.record;state.A=decode(r.host_graph6);state.P=layout(r.order,$('layout').value,state.A);state.goodness=vertices(state.A).map(()=>1);state.selected=[];state.known=false;state.checkedMaximal=null;state.repIndex=-1;state.manual=false;state.variants=[];state.ranked=[];
-  $('detail').hidden=false;$('emptyState').hidden=true;$('edit').checked=false;
+  $('detail').hidden=false;$('emptyState').hidden=true;$('edit').checked=false;drag=null;setupBlocks(r);
   setText('hostTitle',r.order+' vertices · '+(r.edges??edgeList(state.A).length)+' edges');
-  setText('hostCode',r.host_graph6);loadHostFacts(r,token);if($('obstaclesPanel').open)loadObstacles();setText('hostKind',r.status==='complete'?'EPPA WITNESS B · COMPLETE':'CATALOGUE HOST · '+r.status.toUpperCase());
+  setText('hostCode',r.host_graph6);loadHostFacts(r,token);if($('obstaclesPanel').open)loadObstacles();setText('hostKind',r.status==='complete'?'EPPA WITNESS B · COMPLETE':'EPPA WITNESS B · '+r.status.toUpperCase());
   $('complement').disabled=!r.complement_graph6||r.complement_graph6===r.host_graph6;
   $('orbit').replaceChildren();
   const query=item.matches.some(w=>w.query_embedding);$('showQueryLabel').hidden=!query;$('showQuery').checked=query;
@@ -303,9 +378,10 @@ function renderGraph(){
   for(const [i,j] of edgeList(state.A)){
     const sel=S.has(i)&&S.has(j);svg.append(elem('line',{x1:state.P[i].x,y1:state.P[i].y,x2:state.P[j].x,y2:state.P[j].y,stroke:sel?'#176b61':'#c2cecc','stroke-width':sel?1.9:.9,'stroke-linecap':'round'}));
   }
+  drawBlockOverlay(svg,state.P,currentBlocks(),state.A.length>20?4.3:5.6);
   for(const i of vertices(state.A)){
     const p=state.P[i],sel=S.has(i),c=elem('circle',{cx:p.x,cy:p.y,r:state.A.length>20?4.3:5.6,fill:sel?'#18806e':'#e1e9e7',stroke:sel?'#0d4c45':'#879e9a','stroke-width':1.3,'data-v':i,tabindex:0,role:'button','aria-label':'Vertex '+i+(sel?', selected':'')});
-    const title=elem('title');title.textContent='Vertex '+i+' · weight '+state.goodness[i];c.append(title);svg.append(c);
+    const title=elem('title');title.textContent='Vertex '+i+' · weight '+state.goodness[i];const B=currentBlocks();if(B)title.textContent+=' · block '+(B.findIndex(b=>b.includes(i))+1);c.append(title);svg.append(c);
     const t=elem('text',{x:p.x+7,y:p.y-6,fill:sel?'#14584e':'#71837f','font-size':8,'pointer-events':'none'});t.textContent=i;svg.append(t);
   }
 }
@@ -358,7 +434,7 @@ $('drawing').addEventListener('pointermove',e=>{
   if(!drag||drag.pointer!==e.pointerId)return;
   if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>2)drag.moved=true;if(!drag.moved)return;
   const pt=$('drawing').createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform($('drawing').getScreenCTM().inverse());
-  state.P[drag.i]={x:Math.max(8,Math.min(312,p.x)),y:Math.max(8,Math.min(252,p.y))};renderGraph();
+  state.P[drag.i]={x:Math.max(8,Math.min(312,p.x)),y:Math.max(8,Math.min(252,p.y))};renderGraph();renderObstacle();
 });
 function finishDrag(e){
   if(!drag||drag.pointer!==e.pointerId)return;const d=drag;drag=null;
@@ -392,6 +468,15 @@ $('shareSelection').onclick=()=>{
 $('coherentOnly').onchange=()=>{if($('coherentOnly').checked)$('noncoherentOnly').checked=false;};
 $('noncoherentOnly').onchange=()=>{if($('noncoherentOnly').checked)$('coherentOnly').checked=false;};
 $('mode').onchange=modeChanged;$('searchForm').onsubmit=e=>{pendingLink=null;runSearch(e);};
+$('resetSearch').onclick=()=>{
+  pendingLink=null;
+  $('searchForm').reset();
+  queryEditor.reset();
+  const url=new URL(location.href);
+  for(const k of ['host','vertices','query'])url.searchParams.delete(k);
+  history.replaceState(null,'',url);
+  modeChanged();runSearch();
+};
 $('stop').onclick=()=>{stop(searchWorker);searchWorker=null;$('stop').disabled=true;msg('Search stopped; displayed results are partial.');};
 $('prevPage').onclick=()=>{if(state.page>0){state.page--;renderResults();}};
 $('nextPage').onclick=()=>{if((state.page+1)*pageSize<state.results.length){state.page++;renderResults();}};
@@ -422,8 +507,8 @@ $('loadLayout').onchange=async e=>{
   }catch(e){setText('rankingStatus',e.message);}finally{e.target.value='';}
 };
 $('complement').onclick=async()=>{
-  if(!state.active)return;const r=state.active.record;
-  try{const rows=await getRecords(r.order),c=rows.find(x=>x.host_graph6===r.complement_graph6);if(!c)throw Error('Complement entry unavailable.');
+  if(!state.active)return;const r=state.active.record,token=loadGeneration;
+  try{const rows=await getRecords(r.order);if(token!==loadGeneration||!state.active)return;const c=rows.find(x=>x.host_graph6===r.complement_graph6);if(!c)throw Error('Complement entry unavailable.');
     open({record:c,matches:c.witnesses||[],hostLookup:true});
   }catch(e){setText('rankingStatus',e.message);}
 };

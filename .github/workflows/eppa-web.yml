@@ -61,7 +61,14 @@ jobs:
           pdftoppm -png -scale-to 512 -singlefile /tmp/rehorek.pdf site/rehorek
           touch site/.nojekyll
           python -c 'import json,sys; print(json.dumps({"catalogue_commit":sys.argv[1],"classifier_commit":sys.argv[2]},indent=2))' "$DATA_SHA" "$GITHUB_SHA" > site/site-meta.json
+      - name: Restore case annotations for unchanged data and classifier
+        id: cases-cache
+        uses: actions/cache@v4
+        with:
+          path: site/cases
+          key: eppa-cases-v1-${{ steps.snapshot.outputs.sha }}-${{ hashFiles('eppa-tester/annotate_catalogue.py','eppa-tester/classify_eppa_witness.py','eppa-tester/classification_templates.json','eppa-tester/graph_index.cpp','eppa-tester/nauty_backend.cpp','eppa-tester/witness_io.py') }}
       - name: Compute paper-case annotations
+        if: steps.cases-cache.outputs.cache-hit != 'true'
         run: python eppa-tester/annotate_catalogue.py site/catalogue site/cases --jobs 4
       - name: Restore completed obstacle index for unchanged inputs
         id: obstacle-cache

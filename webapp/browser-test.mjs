@@ -102,6 +102,26 @@ try{
   await page.waitForFunction(()=>document.querySelector('#obstacleDescription').textContent.includes('Strict forbidden'),{},{timeout:30000});
   assert(await page.locator('#obstacleDrawing circle[fill="#c64d50"]').count()>0);
   assert.equal(await page.locator('#obstacleDrawing circle').count(),3);
+  // Crown: both the matched pairs and the two bipartition blocks are
+  // genuine, distinct systems. Neither overlay changes the selection.
+  const selectedBeforeBlocks=await page.locator('#selectedVertices').textContent();
+  await page.check('#showBlocks');
+  await page.waitForFunction(()=>document.querySelectorAll('#drawing [data-block-pair]').length===11);
+  assert.equal(await page.locator('#blockSystem option').count(),2);
+  assert.equal(await page.locator('#drawing circle[data-v]').count(),22);
+  assert.equal(await page.locator('#obstacleDrawing [data-block-pair]').count(),0);
+  await page.check('#obstacleInHost');
+  assert.equal(await page.locator('#obstacleDrawing [data-block-pair]').count(),11);
+  await page.selectOption('#blockSystem',{label:'#2 · 2 blocks × 11 vertices'});
+  assert.equal(await page.locator('#drawing [data-block-ring]').count(),22);
+  assert.equal(await page.locator('#obstacleDrawing [data-block-ring]').count(),22);
+  assert.equal(await page.locator('#drawing [data-block-pair]').count(),0);
+  assert.equal(await page.locator('#drawing [data-block-ring]').evaluateAll(nodes=>new Set(nodes.map(n=>n.getAttribute('fill'))).size),2);
+  assert.equal(await page.locator('#selectedVertices').textContent(),selectedBeforeBlocks);
+  await page.uncheck('#showBlocks');
+  assert.equal(await page.locator('#drawing [data-block-ring], #drawing [data-block-pair]').count(),0);
+  assert.equal(await page.locator('#obstacleDrawing [data-block-ring], #obstacleDrawing [data-block-pair]').count(),0);
+  await page.uncheck('#obstacleInHost');
   // On the blow-up, an independent triple can have a good or bad
   // embedding. Exercise its red embedding-sensitive view.
   await page.selectOption('#mode','host');
@@ -119,6 +139,26 @@ try{
   assert(await page.locator('#obstacleDrawing circle[fill="#18806e"]').count()>0);
   await page.click('#examplePentagon');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='DUW'&&document.querySelector('#obstaclesStatus').textContent.includes('No EPPA obstacles'),{},{timeout:30000});
+  await page.check('#showBlocks');
+  assert((await page.locator('#blockStatus').textContent()).includes('Primitive'));
+  assert.equal(await page.locator('#drawing [data-block-ring], #drawing [data-block-pair]').count(),0);
+  // Reset changes every search control and clears the editor/share state.
+  await page.selectOption('#mode','extension');await page.fill('#query','A_');
+  if(!await page.locator('#graphEditor').isVisible())await page.click('#toggleEditor');
+  await page.fill('#min','23');await page.fill('#max','25');await page.fill('#ratio','1/3');
+  await page.uncheck('#connected');await page.uncheck('#coconnected');
+  await page.uncheck('#primitive');await page.check('#nonhomogeneous');await page.check('#coherentOnly');
+  await page.click('#resetSearch');
+  assert.equal(await page.inputValue('#mode'),'occupancy');
+  assert.equal(await page.inputValue('#min'),'8');assert.equal(await page.inputValue('#max'),'12');
+  assert.equal(await page.inputValue('#ratio'),'1/2');assert.equal(await page.inputValue('#query'),'');
+  for(const id of ['connected','coconnected','primitive','imprimitive'])assert(await page.locator('#'+id).isChecked(),id);
+  for(const id of ['nonhomogeneous','coherentOnly','noncoherentOnly'])assert(!await page.locator('#'+id).isChecked(),id);
+  assert(!await page.locator('#graphEditor').isVisible());
+  assert(!new URL(page.url()).searchParams.has('host'));
+  assert(await page.locator('#showBlocks').isChecked()); // view preference is independent of search
+  await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:30000});
+  assert.notEqual(await page.locator('#resultCount').textContent(),'0 witnesses');
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('Browser smoke test passed: lookup, classification, coherence, dragging, custom selection, induced extension search.');
 }finally{await browser.close();}

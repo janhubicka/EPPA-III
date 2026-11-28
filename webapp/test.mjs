@@ -78,3 +78,40 @@ import {GraphEditorModel,presetGraph,addVertex,removeVertex,toggleEdge} from './
   assert.deepEqual(decode(m.graph6),m.A);
 }
 console.log('Graph editor model: symmetric edge toggles, vertex renumbering, limits, presets and undo/redo passed.');
+
+
+import {blockSystems} from './core.mjs';
+// Independent small-order oracle: every subset containing 0 is tested
+// against its entire orbit as a block. It does not use the join lattice.
+function bruteBlocks(A,gens){
+  const n=A.length,result=[];
+  for(let S=3;S<(1<<n)-1;S+=2){
+    const seen=new Set([S]),todo=[S];let ok=true;
+    for(let i=0;i<todo.length&&ok;i++)for(const g of gens){
+      let T=0;for(let v=0;v<n;v++)if(todo[i]&(1<<v))T|=1<<g[v];
+      if(T!==S&&(T&S)){ok=false;break;}
+      if(!seen.has(T)){seen.add(T);todo.push(T);}
+    }
+    if(ok)result.push(S);
+  }
+  return result.sort((a,b)=>a-b);
+}
+const zeroMasks=systems=>systems.map(B=>B[0].reduce((a,v)=>a|(1<<v),0)).sort((a,b)=>a-b);
+for(const A of [presetGraph('cycle',5),presetGraph('cycle',6),presetGraph('cycle',8),presetGraph('cycle',12),crown(4),blowup(2),presetGraph('complete',6)]){
+  const gens=indexed(encode(A)).generators;
+  assert.deepEqual(zeroMasks(blockSystems(A,gens)),bruteBlocks(A,gens));
+  assert.deepEqual(blockSystems(A,gens),blockSystems(complement(A),gens));
+}
+// A regular elementary abelian action: some four-element blocks are
+// joins of two principal pair partitions, not principal themselves.
+const regular=presetGraph('empty',8),translations=[1,2,4].map(a=>Array.from({length:8},(_,i)=>i^a));
+const regularSystems=blockSystems(regular,translations);
+assert.equal(regularSystems.length,14);
+assert.equal(regularSystems.filter(b=>b[0].length===4).length,7);
+assert.deepEqual(zeroMasks(regularSystems),bruteBlocks(regular,translations));
+const crown22=crown(11),crownSystems=blockSystems(crown22,indexed(encode(crown22)).generators);
+assert.deepEqual(crownSystems.map(B=>B[0].length),[2,11]);
+assert.throws(()=>blockSystems(presetGraph('cycle',5),[]));
+assert.throws(()=>blockSystems(presetGraph('cycle',5),[[0,0,2,3,4]]));
+assert.deepEqual(blockSystems(presetGraph('empty',1),[]),[]);
+console.log('All invariant block systems: independent subset oracle, join-only systems, complement invariance, crown and validation passed.');
