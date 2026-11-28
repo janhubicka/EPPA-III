@@ -19,6 +19,8 @@ art=assets/"rehorek.webp"
 assert hashlib.sha256(art.read_bytes()).hexdigest()=="77b596d472d8dd7b66e3629d203a42e80bbf933dc75c4dbb3d5c618f075ff505"
 search_art=assets/"rehorek-search.png"
 assert hashlib.sha256(search_art.read_bytes()).hexdigest()=="ae6e5c837fda919df553f37a4455f3078acbc5fcf35b08c6a240a5c9d216a323"
+hd_search_art=assets/"rehorek-search-hd-d0da3b7de9c9.webp"
+assert hashlib.sha256(hd_search_art.read_bytes()).hexdigest()=="d0da3b7de9c97ceeedcc856a2a9a8c9d0e4ee290ff8b86c638d716d7c5076f75"
 page=site/"index.html"
 html=page.read_text(encoding="utf-8")
 figure="""<figure class="mascot">
@@ -86,7 +88,8 @@ if html.count("</head>")!=1: raise ValueError("expected exactly one head")
 html=html.replace("</head>",link+"\n"+script+"\n</head>")
 page.write_text(html,encoding="utf-8")
 shutil.copyfile(art,site/"rehorek.webp")
-shutil.copyfile(search_art,site/"rehorek-search.png")
+shutil.copyfile(search_art,site/"rehorek-search.png")  # legacy cached pages
+shutil.copyfile(hd_search_art,site/hd_search_art.name)
 shutil.copyfile(css,site/"mascot.css")  # compatibility with cached older HTML
 shutil.copyfile(css,site/css_name)
 shutil.copyfile(loader,site/loader_name)
