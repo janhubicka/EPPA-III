@@ -11,6 +11,11 @@ on:
       - 'eppa-tester/classify_eppa_witness.py'
       - '.github/workflows/eppa-web.yml'
   workflow_dispatch:
+    inputs:
+      native_obstacles:
+        description: 'Rerun native search (otherwise use exact dual of verified maximal orbits)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -63,10 +68,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: site/analysis
-          key: eppa-obstacles-v2-${{ steps.snapshot.outputs.sha }}-${{ hashFiles('eppa-tester/eppa.cpp','eppa-tester/eppa_common.h','eppa-tester/eppa_cli.h','eppa-tester/eppa_families.h','eppa-tester/nauty_backend.cpp','eppa-tester/build_obstacles.py','eppa-tester/search_obstacles.py','eppa-tester/witness_io.py','eppa-tester/regression_catalogue.py') }}
-      - name: Compute exact obstacle and host-filter index with native partial-automorphism search
+          key: eppa-obstacles-v3-${{ inputs.native_obstacles && 'native' || 'dual' }}-${{ steps.snapshot.outputs.sha }}-${{ hashFiles('eppa-tester/obstacle_index.cpp','eppa-tester/eppa.cpp','eppa-tester/eppa_common.h','eppa-tester/eppa_cli.h','eppa-tester/eppa_families.h','eppa-tester/nauty_backend.cpp','eppa-tester/build_obstacles.py','eppa-tester/search_obstacles.py','eppa-tester/witness_io.py','eppa-tester/regression_catalogue.py') }}
+      - name: Compute exact obstacle and witness-filter index
         if: steps.obstacle-cache.outputs.cache-hit != 'true'
-        run: python eppa-tester/build_obstacles.py site/catalogue site/analysis --jobs 4 --native
+        env:
+          NATIVE_OBSTACLES: ${{ inputs.native_obstacles && 'yes' || 'no' }}
+        run: |
+          flags=()
+          if [ "$NATIVE_OBSTACLES" = yes ]; then flags+=(--native); fi
+          python eppa-tester/build_obstacles.py site/catalogue site/analysis --jobs 4 "${flags[@]}"
       - name: Verify complete obstacle snapshot
         run: python eppa-tester/build_obstacles.py site/catalogue site/analysis --verify-only
       - name: Browser smoke test

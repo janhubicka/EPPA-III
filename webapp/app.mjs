@@ -66,7 +66,7 @@ function renderResults(){
     detail.textContent=sizes.length?item.matches.length+' orbit'+(item.matches.length===1?'':'s')+' · max '+Math.max(...sizes)+(item.partial?' · partial matches':''):r.status==='complete'?'No selections at this coverage':r.status;
     text.append(name,code,detail);b.append(mini(r.host_graph6),text);b.onclick=()=>open(item);parent.append(b);
   }
-  setText('resultCount',state.results.length.toLocaleString()+' hosts');
+  setText('resultCount',state.results.length.toLocaleString()+' witnesses');
   setText('pageNo',state.results.length?(start+1)+'–'+end+' / '+state.results.length:'—');
   $('prevPage').disabled=state.page===0;$('nextPage').disabled=end>=state.results.length;
 }
@@ -74,14 +74,14 @@ function updateQueryRangeHint(){
   const hint=$('queryRangeHint');
   try{
     const Q=decode($('query').value),n=Q.length;
-    if($('mode').value==='host'){hint.textContent='The search looks for isomorphic hosts of order '+n+'.';return;}
+    if($('mode').value==='host'){hint.textContent='The search looks for isomorphic EPPA witnesses B of order '+n+'.';return;}
     const lo=Number($('min').value),hi=Number($('max').value);
-    if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<1||hi>25||lo>hi){hint.textContent='Choose a valid host-order range.';return;}
+    if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<1||hi>25||lo>hi){hint.textContent='Choose a valid witness-order range.';return;}
     const allowed=[];
     for(let k=lo;k<=hi;k++)if(k>=n&&occupancyMinimum($('ratio').value,k)<=n)allowed.push(k);
     hint.textContent=allowed.length?
-      'Query has '+n+' vertices. Eligible host orders: '+(allowed.length===1?allowed[0]:allowed[0]+'–'+allowed[allowed.length-1])+'. Changes update graph6 above.':
-      'No host order in this range meets the query size and occupancy threshold. Adjust the range or lower the threshold.';
+      'Query has '+n+' vertices. Eligible witness orders: '+(allowed.length===1?allowed[0]:allowed[0]+'–'+allowed[allowed.length-1])+'. Changes update graph6 above.':
+      'No witness order in this range meets the query size and occupancy threshold. Adjust the range or lower the threshold.';
   }catch(e){hint.textContent='Enter or draw a valid graph, and choose an occupancy threshold.';}
 }
 const queryEditor=mountGraphEditor({query:$('query'),onChange:updateQueryRangeHint});
@@ -89,7 +89,7 @@ for(const id of ['min','max','ratio'])$(id).addEventListener('input',updateQuery
 function modeChanged(){
   const mode=$('mode').value;$('queryLabel').hidden=mode==='occupancy';$('ratio').disabled=mode==='host';
   queryEditor.setMode(mode);updateQueryRangeHint();
-  setText('searchHint',mode==='extension'?'The query may be any induced subgraph of a maximal witness. Occupancy refers to query size.':mode==='host'?'Exact graph6 lookup, including isomorphic relabellings.':'The complete census includes both complement orientations; adjust connectivity filters to include disconnected hosts.');
+  setText('searchHint',mode==='extension'?'Search for B witnessing the specified graph A. Occupancy refers to the order of A, not its maximal extension inside B.':mode==='host'?'Exact graph6 lookup, including isomorphic relabellings.':'The complete census includes both complement orientations; adjust connectivity filters to include disconnected witnesses.');
 }
 function runSearch(e){
   e?.preventDefault();stop(searchWorker);
@@ -98,7 +98,7 @@ function runSearch(e){
     if(mode!=='occupancy'){const Q=decode(query);if(mode==='host'){min=max=Q.length;$('min').value=min;$('max').value=max;}}
     else query='';
     if(!Number.isInteger(min)||!Number.isInteger(max)||min<1||max>25||min>max)throw Error('Enter a valid order range between 1 and 25.');
-    if(!$('primitive').checked&&!$('imprimitive').checked)throw Error('Select primitive or imprimitive hosts (or both).');
+    if(!$('primitive').checked&&!$('imprimitive').checked)throw Error('Select primitive or imprimitive witnesses (or both).');
   }catch(e){msg(e.message);return;}
   stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);++loadGeneration;
   variantWorker=rankWorker=checkWorker=null;state.active=null;
@@ -137,7 +137,7 @@ function showCases(){
   if(state.annotationState==='loading')listCases('hostCases','Paper classification',[],'Loading case annotations…');
   else if(state.annotationState==='missing')listCases('hostCases','Paper classification',[],'Case sidecar unavailable; not checked.');
   else if(state.annotations?.status!=='complete')listCases('hostCases','Paper classification',state.annotations?.outer_cases||[],'Classification incomplete: '+(state.annotations?.error||'unknown'));
-  else listCases('hostCases','Host form in Theorem 1.2',state.annotations.outer_cases,state.annotations.outer_cases.length?'Structural host matches; the selected pair is checked separately.':'No listed host form.');
+  else listCases('hostCases','Form of B in Theorem 1.2',state.annotations.outer_cases,state.annotations.outer_cases.length?'The form of B matches; the pair (A, B) is checked separately.':'B does not have a listed form.');
   if(state.selected.length*2<r.order){listCases('pairCases','Selected pair',[],'Outside the half-size hypothesis of Theorem 1.2.');return;}
   if(!state.known){listCases('pairCases','Selected pair',[],'Verify ordinary EPPA for this embedding first.');return;}
   const a=pairAnnotation();
@@ -145,7 +145,7 @@ function showCases(){
   const rep=state.repIndex>=0?state.active.matches[state.repIndex]?.selected_vertices:state.checkedMaximal;
   const inherited=state.selected.length<rep.length;
   const labels=inherited?a.cases.filter(s=>/Case (1|2):|Case 4\([hik]\):/.test(s)):a.cases;
-  listCases('pairCases','Theorem 1.2 — selected pair',labels,labels.length?(inherited?'Inherited from the classified maximal witness.':'Exact Python classifier annotation for this orbit.'):'No matching case recorded; check the classification.');
+  listCases('pairCases','Theorem 1.2 — selected pair',labels,labels.length?(inherited?'Inherited from the classified maximal graph A.':'Exact Python classifier annotation for this orbit.'):'No matching case recorded; check the classification.');
 }
 async function loadCases(r,token){
   state.annotations=null;state.annotationState='loading';showCases();
@@ -160,7 +160,7 @@ function openResult(item){
   const link=pendingLink;pendingLink=null;
   open(item,link&&link.host===item.record.host_graph6?link.selected:null);
   if(link&&link.host!==item.record.host_graph6&&link.selected)
-    setText('rankingStatus','Shared vertex labels require an exact catalogue graph6; the isomorphic host uses different labels.');
+    setText('rankingStatus','Shared vertex labels require an exact catalogue graph6; the isomorphic witness uses different labels.');
 }
 async function sidecar(cache,kind,n,shard=''){
   const key=kind+pad(n)+(shard?'-'+shard:'');
@@ -170,14 +170,14 @@ async function sidecar(cache,kind,n,shard=''){
   cache.set(key,data);return data;
 }
 async function loadHostFacts(record,token){
-  setText('hostFacts','Loading host properties…');
+  setText('hostFacts','Loading properties of B…');
   try{
     const meta=(await sidecar(filterCache,'filters',record.order))[record.host_graph6];
     if(token!==loadGeneration)return;
-    if(!meta)throw Error('Missing host properties');
+    if(!meta)throw Error('Missing witness properties');
     setText('hostFacts',[meta.connected?'Connected':'Disconnected',meta.coconnected?'connected complement':'disconnected complement',meta.primitive?'primitive':'imprimitive',meta.homogeneous?'homogeneous':'nonhomogeneous'].join(' · '));
-    setText('obstacleCount',meta.obstacle_count+' minimal orbit'+(meta.obstacle_count===1?'':'s'));
-  }catch(e){if(token===loadGeneration)setText('hostFacts','Host properties unavailable.');}
+    setText('obstacleCount',meta.obstacle_count+' minimal orbit'+(meta.obstacle_count===1?'':'s'));$('jumpObstacles').textContent='Obstacles ('+meta.obstacle_count+')';
+  }catch(e){if(token===loadGeneration)setText('hostFacts','Witness properties unavailable.');}
 }
 async function loadObstacles(){
   if(!state.active||!$('obstaclesPanel').open)return;
@@ -188,10 +188,10 @@ async function loadObstacles(){
     if(!meta||!meta.obstacle_shard)throw Error('Missing obstacle shard');
     const data=(await sidecar(obstacleCache,'obstacles',r.order,meta.obstacle_shard))[r.host_graph6];
     if(token!==obstacleToken||state.active?.record.host_graph6!==r.host_graph6)return;
-    if(!Array.isArray(data))throw Error('Obstacle data unavailable for this host');
+    if(!Array.isArray(data))throw Error('Obstacle data unavailable for this witness');
     hostObstacles=data;
-    if(!data.length){setText('obstaclesStatus','No EPPA obstacles: this host is homogeneous.');return;}
-    setText('obstaclesStatus',data.length+' minimal obstacle orbit'+(data.length===1?'':'s')+'; '+data.filter(o=>o.strict).length+' strict.');
+    if(!data.length){setText('obstaclesStatus','No EPPA obstacles: B is homogeneous.');return;}
+    const strict=data.filter(o=>o.strict).length;setText('obstaclesStatus',data.length+' minimal obstacle orbit'+(data.length===1?'':'s')+' · '+strict+' strict · '+(data.length-strict)+' embedding-sensitive.');
     const select=$('obstacleOrbit');select.replaceChildren();
     data.forEach((o,i)=>select.append(option('#'+(i+1)+' · '+o.selected_vertices.length+' vertices · '+(o.strict?'strict forbidden':'embedding-sensitive'),String(i))));
     select.value='0';$('obstacleInHost').checked=false;$('obstaclePositive').checked=false;
@@ -221,9 +221,10 @@ function renderObstacle(){
     const t=elem('text',{x:p.x+7,y:p.y-6,fill:red?strokeColor:'#71837f','font-size':8});t.textContent=i;svg.append(t);
   }
   setText('obstacleCode',o.subgraph_graph6);
-  setText('obstacleDescription',(o.strict?'Strict forbidden type: no induced copy in this host has EPPA.':'Embedding-sensitive: this selected copy fails, but an isomorphic copy has EPPA.')+' Minimal failing vertices: '+o.selected_vertices.join(', ')+'.'+(o.partial_automorphism?' Nonextendible partial automorphism: '+o.partial_automorphism.map(([u,v])=>u+' → '+v).join(', ')+'.':'')+(o.positive_vertices?' EPPA copy: '+o.positive_vertices.join(', ')+'.':''));
+  setText('obstacleDescription',(o.strict?'Strict forbidden type: B is not an EPPA witness for any induced copy.':'Embedding-sensitive: B fails to witness this copy, but witnesses an isomorphic copy.')+' Minimal failing vertices: '+o.selected_vertices.join(', ')+'.'+(o.partial_automorphism?' Nonextendible partial automorphism: '+o.partial_automorphism.map(([u,v])=>u+' → '+v).join(', ')+'.':'')+(o.positive_vertices?' Positive copy in B: '+o.positive_vertices.join(', ')+'.':''));
 }
 $('obstaclesPanel').addEventListener('toggle',()=>{if($('obstaclesPanel').open)loadObstacles();});
+$('jumpObstacles').onclick=()=>{if(!$('obstaclesPanel').open)$('obstaclesPanel').open=true;$('obstaclesPanel').scrollIntoView({behavior:'smooth',block:'start'});};
 $('obstacleOrbit').onchange=()=>{$('obstacleInHost').checked=false;$('obstaclePositive').checked=false;renderObstacle();};
 $('obstacleInHost').onchange=renderObstacle;
 $('obstaclePositive').onchange=renderObstacle;
@@ -232,11 +233,11 @@ $('obstacleQuery').onclick=()=>{
   const A=decode(o.subgraph_graph6);$('query').value=encode(A);$('mode').value='extension';modeChanged();queryEditor.load(A);$('toggleEditor').scrollIntoView({block:'nearest'});
 };
 function open(item,selected=null){
-  const token=++loadGeneration;++obstacleToken;hostObstacles=[];$('obstacleDetail').hidden=true;setText('obstacleCount','');setText('obstaclesStatus','');stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);
+  const token=++loadGeneration;++obstacleToken;hostObstacles=[];$('jumpObstacles').textContent='EPPA obstacles';$('obstacleDetail').hidden=true;setText('obstacleCount','');setText('obstaclesStatus','');stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);
   state.active=item;const r=item.record;state.A=decode(r.host_graph6);state.P=layout(r.order,$('layout').value,state.A);state.goodness=vertices(state.A).map(()=>1);state.selected=[];state.known=false;state.checkedMaximal=null;state.repIndex=-1;state.manual=false;state.variants=[];state.ranked=[];
   $('detail').hidden=false;$('emptyState').hidden=true;$('edit').checked=false;
   setText('hostTitle',r.order+' vertices · '+(r.edges??edgeList(state.A).length)+' edges');
-  setText('hostCode',r.host_graph6);loadHostFacts(r,token);if($('obstaclesPanel').open)loadObstacles();setText('hostKind',r.status==='complete'?'CATALOGUE HOST · COMPLETE':'CATALOGUE HOST · '+r.status.toUpperCase());
+  setText('hostCode',r.host_graph6);loadHostFacts(r,token);if($('obstaclesPanel').open)loadObstacles();setText('hostKind',r.status==='complete'?'EPPA WITNESS B · COMPLETE':'CATALOGUE HOST · '+r.status.toUpperCase());
   $('complement').disabled=!r.complement_graph6||r.complement_graph6===r.host_graph6;
   $('orbit').replaceChildren();
   const query=item.matches.some(w=>w.query_embedding);$('showQueryLabel').hidden=!query;$('showQuery').checked=query;
@@ -250,7 +251,7 @@ function open(item,selected=null){
     const match=item.matches.findIndex(w=>selected.every(v=>w.selected_vertices.includes(v)));
     if(match>=0){state.known=true;state.repIndex=match;$('orbit').value=String(match);}
     state.annotations=null;state.annotationState='loading';renderSelection();
-    setText('rankingStatus','Shared labelled selection. Choose a witness orbit to resume ranked navigation.');
+    setText('rankingStatus','Shared labelled selection. Choose a graph A orbit to resume ranked navigation.');
     scheduleCheck();loadCases(r,token);
   }else{loadCases(r,token);startVariants();}
 }
@@ -259,7 +260,7 @@ function startVariants(){
   stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);
   state.manual=false;$('edit').checked=false;state.variants=[];state.ranked=[];state.orbitTruncated=false;state.rankTruncated=false;
   const r=state.active.record,ws=state.active.matches,indices=$('orbit').value==='all'?ws.map((_,i)=>i):[Number($('orbit').value)].filter(i=>ws[i]);
-  if(!indices.length){state.selected=[];state.repIndex=-1;state.known=false;renderSelection();setText('rankingStatus','No saved maximal selections for this host.');return;}
+  if(!indices.length){state.selected=[];state.repIndex=-1;state.known=false;renderSelection();setText('rankingStatus','No saved maximal graphs A for this witness.');return;}
   const first=ws[indices[0]];
   state.ranked=[{vertices:first.selected_vertices,query:first.query_embedding||[],orbit:indices[0]}];state.variant=0;applyVariant(0);
   setText('rankingStatus','Expanding ambient automorphism orbits…');
@@ -430,7 +431,7 @@ modeChanged();renderResults();
 try{
   const manifest=await readJSON(base+'/index.json'),total=manifest.orders.reduce((a,r)=>a+r.hosts,0),done=manifest.orders.reduce((a,r)=>a+(r.statuses.complete||0),0);
   const meta=await readJSON(analysisBase+'/index.json'),both=meta.orders.reduce((a,r)=>a+r.both_connected,0);
-  setText('coverage',both.toLocaleString()+' connected & co-connected · '+done.toLocaleString()+' / '+total.toLocaleString()+' hosts total · orders 1–25');
+  setText('coverage',both.toLocaleString()+' connected & co-connected · '+done.toLocaleString()+' / '+total.toLocaleString()+' witnesses total · orders 1–25');
   try{
     const meta=await readJSON(new URL('site-meta.json',location.href));
     setText('snapshot','Catalogue snapshot: '+meta.catalogue_commit.slice(0,12)+'.');

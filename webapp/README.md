@@ -137,3 +137,5 @@ maximal orbit; an unmatched representative of a larger maximal witness
 is unresolved, not evidence that no matching embedding exists.
 
 Native obstacle data now include the actual failing partial automorphism and, for sensitive types, an isomorphic EPPA copy (toggle the green view). Large orders are bucketed into small checksummed files so inspecting one host does not download every obstacle of that order. Successful website builds cache the complete verified index using the data and solver-source fingerprints; ordinary UI changes do not rerun the search.
+
+The public terminology distinguishes the selected graph A from its EPPA witness B (the manuscript uses G and H). The obstacle panel is open by default, with a jump button and an exact count. Website rebuilds default to the exact dual of the verified maximal selection orbits for orders 1–25. This index includes positive copies for sensitive types. The independent native audit is not repeated on every web deployment. Use the native_obstacles workflow input to regenerate the certificates with actual nonextendible maps once that computation is complete; the viewer only displays such maps when present.

@@ -6,7 +6,7 @@ const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 try{
   await page.goto('http://127.0.0.1:8765/');
-  await page.waitForFunction(()=>document.querySelector('#resultCount').textContent!=='0 hosts',{},{timeout:60000});
+  await page.waitForFunction(()=>document.querySelector('#resultCount').textContent!=='0 witnesses',{},{timeout:60000});
   await page.waitForSelector('#drawing circle[data-v]');
   await page.selectOption('#mode','host');
   await page.fill('#query','DUW');
@@ -35,7 +35,7 @@ try{
   await page.fill('#min','4');await page.fill('#max','5');await page.fill('#query','A_');await page.fill('#ratio','0');
   await page.click('button[type=submit]');
   await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:30000});
-  assert.notEqual(await page.locator('#resultCount').textContent(),'0 hosts');
+  assert.notEqual(await page.locator('#resultCount').textContent(),'0 witnesses');
   await page.locator('#results button').first().click();
   await page.waitForFunction(()=>document.querySelector('#subCode').textContent==='A_',{}, {timeout:30000});
   await page.click('#exampleNoncoherent');
@@ -84,7 +84,7 @@ try{
   await page.fill('#min','3');await page.fill('#max','6');await page.fill('#ratio','0');
   await page.click('button[type=submit]');
   await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:30000});
-  assert.notEqual(await page.locator('#resultCount').textContent(),'0 hosts');
+  assert.notEqual(await page.locator('#resultCount').textContent(),'0 witnesses');
   await page.waitForFunction(()=>document.querySelector('#size').textContent.startsWith('3 / '),{},{timeout:30000});
   await page.click('#useSelectionQuery');
   assert.equal(await page.inputValue('#mode'),'extension');
@@ -96,10 +96,12 @@ try{
   assert(await page.locator('.mascot img').evaluate(e=>e.complete&&e.naturalWidth>0));
   await page.click('#exampleCrown');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent.startsWith('UsaCCA?')&&document.querySelector('#hostFacts').textContent.includes('imprimitive'),{},{timeout:30000});
-  await page.locator('#obstaclesPanel summary').click();
+  assert(await page.locator('#obstaclesPanel').evaluate(e=>e.open));
+  await page.click('#jumpObstacles');
   await page.waitForFunction(()=>!document.querySelector('#obstacleDetail').hidden,{},{timeout:30000});
   await page.waitForFunction(()=>document.querySelector('#obstacleDescription').textContent.includes('Strict forbidden'),{},{timeout:30000});
   assert(await page.locator('#obstacleDrawing circle[fill="#c64d50"]').count()>0);
+  assert.equal(await page.locator('#obstacleDrawing circle').count(),3);
   // On the blow-up, an independent triple can have a good or bad
   // embedding. Exercise its red embedding-sensitive view.
   await page.selectOption('#mode','host');
@@ -111,7 +113,8 @@ try{
   await page.selectOption('#obstacleOrbit',sensitive);
   assert((await page.locator('#obstacleDescription').textContent()).includes('Embedding-sensitive'));
   assert.equal(await page.locator('#obstacleDrawing circle').count(),25);
-  assert((await page.locator('#obstacleDescription').textContent()).includes('Nonextendible partial automorphism:'));
+  const manifest=await page.evaluate(async()=>await (await fetch('analysis/index.json')).json());
+  if(manifest.method==='native-bfs')assert((await page.locator('#obstacleDescription').textContent()).includes('Nonextendible partial automorphism:'));
   await page.check('#obstaclePositive');
   assert(await page.locator('#obstacleDrawing circle[fill="#18806e"]').count()>0);
   await page.click('#examplePentagon');

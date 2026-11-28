@@ -137,13 +137,14 @@ static void output(const std::string&code,const Host&H){
   std::sort(obstacles.begin(),obstacles.end(),[](Mask a,Mask b){return pop(a)!=pop(b)?pop(a)<pop(b):a<b;});
   // A minimal obstacle type is strict iff no positive set has that
   // abstract type. Only test matching degree sequences and sizes.
-  std::map<std::vector<int>,std::set<std::string>> target,positive;
+  std::map<std::vector<int>,std::set<std::string>> target;
+  std::map<std::vector<int>,std::map<std::string,Mask>> positive;
   std::map<Mask,std::string> canon;
   for(Mask S:obstacles){auto key=H.degrees(S);auto c=H.canonical(S);target[key].insert(c);canon[S]=c;}
   for(Mask S:reps){
     if(!S)continue;
     auto key=H.degrees(S);auto it=target.find(key);if(it==target.end()||positive[key].size()==it->second.size())continue;
-    auto c=H.canonical(S);if(it->second.count(c))positive[key].insert(c);
+    auto c=H.canonical(S);if(it->second.count(c))positive[key].emplace(c,S);
   }
   bool first=true;
   for(Mask S:obstacles){
@@ -153,7 +154,14 @@ static void output(const std::string&code,const Host&H){
     for(size_t i=0;i<V.size();++i){if(i)std::cout<<',';std::cout<<V[i];}
     std::cout<<"],\"subgraph_graph6\":"<<std::quoted(H.code(V))
       <<",\"canonical_graph6\":"<<std::quoted(c)<<",\"strict\":"
-      <<(!positive[H.degrees(S)].count(c)?"true":"false")<<'}';
+      <<(!positive[H.degrees(S)].count(c)?"true":"false");
+    const auto &matches=positive[H.degrees(S)];
+    if(auto it=matches.find(c);it!=matches.end()){
+      auto W=vertices(it->second);std::cout<<",\"positive_vertices\":[";
+      for(size_t i=0;i<W.size();++i){if(i)std::cout<<',';std::cout<<W[i];}
+      std::cout<<']';
+    }
+    std::cout<<'}';
   }
   std::cout<<"]}\n";
 }
