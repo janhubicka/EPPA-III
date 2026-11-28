@@ -328,8 +328,34 @@
         1
       ],
       "expansion_data_commit": "9549e3fc8d82682adbe436aa6a5623fe988c1500"
+    },
+    {
+      "order": 28,
+      "hosts": 25850,
+      "file": "eppa28.jsonl",
+      "sha256": "64a47a02653d250e587591530aa5fba947e2cbdabe65aab60742654168fb0603",
+      "statuses": {
+        "complete": 25850
+      },
+      "min_vertices": [
+        1
+      ],
+      "expansion_data_commit": "045feb08175cfd7a101e8c6d919ffe157223f8c6"
+    },
+    {
+      "order": 29,
+      "hosts": 1182,
+      "file": "eppa29.jsonl",
+      "sha256": "96001cdf717ddef4b4433732f5bb4f72ae6310cf7329ef86bf1bc15d8410a9b9",
+      "statuses": {
+        "complete": 1182
+      },
+      "min_vertices": [
+        1
+      ],
+      "expansion_data_commit": "045feb08175cfd7a101e8c6d919ffe157223f8c6"
     }
   ],
   "complete": true,
-  "expansion_data_commit": "9549e3fc8d82682adbe436aa6a5623fe988c1500"
+  "expansion_data_commit": "045feb08175cfd7a101e8c6d919ffe157223f8c6"
 }
