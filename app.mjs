@@ -2,6 +2,7 @@ import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinim
 import {mountGraphEditor} from './graph-editor.mjs';
 import {NamedGraphs,graphLayout} from './layouts.mjs';
 import {loadShardIndex,exactRecord,loadStorage,readDataJSON} from './catalogue-io.mjs';
+import {parseSearchURL,buildSearchURL} from './search-url.mjs';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
 const base=new URL('catalogue/',location.href).href.replace(/\/$/,'');
@@ -13,7 +14,7 @@ let searchWorker=null,variantWorker=null,rankWorker=null,checkWorker=null,rankTi
 const caseCache=new Map(),coherenceCache=new Map(),pageSize=25;
 let browserShards={},catalogueHosts={},catalogueReady=false,packed=false;
 let searchMeter={checked:0,total:0,mode:'occupancy',n:null,exact:false};
-let pendingLink=null,catalogueLimit=25,availableOrders=Array.from({length:25},(_,i)=>i+1);
+let pendingLink=null,catalogueLimit=25,availableOrders=Array.from({length:25},(_,i)=>i+1),submittedSearchURL=null;
 const filterCache=new Map(),obstacleCache=new Map();
 let hostObstacles=[],obstacleToken=0;
 const blockCache=new Map(),defaultLayoutCache=new Map(),hostNameCache=new Map();
@@ -51,7 +52,7 @@ function showSearchMeter(phase,d={}){
 async function readJSON(url,options){const r=await fetch(url,options);if(!r.ok)throw Error(r.status+' '+url);return r.json();}
 function option(text,value){const e=document.createElement('option');e.textContent=text;e.value=value;return e;}
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-async function copy(text){try{await navigator.clipboard.writeText(text);}catch{window.prompt('Copy graph6:',text);}}
+async function copy(text,label='Copy graph6:'){try{await navigator.clipboard.writeText(text);}catch{window.prompt(label,text);}}
 function hostName(code,A=null){
   if(hostNameCache.has(code))return hostNameCache.get(code);
   const info=namedGraphs.host(code,A||decode(code));
@@ -220,20 +221,32 @@ function modeChanged(){
   queryEditor.setMode(mode);syncLimitControls();updateQueryRangeHint();
   setText('searchHint',mode==='extension'?'Find hosts B containing an induced copy of A for which B is an EPPA witness. Occupancy refers to the query A.':mode==='host'?'Find the particular host B, including isomorphic relabellings. Its order is read from graph6.':'Browse all available witnesses B, with their maximal EPPA selections A.');
 }
-function runSearch(e){
+function runSearch(e,historyMode='push'){
   e?.preventDefault();
   if(!catalogueReady){msg('Catalogue is loading.');return;}
   if(searchWorker)showSearchMeter('stopped');stop(searchWorker);searchWorker=null;$('stop').disabled=true;
   const mode=$('mode').value;
   let {min,max,ratio}=searchLimits(mode),query=$('query').value.trim(),queryOrder=0;
   try{
-    if(mode!=='occupancy'){const Q=decode(query);queryOrder=Q.length;if(mode==='host')min=max=Q.length;}
+    if(mode!=='occupancy'){const Q=decode(query);query=encode(Q);queryOrder=Q.length;if(mode==='host')min=max=Q.length;}
     else query='';
     if(!Number.isInteger(min)||!Number.isInteger(max)||min<1||max>MAX_CATALOGUE_ORDER||min>max||(mode!=='host'&&max>catalogueLimit))throw Error('Enter a valid order range between 1 and '+catalogueLimit+'.');
     occupancyMinimum(ratio,1);
     if(!$('primitive').checked&&!$('imprimitive').checked)throw Error('Select primitive or imprimitive witnesses (or both).');
     if(!CLASSIFICATION_GROUPS.some(k=>$('class-'+k).checked))throw Error('Select at least one classification group.');
   }catch(e){msg(e.message);return;}
+  const filters={classification:CLASSIFICATION_GROUPS.filter(k=>$('class-'+k).checked),connected:$('connected').checked,coconnected:$('coconnected').checked,primitive:$('primitive').checked,imprimitive:$('imprimitive').checked,nonhomogeneous:$('nonhomogeneous').checked,coherence:$('coherentOnly').checked?'yes':$('noncoherentOnly').checked?'no':'all'};
+  const url=buildSearchURL(location.href,{mode,query,
+    vertices:mode==='host'&&pendingLink?.host===query?pendingLink.selected:null,
+    order:mode!=='host'&&$('limitOrder').checked?[min,max]:null,
+    occupancy:mode!=='host'&&$('limitOccupancy').checked?ratio.trim():null,...filters});
+  if(url.href!==location.href){
+    if(historyMode==='replace')history.replaceState(null,'',url);
+    else history.pushState(null,'',url);
+  }
+  submittedSearchURL=new URL(url);submittedSearchURL.hash='';
+  $('copySearchLink').disabled=false;
+  setText('searchLinkNote','The address bar contains the last submitted search. Share it with a colleague.');
   stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);++loadGeneration;
   variantWorker=rankWorker=checkWorker=null;state.active=null;drag=null;++obstacleToken;
   $('detail').hidden=true;$('emptyState').hidden=false;
@@ -258,7 +271,7 @@ function runSearch(e){
     }else if(d.type==='error'){showSearchMeter('error',d);msg(d.message);$('stop').disabled=true;stop(w);searchWorker=null;}
   };
   w.onerror=()=>{if(w!==searchWorker)return;showSearchMeter('error');msg('Search worker failed. Check the catalogue files.');$('stop').disabled=true;stop(w);searchWorker=null;};
-  w.postMessage({type:'search',base,analysisBase,caseBase,mode,min,max,availableOrders,shards:browserShards,packed,classification:CLASSIFICATION_GROUPS.filter(k=>$('class-'+k).checked),ratio,query,connected:$('connected').checked,coconnected:$('coconnected').checked,primitive:$('primitive').checked,imprimitive:$('imprimitive').checked,nonhomogeneous:$('nonhomogeneous').checked,coherence:$('coherentOnly').checked?'yes':$('noncoherentOnly').checked?'no':'all'});
+  w.postMessage({type:'search',base,analysisBase,caseBase,mode,min,max,availableOrders,shards:browserShards,packed,ratio,query,...filters});
 }
 function listCases(id,title,cases,note){
   const p=$(id);p.replaceChildren();const h=document.createElement('strong');h.textContent=title;p.append(h);
@@ -596,11 +609,34 @@ function resetForm(){
   queryEditor.reset();
   $('advancedFilters').open=false;
 }
-function clearSharedURL(){
-  const url=new URL(location.href);
-  for(const k of ['host','vertices','query'])url.searchParams.delete(k);
-  history.replaceState(null,'',url);
+function restoreSearchURL(){
+  let s;
+  try{
+    s=parseSearchURL(new URLSearchParams(location.search));
+    if(s.order&&s.order[1]>catalogueLimit)throw Error('The saved order range exceeds the current catalogue limit ('+catalogueLimit+').');
+  }catch(e){
+    if(searchWorker)showSearchMeter('stopped');
+    stop(searchWorker);searchWorker=null;$('stop').disabled=true;
+    pendingLink=null;submittedSearchURL=null;$('copySearchLink').disabled=true;
+    resetForm();modeChanged();
+    setText('searchLinkNote','Invalid search link. Choose search settings and submit again.');
+    msg('Invalid search link: '+e.message);return;
+  }
+  resetForm();pendingLink=null;
+  $('mode').value=s.mode;$('query').value=s.query;
+  if(s.order){$('limitOrder').checked=true;$('min').value=String(s.order[0]);$('max').value=String(s.order[1]);}
+  if(s.occupancy!==null){$('limitOccupancy').checked=true;$('ratio').value=s.occupancy;}
+  for(const k of ['connected','coconnected','primitive','imprimitive','nonhomogeneous'])$(k).checked=s[k];
+  $('coherentOnly').checked=s.coherence==='yes';$('noncoherentOnly').checked=s.coherence==='no';
+  for(const k of CLASSIFICATION_GROUPS)$('class-'+k).checked=s.classification.includes(k);
+  if(s.mode==='host')pendingLink={host:s.query,selected:s.vertices};
+  modeChanged();
+  if(s.mode==='extension')queryEditor.load(decode(s.query));
+  runSearch(null,'replace');
 }
+window.addEventListener('popstate',()=>{
+  if(catalogueReady&&(!submittedSearchURL||submittedSearchURL.search!==location.search))restoreSearchURL();
+});
 function hostLink(host,selected=null){
   const A=decode(host),canonical=encode(A);
   if(selected!==null&&(!selected.length||new Set(selected).size!==selected.length||selected.some(v=>!Number.isInteger(v)||v<0||v>=A.length)))throw Error('Invalid shared vertex selection.');
@@ -609,7 +645,7 @@ function hostLink(host,selected=null){
   $('mode').value='host';$('query').value=canonical;modeChanged();runSearch();
 }
 function classificationExample(classes,{primitive=false,ratio='1/2'}={}){
-  pendingLink=null;clearSharedURL();resetForm();
+  pendingLink=null;resetForm();
   $('limitOccupancy').checked=true;$('ratio').value=ratio;
   $('imprimitive').checked=!primitive;
   for(const k of CLASSIFICATION_GROUPS)$('class-'+k).checked=classes.includes(k);
@@ -620,9 +656,9 @@ $('exampleSporadic').onclick=()=>classificationExample(['4']);
 $('examplePrimitive').onclick=()=>classificationExample(classified,{primitive:true});
 $('exampleClassified').onclick=()=>classificationExample(classified);
 $('exampleBeyondHalf').onclick=()=>classificationExample(['other'],{ratio:'1/3'});
-$('examplePentagon').onclick=()=>{clearSharedURL();hostLink('DUW');};
-$('exampleNoncoherent').onclick=()=>{clearSharedURL();hostLink('Ms_??@eTPeHWJOF_?',[0,1,2,8]);};
-$('exampleCrown').onclick=()=>{clearSharedURL();hostLink('UsaCCA?_C???^|^zNzb|w^^@z{BnwB^w@^{?N~??');};
+$('examplePentagon').onclick=()=>hostLink('DUW');
+$('exampleNoncoherent').onclick=()=>hostLink('Ms_??@eTPeHWJOF_?',[0,1,2,8]);
+$('exampleCrown').onclick=()=>hostLink('UsaCCA?_C???^|^zNzb|w^^@z{BnwB^w@^{?N~??');
 function openGuideFromHash(){
   if(location.hash==='#userGuide')$('userGuide').open=true;
 }
@@ -632,7 +668,7 @@ $('shareSelection').onclick=()=>{
   const url=new URL(location.href);url.search='';url.hash='';
   url.searchParams.set('host',state.active.record.host_graph6);
   url.searchParams.set('vertices',state.selected.join(','));
-  copy(url.href);
+  copy(url.href,'Copy selection link:');
 };
 $('coherentOnly').onchange=()=>{if($('coherentOnly').checked)$('noncoherentOnly').checked=false;updateFilterSummary();};
 $('noncoherentOnly').onchange=()=>{if($('noncoherentOnly').checked)$('coherentOnly').checked=false;updateFilterSummary();};
@@ -640,7 +676,8 @@ $('classAll').onclick=()=>{for(const k of CLASSIFICATION_GROUPS)$('class-'+k).ch
 $('classOtherOnly').onclick=()=>{for(const k of CLASSIFICATION_GROUPS)$('class-'+k).checked=k==='other';updateFilterSummary();};
 $('mode').onchange=modeChanged;$('searchForm').onsubmit=e=>{pendingLink=null;runSearch(e);};
 $('allOrders').onclick=()=>{$('limitOrder').checked=false;$('min').value=String(availableOrders[0]);$('max').value=String(catalogueLimit);syncLimitControls();updateQueryRangeHint();};
-$('resetSearch').onclick=()=>{pendingLink=null;resetForm();clearSharedURL();modeChanged();runSearch();};
+$('resetSearch').onclick=()=>{pendingLink=null;resetForm();modeChanged();runSearch();};
+$('copySearchLink').onclick=()=>{if(submittedSearchURL)copy(submittedSearchURL.href,'Copy search link:');};
 $('stop').onclick=()=>{stop(searchWorker);searchWorker=null;$('stop').disabled=true;showSearchMeter('stopped');msg('Search stopped; displayed results are partial.');};
 $('prevPage').onclick=()=>{if(state.page>0){state.page--;renderResults();}};
 $('nextPage').onclick=()=>{if((state.page+1)*pageSize<state.results.length){state.page++;renderResults();}};
@@ -696,14 +733,5 @@ try{
     const meta=await readJSON(new URL('site-meta.json',location.href));
     setText('snapshot','Catalogue snapshot: '+meta.catalogue_commit.slice(0,12)+'.');
   }catch{}
-  const params=new URLSearchParams(location.search);
-  if(params.has('host')){
-    try{
-      const raw=params.get('vertices');
-      if(raw!==null&&!/^\d+(,\d+)*$/.test(raw))throw Error('Invalid shared vertex list.');
-      hostLink(params.get('host'),raw===null?null:raw.split(',').map(Number));
-    }catch(e){msg(e.message);}
-  }else if(params.has('query')){
-    try{const A=decode(params.get('query'));$('query').value=encode(A);$('mode').value='extension';$('limitOrder').checked=false;$('limitOccupancy').checked=false;modeChanged();queryEditor.load(A);runSearch();}catch(e){msg(e.message);}
-  }else runSearch();
+  restoreSearchURL();
 }catch(e){setText('coverage','Catalogue unavailable');msg('Open the published site or serve a release archive via HTTP. '+e.message);}

@@ -21,7 +21,7 @@
         <div><h3>3. Explore the classification</h3><p>Theorem 1.2 concerns pairs with occupancy at least 1/2. The first three examples turn on this threshold and select the relevant known forms of B (sporadic, primitive, or all listed forms). Below half occupancy, graphs outside these forms may occur; their appearance is not a counterexample to the theorem. The classification filter is on B, not an assertion about every chosen A.</p></div>
         <div><h3>4. Inspect a witness</h3><p>Click a result to see B, with the selected A highlighted in green. Choose an orbit of A or cycle through its embeddings. Drag vertices or change the layout. Under the drawing you can inspect the classification, copy graph6, check ordinary or coherent EPPA for a custom selection, and explore minimal EPPA obstacles. An unresolved bounded check is not a negative result.</p></div>
       </div>
-      <p class="small muted">Searches run in your browser. Results appear progressively; Stop retains partial results. The number of results counts distinct catalogue hosts B, not all their embeddings of A.</p>
+      <p class="small muted">Searches run in your browser. Results appear progressively; Stop retains partial results. After submitting a search (or clicking an example), copy the address bar or use Copy search link to share the exact filters. Opening the link restores and runs the search. The number of results counts distinct catalogue hosts B, not all their embeddings of A.</p>
       <p><a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database">Mathematical background and definitions</a> · <a href="https://github.com/janhubicka/EPPA-III/wiki/Small-Witness-Classification">Full classification in Theorem 1.2</a></p>
     </div>
   </details>
@@ -87,7 +87,8 @@
       <div class="classification-actions"><button type="button" id="classAll">All classes</button><button type="button" id="classOtherOnly">Only unlisted</button><span class="small muted">Select forms of B (overlaps allowed). The occupancy filter applies separately to A. Unlisted means no listed form, not a counterexample at occupancy below 1/2.</span></div>
     </fieldset>
     </details>
-    <div class="search-footer"><p id="filterSummary" class="small muted" aria-live="polite">All published orders · no occupancy restriction · all graph types</p><div><button type="button" id="resetSearch">Reset filters</button> <button type="button" id="stop" disabled>Stop</button> <button class="primary" type="submit">Search catalogue</button></div></div>
+    <div class="search-footer"><p id="filterSummary" class="small muted" aria-live="polite">All published orders · no occupancy restriction · all graph types</p><div><button type="button" id="copySearchLink" disabled title="Copy a link to the last submitted search">Copy search link</button> <button type="button" id="resetSearch">Reset filters</button> <button type="button" id="stop" disabled>Stop</button> <button class="primary" type="submit">Search catalogue</button></div></div>
+    <p class="small muted" id="searchLinkNote">Submit a search to share its settings through the address bar.</p>
   </form>
 </section>
 <div class="workspace">
@@ -146,6 +147,6 @@
 </div>
 <footer>Data: <a href="https://doi.org/10.5281/zenodo.4010122">Holt–Royle, vertex-transitive graph census (CC BY 4.0)</a>. EPPA lists are up to ambient automorphism. Paper cases refer to Theorem 1.2 and require occupancy at least one half. <span id="snapshot"></span></footer>
 </main>
-<script type="module" src="app.mjs?v=search-guide-1"></script>
+<script type="module" src="app.mjs?v=search-links-1"></script>
 </body>
 </html>
