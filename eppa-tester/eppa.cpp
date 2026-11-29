@@ -121,13 +121,13 @@ auto profile_last=profile_started;
 std::array<double,4> profile_seconds{};
 std::array<uint64_t,4> profile_calls{};
 size_t profile_found=0,profile_candidates=0;
-uint64_t profile_partial_nodes=0;
+uint64_t profile_partial_nodes=0, profile_support_pruned=0, profile_support_leaves=0;
 void report_search_profile(bool force=false) {
   const auto now=ProfileClock::now();
   if(!force && std::chrono::duration<double>(now-profile_last).count()<0.75)return;
   profile_last=now;
   std::fprintf(stderr,
-    "EPPA_SEARCH_PROFILE {\"elapsed_seconds\":%.6f,\"check_seconds\":%.6f,\"failed_subset_seconds\":%.6f,\"positive_orbit_seconds\":%.6f,\"negative_orbit_seconds\":%.6f,\"checks\":%llu,\"subset_checks\":%llu,\"positive_calls\":%llu,\"negative_calls\":%llu,\"partial_nodes\":%llu,\"found\":%zu,\"candidates\":%zu,\"failed_orbits\":%zu,\"cache_hits\":%zu}\n",
+    "EPPA_SEARCH_PROFILE {\"elapsed_seconds\":%.6f,\"check_seconds\":%.6f,\"failed_subset_seconds\":%.6f,\"positive_orbit_seconds\":%.6f,\"negative_orbit_seconds\":%.6f,\"checks\":%llu,\"subset_checks\":%llu,\"positive_calls\":%llu,\"negative_calls\":%llu,\"partial_nodes\":%llu,\"support_pruned\":%llu,\"support_leaves\":%llu,\"found\":%zu,\"candidates\":%zu,\"failed_orbits\":%zu,\"cache_hits\":%zu}\n",
     std::chrono::duration<double>(now-profile_started).count(),
     profile_seconds[0],profile_seconds[1],profile_seconds[2],profile_seconds[3],
     static_cast<unsigned long long>(profile_calls[0]),
@@ -135,6 +135,8 @@ void report_search_profile(bool force=false) {
     static_cast<unsigned long long>(profile_calls[2]),
     static_cast<unsigned long long>(profile_calls[3]),
     static_cast<unsigned long long>(profile_partial_nodes),
+    static_cast<unsigned long long>(profile_support_pruned),
+    static_cast<unsigned long long>(profile_support_leaves),
     profile_found,profile_candidates,nfailed,nwill_extend);
   profile_extension_snapshot();
 }
@@ -159,7 +161,11 @@ void init_small_group_index() {
   // not an unverified subgroup supplied by the user.
   if(g.nvertices>64)return;
   const auto& gens=!automorphisms.empty()?automorphisms:generators;
-  constexpr size_t cap=512;
+#ifndef EPPA_SMALL_GROUP_CAP
+#define EPPA_SMALL_GROUP_CAP 512
+#endif
+  constexpr size_t cap=EPPA_SMALL_GROUP_CAP;
+  static_assert(cap>=1&&cap<=4096,"unsupported small group index cap");
   if(!automorphisms.empty()&&automorphisms.size()>cap)return;
   std::vector<std::vector<int>> perms;
   for(const auto& gen:gens) {
@@ -253,6 +259,109 @@ bool check_extension_property_rec(
   return true;
 }
 
+#ifdef EPPA_EXPERIMENTAL_COVER_SUPPORT
+// Only used by the exact BFS, after rejecting every known failed subset.
+// At this stage each proper subset of H is EPPA: H-v was verified;
+// smaller negative subsets containing v contain a recorded minimal
+// obstruction, which the breadth-first level invariant has already
+// discovered (with all ambient images).
+//
+// Thus a nonextendible partial isomorphism of H MUST have union of
+// domain and image equal to H. By inversion it can be assumed to map
+// the new vertex. Enumerate in decreasing source order as before,
+// but skip branches which cannot cover H and test only full-support
+// leaves. A full-support map extends iff all of its maximal extensions
+// in this search tree do. For a skipped source not yet in the support,
+// a distinct remaining source must map to it: the cardinality test is
+// a necessary condition for any full-support descendant.
+//
+// The existing target symmetry remains safe: postcompose with a
+// verified ambient transposition fixing used targets. A hypothetical
+// bad map stays bad, so its support in H must still be full.
+static_assert(optimization_failed && optimization_found &&
+              optimization_found2 && optimization_found_in_candidates,
+              "support pruning requires the exact level-ordered BFS");
+template <bool prune>
+bool check_cover_rec(uint64_t H, uint64_t sources, vertex_map &m,
+                     int forced, const std::array<int,max_vertices>& classes) {
+#ifdef EPPA_PROFILE_SEARCH
+  if ((++profile_partial_nodes & ((uint64_t{1}<<18)-1))==0) report_search_profile();
+#endif
+  const uint64_t used=m.used.to_ullong();
+  const uint64_t missing=H&~(m.mapped.to_ullong()|used);
+  const uint64_t targets=H&~used;
+  bool child=false;
+  while(sources) {
+    if (__builtin_popcountll(missing&~sources)>__builtin_popcountll(sources)) {
+#ifdef EPPA_PROFILE_SEARCH
+      ++profile_support_pruned;
+#endif
+      break;
+    }
+    const int v=forced>=0?forced:63-__builtin_clzll(sources);
+    const uint64_t bit=uint64_t{1}<<v;
+    EPPA_CHECK(sources&bit);
+    sources&=~bit;
+    uint64_t allowed=targets;
+    const uint64_t adj=g.adjacency64(v);
+    for(const auto &e:m)
+      allowed&=((adj>>e.first)&1)?g.adjacency64(e.second):~g.adjacency64(e.second);
+    uint64_t tried=0;
+    while(allowed) {
+      const int t=__builtin_ctzll(allowed);
+      allowed&=allowed-1;
+      if constexpr(prune) {
+        const uint64_t cls=uint64_t{1}<<classes[t];
+        if(tried&cls)continue;
+        tried|=cls;
+      }
+      // A skipped source that is not covered must still be an image.
+      const uint64_t must_image=missing&~(sources|bit|(uint64_t{1}<<t));
+      if(__builtin_popcountll(must_image)>__builtin_popcountll(sources)) {
+#ifdef EPPA_PROFILE_SEARCH
+        ++profile_support_pruned;
+#endif
+        continue;
+      }
+      m.add(v,t);child=true;
+      const bool ok=check_cover_rec<prune>(H,sources,m,-1,classes);
+      m.pop();
+      if(!ok)return false;
+    }
+    if(forced>=0)break;
+  }
+  if(child||missing)return true;
+#ifdef EPPA_PROFILE_SEARCH
+  ++profile_support_leaves;
+#endif
+  const bool ok=check_ambient_extension(m);
+  if(!ok&&collect_obstacles)failing_map.assign(m.begin(),m.end());
+  return ok;
+}
+
+template<bool prune>
+bool check_cover(const subgraph &H, int new_vertex,
+                 FixedVector<int,max_vertices>& H_vertices,
+                 vertex_map& m, const FoundSubgraphs& found,
+                 const std::array<int,max_vertices>& classes) {
+  const bool answer=check_cover_rec<prune>(H.to_ullong(),H.to_ullong(),m,new_vertex,classes);
+#ifdef EPPA_SANITY
+  EPPA_REQUIRE(m.size()==0);
+  if(g.nvertices<=10) {
+    auto saved_failure=failing_map;
+    auto old_count=nwill_extend;
+    EPPA_REQUIRE(answer==check_extension_property_rec<false>(
+        H,H_vertices,m,static_cast<int>(H_vertices.size()),found,classes));
+    nwill_extend=old_count;
+    failing_map=std::move(saved_failure);
+  }
+#else
+  (void)H_vertices;(void)found;
+#endif
+  return answer;
+}
+#endif
+
 bool check_extension_property(
     const subgraph &H, int new_vertex,
     const FoundSubgraphs &found) {
@@ -297,6 +406,9 @@ bool check_extension_property(
     }
   }
   if (pruning) {
+#ifdef EPPA_EXPERIMENTAL_COVER_SUPPORT
+    if(g.nvertices<=64)return check_cover<true>(H,new_vertex,H_vertices,current_map,found,classes);
+#endif
     bool answer=check_extension_property_rec<true>(H,H_vertices,current_map,
         static_cast<int>(H_vertices.size()),found,classes);
 #ifdef EPPA_SANITY
@@ -310,6 +422,9 @@ bool check_extension_property(
 #endif
     return answer;
   }
+#endif
+#ifdef EPPA_EXPERIMENTAL_COVER_SUPPORT
+  if(g.nvertices<=64)return check_cover<false>(H,new_vertex,H_vertices,current_map,found,classes);
 #endif
   return check_extension_property_rec<false>(H, H_vertices, current_map,
       static_cast<int>(H_vertices.size()), found, classes);

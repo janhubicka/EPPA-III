@@ -88,7 +88,7 @@ def run(binary,code,work,label,seconds):
     last={}
     with log.open(encoding="utf-8",errors="replace") as stream:
         for line in stream:
-            for kind in ("EPPA_SEARCH_PROFILE","EPPA_EXTENSION_PROFILE"):
+            for kind in ("EPPA_SEARCH_PROFILE","EPPA_EXTENSION_PROFILE","EPPA_SMALL_GROUP_INDEX"):
                 if line.startswith(kind+" "):last[kind]=json.loads(line[len(kind)+1:])
     raw=log.read_bytes()
     if len(raw)>32768:log.write_bytes(raw[-32768:])

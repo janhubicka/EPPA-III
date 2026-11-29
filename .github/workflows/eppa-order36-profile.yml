@@ -1,0 +1,57 @@
+name: Exact order-36 hard-pair profiling
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/profile-order36-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-bounded-expansion
+  cancel-in-progress: false
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore only the pinned hard degree pair
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json; print(json.load(open("eppa-tester/profile-order36-request.json"))["checkpoint"])')
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --depth=1 origin "$BASE"
+          git archive "$BASE" order36/summary.json order36/degree14 | tar -x
+      - name: Build original and exact opt-in candidates
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=2 update -qq
+          sudo apt-get -o Acquire::Retries=2 install -y libnauty-dev pkg-config time
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j 2
+          cd eppa-tester
+          FLAGS="-O3 -std=c++17 -march=native -DEPPA_WITH_NAUTY -DEPPA_PROFILE_SEARCH"
+          g++ $FLAGS $(pkg-config --cflags nauty) eppa.cpp nauty_backend.cpp -o /tmp/eppa-base $(pkg-config --libs nauty)
+          g++ $FLAGS -DEPPA_EXPERIMENTAL_COVER_SUPPORT $(pkg-config --cflags nauty) eppa.cpp nauty_backend.cpp -o /tmp/eppa-cover $(pkg-config --libs nauty)
+          g++ $FLAGS -DEPPA_EXPERIMENTAL_COVER_SUPPORT -DEPPA_EXPERIMENTAL_SMALL_GROUP -DEPPA_SMALL_GROUP_CAP=4096 $(pkg-config --cflags nauty) eppa.cpp nauty_backend.cpp -o /tmp/eppa-indexed $(pkg-config --libs nauty)
+          g++ -O3 -std=c++17 -DEPPA_EXPERIMENTAL_COVER_SUPPORT -DEPPA_EXPERIMENTAL_SMALL_GROUP -DEPPA_SMALL_GROUP_CAP=4096 -DEPPA_SANITY -DEPPA_WITH_NAUTY $(pkg-config --cflags nauty) eppa.cpp nauty_backend.cpp -o eppa $(pkg-config --libs nauty)
+      - name: Independent small-host maximal and minimal-obstacle oracles
+        run: |
+          set -euo pipefail
+          cd eppa-tester
+          python tests/test_maximal_filter.py
+          python tests/test_native_obstacles.py
+          g++ -O3 -std=c++17 tests/test_small_group.cpp -o /tmp/test-small-group
+          /tmp/test-small-group
+      - name: Profile original exact labels, both orientations, and controls
+        run: |
+          set -euo pipefail
+          python eppa-tester/benchmarks/profile_order36.py --checkpoint order36 --baseline /tmp/eppa-base --cover /tmp/eppa-cover --indexed /tmp/eppa-indexed --output order36-profile --seconds 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order36-hard-pair-profile
+          path: order36-profile/
+          retention-days: 7
