@@ -127,3 +127,46 @@
 .sporadic-card .gallery-figure figcaption{padding:9px 12px}
 @media(max-width:850px){.theorem-gallery.gallery-three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.theorem-gallery,.theorem-gallery.gallery-three{grid-template-columns:1fr}.theorem-drawing-key{gap:6px 14px}.gallery-figure figcaption{padding:9px 12px}}
+
+/* Řehořek's illustrated lesson, intentionally separate from the research
+   workspace. Every mathematical diagram is rendered from graph6. */
+.lesson-page .theorem-main{max-width:1000px}
+.lesson-hero{display:grid;grid-template-columns:minmax(0,1fr) 155px;align-items:center;gap:28px;margin-bottom:22px}
+.lesson-hero h1{max-width:640px}
+.lesson-hero p:not(.eyebrow){max-width:65ch}
+.lesson-mascot{margin:0;text-align:center}
+.lesson-mascot img{display:block;width:100%;height:auto;border-radius:18px;border:1px solid var(--line);background:#f7faf7}
+.lesson-mascot figcaption{font-size:11px;font-weight:600;color:var(--accent);margin-top:6px}
+.lesson-section{margin-bottom:16px;padding:24px 28px}
+.lesson-section h2{font-size:23px;margin:3px 0 9px}
+.lesson-section>p{max-width:85ch}
+.lesson-equation{text-align:center;font:600 22px/1.8 Georgia,serif}
+.lesson-note{border-left:3px solid #84b4a5;background:#f2f8f5;border-radius:0 6px 6px 0;padding:12px 14px;margin-top:16px;font-size:14px}
+.lesson-kicker{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lesson-tag{border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:650;color:var(--muted)}
+.lesson-tag.good{color:#176b61;background:#edf6ef}.lesson-tag.bad{color:#9d3739;background:#fcf3f1}
+.lesson-demo{margin:17px 0 15px;padding:14px;border:1px solid #dce7e1;background:#f8fbf8;border-radius:12px}
+.lesson-legend{display:flex;align-items:center;gap:7px 16px;flex-wrap:wrap;font-size:12px;font-weight:600}
+.lesson-legend .muted{font-weight:400}
+.lesson-dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.lesson-dot.green{background:#e6f3ed;border:2px solid #176b61}.lesson-dot.blue{background:#245b91}.lesson-dot.amber{background:#9a581d}
+.lesson-graphs{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);gap:9px;align-items:center;margin:12px 0}
+.lesson-graphs figure{margin:0;padding:6px;background:white;border:1px solid var(--line);border-radius:8px}
+.lesson-graphs svg{display:block;width:100%;height:auto;max-height:270px}
+.lesson-graphs figcaption{text-align:center;font-size:12px;color:var(--muted);padding:6px}
+.lesson-arrow{text-align:center;font-size:24px;color:var(--accent)}
+.lesson-mapping{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:12px 0}
+.lesson-map-pair{font:600 13px/1.4 system-ui,sans-serif;padding:4px 8px;border-radius:5px;border:1px solid #dbe3e1;background:white;color:#29443f}
+.lesson-map-pair.initial{border-color:#9db9ca;background:#edf4f8;color:#245b91}
+.lesson-impossible{font-size:12px;color:#78519c;font-weight:650}
+.lesson-toggle{display:block;margin:12px auto 0;white-space:normal}
+.lesson-result{min-height:3em;font-size:14px;text-align:center;color:var(--muted);max-width:75ch;margin:11px auto 0}
+.lesson-result[data-outcome=yes]{color:#176b61;font-weight:600}.lesson-result[data-outcome=no]{color:#9d3739;font-weight:600}
+.lesson-proof{padding:10px 13px;border:1px solid var(--line);border-radius:8px;background:#fffdf9}
+.lesson-proof summary{cursor:pointer;font-weight:650;color:#9a581d}
+.lesson-proof p{font-size:14px}
+.lesson-next{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.lesson-next a{display:flex;flex-direction:column;gap:6px;text-decoration:none;border:1px solid #cbded5;padding:12px 14px;border-radius:8px;background:#f5faf6}
+.lesson-next a:hover{background:#e6f3ed}.lesson-next span{font-size:13px;color:var(--muted)}
+@media(max-width:680px){.lesson-hero{grid-template-columns:1fr 95px;gap:12px}.lesson-section{padding:16px}.lesson-section h2{font-size:20px}.lesson-graphs{grid-template-columns:1fr;gap:5px}.lesson-arrow{transform:rotate(90deg);line-height:1}.lesson-demo{padding:9px}.lesson-next{grid-template-columns:1fr}.lesson-hero h1{font-size:clamp(26px,7vw,35px)}}
+@media(max-width:380px){.lesson-hero{grid-template-columns:1fr}.lesson-mascot{width:95px;justify-self:center}}

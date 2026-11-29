@@ -277,3 +277,20 @@ illustrated selection. No census data are modified. To regenerate
 the guide from source, copy the template classification.html into
 a verified site snapshot and run
 `node webapp/build-classification-gallery.mjs site`.
+
+### What is EPPA? — interactive lesson
+
+The separate `eppa.html` page introduces the definition, distinguishes
+a single successful extension from the universal EPPA requirement, and
+explains the relation between pairs and the EPPA property of a class.
+Its two diagrams are rendered from original catalogue graph6 labels.
+For the three-vertex path in C5 the rotation extends the displayed
+partial automorphism; a short proof covers all other maps. For the
+Petersen example the two independent triples have different numbers
+of common neighbours in B. Thus that particular partial automorphism
+cannot extend. Both examples have exact labelled selection links to
+the catalogue. A finite independent test enumerates all automorphisms,
+all partial maps of the path and checks the catalogue rows. Browser
+tests verify the diagrams and reveal controls. The existing Řehořek
+image accompanies the guide; no new mascot is inserted on the landing
+page.
