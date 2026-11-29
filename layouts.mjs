@@ -224,3 +224,47 @@ export class NamedGraphs{
     this.cache.set(code,found||null);return found||null;
   }
 }
+
+
+export class PaperLayouts{
+  constructor(data={}){
+    this.models=data.schema==='eppa-paper-layouts-v1'&&Array.isArray(data.models)?data.models:[];
+    this.records=this.models.length?data.records||{}:{};
+    this.bySig=new Map();
+    for(const m of this.models){
+      const k=signature(decode(m.code));
+      if(!this.bySig.has(k))this.bySig.set(k,[]);
+      this.bySig.get(k).push(m);
+    }
+  }
+  transported(m,A,P){
+    if(!m||!Array.isArray(P)||P.length!==A.length||new Set(P).size!==A.length||
+       !P.every(v=>Number.isInteger(v)&&v>=0&&v<A.length))return null;
+    const Q=decode(m.code);
+    if(Q.length!==A.length||!Q.every((r,u)=>r.every((x,v)=>x===A[P[u]][P[v]])))return null;
+    if(!Array.isArray(m.coords)||m.coords.length!==A.length)return null;
+    const coords=[];
+    for(let u=0;u<P.length;u++)coords[P[u]]={x:m.coords[u][0],y:m.coords[u][1]};
+    if(!validCoords(coords,A.length))return null;
+    return {name:m.name,coords,source:m.source,adaptation:m.adaptation||'',
+            method:m.adaptation?'Manuscript layout (adapted)':'Manuscript layout'};
+  }
+  lookup(code,A,selection=null,allowIso=false){
+    const row=Object.hasOwn(this.records,code)?this.records[code]:null;
+    if(row){
+      const key=selection?.slice().sort((a,b)=>a-b).join(',');
+      const P=row.pair_maps?.[key]?.map||row.map;
+      const found=this.transported(this.models[row.model],A,P);
+      if(found)return found;
+    }
+    if(!allowIso)return null;
+    const check=budget(80,20000);
+    for(const m of this.bySig.get(signature(A))||[]){
+      try{
+        const P=findInduced(decode(m.code),A,check);
+        if(P){const r=this.transported(m,A,P);if(r)return r;}
+      }catch(e){if(e instanceof Limit)break;throw e;}
+    }
+    return null;
+  }
+}
