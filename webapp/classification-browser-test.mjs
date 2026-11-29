@@ -26,6 +26,11 @@ try{
   assert.equal(await page.locator('.gallery-figure').count(),19);
   assert.equal(await page.locator('.sporadic-card .gallery-figure').count(),11);
   assert.equal(await page.locator('.gallery-link svg').count(),19);
+  for(const id of ['1-rook','3a-taylor','4a','4b','4c','4d','4e','4f','4g','4h','4i','4j','4k']){
+    const fig=page.locator('.gallery-figure[data-example="'+id+'"]');
+    assert.match(await fig.innerText(),/Manuscript layout/);
+    assert.equal(await fig.locator('svg [data-graph="B"] circle').count(),(await fig.getAttribute('data-b')).charCodeAt(0)-63);
+  }
   const shown=await page.locator('.gallery-figure[data-example="4a"]').evaluate(fig=>({
     code:fig.dataset.b,selection:fig.dataset.selection.split(',').map(Number),href:fig.querySelector('.gallery-link').href
   }));
@@ -68,6 +73,18 @@ try{
   await page.waitForSelector('#hostCases a[href="classification.html#case-4a"]');
   await page.locator('#hostCases a[href="classification.html#case-4a"]').first().click();
   await page.waitForURL('**/classification.html#case-4a');
+  for(const id of ['4d','4i','4k']){
+    await page.goto(root+'classification.html#case-'+id);
+    const fig=page.locator('.gallery-figure[data-example="'+id+'"]');
+    const code=await fig.getAttribute('data-b'),selection=await fig.getAttribute('data-selection');
+    await fig.locator('.gallery-link').click();
+    await page.waitForFunction(s=>document.querySelector('#hostCode')?.textContent===s.code&&
+      document.querySelector('#selectedVertices')?.textContent==='Vertices: '+s.selection.split(',').join(', '),{code,selection},{timeout:30000});
+    assert.match(await page.locator('#layoutNote').textContent(),/^Manuscript layout/);
+    const points=await page.locator('#drawing circle[data-v]').evaluateAll(els=>els.map(e=>e.getAttribute('cx')+','+e.getAttribute('cy')));
+    assert.equal(points.length,code.charCodeAt(0)-63);
+    assert.equal(new Set(points).size,points.length);
+  }
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('Interactive classification: mobile layout, family search, exact sporadic lookups and return navigation passed.');
 }finally{await browser.close();}

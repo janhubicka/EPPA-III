@@ -88,7 +88,7 @@ jobs:
         if: env.PRESENTATION_ONLY == 'true'
         run: |
           set -euo pipefail
-          cp webapp/index.html webapp/classification.html webapp/eppa.html webapp/style.css webapp/favicon.png webapp/rehorek.webp webapp/app.mjs webapp/worker.mjs webapp/core.mjs webapp/search-url.mjs webapp/eppa-lesson.mjs webapp/eppa-lesson-model.mjs webapp/README.md site/
+          cp webapp/index.html webapp/classification.html webapp/eppa.html webapp/style.css webapp/favicon.png webapp/rehorek.webp webapp/app.mjs webapp/worker.mjs webapp/core.mjs webapp/layouts.mjs webapp/search-url.mjs webapp/eppa-lesson.mjs webapp/eppa-lesson-model.mjs webapp/README.md site/
           python - <<'PY'
           import json,os
           from pathlib import Path
@@ -97,6 +97,11 @@ jobs:
           p.write_text(json.dumps(m,indent=2)+'\n')
           PY
           python scripts/eppa_site_storage.py verify site
+      - name: Recover and verify the original manuscript layouts (no EPPA recomputation)
+        run: |
+          python -m pip install networkx
+          python webapp/build-paper-layouts.py site
+          node webapp/test-paper-layouts.mjs site
       - name: Generate and independently audit the exact theorem illustrations
         run: |
           node webapp/build-classification-gallery.mjs site
@@ -131,8 +136,8 @@ jobs:
           git fetch origin refs/heads/gh-pages
           test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
           git worktree add --detach /tmp/eppa-presentation "$SITE_BASE"
-          cp site/index.html site/classification.html site/eppa.html site/style.css site/favicon.png site/rehorek.webp site/app.mjs site/worker.mjs site/core.mjs site/search-url.mjs site/eppa-lesson.mjs site/eppa-lesson-model.mjs site/README.md site/site-meta.json /tmp/eppa-presentation/
-          git -C /tmp/eppa-presentation add index.html classification.html eppa.html style.css favicon.png rehorek.webp app.mjs worker.mjs core.mjs search-url.mjs eppa-lesson.mjs eppa-lesson-model.mjs README.md site-meta.json
+          cp site/index.html site/classification.html site/eppa.html site/style.css site/favicon.png site/rehorek.webp site/app.mjs site/worker.mjs site/core.mjs site/layouts.mjs site/paper-layouts.json site/search-url.mjs site/eppa-lesson.mjs site/eppa-lesson-model.mjs site/README.md site/site-meta.json /tmp/eppa-presentation/
+          git -C /tmp/eppa-presentation add index.html classification.html eppa.html style.css favicon.png rehorek.webp app.mjs worker.mjs core.mjs layouts.mjs paper-layouts.json search-url.mjs eppa-lesson.mjs eppa-lesson-model.mjs README.md site-meta.json
           if ! git -C /tmp/eppa-presentation diff --cached --quiet; then
             git -C /tmp/eppa-presentation commit -m "Update EPPA explorer presentation from $GITHUB_SHA"
             git -C /tmp/eppa-presentation push origin HEAD:refs/heads/gh-pages

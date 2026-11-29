@@ -88,6 +88,8 @@ jobs:
         run: python eppa-tester/build_obstacles.py site/catalogue site/analysis --verify-only
       - name: Generate and audit the illustrated classification
         run: |
+          python webapp/build-paper-layouts.py site
+          node webapp/test-paper-layouts.mjs site
           node webapp/build-classification-gallery.mjs site
           python webapp/test-classification-gallery.py site
           python webapp/test-classification-guide.py site

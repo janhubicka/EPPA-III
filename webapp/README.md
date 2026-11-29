@@ -296,3 +296,24 @@ image accompanies the guide; no new mascot is inserted on the landing
 page.
 
 The mathematical notation in the interface is G, H and |G| / |H|. The existing URL parameter `occupancy`, form IDs, graph6 fields and data schemas are retained for compatibility; this is a presentation-only terminology change.
+
+### Original manuscript drawings
+
+The presentation build creates a small, independent `paper-layouts.json`
+overlay with exact model-to-catalogue maps. It reads the original saved
+coordinate files used by the manuscript's figure-generation scripts, the
+homogeneous graph generator, and the Ipe vector sources embedded in the
+Clebsch, icosahedral and fourgrid PDFs. No census or compressed name
+registry payload is modified. All source files are identified by path
+and SHA-256; all mappings are validated on every adjacency/nonadjacency.
+The automatic layout and thumbnails prefer these coordinates, including
+the complementary graphs. The illustrated theorem uses the same
+registry and aligns its exact selected sets to the marked source copies
+where possible; otherwise a bounded orbit sample picks a clearer
+highlighted embedding without changing the selected set. The actual
+original polygon/ring positions are retained except for the three
+coincident Schläfli vertices (separated so each can be clicked) and the
+R4 grid (gently bowed to display all edges, not just the subset of edges
+drawn in the printed paper). These two adaptations are explicitly
+labelled in the guide and layout tooltip. The existing manual drawing
+layouts, dragging, ranking and saved layouts remain available.

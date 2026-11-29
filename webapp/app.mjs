@@ -1,6 +1,6 @@
 import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,orderRanges} from './core.mjs?v=manuscript-notation-1';
 import {mountGraphEditor} from './graph-editor.mjs';
-import {NamedGraphs,graphLayout} from './layouts.mjs';
+import {NamedGraphs,graphLayout,PaperLayouts} from './layouts.mjs?v=manuscript-layouts-1';
 import {loadShardIndex,exactRecord,loadStorage,readDataJSON} from './catalogue-io.mjs';
 import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs?v=manuscript-notation-1';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
@@ -20,7 +20,7 @@ const filterCache=new Map(),obstacleCache=new Map();
 let hostObstacles=[],obstacleToken=0;
 const blockCache=new Map(),defaultLayoutCache=new Map(),hostNameCache=new Map();
 const miniRecords=new WeakMap();let renderedPage=-1;
-let namedGraphs=new NamedGraphs();
+let namedGraphs=new NamedGraphs(),paperLayouts=new PaperLayouts();
 state.blockSystems=[];state.blockError='';
 const worker=()=>new Worker(new URL('./worker.mjs?v=manuscript-notation-1',import.meta.url),{type:'module'});
 function stop(w){if(w)w.terminate();}
@@ -56,7 +56,8 @@ function download(name,data,type){const url=URL.createObjectURL(new Blob([data],
 async function copy(text,label='Copy graph6:'){try{await navigator.clipboard.writeText(text);}catch{window.prompt(label,text);}}
 function hostName(code,A=null){
   if(hostNameCache.has(code))return hostNameCache.get(code);
-  const info=namedGraphs.host(code,A||decode(code));
+  const G=A||decode(code),paper=paperLayouts.lookup(code,G);
+  const info=namedGraphs.host(code,G)||(paper?{name:paper.name,aliases:[],hog:null,coords:paper.coords}:null);
   if(hostNameCache.size>=512)hostNameCache.delete(hostNameCache.keys().next().value);
   hostNameCache.set(code,info);return info;
 }
@@ -88,18 +89,23 @@ function defaultHostLayout(record,A=null,info=null){
   A=A||decode(code);info=info||hostName(code,A);
   let blocks=null;
   try{blocks=cachedBlocks(record,A)[0]||null;}catch{} // setupBlocks reports errors when opened
-  const layout=graphLayout(A,'auto',{template:info?.coords,blocks});
+  const paper=paperLayouts.lookup(code,A);
+  const layout=graphLayout(A,'auto',{template:paper?.coords||info?.coords,blocks});
+  if(paper){layout.method=paper.method;layout.source=paper.source;layout.adaptation=paper.adaptation;}
   const value={...layout,E:edgeList(A),n:A.length};
   if(defaultLayoutCache.size>=256)defaultLayoutCache.delete(defaultLayoutCache.keys().next().value);
   defaultLayoutCache.set(code,value);return value;
 }
-function applyGraphLayout(){
+function applyGraphLayout(selection=null){
   if(!state.active)return;
   const kind=$('layout').value,blocks=state.blockSystems[Number($('blockSystem').value)]||state.blockSystems[0]||null;
-  const r=kind==='auto'?defaultHostLayout(state.active.record,state.A,state.nameInfo):
+  const paper=kind==='auto'&&selection?.length?paperLayouts.lookup(state.active.record.host_graph6,state.A,selection):null;
+  const r=paper?{...graphLayout(state.A,'auto',{template:paper.coords}),method:paper.method,source:paper.source,adaptation:paper.adaptation}:
+    kind==='auto'?defaultHostLayout(state.active.record,state.A,state.nameInfo):
     graphLayout(state.A,kind,{template:state.nameInfo?.coords,blocks});
   // Keep the cached default unmodified when a user drags vertices.
   state.P=r.points.map(p=>({...p}));setText('layoutNote',r.method);
+  $('layoutNote').title=r.source?[r.source,r.adaptation].filter(Boolean).join(' — '):'';
 }
 function drawMini(s,record){
   if(s.dataset.layoutReady==='true')return;
@@ -360,7 +366,7 @@ function renderObstacle(){
   if(!o.strict)$('obstacleInHost').checked=true;
   const positive=$('obstaclePositive').checked&&Array.isArray(o.positive_vertices);
   const inHost=inside||positive;
-  const A=inHost?state.A:decode(o.canonical_graph6||o.subgraph_graph6),P=inHost?state.P:graphLayout(A,'auto',{template:namedGraphs.recognize(A)?.coords}).points;
+  const A=inHost?state.A:decode(o.canonical_graph6||o.subgraph_graph6),P=inHost?state.P:graphLayout(A,'auto',{template:paperLayouts.lookup(encode(A),A,null,true)?.coords||namedGraphs.recognize(A)?.coords}).points;
   $('obstaclePositiveLabel').hidden=!Array.isArray(o.positive_vertices);
   const S=new Set(positive?o.positive_vertices:inHost?o.selected_vertices:vertices(A)),svg=$('obstacleDrawing');
   const edgeColor=positive?'#176b61':'#a63336',fillColor=positive?'#18806e':'#c64d50',strokeColor=positive?'#0d4c45':'#8b2229';
@@ -459,7 +465,7 @@ $('blockSystem').onchange=()=>{if(!state.active)return;const system=state.blockS
 function open(item,selected=null){
   const token=++loadGeneration;++obstacleToken;hostObstacles=[];$('jumpObstacles').textContent='EPPA obstacles';$('obstacleDetail').hidden=true;setText('obstacleCount','');setText('obstaclesStatus','');stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);
   state.active=item;const r=item.record;state.A=decode(r.host_graph6);state.nameInfo=hostName(r.host_graph6,state.A);state.P=[];state.goodness=vertices(state.A).map(()=>1);state.selected=[];state.known=false;state.checkedMaximal=null;state.repIndex=-1;state.manual=false;state.variants=[];state.ranked=[];
-  $('detail').hidden=false;$('emptyState').hidden=true;$('edit').checked=false;drag=null;setupBlocks(r);applyGraphLayout();
+  $('detail').hidden=false;$('emptyState').hidden=true;$('edit').checked=false;drag=null;setupBlocks(r);applyGraphLayout(selected);
   $('detailPanel').scrollTop=0;
   const counts=r.order+' vertices · '+(r.edges??edgeList(state.A).length)+' edges';
   setText('hostTitle',state.nameInfo?.name||counts);$('hostNameMeta').hidden=!state.nameInfo;setText('hostNameMeta',counts+(state.nameInfo?.aliases?.length?' · Also: '+state.nameInfo.aliases.join('; '):''));
@@ -594,7 +600,7 @@ $('drawing').addEventListener('pointermove',e=>{
 function finishDrag(e){
   if(!drag||drag.pointer!==e.pointerId)return;const d=drag;drag=null;
   if(!d.moved&&$('edit').checked){toggle(d.i);return;}
-  if(d.moved){setText('layoutNote','Manually adjusted');renderSelection();clearTimeout(rankTimer);rankTimer=setTimeout(()=>rankVariants(true),150);}
+  if(d.moved){setText('layoutNote','Manually adjusted');$('layoutNote').title='';renderSelection();clearTimeout(rankTimer);rankTimer=setTimeout(()=>rankVariants(true),150);}
 }
 $('drawing').addEventListener('pointerup',finishDrag);$('drawing').addEventListener('pointercancel',()=>{drag=null;});
 $('drawing').addEventListener('keydown',e=>{const i=e.target.dataset?.v;if(i!==undefined&&$('edit').checked&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(Number(i));}});
@@ -696,7 +702,7 @@ $('copySearchLink').onclick=()=>{if(submittedSearchURL)copy(submittedSearchURL.h
 $('stop').onclick=()=>{stop(searchWorker);searchWorker=null;$('stop').disabled=true;showSearchMeter('stopped');msg('Search stopped; displayed results are partial.');};
 $('prevPage').onclick=()=>{if(state.page>0){state.page--;renderResults();}};
 $('nextPage').onclick=()=>{if((state.page+1)*pageSize<state.results.length){state.page++;renderResults();}};
-$('layout').onchange=()=>{rendering.layout=$('layout').value;syncRenderingURL();if(!state.active)return;applyGraphLayout();renderSelection();rankVariants(true);};
+$('layout').onchange=()=>{rendering.layout=$('layout').value;syncRenderingURL();if(!state.active)return;applyGraphLayout(state.manual?state.selected:null);renderSelection();rankVariants(true);};
 $('orbit').onchange=startVariants;$('showQuery').onchange=()=>{rendering.highlightQuery=$('showQuery').checked;syncRenderingURL();if(state.ranked.length&&!state.manual){applyVariant(state.variant);rankVariants(true);}};
 $('edit').onchange=()=>{if($('edit').checked){setText('rankingStatus','Click vertices to toggle selection; dragging changes layout.');}};
 $('prevVariant').onclick=()=>applyVariant(state.variant-1);$('nextVariant').onclick=()=>applyVariant(state.variant+1);
@@ -719,7 +725,7 @@ $('saveLayout').onclick=()=>{if(state.active)download('eppa-layout.json',JSON.st
 $('loadLayout').onchange=async e=>{
   try{const file=e.target.files[0];if(!file)return;const d=JSON.parse(await file.text());
     if(d.schema!=='eppa-layout-v1'||d.host_graph6!==state.active.record.host_graph6||d.coords.length!==state.A.length||d.goodness.length!==state.A.length||!d.coords.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))||!d.goodness.every(x=>Number.isFinite(x)&&x>0))throw Error('Layout must use the same labelled graph H and valid coordinates/weights.');
-    state.P=d.coords;state.goodness=d.goodness;setText('layoutNote','Imported layout');renderSelection();rankVariants(true);
+    state.P=d.coords;state.goodness=d.goodness;setText('layoutNote','Imported layout');$('layoutNote').title='';renderSelection();rankVariants(true);
   }catch(e){setText('rankingStatus',e.message);}finally{e.target.value='';}
 };
 $('complement').onclick=async()=>{
@@ -732,6 +738,7 @@ modeChanged();renderResults();
 try{
   packed=await loadStorage(base);
   try{const names=await readDataJSON(new URL('named-graphs.json',location.href),packed);if(names.schema==='eppa-named-graphs-v1')namedGraphs=new NamedGraphs(names);}catch{}
+  try{paperLayouts=new PaperLayouts(await readJSON(new URL('paper-layouts.json',location.href),{cache:'no-cache'}));}catch{}
   const manifest=await readJSON(base+'/index.json',{cache:'no-cache'}),total=manifest.orders.reduce((a,r)=>a+r.hosts,0),done=manifest.orders.reduce((a,r)=>a+(r.statuses.complete||0),0);
   const meta=await readJSON(analysisBase+'/index.json',{cache:'no-cache'}),both=meta.orders.reduce((a,r)=>a+r.both_connected,0);
   const ns=manifest.orders.map(r=>r.order);

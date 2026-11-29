@@ -6,7 +6,7 @@ import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {gunzipSync} from 'node:zlib';
 import {decode,encode,edgeList,induced,vertices,budget,findInduced} from './core.mjs';
-import {graphLayout,NamedGraphs,components} from './layouts.mjs';
+import {graphLayout,NamedGraphs,PaperLayouts,components} from './layouts.mjs';
 import {bucketFor} from './catalogue-io.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url)),site=process.argv[2];
@@ -21,6 +21,7 @@ const json=p=>JSON.parse(read(p));
 const pad=n=>String(n).padStart(2,'0');
 const manifest=json('catalogue/index.json'),shards=existsSync(join(site,'browser-catalogue/index.json'))?json('browser-catalogue/index.json').orders:{};
 const named=existsSync(join(site,'named-graphs.json'))||existsSync(join(site,'named-graphs.json.gz'))?new NamedGraphs(json('named-graphs.json')):new NamedGraphs();
+const paper=new PaperLayouts(json('paper-layouts.json'));
 const files=new Map(),caseFiles=new Map();
 function exactRow(code,n){
   const order=manifest.orders.find(r=>r.order===n);
@@ -86,10 +87,12 @@ function layoutA(e,A){
     assert(A[cycle[0]][cycle.at(-1)]);
     const P=[];ring(5).forEach((p,i)=>P[cycle[i]]=p);P[v]={x:0,y:1.65};return P;
   }
-  const info=named.recognize(A);
+  const info=paper.lookup(encode(A),A,null,true)||named.recognize(A);
   return graphLayout(A,'auto',{template:info?.coords}).points;
 }
 function layoutB(e,B,S,Apoints){
+  const original=paper.lookup(e.code,B,S);
+  if(original)return original.coords;
   const info=named.host(e.code,B);
   // For constructions with a distinguished half, lay out the two copies
   // separately. For dense/primitive examples prefer the standard model.
@@ -143,12 +146,13 @@ function drawing(e,data){
 }
 function figure(e){
   const d=checkedExample(e),svg=drawing(e,d),S=d.S;
+  const original=paper.lookup(e.code,d.B,S);
   const href='index.html?host='+encodeURIComponent(e.code)+'&amp;vertices='+encodeURIComponent(S.join(','));
   const ratio=S.length+'/'+d.B.length,percent=(100*S.length/d.B.length).toLocaleString('en-US',{maximumFractionDigits:1});
   return '<figure class="gallery-figure" data-example="'+e.id+'" data-case="'+e.case+'" data-b="'+esc(e.code)+'" data-selection="'+S.join(',')+'">'+
     '<a class="gallery-link" href="'+href+'" aria-label="'+esc('Inspect the illustrated EPPA pair: '+e.title)+'">'+svg+'</a>'+
     '<figcaption><strong class="gallery-title">'+esc(e.title)+'</strong><span class="gallery-caption">'+esc(e.caption)+'</span>'+
-    '<span class="gallery-stats">'+ratio+' vertices selected · '+percent+'% size ratio</span>'+
+    '<span class="gallery-stats">'+ratio+' vertices selected · '+percent+'% size ratio</span>'+ (original?'<span class="gallery-caption" title="'+esc(original.source)+'">'+esc(original.method+(original.adaptation?' — '+original.adaptation:''))+'</span>':'')+
     '<a class="gallery-open" href="'+href+'">Inspect this pair →</a></figcaption></figure>';
 }
 const grouped=new Map();

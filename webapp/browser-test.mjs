@@ -346,7 +346,7 @@ try{
   assert.equal(await page.locator('#hostHog').getAttribute('href'),'https://houseofgraphs.org/graphs/660');
   assert((await page.locator('#results .result strong').first().textContent()).includes('Petersen graph'));
   await page.selectOption('#layout','auto');
-  assert.equal(await page.locator('#layoutNote').textContent(),'Standard graph layout');
+  assert.equal(await page.locator('#layoutNote').textContent(),'Manuscript layout');
   assert.equal(await page.locator('#drawing circle[data-v]').count(),10);
   assert(await page.locator('#subHog').isVisible());
   // A highlighted selection must be above all pale edges and vertices.
