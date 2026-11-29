@@ -71,8 +71,7 @@ It is not a Lean proof or an unconditional validation of the paper.
 A URL with `?host=<graph6>&vertices=0,1,...` restores the exact labelled
 selection and checks it. The share button generates this URL. The host must
 have the original catalogue labelling: an isomorphic lookup with a different
-labelling does not silently reinterpret the vertex labels. The example
-buttons include the non-coherent C4 and a crown graph. The footer identifies
+labelling does not silently reinterpret the vertex labels. The individual graph examples include the non-coherent C4 and a crown graph. The footer identifies
 the immutable catalogue snapshot.
 
 Crown graphs and pentagon blow-ups have constructive coherent extensions
@@ -173,3 +172,22 @@ The desktop workspace has independently scrolling results and detail panels. Sea
 The static explorer supports a lossless gzip format indicated by `site-storage.json`. The catalogue and analysis manifests remain readable JSON, and all data payloads (graph records, filters, cases, obstacle shards and names) are fetched as `.gz` and decompressed in the browser using `DecompressionStream`. Large orders are represented only by their compressed hash buckets plus a small compressed sequence of bucket indices; this is enough to reconstruct the exact original JSONL order and its SHA-256 digest. No duplicate full-order file is retained in the published snapshot. The authoritative `eppa-catalogue-data` branch continues to contain the original raw JSONL for research tools. `python scripts/eppa_site_storage.py verify site` verifies the published snapshot; `restore` recovers the raw website files, and `pack` converts a verified raw site to the compressed format. The builder and the trusted deployment verifier independently check data hashes and exact reconstruction. Modern browsers need no external library or server-side decompression.
 
 The right-hand detail view starts with the graph name and drawing. Layout, selection, block display, ranking and vertex-weight controls are immediately underneath; graph6 codes, graph properties, classification, EPPA checks and obstacles follow. Presentation-only publication requests reuse the exact existing compressed data files, test the new interface, and deploy without rebuilding the catalogue.
+
+## Search guide and presets
+
+The initial and reset search browses all published host orders, without an
+occupancy, connectivity, primitivity, coherence, or classification restriction.
+Order and occupancy are opt-in checkboxes. Their saved input values do not
+restrict a search when unchecked. Host lookup determines order from its graph6
+and ignores both limits. Additional filters are grouped under a disclosure with
+a summary of active choices. The built-in User guide explains search modes,
+occupancy, the half-size theorem, the graph inspector, and unresolved checks.
+
+The first three examples search all published orders at occupancy >= 1/2:
+sporadic forms (case 4), primitive hosts of listed forms, and all listed
+forms. The fourth searches unlisted forms at occupancy >= 1/3. These presets
+filter forms of B, not annotations of every possible pair (A,B). The result
+count is the number of distinct catalogue hosts. The half-size theorem does
+not apply below its occupancy threshold. Individual graph lookups remain
+available. The presentation-only pipeline copies the updated HTML, CSS, app
+module and guide while retaining and verifying the existing compressed data.
