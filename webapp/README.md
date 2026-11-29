@@ -225,3 +225,10 @@ partition is verified against the actual computed block systems before use.
 Default settings are omitted from the URL. Reset filters does not change
 rendering preferences. Manual coordinate edits and vertex weights still use
 the separate Save layout feature, not search URLs.
+
+## Website icon
+
+`favicon.png` is a compact 64×64 version of the approved AI-generated
+Petersen-themed artwork. It is decorative, not a certified EPPA pair from
+the catalogue. Both publication paths retain it, and the browser test
+checks its dimensions and SHA-256 hash. The research mascot is unchanged.

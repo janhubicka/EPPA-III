@@ -167,6 +167,17 @@ try{
   // includes disconnected witnesses and both complement orientations.
   assert.equal(await page.locator('h1').textContent(),'EPPA witness database');
   assert(await page.locator('.mascot img').evaluate(e=>e.complete&&e.naturalWidth>0));
+  const favicon=await page.evaluate(async()=>{
+    const icon=document.querySelector('link[rel="icon"]');
+    if(!icon)throw Error('Missing website favicon');
+    const response=await fetch(icon.href);
+    if(!response.ok)throw Error('Favicon HTTP '+response.status);
+    const bytes=await response.arrayBuffer();
+    const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+    const result={width:bitmap.width,height:bitmap.height,hash};bitmap.close();return result;
+  });
+  assert.deepEqual(favicon,{width:64,height:64,hash:'9b5012ba6b167bb2597ffd5c3968ad32b5886e674a8817f459fcd55ed536b0c7'});
   await page.click('#exampleCrown');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent.startsWith('UsaCCA?')&&document.querySelector('#hostFacts').textContent.includes('imprimitive'),{},{timeout:30000});
   assert(await page.locator('#obstaclesPanel').evaluate(e=>e.open));
@@ -177,6 +188,10 @@ try{
   assert.equal(await page.locator('#obstacleDrawing circle').count(),3);
   // Crown: both the matched pairs and the two bipartition blocks are
   // genuine, distinct systems. Neither overlay changes the selection.
+  // A legacy host URL restores the default auto layout. Explicitly choose
+  // grid here, then let reranking finish before testing the overlay alone.
+  await page.selectOption('#layout','grid');
+  await page.waitForFunction(()=>document.querySelector('#rankingStatus').textContent.includes('ranked choices'),{},{timeout:30000});
   const selectedBeforeBlocks=await page.locator('#selectedVertices').textContent();
   const searchBeforeBlocks=await page.evaluate(()=>window.lastSearch);
   assert(await page.locator('#showBlocks').isChecked());
