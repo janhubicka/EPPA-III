@@ -370,3 +370,16 @@ filters. Small-order searches are explicitly labelled samples, with
 separate links across all published orders. No extra catalogue scan or
 new data is required to read the guide. Static and browser tests verify
 the page navigation, exact selections, matched filters, and mobile layout.
+
+### Landing-page organization
+
+The compact learning area above the search panel provides three entry
+points: first steps, the illustrated main theorem, and guided research
+tours. The existing direct links and mascot are retained. A pair of
+fragment links jumps directly to the catalogue controls or the results
+without changing search parameters or restarting the search. The search
+form presents its normal controls first, with the existing example
+queries grouped beneath the main search actions. No default filters,
+URL API, drawing preferences, worker logic, catalogue schema or coverage
+are changed. The responsive and keyboard-accessible entry points are
+tested on desktop and mobile by `landing-browser-test.mjs`.

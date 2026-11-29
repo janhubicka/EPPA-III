@@ -108,6 +108,7 @@ jobs:
           node webapp/obstacle-lesson-browser-test.mjs
           node webapp/test-tours.mjs site
           node webapp/tours-browser-test.mjs
+          node webapp/landing-browser-test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: eppa-web-explorer

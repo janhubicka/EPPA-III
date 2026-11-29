@@ -126,6 +126,7 @@ jobs:
           node webapp/obstacle-lesson-browser-test.mjs
           node webapp/test-tours.mjs site
           node webapp/tours-browser-test.mjs
+          node webapp/landing-browser-test.mjs
           if [ "$PRESENTATION_ONLY" != true ]; then
             node webapp/expansion-browser-test.mjs site /tmp/eppa-reference-catalogue
             node webapp/large-order-browser-test.mjs site /tmp/eppa-reference-catalogue
