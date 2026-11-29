@@ -6,12 +6,19 @@ const context=await browser.newContext({viewport:{width:1280,height:900}});
 const page=await context.newPage(),errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 const root='http://127.0.0.1:8765/';
+async function checkTerminology(){
+  const strings=await page.evaluate(()=>[document.body.textContent,...Array.from(document.querySelectorAll('[title],[aria-label],[alt],[placeholder]')).flatMap(e=>['title','aria-label','alt','placeholder'].map(k=>e.getAttribute(k)||''))]);
+  for(const s of strings)assert(!/\bhosts?\b/i.test(s),'Outdated mathematical terminology: '+s.match(/.{0,35}\bhosts?\b.{0,35}/i)?.[0]);
+}
 try{
   // Inspect the landing-page link without starting another full scan.
   await page.goto(root+'?host=DUW');
+  await page.waitForFunction(()=>document.querySelector('#copySearchLink')&&!document.querySelector('#copySearchLink').disabled,{},{timeout:30000});
+  await checkTerminology();
   await page.locator('#classificationGuideLink').click();
   await page.waitForURL('**/classification.html');
   assert.equal(await page.locator('h1').textContent(),'Graphs with small EPPA witnesses');
+  await checkTerminology();
   assert.equal(await page.locator('.sporadic-card').count(),11);
   assert.equal(await page.locator('[data-orientation]').count(),22);
   assert.equal(await page.locator('[data-search]').count(),18);
@@ -41,6 +48,7 @@ try{
     await page.waitForFunction(code=>document.querySelector('#hostCode')?.textContent===code,host,{timeout:30000});
     await page.waitForSelector('#hostCases a[href="classification.html#case-4a"]');
     assert.match(await page.locator('#resultCount').textContent(),/^1 witnesses?$/);
+    await checkTerminology();
   }
   await page.locator('#hostCases a[href="classification.html#case-4a"]').first().click();
   await page.waitForURL('**/classification.html#case-4a');

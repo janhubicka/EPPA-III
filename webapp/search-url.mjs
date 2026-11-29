@@ -13,7 +13,7 @@ function parseRendering(get){
     throw Error('Invalid '+key+' drawing setting (use 0 or 1).');
   };
   const blockHost=get('blockHost'),blockSystem=get('blockSystem');
-  if((blockHost===null)!==(blockSystem===null))throw Error('A saved block system needs its labelled host.');
+  if((blockHost===null)!==(blockSystem===null))throw Error('A saved block system needs its labelled graph B.');
   let canonicalHost=null,canonicalPartition=null;
   if(blockHost!==null){
     const A=decode(blockHost);
@@ -21,7 +21,7 @@ function parseRendering(get){
     const partition=blockSystem.split(';').map(b=>b.split(',').map(Number).sort((a,b)=>a-b)).sort((a,b)=>a[0]-b[0]);
     const flat=partition.flat();
     if(partition.some(b=>b.length!==partition[0].length)||flat.length!==A.length||
-       new Set(flat).size!==A.length||flat.some(v=>!Number.isSafeInteger(v)||v<0||v>=A.length))throw Error('Invalid block partition for this labelled host.');
+       new Set(flat).size!==A.length||flat.some(v=>!Number.isSafeInteger(v)||v<0||v>=A.length))throw Error('Invalid block partition for this labelled graph B.');
     canonicalHost=encode(A);canonicalPartition=partition.map(b=>b.join(',')).join(';');
   }
   return {layout,blocks:enabled('blocks'),highlightQuery:enabled('highlight'),blockHost:canonicalHost,blockSystem:canonicalPartition};
@@ -50,7 +50,7 @@ export function parseSearchURL(params){
     throw Error('Invalid '+key+' filter (use 1 or omit it).');
   };
   const host=get('host'),query=get('query'),rawVertices=get('vertices');
-  if(host!==null&&query!==null)throw Error('Choose a host or a query graph, not both.');
+  if(host!==null&&query!==null)throw Error('Choose either a graph B to look up or a graph A to search for, not both.');
   const mode=host!==null?'host':query!==null?'extension':'occupancy';
   const code=host??query,A=code===null?null:decode(code);
   let vertices=null;
@@ -67,7 +67,7 @@ export function parseSearchURL(params){
     if(order[0]<1||order[0]>order[1]||order[1]>MAX_CATALOGUE_ORDER)throw Error('Invalid witness-order range.');
   }
   if(occupancy!==null)occupancyMinimum(occupancy,1);
-  if(mode==='host'&&(order!==null||occupancy!==null))throw Error('Host lookup determines order from graph6 and does not use occupancy.');
+  if(mode==='host'&&(order!==null||occupancy!==null))throw Error('Looking up graph B determines its order from graph6 and does not use occupancy.');
   const group=get('group')??'all',coherence=get('coherence')??'all';
   if(!['all','primitive','imprimitive'].includes(group))throw Error('Unknown group filter.');
   if(!['all','yes','no'].includes(coherence))throw Error('Unknown coherence filter.');

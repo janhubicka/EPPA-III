@@ -178,7 +178,7 @@ export function orbitVariants(witnesses,gens,n,cap=2500,check=budget()) {
 }
 
 export function checkSelected(record,S,check=budget()){
-  if(record.status!=="complete")return {status:"unknown",reason:"Host search is incomplete."};
+  if(record.status!=="complete")return {status:"unknown",reason:"The search for graph B is incomplete."};
   const a=mask(S),n=record.order,gens=record.generators;
   try{
     for(const w of record.witnesses){
@@ -222,7 +222,7 @@ function cluster(A){
   }return true;
 }
 export function fullGroup(A,gens,check,cap=80000){
-  if(!gens.every(p=>validGenerator(A,p)))throw Error("Invalid host automorphism generators");
+  if(!gens.every(p=>validGenerator(A,p)))throw Error("Invalid automorphism generators of B");
   const id=identity(A.length),G=[id],seen=new Set([permKey(id)]);
   for(let i=0;i<G.length;i++)for(const g of gens){check();const h=compose(g,G[i]),k=permKey(h);if(!seen.has(k)){if(G.length>=cap)throw new Limit("automorphism group too large");seen.add(k);G.push(h);}}
   return G;
