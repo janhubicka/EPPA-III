@@ -112,9 +112,10 @@
 .theorem-gallery.gallery-three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .theorem-gallery.gallery-one{grid-template-columns:minmax(0,530px)}
 .gallery-figure{margin:0;min-width:0;border:1px solid #dce7e1;background:#f9fcfa;border-radius:10px;overflow:hidden}
-.gallery-figure a.gallery-link{display:block;color:inherit;text-decoration:none;padding:8px 8px 0}
-.gallery-figure a.gallery-link:hover{background:#edf6f0}
-.gallery-figure a.gallery-link:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.gallery-canvas{padding:8px 8px 0}
+.gallery-figure a.gallery-link{font-size:12px;font-weight:650;text-underline-offset:2px}
+.gallery-figure a.gallery-link:hover{text-decoration-thickness:2px}
+.gallery-figure a.gallery-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .gallery-figure svg{width:100%;height:auto;display:block}
 .gallery-figure figcaption{padding:10px 13px 12px;border-top:1px solid #e1ebe5;background:white;display:flex;flex-direction:column;gap:4px}
 .gallery-figure .gallery-title{font-size:14px;font-weight:700;color:var(--ink)}
@@ -170,3 +171,59 @@
 .lesson-next a:hover{background:#e6f3ed}.lesson-next span{font-size:13px;color:var(--muted)}
 @media(max-width:680px){.lesson-hero{grid-template-columns:1fr 95px;gap:12px}.lesson-section{padding:16px}.lesson-section h2{font-size:20px}.lesson-graphs{grid-template-columns:1fr;gap:5px}.lesson-arrow{transform:rotate(90deg);line-height:1}.lesson-demo{padding:9px}.lesson-next{grid-template-columns:1fr}.lesson-hero h1{font-size:clamp(26px,7vw,35px)}}
 @media(max-width:380px){.lesson-hero{grid-template-columns:1fr}.lesson-mascot{width:95px;justify-self:center}}
+
+/* Geometry-only interaction: SVG vertices remain in their own panels.
+   Blank space stays scrollable; only vertex hit targets capture a drag. */
+svg[data-graph-draggable]{user-select:none;-webkit-user-select:none}
+svg[data-graph-draggable] [data-draggable-vertex],svg[data-graph-draggable] [data-drag-hit]{cursor:grab;touch-action:none}
+svg[data-graph-draggable] [data-dragging]{cursor:grabbing}
+svg[data-graph-draggable] [data-draggable-vertex]:focus-visible{outline:none;filter:drop-shadow(0 0 3px #245b91)}
+.gallery-controls,.lesson-drawing-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-top:4px}
+button.graph-reset{font-size:11px;font-weight:600;padding:4px 8px;white-space:nowrap;color:var(--muted);background:white}
+button.graph-reset:hover{color:var(--accent);background:#edf6f0}
+.lesson-drawing-controls{margin:8px 0 10px}
+.lesson-drawing-controls span{flex:1;min-width:145px}
+.ratio-experiment{margin:15px 0;background:#f6faf7;border:1px solid var(--line);border-radius:10px;padding:14px}
+.ratio-experiment .ratio-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ratio-experiment .ratio-top output{font-size:23px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.ratio-range{margin:12px 0;display:flex;gap:12px;align-items:center}
+.ratio-range input{flex:1;accent-color:var(--accent);padding:0;min-width:0}
+.ratio-demo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:14px;align-items:center}
+.ratio-diagram{background:white;border:1px solid var(--line);border-radius:9px;padding:8px;margin:0}
+.ratio-diagram svg{display:block;width:100%;height:auto;max-height:280px}
+.ratio-diagram figcaption{font-size:12px;color:var(--muted);margin:5px 6px}
+.ratio-numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ratio-numbers div{border:1px solid var(--line);border-radius:7px;padding:10px;background:white}
+.ratio-numbers span{display:block;font-size:12px;color:var(--muted)}
+.ratio-numbers strong{font-size:23px;font-variant-numeric:tabular-nums}
+.ratio-status{font-size:14px;line-height:1.55;margin:10px 0;color:var(--ink);min-height:3em}
+.ratio-status[data-forced=true]{color:var(--accent);font-weight:650}
+.ratio-matching-key{display:inline-block;width:25px;border-top:2px dashed #a66a32;vertical-align:middle;margin-right:5px}
+.ratio-examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:15px 0}
+.ratio-example{border:1px solid var(--line);border-radius:10px;background:#fafcfb;padding:12px;min-width:0}
+.ratio-example h3{margin:3px 0 8px}
+.ratio-example .theorem-actions{justify-content:space-between}
+.ratio-example .ratio-diagram svg{max-height:205px}
+.ratio-example .theorem-aside{margin-top:8px}
+@media(max-width:680px){.ratio-demo-grid,.ratio-examples{grid-template-columns:1fr}.ratio-numbers strong{font-size:20px}.ratio-experiment{padding:10px}}
+
+/* Obstruction experiments: the same abstract graph in two cycles. */
+.obstacle-definition-grid,.obstacle-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.obstacle-definition-grid>div{background:#f7faf8;border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.obstacle-definition-grid>div p:last-child{font-size:14px;margin-bottom:0}
+.obstacle-experiment{border:1px solid var(--line);background:#fafcfb;border-radius:12px;padding:14px;min-width:0}
+.obstacle-experiment h3{font-size:20px;margin:8px 0}
+.obstacle-experiment label:not(.check){margin:10px 0}
+.obstacle-experiment .ratio-diagram svg{max-height:245px}
+.obstacle-distance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.obstacle-distance span{border:1px solid var(--line);background:white;border-radius:7px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+.obstacle-distance strong{font-size:25px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.obstacle-verdict{font-size:14px;font-weight:650;min-height:3em;color:#a63336;margin:10px 0}
+.obstacle-verdict[data-outcome=yes]{color:#176b61}
+.obstacle-legend{display:flex;flex-wrap:wrap;gap:5px 11px;font-size:11px;color:var(--muted);margin:6px 0}
+.path-key{display:inline-block;width:18px;vertical-align:middle;border-top:3px dashed;margin-right:4px}
+.path-key.blue{color:#245b91}.path-key.amber{color:#a15c22}.path-key.purple{color:#78519c}
+.obstacle-experiment .theorem-actions{justify-content:space-between}
+.obstacle-try-good{margin:9px 0 2px;color:var(--accent);font-size:13px;font-weight:600;background:#edf6ef}
+.lesson-proof+.lesson-proof{margin-top:8px}
+@media(max-width:680px){.obstacle-definition-grid,.obstacle-pair{grid-template-columns:1fr}.obstacle-experiment{padding:10px}.obstacle-distance strong{font-size:22px}}

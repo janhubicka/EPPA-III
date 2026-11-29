@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why one half? · EPPA III</title>
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="stylesheet" href="style.css?v=draggable-graphs-1">
+</head>
+<body class="lesson-page">
+<main class="theorem-main">
+  <nav class="theorem-nav" aria-label="Page navigation"><a href="index.html">← EPPA witness database</a><a href="eppa.html">What is EPPA?</a><a href="classification.html">Theorem 1.2</a><a href="obstacles.html">EPPA obstacles</a></nav>
+  <div class="lesson-hero">
+    <div><p class="eyebrow">EPPA III · A closer look</p><h1>Why one half?</h1><p class="theorem-subtitle">Where the classification starts</p><p>When G occupies more than half the vertices of a vertex-transitive EPPA witness H, the automorphism group becomes remarkably constrained. The reason begins with a small counting argument.</p></div>
+    <figure class="lesson-mascot"><img src="rehorek.webp" width="800" height="800" alt="Řehořek at the EPPA research desk"><figcaption>Řehořek counts carefully.</figcaption></figure>
+  </div>
+  <section class="panel lesson-section" id="counting">
+    <p class="eyebrow">Experiment 01 · Pigeonholes, with vertices</p><h2>Every orbit must meet a sufficiently large G</h2>
+    <p>An <strong>orbital</strong> is an orbit of the automorphism group of H on ordered pairs of vertices. For a vertex-transitive graph, every non-diagonal orbital has the same number d of outgoing pairs and d incoming pairs at each vertex, with d positive.</p>
+    <p>Suppose an orbital has no pair with both vertices in G. Its d|G| pairs starting in G must end outside G. But only d(|H| − |G|) pairs can end there. Consequently</p>
+    <p class="lesson-equation">d|G| ≤ d(|H| − |G|), &nbsp; hence &nbsp; |G| ≤ |H|/2.</p>
+    <div class="ratio-experiment" id="matchingExperiment">
+      <div class="ratio-top"><strong>Try the antipodal orbital of C₈</strong><output id="ratioValue" for="selectionSize" aria-live="polite">4/8</output></div>
+      <label class="ratio-range" for="selectionSize">Vertices of G <input id="selectionSize" type="range" min="1" max="8" step="1" value="4"></label>
+      <div class="ratio-demo-grid">
+        <figure class="ratio-diagram"><svg id="matchingDrawing" viewBox="0 0 320 270" role="group" aria-label="Eight-cycle with selected vertices and antipodal pairs"></svg><figcaption><i class="gallery-dot selected"></i> Vertices of G · <i class="ratio-matching-key"></i> Antipodal pairs (not edges of H).</figcaption></figure>
+        <div>
+          <div class="ratio-numbers"><div><span>Vertices in G</span><strong id="insideCount">4</strong></div><div><span>Vertices outside G</span><strong id="outsideCount">4</strong></div><div><span>Crossing antipodal pairs</span><strong id="crossingCount">4</strong></div><div><span>Antipodal pairs within G</span><strong id="internalCount">0</strong></div></div>
+          <p class="ratio-status" id="matchingStatus" role="status">All four antipodal pairs cross the boundary. No antipodal pair lies wholly in G.</p>
+        </div>
+      </div>
+      <div class="lesson-drawing-controls"><span class="small muted">Drag the vertices to untangle the drawing. The slider changes G; dragging only changes positions.</span><button type="button" class="graph-reset" id="matchingReset" hidden>Reset layout</button></div>
+      <p class="small muted">This is an illustration of the counting argument, not a claim that every set chosen by the slider has C₈ as an EPPA witness. Each dashed pair represents both directions of the antipodal orbital.</p>
+    </div>
+    <p class="theorem-aside">Řehořek says: “There are only four outside seats. The fifth pigeon is going to have to make friends.”</p>
+  </section>
+  <section class="panel lesson-section" id="rank">
+    <p class="eyebrow">The mathematical consequence</p><h2>From EPPA to rank at most three</h2>
+    <p>If H is an EPPA witness for G, any two ordered pairs of distinct vertices in G having the same adjacency type are related by an automorphism of H: the map between the two pairs is a partial automorphism of G. Therefore at most two non-diagonal orbitals meet G × G — one for edges and one for nonedges.</p>
+    <p>By the counting argument, if |G| &gt; |H|/2, every orbital meets G × G. The group is thus of rank at most three (including the diagonal orbital). It has rank three when H has both edges and nonedges.</p>
+    <details class="lesson-proof"><summary>And at exactly one half?</summary><p>If |G| = |H|/2 and an orbital misses G × G, equality in the counting argument implies that every pair of that orbital crosses between G and its complement. The undirected graph obtained from this orbital is invariant under Aut(H), has positive degree, and is bipartite. If disconnected, its connected components form a nontrivial invariant partition. If connected, its two bipartition classes form one. For |H| ≥ 4 these blocks are nontrivial. Thus a primitive H cannot have such a missing orbital; for orders at most two the rank bound is immediate.</p><p>At equality imprimitive graphs can behave differently. The classification theorem also describes these possibilities, including doubles and generalised clique covers.</p></details>
+    <p>This observation is one of the starting points of the paper, not by itself the full classification.</p>
+    <a class="theorem-search" href="classification.html">See the full classification →</a>
+  </section>
+  <section class="panel lesson-section" id="smaller-ratios">
+    <p class="eyebrow">Experiment 02 · Below the boundary</p><h2>More room, more possibilities</h2>
+    <p>Here are two actual EPPA pairs from the catalogue for which H lies outside all structural forms in Theorem 1.2.</p>
+    <div class="ratio-examples">
+      <article class="ratio-example" data-cycle-example="third">
+        <p class="case-number">Size ratio 1/3</p><h3>C₉ and three equally spaced vertices</h3>
+        <figure class="ratio-diagram"><svg viewBox="0 0 320 270" role="group" aria-label="Nine-cycle with three equally spaced independent vertices"></svg><figcaption>G is an independent set of order three.</figcaption></figure>
+        <p>Rotation by three steps and a reflection induce all six permutations of G. Every partial automorphism of G extends to a permutation of G, hence to an automorphism of C₉.</p>
+        <div class="theorem-actions"><a class="theorem-search" data-example-link="third" href="index.html?host=H%3FbB%40_W&amp;vertices=0%2C3%2C6">Inspect this pair →</a><button class="graph-reset" type="button" hidden>Reset layout</button></div>
+      </article>
+      <article class="ratio-example" data-cycle-example="quarter">
+        <p class="case-number">Size ratio 1/4</p><h3>C₈ and an antipodal pair</h3>
+        <figure class="ratio-diagram"><svg viewBox="0 0 320 270" role="group" aria-label="Eight-cycle with an antipodal independent pair"></svg><figcaption>G is an independent set of order two.</figcaption></figure>
+        <p>The half-turn interchanges the selected vertices. Together with the identity it realizes both permutations of G, so all partial automorphisms extend.</p>
+        <div class="theorem-actions"><a class="theorem-search" data-example-link="quarter" href="index.html?host=G%3Fqa%60_&amp;vertices=0%2C3">Inspect this pair →</a><button class="graph-reset" type="button" hidden>Reset layout</button></div>
+      </article>
+    </div>
+    <p class="small muted">These examples do not contradict the theorem: their size ratios are below one half. The catalogue search links below select the structural forms of H, not a new classification theorem for smaller ratios.</p>
+    <div class="lesson-next"><a href="index.html?occupancy=1%2F3&amp;classes=other"><strong>Explore unlisted witnesses at ≥ ⅓ →</strong><span>Browse the new structural forms appearing at a smaller size ratio.</span></a><a href="index.html?occupancy=1%2F4&amp;classes=other"><strong>Explore unlisted witnesses at ≥ ¼ →</strong><span>See what else is in the census.</span></a></div>
+  </section>
+  <footer><a href="index.html">Return to the catalogue</a> · <a href="eppa.html">EPPA introduction</a> · <a href="classification.html">Theorem 1.2</a>. All diagrams use exact catalogue graph6 data.</footer>
+</main>
+<script type="module" src="half-size.mjs?v=1"></script>
+</body>
+</html>

@@ -317,3 +317,44 @@ R4 grid (gently bowed to display all edges, not just the subset of edges
 drawn in the printed paper). These two adaptations are explicitly
 labelled in the guide and layout tooltip. The existing manual drawing
 layouts, dragging, ranking and saved layouts remain available.
+
+### Draggable mathematical diagrams and the half-size boundary
+
+The shared `graph-drag.mjs` interaction enables mouse, touch and
+keyboard movement of the vertices in the illustrated classification
+and both introductory experiments. Graph edges, highlighted vertices
+and exact share links never change as a consequence of dragging.
+The H and G panels move independently. Reset restores the original
+coordinates, including the manuscript-derived layouts. Revealing a
+proof in the EPPA lesson preserves the user's drawing. The catalogue
+inspector already has its own dragging and layout tools.
+
+`half-size.html` explains the orbital counting argument underlying
+the rank-at-most-three conclusion above one half (and at equality for
+primitive witnesses). An interactive slider selects a consecutive
+subset of C8 and displays the antipodal orbital, with dashed lines
+explicitly distinguished from graph edges. It does not claim EPPA for
+arbitrary slider selections. The page also shows two independently
+verified pairs outside the listed forms: an independent triple in C9
+at size ratio 1/3 and an antipodal pair in C8 at 1/4. Both are exact
+catalogue entries. Tests verify all partial maps of the two independent
+sets, all subsets of the matching illustration and the graph adjacency
+and classification metadata. Browser tests check pointer and keyboard
+movement, edge endpoints, resets, unchanged selections, and touch input.
+
+### Illustrated EPPA obstacles
+
+The obstacles.html lesson compares the same induced graph K2 plus K1
+in C6 and C7. The fixed edge can be swapped only when the isolated
+vertex is equidistant from both endpoints in H. All 12 copies in C6
+fail ordinary EPPA. In C7, 7 of 21 copies have EPPA and 14 fail. All
+failing triples of this type are minimal. The page distinguishes
+strict forbidden types from embedding-sensitive obstacles relative
+to a fixed H, gives explicit distance certificates and a complete
+proof for the symmetric copy, and provides the exact labelled
+catalogue links. The interactive diagrams use the shared geometry-only
+drag control, with independent shortest-path and selection controls.
+An exhaustive finite test enumerates all automorphisms and partial
+maps, checks proper subsets, and compares the results with the
+published complete maximal selections and minimal-obstacle index.
+The original manuscript artwork and census are unchanged.
