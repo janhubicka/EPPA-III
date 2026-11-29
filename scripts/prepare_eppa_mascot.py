@@ -43,18 +43,24 @@ gaps=sorted(set(range(1,max(orders)+1))-set(orders))
 coverage_note=f"Complete at the published orders {coverage}."
 if gaps:
     coverage_note+=" Not yet computed: "+", ".join(map(str,gaps))+"."
-# Some old site builds predate the filter update. It is important
-# not to claim its default search already filters disconnected complements.
-if 'id="coconnected"' in html:
-    scope=f"Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A. {coverage_note} By default B and its complement are connected; change the filters to include the remaining witnesses."
+# Derive the default connectivity scope from the actual form, including
+# older snapshots. Do not infer a restriction merely from the control ID.
+def checked_control(name):
+    tag=re.search(r'<input\b[^>]*\bid="'+re.escape(name)+r'"[^>]*>',html)
+    return bool(tag and re.search(r'\schecked(?:\s|=|/?>)',tag.group()))
+scope=f"Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A. {coverage_note}"
+if checked_control("connected") and checked_control("coconnected"):
+    scope+=" By default B and its complement are connected; change the filters to include the remaining witnesses."
 else:
-    scope=f"Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A. {coverage_note} Both complement orientations and disconnected witnesses are included."
+    scope+=" Both complement orientations and disconnected witnesses are included."
 base="https://github.com/janhubicka/EPPA-III/wiki/"
+guide='<a href="#userGuide">User guide</a>' if 'id="userGuide"' in html else ''
 header=f"""<header>{figure}<div class="header-copy">
   <p class="eyebrow">EPPA III · Research companion</p>
   <h1>EPPA witness database</h1>
   <p class="lede">{scope}</p>
   <nav class="reference-links" aria-label="Mathematical background">
+    {guide}
     <a href="{base}EPPA-Witness-Database#eppa-and-eppa-witnesses">What is EPPA?</a>
     <a href="{base}Small-Witness-Classification">Theorem 1.2</a>
     <a href="{base}EPPA-Witness-Database#occupancy">Occupancy</a>
