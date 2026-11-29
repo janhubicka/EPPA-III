@@ -67,7 +67,7 @@ jobs:
         run: |
           python eppa-tester/publish_expansion_site.py site expansion --through "$THROUGH" --data-commit "$EXPANSION_SHA" --seconds-per-order 240 --annotation-seconds 120
           python eppa-tester/build_browser_shards.py site
-          cp webapp/index.html webapp/style.css webapp/favicon.png webapp/*.mjs webapp/README.md site/
+          cp webapp/index.html webapp/classification.html webapp/style.css webapp/favicon.png webapp/*.mjs webapp/README.md site/
           python - <<'PY'
           import json,os
           from pathlib import Path
@@ -88,7 +88,7 @@ jobs:
         if: env.PRESENTATION_ONLY == 'true'
         run: |
           set -euo pipefail
-          cp webapp/index.html webapp/style.css webapp/favicon.png webapp/app.mjs webapp/search-url.mjs webapp/README.md site/
+          cp webapp/index.html webapp/classification.html webapp/style.css webapp/favicon.png webapp/app.mjs webapp/search-url.mjs webapp/README.md site/
           python - <<'PY'
           import json,os
           from pathlib import Path
@@ -103,7 +103,9 @@ jobs:
           npx playwright install --with-deps chromium
           python -m http.server 8765 --directory site >/tmp/eppa-http.log 2>&1 &
           node webapp/test-search-url.mjs
+          python webapp/test-classification-guide.py site
           node webapp/browser-test.mjs
+          node webapp/classification-browser-test.mjs
           if [ "$PRESENTATION_ONLY" != true ]; then
             node webapp/expansion-browser-test.mjs site /tmp/eppa-reference-catalogue
             node webapp/large-order-browser-test.mjs site /tmp/eppa-reference-catalogue
@@ -123,8 +125,8 @@ jobs:
           git fetch origin refs/heads/gh-pages
           test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
           git worktree add --detach /tmp/eppa-presentation "$SITE_BASE"
-          cp site/index.html site/style.css site/favicon.png site/app.mjs site/search-url.mjs site/README.md site/site-meta.json /tmp/eppa-presentation/
-          git -C /tmp/eppa-presentation add index.html style.css favicon.png app.mjs search-url.mjs README.md site-meta.json
+          cp site/index.html site/classification.html site/style.css site/favicon.png site/app.mjs site/search-url.mjs site/README.md site/site-meta.json /tmp/eppa-presentation/
+          git -C /tmp/eppa-presentation add index.html classification.html style.css favicon.png app.mjs search-url.mjs README.md site-meta.json
           if ! git -C /tmp/eppa-presentation diff --cached --quiet; then
             git -C /tmp/eppa-presentation commit -m "Update EPPA explorer presentation from $GITHUB_SHA"
             git -C /tmp/eppa-presentation push origin HEAD:refs/heads/gh-pages

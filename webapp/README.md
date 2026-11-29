@@ -232,3 +232,23 @@ the separate Save layout feature, not search URLs.
 Petersen-themed artwork. It is decorative, not a certified EPPA pair from
 the catalogue. Both publication paths retain it, and the browser test
 checks its dimensions and SHA-256 hash. The research mascot is unchanged.
+
+## Interactive classification guide
+
+The landing page links to `classification.html`, a separate, responsive,
+web-friendly rendering of Theorem 1.2 based on the technical statement in
+the project wiki. Each family has two ordinary anchors: the half-occupancy
+search and an unrestricted-occupancy search for that host form. The overview
+links to all listed forms and their primitive/imprimitive subcollections;
+the comparison section links to unlisted forms at lower thresholds. The
+eleven sporadic cards link directly to the exact original labelled
+catalogue records in both orientations. The guide clearly distinguishes
+the theorem's pair conditions from host-only lookups. No data schema,
+search algorithm, or catalogue coverage changes.
+
+The presentation pipeline checks every individual link against the
+published compressed case annotations and catalogue data, and tests
+browser navigation. Classification labels in the graph inspector link
+to the corresponding guide anchors. Later educational illustrations can
+be added here without changing the research-facing catalogue landing
+page or its existing mascot.

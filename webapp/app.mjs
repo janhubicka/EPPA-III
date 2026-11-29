@@ -276,7 +276,7 @@ function runSearch(e,historyMode='push'){
 }
 function listCases(id,title,cases,note){
   const p=$(id);p.replaceChildren();const h=document.createElement('strong');h.textContent=title;p.append(h);
-  if(cases?.length){const u=document.createElement('ul');for(const c of cases){const l=document.createElement('li'),a=document.createElement('a'),m=c.match(/Case\s+([1-4])/);a.href=wiki+'Small-Witness-Classification'+(m?'#case-'+m[1]:'');a.textContent=c;l.append(a);u.append(l);}p.append(u);}
+  if(cases?.length){const u=document.createElement('ul');for(const c of cases){const l=document.createElement('li'),a=document.createElement('a'),m=c.match(/Case\s+([1-4])(?:\(([a-k])\))?/);a.href='classification.html'+(m?'#case-'+m[1]+(m[2]||''):'');a.textContent=c;l.append(a);u.append(l);}p.append(u);}
   if(note){const t=document.createElement('div');t.textContent=note;p.append(t);}
 }
 function pairAnnotation(){

@@ -217,7 +217,7 @@ try{
   assert.deepEqual(await page.evaluate(()=>window.lastSearch),searchBeforeBlocks);
   // Opening the shared link restores the layout and the labelled partition
   // before drawing, even with the overlay temporarily disabled.
-  const friend=await page.context().newPage();
+  const friend=await browser.newPage({viewport:{width:1280,height:1000}});
   friend.on('pageerror',e=>errors.push(e.message));
   try{
     await friend.goto(viewURL);
