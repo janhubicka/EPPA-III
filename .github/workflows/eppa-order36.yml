@@ -57,6 +57,9 @@ jobs:
           make -C eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j 2
           python eppa-tester/tests/test_order36_schedule.py
           python eppa-tester/tests/test_graph6_selection.py
+          if [ "${{ matrix.part }}" = 0 ]; then
+            python eppa-tester/tests/test_exact_triangular.py
+          fi
       - name: Compute one independent partition of remaining degree pairs
         run: |
           python eppa-tester/order36_census.py worker --request eppa-tester/order36-request.json --archive source36/alltrans36.tar --root order36 --results result --base "$(cat base.txt)" --part ${{ matrix.part }}

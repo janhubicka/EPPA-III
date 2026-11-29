@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 import networkx as nx
 from witness_io import read_witnesses
+import exact_triangular
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE/"data"/"alltrans"
@@ -177,7 +178,10 @@ def solve_group(group,args):
     threshold=args.threshold
     family_shortcuts=getattr(args,"family_shortcuts",True)
     minimum=max(1,(len(H)*threshold.numerator+threshold.denominator-1)//threshold.denominator)
-    if not nx.is_connected(H):
+    structural=exact_triangular.solve(H,index) if family_shortcuts else None
+    if structural is not None:
+        result=structural
+    elif not nx.is_connected(H):
         if args.skip_disconnected:
             result={"status":"excluded_disconnected_pair","method":"scope"}
         else:
