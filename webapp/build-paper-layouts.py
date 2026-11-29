@@ -49,6 +49,15 @@ def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 def iso(G,H,S=None,U=None):
+    # The abstract product models can have tuple labels. Normalize
+    # those only; a labelled catalogue graph and a marked set must
+    # retain their original numerical vertex identifiers.
+    if set(G)!=set(range(len(G))):
+        require(S is None,"cannot relabel a marked source")
+        G=C.normalise(G)
+    if set(H)!=set(range(len(H))):
+        require(U is None,"cannot relabel a marked target")
+        H=C.normalise(H)
     if len(G)!=len(H) or G.number_of_edges()!=H.number_of_edges():
         return None
     if S is not None:
