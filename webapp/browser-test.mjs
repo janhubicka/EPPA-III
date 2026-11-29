@@ -25,6 +25,7 @@ try{
   assert(await page.locator('#userGuide summary').isVisible());
   await page.locator('#userGuide summary').click();assert(await page.locator('.guide-content').isVisible());
   await page.locator('#userGuide summary').click();
+  assert(await page.locator('#showBlocks').isChecked(),'imprimitivity overlay enabled by default');
   const initial=await page.evaluate(()=>window.lastSearch);
   assert.equal(initial.min,1);assert.equal(initial.max,published.max);assert.equal(initial.ratio,'0');
   assert(!initial.connected&&!initial.coconnected&&initial.primitive&&initial.imprimitive);
@@ -177,7 +178,8 @@ try{
   // Crown: both the matched pairs and the two bipartition blocks are
   // genuine, distinct systems. Neither overlay changes the selection.
   const selectedBeforeBlocks=await page.locator('#selectedVertices').textContent();
-  await page.check('#showBlocks');
+  const searchBeforeBlocks=await page.evaluate(()=>window.lastSearch);
+  assert(await page.locator('#showBlocks').isChecked());
   await page.waitForFunction(()=>document.querySelectorAll('#drawing [data-block-pair]').length===11);
   assert.equal(await page.locator('#blockSystem option').count(),2);
   assert.equal(await page.locator('#drawing circle[data-v]').count(),22);
@@ -194,6 +196,25 @@ try{
   assert.equal(await page.locator('#drawing [data-block-ring], #drawing [data-block-pair]').count(),0);
   assert.equal(await page.locator('#obstacleDrawing [data-block-ring], #obstacleDrawing [data-block-pair]').count(),0);
   await page.uncheck('#obstacleInHost');
+  const viewURL=page.url(),viewParams=new URL(viewURL).searchParams;
+  assert.equal(viewParams.get('layout'),'grid');assert.equal(viewParams.get('blocks'),'0');
+  assert.equal(viewParams.get('blockHost'),viewParams.get('host'));assert(viewParams.has('blockSystem'));
+  assert.deepEqual(await page.evaluate(()=>window.lastSearch),searchBeforeBlocks);
+  // Opening the shared link restores the layout and the labelled partition
+  // before drawing, even with the overlay temporarily disabled.
+  const friend=await page.context().newPage();
+  friend.on('pageerror',e=>errors.push(e.message));
+  try{
+    await friend.goto(viewURL);
+    await friend.waitForFunction(code=>document.querySelector('#hostCode').textContent===code,viewParams.get('host'),{timeout:30000});
+    assert.equal(await friend.inputValue('#layout'),'grid');
+    assert(!await friend.locator('#showBlocks').isChecked());
+    assert.equal(await friend.inputValue('#blockSystem'),'1');
+    assert.equal(await friend.locator('#drawing [data-block-ring], #drawing [data-block-pair]').count(),0);
+    await friend.check('#showBlocks');
+    assert.equal(await friend.locator('#drawing [data-block-ring]').count(),22);
+    assert.equal(new URL(friend.url()).searchParams.get('blocks'),null);
+  }finally{await friend.close();}
   // On the blow-up, an independent triple can have a good or bad
   // embedding. Exercise its red embedding-sensitive view.
   await page.selectOption('#mode','host');

@@ -210,3 +210,18 @@ are disabled. The graph query uses `query` for an induced extension search
 or `host` for a host lookup, with the existing optional labelled `vertices`
 selection. The URL API escapes graph6 characters correctly. Search links
 do not pin the data snapshot or preserve manual drawing coordinates.
+
+## Share drawing preferences
+
+Blocks of imprimitivity are displayed by default when the host has a
+nontrivial block system. Changing a drawing preference updates the URL
+immediately without restarting the catalogue search. The selected layout
+(`layout=grid`, `circle`, `rows`, `blocks`, or `force`), overlay visibility
+(`blocks=0` to hide), and query highlighting (`highlight=0` to hide) are
+shared with the search link and selection links. A chosen nontrivial block
+partition is stored as `blockHost` and `blockSystem`, keyed by the exact
+labelled graph6; unrelated hosts keep their default block system. The
+partition is verified against the actual computed block systems before use.
+Default settings are omitted from the URL. Reset filters does not change
+rendering preferences. Manual coordinate edits and vertex weights still use
+the separate Save layout feature, not search URLs.

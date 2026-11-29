@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import {parseSearchURL,buildSearchURL} from './search-url.mjs';
+import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs';
 import {CLASSIFICATION_GROUPS,encode,decode} from './core.mjs';
 const base='https://example.test/EPPA-III/?old=1#userGuide';
 const parse=raw=>parseSearchURL(new URL(raw,base).searchParams);
 const defaults=parse('https://example.test/EPPA-III/');
 assert.equal(defaults.mode,'occupancy');
 assert.equal(defaults.order,null);assert.equal(defaults.occupancy,null);
+assert.deepEqual(defaults.rendering,DEFAULT_RENDERING);
 assert.deepEqual(defaults.classification,CLASSIFICATION_GROUPS);
 assert.equal(buildSearchURL(base,defaults).href,'https://example.test/EPPA-III/#userGuide');
 const sporadic=parse('?occupancy=1%2F2&classes=4');
@@ -24,7 +25,7 @@ for(const flags of [0,1,2,4,7]){
   if(mode==='host'&&(order||occupancy!==null))continue;
   const s={mode,query:mode==='occupancy'?'':special,vertices:mode==='host'?[0,2,21]:null,
     order,occupancy,connected:!!(flags&1),coconnected:!!(flags&2),nonhomogeneous:!!(flags&4),
-    primitive:group!=='imprimitive',imprimitive:group!=='primitive',coherence,classification};
+    primitive:group!=='imprimitive',imprimitive:group!=='primitive',coherence,classification,rendering:{...DEFAULT_RENDERING}};
   const encoded=buildSearchURL(base,s);
   assert.deepEqual(parse(encoded.href),s);
   assert.equal(buildSearchURL(encoded.href,parse(encoded.href)).href,encoded.href);
@@ -41,3 +42,17 @@ for(const invalid of [
   '?host=DUW&vertices=','?query=A_&query=A_'
 ])assert.throws(()=>parse(invalid),invalid);
 console.log('Search URL roundtrip and invalid-link checks passed:',comparisons,'combinations');
+
+const partition=Array.from({length:11},(_,i)=>[i,i+11].join(',')).join(';');
+for(const layout of ['auto','circle','grid','rows','blocks','force'])
+for(const blocks of [true,false])for(const highlightQuery of [true,false])
+for(const saved of [false,true]){
+  const rendering={layout,blocks,highlightQuery,blockHost:saved?special:null,blockSystem:saved?partition:null};
+  const s={...sporadic,rendering};
+  assert.deepEqual(parse(buildSearchURL(base,s).href),s);
+  const previous=new URL('https://example.test/EPPA-III/?occupancy=1%2F2&classes=4');
+  assert.deepEqual(parse(writeRenderingURL(previous,rendering).href),s);
+}
+for(const invalid of ['?layout=weird','?blocks=2','?highlight=false','?blockSystem=0,1;2,3','?blockHost=DUW','?blockHost=DUW&blockSystem=0,1;2,3','?layout=grid&layout=auto'])
+  assert.throws(()=>parse(invalid),invalid);
+console.log('Rendering preferences roundtrip checks passed');
