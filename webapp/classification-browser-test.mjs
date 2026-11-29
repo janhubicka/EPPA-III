@@ -20,6 +20,14 @@ try{
   assert.equal(await page.locator('h1').textContent(),'Graphs with small EPPA witnesses');
   await checkTerminology();
   assert.equal(await page.locator('.sporadic-card').count(),11);
+  assert.equal(await page.locator('.gallery-figure').count(),19);
+  assert.equal(await page.locator('.sporadic-card .gallery-figure').count(),11);
+  assert.equal(await page.locator('.gallery-link svg').count(),19);
+  const shown=await page.locator('.gallery-figure[data-example="4a"]').evaluate(fig=>({
+    code:fig.dataset.b,selection:fig.dataset.selection.split(',').map(Number),href:fig.querySelector('.gallery-link').href
+  }));
+  assert.equal(parseSearchURL(new URL(shown.href).searchParams).query,shown.code);
+  assert.deepEqual(parseSearchURL(new URL(shown.href).searchParams).vertices,shown.selection);
   assert.equal(await page.locator('[data-orientation]').count(),22);
   assert.equal(await page.locator('[data-search]').count(),18);
   for(const href of await page.locator('[data-search],[data-orientation]').evaluateAll(a=>a.map(e=>e.href))){
@@ -50,6 +58,11 @@ try{
     assert.match(await page.locator('#resultCount').textContent(),/^1 witnesses?$/);
     await checkTerminology();
   }
+  await page.goto(root+'classification.html#case-4a');
+  await page.locator('.gallery-figure[data-example="4a"] .gallery-link').click();
+  await page.waitForFunction(s=>document.querySelector('#hostCode')?.textContent===s.code&&
+    document.querySelector('#selectedVertices')?.textContent==='Vertices: '+s.selection.join(', '),shown,{timeout:30000});
+  await page.waitForSelector('#hostCases a[href="classification.html#case-4a"]');
   await page.locator('#hostCases a[href="classification.html#case-4a"]').first().click();
   await page.waitForURL('**/classification.html#case-4a');
   assert.equal(errors.length,0,errors.join('\n'));

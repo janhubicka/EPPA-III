@@ -55,7 +55,7 @@ jobs:
           echo "sha=$DATA_SHA" >> "$GITHUB_OUTPUT"
           mkdir -p site
           git archive "$DATA_SHA" catalogue | tar -x -C site
-          cp webapp/index.html webapp/style.css webapp/*.mjs webapp/README.md site/
+          cp webapp/index.html webapp/classification.html webapp/style.css webapp/favicon.png webapp/*.mjs webapp/README.md site/
           base64 -d webapp/rehorek.pdf.b64 >/tmp/rehorek.pdf
           test "$(pdfinfo /tmp/rehorek.pdf | awk '/^Pages:/{print $2}')" = 1
           pdftoppm -png -scale-to 512 -singlefile /tmp/rehorek.pdf site/rehorek
@@ -86,12 +86,18 @@ jobs:
           python eppa-tester/build_obstacles.py site/catalogue site/analysis --jobs 4 "${flags[@]}"
       - name: Verify complete obstacle snapshot
         run: python eppa-tester/build_obstacles.py site/catalogue site/analysis --verify-only
+      - name: Generate and audit the illustrated classification
+        run: |
+          node webapp/build-classification-gallery.mjs site
+          python webapp/test-classification-gallery.py site
+          python webapp/test-classification-guide.py site
       - name: Browser smoke test
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
           python -m http.server 8765 --directory site >/tmp/eppa-http.log 2>&1 &
           node webapp/browser-test.mjs
+          node webapp/classification-browser-test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: eppa-web-explorer

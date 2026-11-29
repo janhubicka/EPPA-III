@@ -1,0 +1,313 @@
+[
+  {
+    "id": "1-cycle",
+    "case": "1",
+    "code": "DUW",
+    "selection": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "title": "C₅ · A = B",
+    "caption": "Five vertices, and every partial automorphism extends."
+  },
+  {
+    "id": "1-rook",
+    "case": "1",
+    "code": "HEhbtjK",
+    "selection": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "title": "R₃ · A = B",
+    "caption": "Three rows and three columns. A rook's idea of a perfect day."
+  },
+  {
+    "id": "1-cliques",
+    "case": "1",
+    "code": "EQhO",
+    "selection": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "title": "2K₃ · A = B",
+    "caption": "Two equal cliques; their complement is homogeneous too."
+  },
+  {
+    "id": "2-triangular",
+    "case": "2",
+    "code": "I~qkzXZLw",
+    "selection": [
+      0,
+      2,
+      4,
+      6,
+      7,
+      9
+    ],
+    "title": "T(5) and L(K₂,₃)",
+    "caption": "The six selected vertices represent the six edges of K₂,₃."
+  },
+  {
+    "id": "3a-double",
+    "case": "3a",
+    "code": "IoCOOL?GG",
+    "selection": [
+      0,
+      1,
+      2,
+      8,
+      9
+    ],
+    "title": "Disjoint double of C₅",
+    "caption": "One copy of the pentagon is selected."
+  },
+  {
+    "id": "3a-taylor",
+    "case": "3a",
+    "code": "IukAHLUJO",
+    "selection": [
+      0,
+      1,
+      2,
+      6,
+      7
+    ],
+    "title": "Taylor double of C₅",
+    "caption": "Two pentagons with the cross-layer adjacencies prescribed by the Taylor construction."
+  },
+  {
+    "id": "3b-cover",
+    "case": "3b",
+    "code": "K{fw?DbWwuBX",
+    "selection": [
+      0,
+      5,
+      8,
+      9,
+      10,
+      11
+    ],
+    "title": "A generalised clique cover of 3K₂",
+    "caption": "X is empty and Y is complete: three matched pairs of cliques, joined off the diagonal."
+  },
+  {
+    "id": "3c-matching",
+    "case": "3c",
+    "code": "I~}AHKVBw",
+    "selection": [
+      0,
+      4,
+      6,
+      7,
+      8
+    ],
+    "title": "Two K₅ joined by a perfect matching",
+    "caption": "The selected graph A consists of K₂ and K₃."
+  },
+  {
+    "id": "4a",
+    "case": "4a",
+    "code": "GCrb`o",
+    "selection": [
+      0,
+      2,
+      4,
+      6
+    ],
+    "title": "Wagner graph",
+    "caption": "Two disjoint edges make up A."
+  },
+  {
+    "id": "4b",
+    "case": "4b",
+    "code": "Is?HGtcU?",
+    "selection": [
+      0,
+      2,
+      3,
+      6,
+      7
+    ],
+    "title": "Pentagonal prism",
+    "caption": "One pentagon is selected."
+  },
+  {
+    "id": "4c",
+    "case": "4c",
+    "code": "Is`b?{]]?",
+    "selection": [
+      0,
+      1,
+      3,
+      5,
+      7
+    ],
+    "title": "Complement of C₅[K₂]",
+    "caption": "A pentagon inside the ten-vertex graph B."
+  },
+  {
+    "id": "4d",
+    "case": "4d",
+    "code": "QtaG?C@?jEIFQcPWdO@I@ECGS_W",
+    "selection": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      14,
+      15,
+      16,
+      17
+    ],
+    "title": "R₃ prism",
+    "caption": "A is the nine-vertex rook graph."
+  },
+  {
+    "id": "4e",
+    "case": "4e",
+    "code": "QtaIA@@O`E@T@UCLdA@H@EOGU?W",
+    "selection": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      14,
+      15,
+      16,
+      17
+    ],
+    "title": "R₃ and its complement with matching",
+    "caption": "The selected nine vertices form R₃."
+  },
+  {
+    "id": "4f",
+    "case": "4f",
+    "code": "Q}aKSMoQYRGvPmMUFJ@kNL`x~_?",
+    "selection": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      9,
+      11,
+      13,
+      15
+    ],
+    "title": "Complement of R₃[K₂]",
+    "caption": "Another way for R₃ to find an EPPA witness of twice its size."
+  },
+  {
+    "id": "4g",
+    "case": "4g",
+    "code": "K}iWBDRIol@r",
+    "selection": [
+      0,
+      1,
+      4,
+      7,
+      9,
+      10
+    ],
+    "title": "Icosahedral graph",
+    "caption": "A is C₅ ⊔ K₁."
+  },
+  {
+    "id": "4h",
+    "case": "4h",
+    "code": "O~aKYPDOxQBHHIGeacocj",
+    "selection": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      10,
+      12,
+      15
+    ],
+    "title": "Rook graph R₄",
+    "caption": "A maximal selection of ten vertices."
+  },
+  {
+    "id": "4i",
+    "case": "4i",
+    "code": "OsaBA`GP@`dIHWEcas_]O",
+    "selection": [
+      0,
+      1,
+      2,
+      3,
+      8,
+      9,
+      11,
+      12,
+      13,
+      14
+    ],
+    "title": "Clebsch graph",
+    "caption": "One of the maximal selections of ten vertices."
+  },
+  {
+    "id": "4j",
+    "case": "4j",
+    "code": "S~rLTMYdW?LPXRUJIbXatKjSNM?XrGFo{",
+    "selection": [
+      0,
+      1,
+      6,
+      9,
+      12,
+      13,
+      15,
+      16,
+      17,
+      18
+    ],
+    "title": "Johnson graph J(6,3)",
+    "caption": "A is the Petersen graph. A familiar face in a larger graph."
+  },
+  {
+    "id": "4k",
+    "case": "4k",
+    "code": "Z~~vnZjvUtw~nSmis{{k~a^||QBtQJNHLU[VQ^BxkFnDK\\zEEvn@Tn^_Tn^w",
+    "selection": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      17,
+      18,
+      19,
+      20,
+      21
+    ],
+    "title": "Schläfli graph",
+    "caption": "A maximal selection of sixteen vertices."
+  }
+]

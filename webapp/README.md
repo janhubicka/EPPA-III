@@ -252,3 +252,28 @@ browser navigation. Classification labels in the graph inspector link
 to the corresponding guide anchors. Later educational illustrations can
 be added here without changing the research-facing catalogue landing
 page or its existing mascot.
+
+### Illustrated guide
+
+The classification page includes nineteen examples: all three main
+homogeneous forms, one triangular graph, both doubling constructions,
+a generalised clique cover, two cliques with a matching, and every
+sporadic case. The build-time generator reads the original graph6
+labellings, exact stored maximal selections, and completed pair-case
+annotations from the already verified published snapshot. It draws
+every edge of B, highlights exactly the vertices and induced edges
+of A, and includes a separate view of A (except when A=B). The
+Petersen example uses its standard drawing and the exact selected
+Petersen graph inside J(6,3).
+
+Every illustration is an ordinary link restoring the precise labelled
+pair. The figures are static inline SVG, requiring neither new image
+downloads nor an additional catalogue scan in the browser. An
+independent Python test reconstructs the adjacency matrices from
+graph6, validates every SVG vertex, edge, coordinate endpoint and
+highlight, checks the case annotation, and checks both exact pair
+links. Browser tests cover the responsive layout and opening an
+illustrated selection. No census data are modified. To regenerate
+the guide from source, copy the template classification.html into
+a verified site snapshot and run
+`node webapp/build-classification-gallery.mjs site`.

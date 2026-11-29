@@ -97,6 +97,10 @@ jobs:
           p.write_text(json.dumps(m,indent=2)+'\n')
           PY
           python scripts/eppa_site_storage.py verify site
+      - name: Generate and independently audit the exact theorem illustrations
+        run: |
+          node webapp/build-classification-gallery.mjs site
+          python webapp/test-classification-gallery.py site
       - name: Browser smoke tests on the compressed snapshot
         run: |
           npm install --no-save --no-package-lock playwright
