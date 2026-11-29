@@ -123,3 +123,51 @@ def solve(H,index):
         A.add_edges_from(H.subgraph(S).edges())
         rows.append(dict(selected_vertices=S,subgraph_graph6=code(A)))
     return dict(status="complete",method="exact-triangular-line-graph",witnesses=rows)
+
+
+def root_codes_for_selections(model,rows,index):
+    """The exact ambient orbits are the isomorphism types of root graphs."""
+    codes=[]
+    for row in rows:
+        F=nx.empty_graph(model["root_order"])
+        F.add_edges_from(model["pairs"][v] for v in row["selected_vertices"])
+        codes.append(code(F))
+    unique=canonical_codes(codes,index)
+    if len(unique)!=len(rows):
+        raise ValueError("duplicate triangular selection orbit")
+    return unique
+
+def obstacles(H,model,index):
+    """Exact minimal obstructions, without expanding positive subset orbits.
+
+    A root containing a triangle and a star contains either a triangle
+    with a pendant edge (paw), or a disjoint triangle and claw. The first
+    induced line-graph type is strict, and the second has a positive
+    realization by two disjoint triangles. This also works in complements.
+    """
+    inverse={p:v for v,p in enumerate(model["pairs"])}
+    def labels(edges):
+        return [inverse[tuple(sorted(e))] for e in edges]
+    def induced_code(S):
+        G=nx.Graph()
+        G.add_nodes_from(sorted(S))
+        G.add_edges_from(H.subgraph(S).edges())
+        return code(G)
+    triangle=[(0,1),(0,2),(1,2)]
+    pairs=[(triangle,[(0,1),(0,2),(0,3)],None)]
+    if model["root_order"]>=7:
+        pairs.append((triangle,[(3,4),(3,5),(3,6)],
+                      triangle+[(3,4),(3,5),(4,5)]))
+    rows=[]
+    for source,target,positive in pairs:
+        U,V=labels(source),labels(target)
+        S=sorted(set(U)|set(V))
+        s=induced_code(S)
+        c=canonical_codes([s],index)[0]
+        row=dict(selected_vertices=S,subgraph_graph6=s,canonical_graph6=c,
+                 strict=positive is None,
+                 partial_automorphism=[list(p) for p in zip(U,V)])
+        if positive is not None:
+            row["positive_vertices"]=sorted(labels(positive))
+        rows.append(row)
+    return rows

@@ -5,13 +5,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import networkx as nx
 from build_eppa_catalogue import index,read,induced
-from witness_io import read_witnesses
+from witness_io import read_witnesses,validate_obstacle_records
+import exact_triangular as T
 from regression_catalogue import compare
 from search_obstacles import run_host
 HERE=Path(__file__).resolve().parent
 def mask(S):return sum(1<<v for v in S)
-def run(rows):
-    parts=[]
+def run(rows,*,structural=True):
+    parts=[];ordinary=[];by={}
     for r in rows:
         if r["status"]!="complete" or r["minimum_vertices"]!=1:
             raise ValueError("obstacles require a complete unthresholded catalogue")
@@ -20,11 +21,20 @@ def run(rows):
             S=w["selected_vertices"]
             if sorted(set(S))!=S or not S or min(S)<0 or max(S)>=len(H) or induced(H,S)!=w["subgraph_graph6"]:
                 raise ValueError("invalid maximal selection")
+        if structural and r.get("method")=="exact-triangular-line-graph":
+            by[r["host_graph6"]]=triangular_host(r,H)
+            continue
+        ordinary.append(r)
         parts.append(" ".join(map(str,[r["host_graph6"],len(r["generators"]),*(v for p in r["generators"] for v in p),len(r["witnesses"]),*(mask(w["selected_vertices"]) for w in r["witnesses"])])))
-    p=subprocess.run([str(HERE/"obstacle-index")],input="\n".join(parts)+"\n",text=True,capture_output=True,check=True)
-    result=[json.loads(s) for s in p.stdout.splitlines()]
-    if [r["host_graph6"] for r in rows]!=[r["host_graph6"] for r in result]:
-        raise ValueError("obstruction index coverage mismatch")
+    if parts:
+        p=subprocess.run([str(HERE/"obstacle-index")],input="\n".join(parts)+"\n",text=True,capture_output=True,check=True)
+        result=[json.loads(s) for s in p.stdout.splitlines()]
+        if [r["host_graph6"] for r in ordinary]!=[r["host_graph6"] for r in result]:
+            raise ValueError("obstruction index coverage mismatch")
+        by.update((r["host_graph6"],r) for r in result)
+    if len(by)!=len(rows):
+        raise ValueError("duplicate or missing obstacle host")
+    result=[by[r["host_graph6"]] for r in rows]
     for r in result:
         H=read(r["host_graph6"]);seen=set()
         for o in r["obstacles"]:
@@ -53,10 +63,29 @@ def host_facts(H,gens,witnesses):
     return {"connected":nx.is_connected(H),"coconnected":nx.is_connected(nx.complement(H)),
             "primitive":primitive,"homogeneous":any(len(w["selected_vertices"])==n for w in witnesses)}
 
+def triangular_host(r,H):
+    model=T.recognize(H)
+    if model is None:
+        raise ValueError("triangular-method record does not recognize its host")
+    # Validate all original selections, then compare the complete root
+    # isomorphism list, including multiplicities, before using the theorem.
+    for w in r["witnesses"]:
+        S=w["selected_vertices"]
+        if sorted(set(S))!=S or not S or min(S)<0 or max(S)>=len(H) or induced(H,S)!=w["subgraph_graph6"]:
+            raise ValueError("invalid triangular maximal selection")
+    if T.root_codes_for_selections(model,r["witnesses"],index)!=T.maximal_root_codes(model["root_order"],index):
+        raise ValueError("incomplete triangular maximal orbit catalogue")
+    obstacles=T.obstacles(H,model,index)
+    validate_obstacle_records(dict(status="complete",obstacles_status="complete",obstacles=obstacles),H)
+    return {"host_graph6":r["host_graph6"],**host_facts(H,r["generators"],r["witnesses"]),
+            "obstacles":obstacles}
+
 def native_host(r,timeout,checkpoint=None,solver_digest=None):
     code=r["host_graph6"];H=read(code)
     if r["status"]!="complete" or r["minimum_vertices"]!=1:
         raise ValueError("comparison requires an unthresholded complete host")
+    if r.get("method")=="exact-triangular-line-graph":
+        return triangular_host(r,H)
     if checkpoint is not None:
         result=run_host(code,checkpoint,timeout,resume=True,solver_digest=solver_digest)
         if result["status"]!="complete":raise RuntimeError(f"{code}: {result}")

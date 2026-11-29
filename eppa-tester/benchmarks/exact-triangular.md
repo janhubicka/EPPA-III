@@ -77,3 +77,34 @@ checks the actual labelled hard pair and all transported orbits.
 The proof applies without a bound on m, but the implementation only
 enumerates root orders 5 through 9. The previous C++ optimizations
 remain experimental; no compiler flag is changed.
+
+
+## Minimal obstacles (including the publication sidecar)
+
+By the same characterization, a negative root edge set contains a
+triangle and a vertex of degree at least three. If any vertex of a
+triangle has an incident edge outside that triangle, the root contains
+a paw: a triangle with a pendant edge. Otherwise every triangle is a
+component, and a three-edge star is disjoint from a triangle. Both
+the paw and the disjoint union of a triangle and K1,3 are edge-minimal
+negative graphs. Hence there is one obstruction orbit for root orders
+5 and 6, and two for root orders at least 7.
+
+The line graph of the paw is K4 minus an edge. Its two overlapping
+triangles cannot both come from root triangles (two common root edges
+determine a unique triangle), nor both from root stars (two common
+edges determine their common endpoint, so the four edges would all
+meet). It is therefore a strict obstruction type. The line graph of
+the disjoint triangle and star is 2K3, also realized positively by two
+disjoint root triangles, so this second obstruction is embedding
+sensitive. Complementation preserves the assertions, including
+strictness. The certificate maps the three triangle edges onto the
+three star edges, with their union equal to the obstruction support.
+
+For catalogue rows explicitly solved by the triangular shortcut, the
+sidecar builder reconstructs the root model, compares the exact
+maximal root-orbit list and validates the induced selections and
+partial maps. It then obtains the minimal obstructions from these two
+formulas rather than enumerating the enormous positive orbits. No
+change is made for other methods. The smaller cases are compared with
+the independent generic dual-of-maxima obstacle index.

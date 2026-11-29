@@ -12,6 +12,7 @@ import networkx as nx
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import build_eppa_catalogue as C
 import exact_triangular as T
+import build_obstacles as O
 from benchmarks.profile_complement_pairs import equal_orbits,marked_keys
 
 # Both exact original source labellings of the formerly timed-out pair.
@@ -98,6 +99,25 @@ def main():
                 Counter(len(w["selected_vertices"]) for w in row["witnesses"])==counts and
                 equal_orbits(s,row["witnesses"],direct) and
                 len(marked_keys(s,row["witnesses"]))==20,"hard-pair orbit check failed")
+    # The structural publication route must agree with the generic
+    # dual of maxima on smaller triangular hosts, including complements.
+    for m in (5,6,7):
+        for G in (model(m),nx.complement(model(m))):
+            s=C.g6(G)
+            row=dict(host_graph6=s,minimum_vertices=1,
+                     generators=C.index([s])[0]["generators"],**T.solve(G,C.index))
+            fast=O.run([row])[0]
+            slow=O.run([row],structural=False)[0]
+            O.cross_check([fast],[slow])
+            require(Counter((len(o["selected_vertices"]),o["strict"]) for o in fast["obstacles"])==
+                    Counter([(4,True)]+([(6,False)] if m>=7 else [])),
+                    "wrong triangular obstacle types")
+    for row in rows:
+        result=O.run([row])[0]
+        require(result["primitive"] and not result["homogeneous"] and
+                Counter((len(o["selected_vertices"]),o["strict"]) for o in result["obstacles"])==
+                Counter([(4,True),(6,False)]),"hard-pair obstacle check failed")
+    print("TRIANGULAR_OBSTACLES_VERIFIED",dict(generic_comparisons=6,hard_pair_hosts=2),flush=True)
     print("TRIANGULAR_EXACT_VERIFIED",dict(orbits=20,sizes=dict(sorted(counts.items())),
           independent_triangle_free_types=1897,generic_comparisons=6,
           elapsed=round(time.monotonic()-start,3)),flush=True)
