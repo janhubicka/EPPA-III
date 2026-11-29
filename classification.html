@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theorem 1.2 — Interactive classification · EPPA III</title>
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="stylesheet" href="style.css?v=classification-guide-1">
+</head>
+<body class="classification-page">
+<main class="theorem-main">
+  <nav class="theorem-nav" aria-label="Page navigation"><a href="index.html">← EPPA witness database</a><a href="https://github.com/janhubicka/EPPA-III/wiki/Small-Witness-Classification">Technical statement and definitions</a></nav>
+  <div class="theorem-intro">
+    <p class="eyebrow">EPPA III · An interactive guide</p>
+    <h1>Graphs with small EPPA witnesses</h1>
+    <p class="theorem-subtitle">Theorem 1.2 · The half-size classification</p>
+    <p class="muted">Companion to the forthcoming paper by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička.</p>
+  </div>
+  <section class="panel theorem-statement" aria-labelledby="statement-heading">
+    <div class="section-head"><h2 id="statement-heading">Statement of the theorem</h2><span class="muted">Up to complementation</span></div>
+    <p>Let <em>B</em> be a finite vertex-transitive graph and <em>A</em> a chosen nonempty induced subgraph of <em>B</em>. Assume</p>
+    <p class="theorem-equation">|V(B)| ≤ 2|V(A)|.</p>
+    <p>Then <em>B</em> is an EPPA witness for <em>A</em> precisely in the following cases, up to simultaneously complementing <em>A</em> and <em>B</em>. In the figure/model cases the selected copy is understood in the specified host.</p>
+    <div class="theorem-actions theorem-overview">
+      <a class="theorem-search" data-search="classified" href="index.html?occupancy=1%2F2&amp;classes=1%2C2%2C3a%2C3b%2C3c%2C4">All classified witnesses <span aria-hidden="true">→</span></a>
+      <a class="theorem-search" data-search="primitive" href="index.html?occupancy=1%2F2&amp;classes=1%2C2%2C3a%2C3b%2C3c%2C4&amp;group=primitive">Primitive classified witnesses <span aria-hidden="true">→</span></a>
+      <a class="theorem-search" data-search="imprimitive" href="index.html?occupancy=1%2F2&amp;classes=1%2C2%2C3a%2C3b%2C3c%2C4&amp;group=imprimitive">Imprimitive classified witnesses <span aria-hidden="true">→</span></a>
+    </div>
+    <p class="small muted">The links filter the structural forms of the host <em>B</em> and (unless otherwise indicated) maximal selections with occupancy at least one half. Families can overlap. A listed form of B is not a certificate that an arbitrary selected A has EPPA.</p>
+  </section>
+  <nav class="theorem-toc" aria-label="Theorem cases"><a href="#case-1">1 · Homogeneous</a><a href="#case-2">2 · Triangular</a><a href="#case-3">3 · Doubles and covers</a><a href="#case-4">4 · Sporadic</a><a href="#notation">Notation</a></nav>
+  <section class="panel theorem-family" id="case-1" aria-labelledby="heading-1">
+    <p class="case-number">Case 1</p><h2 id="heading-1">Homogeneous graphs</h2>
+    <p><em>B</em> is homogeneous: C<sub>5</sub>, R<sub>3</sub>, or a disjoint union sK<sub>t</sub> of equal-sized cliques (and their complements). <em>A</em> is any induced subgraph satisfying the occupancy hypothesis.</p>
+    <div class="theorem-actions"><a class="theorem-search" data-search="half-1" href="index.html?occupancy=1%2F2&amp;classes=1">Explore homogeneous graphs at ≥ ½ <span aria-hidden="true">→</span></a><a class="theorem-search" data-search="all-1" href="index.html?classes=1">All occupancies <span aria-hidden="true">→</span></a></div>
+    <p class="theorem-aside">A homogeneous host is its own witness. Some graphs are exceptionally self-sufficient.</p>
+  </section>
+  <section class="panel theorem-family" id="case-2" aria-labelledby="heading-2">
+    <p class="case-number">Case 2</p><h2 id="heading-2">Triangular graphs</h2>
+    <p><em>B</em> is T(n) = L(K<sub>n</sub>) for n ≥ 5, and <em>A</em> is the line graph of a triangle-free graph on n vertices, with the selected edges understood in the triangular host. In particular |V(B)| = n(n−1)/2 and |V(A)| ≤ ⌊n²/4⌋.</p>
+    <div class="theorem-actions"><a class="theorem-search" data-search="half-2" href="index.html?occupancy=1%2F2&amp;classes=2">Explore triangular graphs at ≥ ½ <span aria-hidden="true">→</span></a><a class="theorem-search" data-search="all-2" href="index.html?classes=2">All occupancies <span aria-hidden="true">→</span></a></div>
+  </section>
+  <section class="panel theorem-family" id="case-3" aria-labelledby="heading-3">
+    <p class="case-number">Case 3</p><h2 id="heading-3">Exactly two times as large</h2>
+    <p>|V(B)| = 2|V(A)|, and one of the following three alternatives holds.</p>
+    <article class="theorem-subcase" id="case-3a"><p class="case-number">3(a)</p><h3>Doubles and Taylor doubles</h3><p><em>A</em> is homogeneous, and <em>B</em> is the disjoint double 2A or the Taylor double of A.</p><div class="theorem-actions"><a class="theorem-search" data-search="half-3a" href="index.html?occupancy=1%2F2&amp;classes=3a">Explore doubles at ≥ ½ <span aria-hidden="true">→</span></a><a class="theorem-search" data-search="all-3a" href="index.html?classes=3a">All occupancies <span aria-hidden="true">→</span></a></div></article>
+    <article class="theorem-subcase" id="case-3b"><p class="case-number">3(b)</p><h3>Generalised clique covers</h3><p><em>A</em> is sK<sub>t</sub>, and <em>B</em> is a generalised clique cover with the selected half specified by its construction.</p>
+      <div class="theorem-actions"><a class="theorem-search" data-search="half-3b" href="index.html?occupancy=1%2F2&amp;classes=3b">Explore generalised clique covers at ≥ ½ <span aria-hidden="true">→</span></a><a class="theorem-search" data-search="all-3b" href="index.html?classes=3b">All occupancies <span aria-hidden="true">→</span></a></div>
+      <details class="theorem-explanation"><summary>What is a generalised clique cover?</summary><p>Take two labelled copies of sK<sub>t</sub> with cliques C<sub>i</sub> and D<sub>i</sub>, indexing the vertices of each clique by the same t coordinates. Each diagonal pair (C<sub>i</sub>, D<sub>i</sub>) has the same connection type X: empty, complete, a perfect matching of corresponding coordinates, or the complement of that matching. All off-diagonal pairs (C<sub>i</sub>, D<sub>j</sub>), i ≠ j, have the same type Y: empty or complete. The selected half is a copy of sK<sub>t</sub>. These cliques are maximal within the halves, not necessarily within the whole host.</p></details>
+    </article>
+    <article class="theorem-subcase" id="case-3c"><p class="case-number">3(c)</p><h3>Two cliques joined by a matching</h3><p><em>A</em> is the disjoint union of two nonempty cliques of distinct orders ℓ and k. <em>B</em> consists of two cliques of order ℓ+k joined by a perfect matching.</p><div class="theorem-actions"><a class="theorem-search" data-search="half-3c" href="index.html?occupancy=1%2F2&amp;classes=3c">Explore matched-clique hosts at ≥ ½ <span aria-hidden="true">→</span></a><a class="theorem-search" data-search="all-3c" href="index.html?classes=3c">All occupancies <span aria-hidden="true">→</span></a></div></article>
+  </section>
+  <section class="panel theorem-family" id="case-4" aria-labelledby="heading-4">
+    <p class="case-number">Case 4</p><h2 id="heading-4">The eleven sporadic cases</h2>
+    <p>In each row, the condition on the selected <em>A</em> is part of the theorem. Complementing the host also complements the selection. For the figure-model cases see the <a href="https://github.com/janhubicka/EPPA-III/blob/arxiv-computational-tools/eppa-tester/classification_templates.json">exact machine-readable templates</a>.</p>
+    <div class="theorem-actions"><a class="theorem-search" data-search="half-4" href="index.html?occupancy=1%2F2&amp;classes=4">Explore sporadic graphs at ≥ ½ <span aria-hidden="true">→</span></a><a class="theorem-search" data-search="all-4" href="index.html?classes=4">All occupancies <span aria-hidden="true">→</span></a></div>
+    <p class="small muted">The individual links open the exact labelled catalogue host (or its complement), showing all stored maximal EPPA selections, including those below half occupancy. The cards retain the theorem's restriction on A; a host lookup itself does not apply an occupancy limit.</p>
+    <div class="sporadic-grid">
+      <article class="sporadic-card" id="case-4a" data-sporadic="a">
+        <p class="case-number">4(a) <span>· 8 vertices</span></p>
+        <h3>Wagner graph</h3><p class="sporadic-model">The eight-vertex Möbius ladder.</p>
+        <p class="sporadic-selection"><strong>Selection A:</strong> 2K<sub>2</sub></p>
+        <div class="theorem-actions"><a class="theorem-search" data-orientation="original" href="index.html?host=GCrb%60o">Open host <span aria-hidden="true">→</span></a><a class="theorem-search" data-orientation="complement" href="index.html?host=GQyurg">Complement <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sporadic-card" id="case-4b" data-sporadic="b">
+        <p class="case-number">4(b) <span>· 10 vertices</span></p>
+        <h3>Pentagonal prism</h3><p class="sporadic-model">C<sub>5</sub> □ K<sub>2</sub></p>
+        <p class="sporadic-selection"><strong>Selection A:</strong> C<sub>5</sub></p>
+        <div class="theorem-actions"><a class="theorem-search" data-orientation="original" href="index.html?host=Is%3FHGtcU%3F">Open host <span aria-hidden="true">→</span></a><a class="theorem-search" data-orientation="complement" href="index.html?host=I~zLa%5BvFw">Complement <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sporadic-card" id="case-4c" data-sporadic="c">
+        <p class="case-number">4(c) <span>· 10 vertices</span></p>
+        <h3>Complement of the pentagon clique extension</h3><p class="sporadic-model">Complement of C<sub>5</sub>[K<sub>2</sub>].</p>
+        <p class="sporadic-selection"><strong>Selection A:</strong> C<sub>5</sub></p>
+        <div class="theorem-actions"><a class="theorem-search" data-orientation="original" href="index.html?host=Is%60b%3F%7B%5D%5D%3F">Open host <span aria-hidden="true">→</span></a><a class="theorem-search" data-orientation="complement" href="index.html?host=I~rH%60cNBw">Complement <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sporadic-card" id="case-4d" data-sporadic="d">
+        <p class="case-number">4(d) <span>· 18 vertices</span></p>
+        <h3>Rook graph prism</h3><p class="sporadic-model">R<sub>3</sub> □ K<sub>2</sub></p>
+        <p class="sporadic-selection"><strong>Selection A:</strong> R<sub>3</sub></p>
+        <div class="theorem-actions"><a class="theorem-search" data-orientation="original" href="index.html?host=QtaG%3FC%40%3FjEIFQcPWdO%40I%40ECGS_W">Open host <span aria-hidden="true">→</span></a><a class="theorem-search" data-orientation="complement" href="index.html?host=Q%7Bf~~v%7Cu%5Eh%5CXncT%5Eh%5Exl%7DJvlw%5Ew">Complement <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sporadic-card" id="case-4e" data-sporadic="e">
+        <p class="case-number">4(e) <span>· 18 vertices</span></p>
+        <h3>Rook graph and its complement</h3><p class="sporadic-model">Joined by the perfect matching of corresponding vertices, not an arbitrary matching.</p>
+        <p class="sporadic-selection"><strong>Selection A:</strong> R<sub>3</sub></p>
+        <div class="theorem-actions"><a class="theorem-search" data-orientation="original" href="index.html?host=QtaIA%40%40O%60E%40T%40UCLdA%40H%40EOGU%3FW">Open host <span aria-hidden="true">→</span></a><a class="theorem-search" data-orientation="complement" href="index.html?host=Q%7Bf~vv%7B%7CVTZNneTnhzxf%7DJ%5El~%60w">Complement <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sporadic-card" id="case-4f" data-sporadic="f">
+        <p class="case-number">4(f) <span>· 18 vertices</span></p>
+        <h3>Complement of the rook clique extension</h3><p class="sporadic-model">Complement of R<sub>3</sub>[K<sub>2</sub>].</p>
+        <p class="sporadic-selection"><strong>Selection A:</strong> R<sub>3</sub></p>
+        <div class="theorem-actions"><a class="theorem-search" data-orientation="original" href="index.html?host=Q%7DaKSMoQYRGvPmMUFJ%40kNL%60x~_%3F">Open host <span aria-hidden="true">→</span></a><a class="theorem-search" data-orientation="complement" href="index.html?host=Q~~%7DEFBoxeEXKNKN%60x_%5DXBK%7BKrw">Complement <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sporadic-card" id="case-4g" data-sporadic="g">
+        <p class="case-number">4(g) <span>· 12 vertices</span></p>
+        <h3>Icosahedral graph</h3><p class="sporadic-model">The graph of the regular icosahedron.</p>
+        <p class="sporadic-selection"><strong>Selection A:</strong> A switching mate of C<sub>5</sub> ⊔ K<sub>1</sub></p>
+        <div class="theorem-actions"><a class="theorem-search" data-orientation="original" href="index.html?host=K%7DiWBDRIol%40r">Open host <span aria-hidden="true">→</span></a><a class="theorem-search" data-orientation="complement" href="index.html?host=K%7Di%5BAtfR%60tey">Complement <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sporadic-card" id="case-4h" data-sporadic="h">
+        <p class="case-number">4(h) <span>· 16 vertices</span></p>
+        <h3>Rook graph R₄</h3><p class="sporadic-model">The 4 × 4 rook graph.</p>
+        <p class="sporadic-selection"><strong>Selection A:</strong> An induced subgraph of R<sub>3</sub> ⊔ K<sub>1</sub> or L<sub>4,2</sub></p>
+        <div class="theorem-actions"><a class="theorem-search" data-orientation="original" href="index.html?host=O~aKYPDOxQBHHIGeacocj">Open host <span aria-hidden="true">→</span></a><a class="theorem-search" data-orientation="complement" href="index.html?host=O%7DzTdMYbY%5EKvUu%5B%5CfqpzR">Complement <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sporadic-card" id="case-4i" data-sporadic="i">
+        <p class="case-number">4(i) <span>· 16 vertices</span></p>
+        <h3>Clebsch graph</h3><p class="sporadic-model">Even binary vectors of length five, adjacent at Hamming distance four.</p>
+        <p class="sporadic-selection"><strong>Selection A:</strong> An induced subgraph of one of the five figure models</p>
+        <div class="theorem-actions"><a class="theorem-search" data-orientation="original" href="index.html?host=OsaBA%60GP%40%60dIHWEcas_%5DO">Open host <span aria-hidden="true">→</span></a><a class="theorem-search" data-orientation="complement" href="index.html?host=O~zmumyl%5B%5EnS%5CTRrdfwf~">Complement <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sporadic-card" id="case-4j" data-sporadic="j">
+        <p class="case-number">4(j) <span>· 20 vertices</span></p>
+        <h3>Johnson graph J(6,3)</h3><p class="sporadic-model">Three-element subsets of a six-element set, adjacent when they intersect in two elements.</p>
+        <p class="sporadic-selection"><strong>Selection A:</strong> A switching mate of the Petersen graph</p>
+        <div class="theorem-actions"><a class="theorem-search" data-orientation="original" href="index.html?host=S~rLTMYdW%3FLPXRUJIbXatKjSNM%3FXrGFo%7B">Open host <span aria-hidden="true">→</span></a><a class="theorem-search" data-orientation="complement" href="index.html?host=S~rLTMYd%5B%3FLRXZUZIrYFoJM%5BxYplYg%7D%5Bo">Complement <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sporadic-card" id="case-4k" data-sporadic="k">
+        <p class="case-number">4(k) <span>· 27 vertices</span></p>
+        <h3>Schläfli graph</h3><p class="sporadic-model">The standard 27-line model.</p>
+        <p class="sporadic-selection"><strong>Selection A:</strong> An induced subgraph of one of the fourteen figure models</p>
+        <div class="theorem-actions"><a class="theorem-search" data-orientation="original" href="index.html?host=Z~~vnZjvUtw~nSmis%7B%7Bk~a%5E%7C%7CQBtQJNHLU%5BVQ%5EBxkFnDK%5CzEEvn%40Tn%5E_Tn%5Ew">Open host <span aria-hidden="true">→</span></a><a class="theorem-search" data-orientation="complement" href="index.html?host=Z%7BeCKA%40_C%3FiiTISqIUAYPRKPJQATW%40iP%5BspUKse%60dWwDi%5BPJJXCIriGDUyG%3F">Complement <span aria-hidden="true">→</span></a></div>
+      </article>
+    </div>
+    <p class="theorem-aside">Eleven exceptions, twenty-two labelled hosts including complements. Even the exceptions come in pairs.</p>
+  </section>
+  <section class="panel theorem-family" id="beyond-half"><p class="eyebrow">Beyond the theorem</p><h2>What happens below one half?</h2><p>The classification does not assert that the listed forms exhaust EPPA witnesses at smaller occupancies. Search for hosts outside the listed forms at other thresholds.</p><div class="theorem-actions"><a class="theorem-search" data-search="outside-third" href="index.html?occupancy=1%2F3&amp;classes=other">Unlisted hosts at ≥ ⅓ <span aria-hidden="true">→</span></a><a class="theorem-search" data-search="outside-quarter" href="index.html?occupancy=1%2F4&amp;classes=other">Unlisted hosts at ≥ ¼ <span aria-hidden="true">→</span></a><a class="theorem-search" data-search="outside-all" href="index.html?classes=other">All unlisted hosts <span aria-hidden="true">→</span></a></div></section>
+  <section class="panel theorem-family" id="notation"><h2>Notation</h2>
+    <dl class="theorem-notation"><dt>K<sub>n</sub>, C<sub>n</sub>, ⊔</dt><dd>Complete graph, cycle and disjoint union. Complementation reverses adjacency of distinct vertices.</dd><dt>L(F), T(n)</dt><dd>The line graph of F has its edges as vertices; two vertices are adjacent exactly when those edges intersect. T(n) = L(K<sub>n</sub>).</dd><dt>L<sub>r,s</sub>, R<sub>n</sub>, □</dt><dd>Lattice graph K<sub>r</sub> □ K<sub>s</sub>; R<sub>n</sub> = L<sub>n,n</sub>. In a Cartesian product an edge changes exactly one coordinate along an edge of that factor.</dd><dt>F[K<sub>t</sub>]</dt><dd>Replace each vertex of F by a clique of order t and every edge by a complete bipartite connection.</dd><dt>Taylor double</dt><dd>Two copies of the vertex set; within each layer adjacency agrees with F. Across layers distinct underlying vertices are adjacent exactly when nonadjacent in F. Corresponding vertices are nonadjacent.</dd><dt>Seidel switching</dt><dd>Reverse adjacency across a cut, leaving both induced sides unchanged. Switching equivalence also allows graph isomorphism.</dd></dl>
+  </section>
+  <footer>Web-friendly rendering of the manuscript statement, not a substitute for the paper. <a href="https://github.com/janhubicka/EPPA-III/wiki/Small-Witness-Classification">Technical reference</a> · <a href="index.html">Return to the catalogue</a>.</footer>
+</main>
+</body>
+</html>

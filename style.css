@@ -62,3 +62,42 @@
 .search-footer p{margin:0;flex:1}
 .search-footer>div{display:flex;flex-wrap:wrap;gap:6px}
 @media(max-width:800px){.search-mode,.optional-limits,.guide-grid{grid-template-columns:1fr;gap:8px}.search-footer{align-items:flex-start;flex-direction:column}.advanced-filters>summary span{display:block;margin-left:16px}}
+
+/* Classification guide: restrained on the catalogue, a little more
+   editorial on its own page. Ordinary anchors retain native navigation. */
+.classification-entry{display:flex;align-items:baseline;gap:7px 14px;flex-wrap:wrap;margin:8px 0 14px;padding:9px 12px;border-left:3px solid var(--accent);background:#f2f8f5;border-radius:0 6px 6px 0}
+.classification-entry a{font-size:14px;text-underline-offset:3px}
+.theorem-main{max-width:1060px;padding-top:28px}
+.theorem-nav{display:flex;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;font-size:13px;font-weight:600;margin-bottom:28px}
+.theorem-intro{margin-bottom:20px}
+.theorem-intro h1{max-width:800px}
+.theorem-subtitle{font-size:18px;font-weight:650;color:var(--accent);margin:8px 0}
+.theorem-statement{padding:22px 26px;border-top:3px solid var(--accent)}
+.theorem-equation{text-align:center;font:600 22px/1.6 Georgia,serif;letter-spacing:.02em;margin:13px 0}
+.theorem-toc{display:flex;flex-wrap:wrap;gap:8px 20px;padding:16px 2px;font-size:13px;font-weight:600}
+.theorem-family{margin:0 0 14px;padding:22px 26px;scroll-margin-top:16px}
+.case-number{color:var(--accent);font-size:12px;letter-spacing:.065em;font-weight:700;margin:0 0 3px}
+.case-number span{color:var(--muted);font-weight:500;letter-spacing:0}
+.theorem-family h2{font-size:22px;margin-bottom:8px}
+.theorem-family p,.theorem-statement p{max-width:85ch}
+.theorem-actions{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 17px;margin:12px 0 4px}
+.theorem-search{font-size:13px;font-weight:650;text-decoration-thickness:1px;text-underline-offset:3px}
+.theorem-search:focus-visible,.theorem-nav a:focus-visible,.theorem-toc a:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:3px}
+.theorem-overview{padding:9px 0 5px;border-top:1px solid var(--line);margin-top:14px}
+.theorem-aside{font:italic 13px/1.6 Georgia,serif;color:var(--muted);margin-top:14px}
+.theorem-subcase{padding:16px 0 8px;border-top:1px solid var(--line);margin-top:15px;scroll-margin-top:16px}
+.theorem-subcase h3{font-size:18px}
+.theorem-explanation{background:#f5f8f7;border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin-top:12px}
+.theorem-explanation summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:650}
+.theorem-explanation p{font-size:14px}
+.sporadic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.sporadic-card{border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0;display:flex;flex-direction:column;background:#fbfcfb;scroll-margin-top:16px}
+.sporadic-card:target,.theorem-subcase:target,.theorem-family:target{outline:2px solid #8ab9ab;outline-offset:2px}
+.sporadic-card h3{font-size:17px;line-height:1.35}
+.sporadic-model{color:var(--muted);font-size:13px}
+.sporadic-selection{font-size:14px;margin:4px 0 14px}
+.sporadic-card .theorem-actions{margin-top:auto}
+.theorem-notation{display:grid;grid-template-columns:minmax(100px,150px) minmax(0,1fr);gap:12px 18px;margin:14px 0 4px;font-size:14px}
+.theorem-notation dt{font-weight:650}
+.theorem-notation dd{margin:0}
+@media(max-width:680px){.theorem-main{padding-top:18px}.theorem-nav{margin-bottom:20px}.theorem-family,.theorem-statement{padding:17px}.sporadic-grid{grid-template-columns:1fr}.theorem-notation{grid-template-columns:1fr;gap:5px}.theorem-notation dd{margin-bottom:9px}.theorem-family h2{font-size:19px}.classification-entry{gap:3px}}

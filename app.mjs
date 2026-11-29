@@ -2,7 +2,7 @@ import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinim
 import {mountGraphEditor} from './graph-editor.mjs';
 import {NamedGraphs,graphLayout} from './layouts.mjs';
 import {loadShardIndex,exactRecord,loadStorage,readDataJSON} from './catalogue-io.mjs';
-import {parseSearchURL,buildSearchURL} from './search-url.mjs';
+import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs?v=render-settings-1';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
 const base=new URL('catalogue/',location.href).href.replace(/\/$/,'');
@@ -15,6 +15,7 @@ const caseCache=new Map(),coherenceCache=new Map(),pageSize=25;
 let browserShards={},catalogueHosts={},catalogueReady=false,packed=false;
 let searchMeter={checked:0,total:0,mode:'occupancy',n:null,exact:false};
 let pendingLink=null,catalogueLimit=25,availableOrders=Array.from({length:25},(_,i)=>i+1),submittedSearchURL=null;
+let rendering={...DEFAULT_RENDERING};
 const filterCache=new Map(),obstacleCache=new Map();
 let hostObstacles=[],obstacleToken=0;
 const blockCache=new Map(),defaultLayoutCache=new Map(),hostNameCache=new Map();
@@ -239,14 +240,14 @@ function runSearch(e,historyMode='push'){
   const url=buildSearchURL(location.href,{mode,query,
     vertices:mode==='host'&&pendingLink?.host===query?pendingLink.selected:null,
     order:mode!=='host'&&$('limitOrder').checked?[min,max]:null,
-    occupancy:mode!=='host'&&$('limitOccupancy').checked?ratio.trim():null,...filters});
+    occupancy:mode!=='host'&&$('limitOccupancy').checked?ratio.trim():null,...filters,rendering});
   if(url.href!==location.href){
     if(historyMode==='replace')history.replaceState(null,'',url);
     else history.pushState(null,'',url);
   }
   submittedSearchURL=new URL(url);submittedSearchURL.hash='';
   $('copySearchLink').disabled=false;
-  setText('searchLinkNote','The address bar contains the last submitted search. Share it with a colleague.');
+  setText('searchLinkNote','The address bar contains the last submitted search and drawing preferences. Share it with a colleague.');
   stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);++loadGeneration;
   variantWorker=rankWorker=checkWorker=null;state.active=null;drag=null;++obstacleToken;
   $('detail').hidden=true;$('emptyState').hidden=false;
@@ -275,7 +276,7 @@ function runSearch(e,historyMode='push'){
 }
 function listCases(id,title,cases,note){
   const p=$(id);p.replaceChildren();const h=document.createElement('strong');h.textContent=title;p.append(h);
-  if(cases?.length){const u=document.createElement('ul');for(const c of cases){const l=document.createElement('li'),a=document.createElement('a'),m=c.match(/Case\s+([1-4])/);a.href=wiki+'Small-Witness-Classification'+(m?'#case-'+m[1]:'');a.textContent=c;l.append(a);u.append(l);}p.append(u);}
+  if(cases?.length){const u=document.createElement('ul');for(const c of cases){const l=document.createElement('li'),a=document.createElement('a'),m=c.match(/Case\s+([1-4])(?:\(([a-k])\))?/);a.href='classification.html'+(m?'#case-'+m[1]+(m[2]||''):'');a.textContent=c;l.append(a);u.append(l);}p.append(u);}
   if(note){const t=document.createElement('div');t.textContent=note;p.append(t);}
 }
 function pairAnnotation(){
@@ -415,13 +416,12 @@ function updateBlockControls(){
   setText('blockStatus',state.blockError?'Block systems unavailable: '+state.blockError:
     systems.length?(systems.length+' nontrivial block system'+(systems.length===1?'':'s')):
     'Primitive: no nontrivial blocks.');
+  if(state.blockPreferenceMissing)$('blockStatus').textContent+=' Saved partition unavailable; showing the default.';
   updateBlockLegend();
 }
 function setupBlocks(record){
-  // Preserve a particular partition across equal-labelled views (e.g.
-  // complementation), rather than reusing an unrelated numeric index.
-  const old=state.blockSystems[Number($('blockSystem').value)];
-  const preferred=old?partitionKey(old):null;
+  // A stored partition belongs to its exact graph6 labelling, not an ordinal.
+  const preferred=rendering.blockHost===record.host_graph6?rendering.blockSystem:null;
   state.blockSystems=[];state.blockError='';
   try{
     state.blockSystems=cachedBlocks(record,state.A);
@@ -432,6 +432,7 @@ function setupBlocks(record){
   });
   const same=preferred===null?-1:state.blockSystems.findIndex(b=>partitionKey(b)===preferred);
   if(state.blockSystems.length)select.value=String(same>=0?same:0);
+  state.blockPreferenceMissing=preferred!==null&&same<0;
   updateBlockControls();
 }
 function drawBlockOverlay(svg,P,system,radius){
@@ -452,8 +453,8 @@ function drawBlockOverlay(svg,P,system,radius){
     }));
   }
 }
-$('showBlocks').onchange=()=>{updateBlockControls();if(state.active){renderGraph();renderObstacle();}};
-$('blockSystem').onchange=()=>{updateBlockLegend();if(state.active){if($('layout').value==='blocks'){applyGraphLayout();renderSelection();rankVariants(true);}else{renderGraph();renderObstacle();}}};
+$('showBlocks').onchange=()=>{rendering.blocks=$('showBlocks').checked;syncRenderingURL();updateBlockControls();if(state.active){renderGraph();renderObstacle();}};
+$('blockSystem').onchange=()=>{if(!state.active)return;const system=state.blockSystems[Number($('blockSystem').value)];if(system){rendering.blockHost=state.active.record.host_graph6;rendering.blockSystem=partitionKey(system);state.blockPreferenceMissing=false;syncRenderingURL();}updateBlockControls();if($('layout').value==='blocks'){applyGraphLayout();renderSelection();rankVariants(true);}else{renderGraph();renderObstacle();}};
 
 function open(item,selected=null){
   const token=++loadGeneration;++obstacleToken;hostObstacles=[];$('jumpObstacles').textContent='EPPA obstacles';$('obstacleDetail').hidden=true;setText('obstacleCount','');setText('obstaclesStatus','');stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);clearTimeout(checkTimer);
@@ -466,7 +467,7 @@ function open(item,selected=null){
   setText('hostCode',r.host_graph6);loadHostFacts(r,token);if($('obstaclesPanel').open)loadObstacles();setText('hostKind',r.status==='complete'?'EPPA WITNESS B · COMPLETE':'EPPA WITNESS B · '+r.status.toUpperCase());
   $('complement').disabled=!r.complement_graph6||r.complement_graph6===r.host_graph6;
   $('orbit').replaceChildren();
-  const query=item.matches.some(w=>w.query_embedding);$('showQueryLabel').hidden=!query;$('showQuery').checked=query;
+  const query=item.matches.some(w=>w.query_embedding);$('showQueryLabel').hidden=!query;$('showQuery').checked=query&&rendering.highlightQuery;
   if(item.matches.length>1)$('orbit').append(option('All matching orbits','all'));
   item.matches.forEach((w,i)=>$('orbit').append(option('#'+(i+1)+' · '+w.selected_vertices.length+' vertices',String(i))));
   $('orbit').disabled=!item.matches.length;if(item.matches.length)$('orbit').value='0';
@@ -603,6 +604,18 @@ function toggle(i){
   state.selected=[...S].sort((a,b)=>a-b);state.manual=true;state.known=false;state.repIndex=-1;state.checkedMaximal=null;
   renderSelection();status('coherence','unknown');setText('coherenceReason','Custom selection: click Check selection.');
 }
+function syncRenderingURL(){
+  if(!submittedSearchURL)return;
+  const url=writeRenderingURL(new URL(location.href),rendering);
+  if(url.href!==location.href)history.replaceState(null,'',url);
+  submittedSearchURL=new URL(url);submittedSearchURL.hash='';
+}
+function restoreRendering(preferences){
+  rendering={...preferences};
+  $('layout').value=rendering.layout;
+  $('showBlocks').checked=rendering.blocks;
+  $('showQuery').checked=rendering.highlightQuery;
+}
 function resetForm(){
   $('searchForm').reset();
   $('min').value=String(availableOrders[0]);$('max').value=String(catalogueLimit);
@@ -622,7 +635,7 @@ function restoreSearchURL(){
     setText('searchLinkNote','Invalid search link. Choose search settings and submit again.');
     msg('Invalid search link: '+e.message);return;
   }
-  resetForm();pendingLink=null;
+  resetForm();pendingLink=null;restoreRendering(s.rendering);
   $('mode').value=s.mode;$('query').value=s.query;
   if(s.order){$('limitOrder').checked=true;$('min').value=String(s.order[0]);$('max').value=String(s.order[1]);}
   if(s.occupancy!==null){$('limitOccupancy').checked=true;$('ratio').value=s.occupancy;}
@@ -668,7 +681,9 @@ $('shareSelection').onclick=()=>{
   const url=new URL(location.href);url.search='';url.hash='';
   url.searchParams.set('host',state.active.record.host_graph6);
   url.searchParams.set('vertices',state.selected.join(','));
-  copy(url.href,'Copy selection link:');
+  const view={...rendering};
+  if(view.blockHost!==state.active.record.host_graph6){view.blockHost=null;view.blockSystem=null;}
+  copy(writeRenderingURL(url,view).href,'Copy selection link:');
 };
 $('coherentOnly').onchange=()=>{if($('coherentOnly').checked)$('noncoherentOnly').checked=false;updateFilterSummary();};
 $('noncoherentOnly').onchange=()=>{if($('noncoherentOnly').checked)$('coherentOnly').checked=false;updateFilterSummary();};
@@ -681,8 +696,8 @@ $('copySearchLink').onclick=()=>{if(submittedSearchURL)copy(submittedSearchURL.h
 $('stop').onclick=()=>{stop(searchWorker);searchWorker=null;$('stop').disabled=true;showSearchMeter('stopped');msg('Search stopped; displayed results are partial.');};
 $('prevPage').onclick=()=>{if(state.page>0){state.page--;renderResults();}};
 $('nextPage').onclick=()=>{if((state.page+1)*pageSize<state.results.length){state.page++;renderResults();}};
-$('layout').onchange=()=>{if(!state.active)return;applyGraphLayout();renderSelection();rankVariants(true);};
-$('orbit').onchange=startVariants;$('showQuery').onchange=()=>{if(state.ranked.length){applyVariant(state.variant);rankVariants(true);}};
+$('layout').onchange=()=>{rendering.layout=$('layout').value;syncRenderingURL();if(!state.active)return;applyGraphLayout();renderSelection();rankVariants(true);};
+$('orbit').onchange=startVariants;$('showQuery').onchange=()=>{rendering.highlightQuery=$('showQuery').checked;syncRenderingURL();if(state.ranked.length&&!state.manual){applyVariant(state.variant);rankVariants(true);}};
 $('edit').onchange=()=>{if($('edit').checked){setText('rankingStatus','Click vertices to toggle selection; dragging changes layout.');}};
 $('prevVariant').onclick=()=>applyVariant(state.variant-1);$('nextVariant').onclick=()=>applyVariant(state.variant+1);
 $('rerank').onclick=()=>{if(state.manual){state.manual=false;$('edit').checked=false;}if(!state.variants.length){startVariants();return;}rankVariants(true);};

@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EPPA witness database · Graphs with small EPPA witnesses</title>
-<link rel="stylesheet" href="style.css?v=search-guide-1">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="stylesheet" href="style.css?v=classification-guide-1">
 </head>
 <body>
 <header><div class="header-copy"><p class="eyebrow">EPPA III · Research companion</p><h1>EPPA witness database</h1><p class="lede">Explore pairs (A, B), where B is a vertex-transitive EPPA witness for the graph A. Browse all published witnesses, or narrow the search to a mathematical question.</p><nav class="reference-links" aria-label="Mathematical background"><a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#eppa-and-eppa-witnesses">What is EPPA?</a><a href="https://github.com/janhubicka/EPPA-III/wiki/Small-Witness-Classification">Theorem 1.2</a><a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#eppa-obstacles">EPPA obstacles</a><a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a></nav><p class="small muted">Companion to <em>Graphs with small EPPA witnesses</em> (forthcoming), by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička.</p></div><figure class="mascot"><img src="rehorek.png" alt="Řehořek, the group's AI research mascot"><figcaption>Web interface by Řehořek<br><span>AI-assisted research companion</span></figcaption></figure></header>
@@ -21,10 +22,11 @@
         <div><h3>3. Explore the classification</h3><p>Theorem 1.2 concerns pairs with occupancy at least 1/2. The first three examples turn on this threshold and select the relevant known forms of B (sporadic, primitive, or all listed forms). Below half occupancy, graphs outside these forms may occur; their appearance is not a counterexample to the theorem. The classification filter is on B, not an assertion about every chosen A.</p></div>
         <div><h3>4. Inspect a witness</h3><p>Click a result to see B, with the selected A highlighted in green. Choose an orbit of A or cycle through its embeddings. Drag vertices or change the layout. Under the drawing you can inspect the classification, copy graph6, check ordinary or coherent EPPA for a custom selection, and explore minimal EPPA obstacles. An unresolved bounded check is not a negative result.</p></div>
       </div>
-      <p class="small muted">Searches run in your browser. Results appear progressively; Stop retains partial results. After submitting a search (or clicking an example), copy the address bar or use Copy search link to share the exact filters. Opening the link restores and runs the search. The number of results counts distinct catalogue hosts B, not all their embeddings of A.</p>
-      <p><a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database">Mathematical background and definitions</a> · <a href="https://github.com/janhubicka/EPPA-III/wiki/Small-Witness-Classification">Full classification in Theorem 1.2</a></p>
+      <p class="small muted">Searches run in your browser. Results appear progressively; Stop retains partial results. After submitting a search (or clicking an example), copy the address bar or use Copy search link to share the exact filters. Opening the link restores and runs the search, with the saved drawing preferences. Blocks of imprimitivity are shown by default. The number of results counts distinct catalogue hosts B, not all their embeddings of A.</p>
+      <p><a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database">Mathematical background and definitions</a> · <a href="classification.html">Interactive classification in Theorem 1.2</a></p>
     </div>
   </details>
+  <p class="classification-entry"><a href="classification.html" id="classificationGuideLink"><strong>Theorem 1.2 — interactive classification</strong> <span aria-hidden="true">→</span></a><span class="small muted">Read the statement, explore each family, or open any of the eleven sporadic graphs and its complement.</span></p>
   <form id="searchForm">
     <div class="example-queries" aria-label="Example queries">
       <div class="section-head"><h3>Explore examples</h3><span class="muted small">One click sets the filters and searches.</span></div>
@@ -82,7 +84,7 @@
       <div class="filter-group"><a class="filter-title" href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#coherent-eppa">Coherence of the pair (A, B)</a><label class="check"><input type="checkbox" id="coherentOnly"> Coherent only</label><label class="check"><input type="checkbox" id="noncoherentOnly"> Non-coherent only</label><span class="small muted">Bounded checks; unresolved results are reported.</span></div>
     </div>
     <fieldset class="classification-filters">
-      <legend><a href="https://github.com/janhubicka/EPPA-III/wiki/Small-Witness-Classification">Theorem 1.2 — forms of B</a></legend>
+      <legend><a href="classification.html">Theorem 1.2 — forms of B</a></legend>
       <div class="classification-options"><label class="check"><input type="checkbox" id="class-1" checked> 1 · Homogeneous</label><label class="check"><input type="checkbox" id="class-2" checked> 2 · Triangular</label><label class="check"><input type="checkbox" id="class-3a" checked> 3(a) · Doubles / Taylor doubles</label><label class="check"><input type="checkbox" id="class-3b" checked> 3(b) · Generalized clique covers</label><label class="check"><input type="checkbox" id="class-3c" checked> 3(c) · Two cliques + matching</label><label class="check"><input type="checkbox" id="class-4" checked> 4 · Sporadic</label><label class="check"><input type="checkbox" id="class-other" checked> Outside classification</label><label class="check"><input type="checkbox" id="class-unknown" checked> Classification unresolved</label></div>
       <div class="classification-actions"><button type="button" id="classAll">All classes</button><button type="button" id="classOtherOnly">Only unlisted</button><span class="small muted">Select forms of B (overlaps allowed). The occupancy filter applies separately to A. Unlisted means no listed form, not a counterexample at occupancy below 1/2.</span></div>
     </fieldset>
@@ -105,7 +107,7 @@
         <label id="showQueryLabel" class="check" hidden><input type="checkbox" id="showQuery"> Highlight query copy</label>
         <label class="check"><input type="checkbox" id="edit"> Edit selection</label>
       </div>
-      <div class="tools block-controls"><label class="check"><input type="checkbox" id="showBlocks"> Show blocks of imprimitivity</label><label id="blockSystemLabel" hidden>Block system<select id="blockSystem"></select></label><span id="blockStatus" class="small muted" role="status"></span></div>
+      <div class="tools block-controls"><label class="check"><input type="checkbox" id="showBlocks" checked> Show blocks of imprimitivity</label><label id="blockSystemLabel" hidden>Block system<select id="blockSystem"></select></label><span id="blockStatus" class="small muted" role="status"></span></div>
       <div class="tools nav"><button id="prevVariant">← Previous</button><span id="variantCount">—</span><button id="nextVariant">Next →</button><button id="rerank">Rank by layout</button><button id="saveSVG">Export SVG</button></div>
       <p class="small muted" id="rankingStatus"></p>
       <div class="weight"><label>Vertex weight<select id="weightVertex"></select></label><input id="weight" type="number" min=".01" max="100" step=".1" value="1" aria-label="Vertex goodness weight"><button id="setWeight">Apply weight</button><button id="saveLayout">Save layout</button><label class="upload">Load layout<input id="loadLayout" type="file" accept=".json,application/json"></label></div>
@@ -147,6 +149,6 @@
 </div>
 <footer>Data: <a href="https://doi.org/10.5281/zenodo.4010122">Holt–Royle, vertex-transitive graph census (CC BY 4.0)</a>. EPPA lists are up to ambient automorphism. Paper cases refer to Theorem 1.2 and require occupancy at least one half. <span id="snapshot"></span></footer>
 </main>
-<script type="module" src="app.mjs?v=search-links-1"></script>
+<script type="module" src="app.mjs?v=classification-guide-1"></script>
 </body>
 </html>
