@@ -17,12 +17,12 @@
     <div class="guide-content">
       <p><strong>What is in the database?</strong> Each result is a vertex-transitive graph B which is an EPPA witness for at least one nonempty induced subgraph A. We store all inclusion-maximal such A up to automorphisms of B. Every induced subgraph of such an A also has B as an EPPA witness. Both complement orientations are included. The coverage above tells you which orders are available.</p>
       <div class="guide-grid">
-        <div><h3>1. Choose a search</h3><p><strong>Browse witnesses:</strong> list the available graphs B and their maximal selections A. <strong>Find witnesses for A:</strong> enter a graph6 string or use the graph editor to draw A; the search tests whether A occurs inside a stored maximal selection. <strong>Look up B:</strong> enter the graph6 of a specific host, allowing isomorphic relabellings.</p></div>
+        <div><h3>1. Choose a search</h3><p><strong>Browse witnesses:</strong> list the available graphs B and their maximal selections A. <strong>Find witnesses for A:</strong> enter a graph6 string or use the graph editor to draw A; the search tests whether A occurs inside a stored maximal selection. <strong>Look up B:</strong> enter the graph6 of a particular graph B, allowing isomorphic relabellings.</p></div>
         <div><h3>2. Narrow the results</h3><p>Order means the number of vertices of B. Occupancy is |V(A)| / |V(B)|: for example, 1/2 requires A to have at least half as many vertices as B. In an extension search this refers to the query A. Unchecked limits impose no restriction. The additional filters describe connectivity, the full automorphism group and the form of B.</p></div>
         <div><h3>3. Explore the classification</h3><p>Theorem 1.2 concerns pairs with occupancy at least 1/2. The first three examples turn on this threshold and select the relevant known forms of B (sporadic, primitive, or all listed forms). Below half occupancy, graphs outside these forms may occur; their appearance is not a counterexample to the theorem. The classification filter is on B, not an assertion about every chosen A.</p></div>
         <div><h3>4. Inspect a witness</h3><p>Click a result to see B, with the selected A highlighted in green. Choose an orbit of A or cycle through its embeddings. Drag vertices or change the layout. Under the drawing you can inspect the classification, copy graph6, check ordinary or coherent EPPA for a custom selection, and explore minimal EPPA obstacles. An unresolved bounded check is not a negative result.</p></div>
       </div>
-      <p class="small muted">Searches run in your browser. Results appear progressively; Stop retains partial results. After submitting a search (or clicking an example), copy the address bar or use Copy search link to share the exact filters. Opening the link restores and runs the search, with the saved drawing preferences. Blocks of imprimitivity are shown by default. The number of results counts distinct catalogue hosts B, not all their embeddings of A.</p>
+      <p class="small muted">Searches run in your browser. Results appear progressively; Stop retains partial results. After submitting a search (or clicking an example), copy the address bar or use Copy search link to share the exact filters. Opening the link restores and runs the search, with the saved drawing preferences. Blocks of imprimitivity are shown by default. The number of results counts distinct EPPA witnesses B, not all their embeddings of A.</p>
       <p><a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database">Mathematical background and definitions</a> · <a href="classification.html">Interactive classification in Theorem 1.2</a></p>
     </div>
   </details>
@@ -32,7 +32,7 @@
       <div class="section-head"><h3>Explore examples</h3><span class="muted small">One click sets the filters and searches.</span></div>
       <div class="example-buttons">
         <button type="button" id="exampleSporadic" title="Case 4; occupancy at least one half; all published orders">Sporadic witnesses</button>
-        <button type="button" id="examplePrimitive" title="Primitive hosts of listed forms; occupancy at least one half">Primitive classified witnesses</button>
+        <button type="button" id="examplePrimitive" title="Primitive EPPA witnesses of listed forms; occupancy at least one half">Primitive classified witnesses</button>
         <button type="button" id="exampleClassified" title="All listed forms; occupancy at least one half">All classified witnesses</button>
         <button type="button" id="exampleBeyondHalf" title="Unlisted forms of B with occupancy at least one third">Beyond the half-size theorem</button>
       </div>
@@ -149,6 +149,6 @@
 </div>
 <footer>Data: <a href="https://doi.org/10.5281/zenodo.4010122">Holt–Royle, vertex-transitive graph census (CC BY 4.0)</a>. EPPA lists are up to ambient automorphism. Paper cases refer to Theorem 1.2 and require occupancy at least one half. <span id="snapshot"></span></footer>
 </main>
-<script type="module" src="app.mjs?v=classification-guide-1"></script>
+<script type="module" src="app.mjs?v=witness-terminology-1"></script>
 </body>
 </html>

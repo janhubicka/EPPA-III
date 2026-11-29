@@ -1,4 +1,4 @@
-import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,classificationGroups} from './core.mjs';
+import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,classificationGroups} from './core.mjs?v=witness-terminology-1';
 
 import {recordParts,readDataJSON} from './catalogue-io.mjs';
 const pad=n=>String(n).padStart(2,'0');
@@ -25,7 +25,7 @@ async function search(d){
       // Flush completed records periodically even during expensive coherence / isomorphism searches.
       if(Date.now()-last>=250)flush();
       checked++;
-      const f=meta[r.host_graph6];if(!f)throw Error('Missing host metadata for '+r.host_graph6);
+      const f=meta[r.host_graph6];if(!f)throw Error('Missing metadata for graph B: '+r.host_graph6);
       if((d.connected&&!f.connected)||(d.coconnected&&!f.coconnected)||(f.primitive&&!d.primitive)||(!f.primitive&&!d.imprimitive)||(d.nonhomogeneous&&f.homogeneous)){excluded++;continue;}
       const classification=classificationGroups(cases===null?null:cases[r.host_graph6]);
       if(!classification.some(k=>enabled.has(k))){if(classification.includes('unknown'))unknown++;else excluded++;continue;}

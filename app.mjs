@@ -1,8 +1,8 @@
-import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,orderRanges} from './core.mjs';
+import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,orderRanges} from './core.mjs?v=witness-terminology-1';
 import {mountGraphEditor} from './graph-editor.mjs';
 import {NamedGraphs,graphLayout} from './layouts.mjs';
 import {loadShardIndex,exactRecord,loadStorage,readDataJSON} from './catalogue-io.mjs';
-import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs?v=render-settings-1';
+import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs?v=witness-terminology-1';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
 const base=new URL('catalogue/',location.href).href.replace(/\/$/,'');
@@ -22,7 +22,7 @@ const blockCache=new Map(),defaultLayoutCache=new Map(),hostNameCache=new Map();
 const miniRecords=new WeakMap();let renderedPage=-1;
 let namedGraphs=new NamedGraphs();
 state.blockSystems=[];state.blockError='';
-const worker=()=>new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'});
+const worker=()=>new Worker(new URL('./worker.mjs?v=witness-terminology-1',import.meta.url),{type:'module'});
 function stop(w){if(w)w.terminate();}
 function elem(name,attrs={}){const e=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;}
 function setText(id,t){$(id).textContent=t;}
@@ -38,7 +38,7 @@ function showSearchMeter(phase,d={}){
   $('searchProgressBox').dataset.phase=phase;
   const fmt=n=>n.toLocaleString();
   const pct=m.total?Math.min(100,Math.floor(100*m.checked/m.total)):0;
-  let label=m.exact?(complete?'Exact labelled lookup complete':'Exact labelled host found'):
+  let label=m.exact?(complete?'Exact labelled lookup complete':'Exact labelled witness B found'):
     m.total?fmt(m.checked)+' / '+fmt(m.total)+' catalogue graphs checked'+(complete?' · 100%':' · '+pct+'%'):
     complete?'No published graphs in this range':'Preparing catalogue search';
   if(active)label+=(m.n?' · order '+m.n:'')+' · more results may appear';
@@ -196,7 +196,7 @@ function syncLimitControls(){
   $('min').disabled=!order;$('max').disabled=!order;$('ratio').disabled=!occupancy;
   $('allOrders').disabled=!catalogueReady||!order;
   setText('orderFilterNote',host?'Order is determined by the query graph.':order?'Only witnesses in this range.':'All published orders');
-  setText('occupancyFilterNote',host?'Not used for a host lookup.':occupancy?'Theorem 1.2 uses occupancy ≥ 1/2.':'No minimum occupancy restriction');
+  setText('occupancyFilterNote',host?'Not used when looking up graph B.':occupancy?'Theorem 1.2 uses occupancy ≥ 1/2.':'No minimum occupancy restriction');
   updateFilterSummary();
 }
 function updateQueryRangeHint(){
@@ -220,7 +220,7 @@ $('advancedFilters').addEventListener('change',updateFilterSummary);
 function modeChanged(){
   const mode=$('mode').value;$('queryLabel').hidden=mode==='occupancy';
   queryEditor.setMode(mode);syncLimitControls();updateQueryRangeHint();
-  setText('searchHint',mode==='extension'?'Find hosts B containing an induced copy of A for which B is an EPPA witness. Occupancy refers to the query A.':mode==='host'?'Find the particular host B, including isomorphic relabellings. Its order is read from graph6.':'Browse all available witnesses B, with their maximal EPPA selections A.');
+  setText('searchHint',mode==='extension'?'Find EPPA witnesses B for induced copies of A. Occupancy refers to the query A.':mode==='host'?'Find the particular graph B, including isomorphic relabellings. Its order is read from graph6.':'Browse all available witnesses B, with their maximal EPPA selections A.');
 }
 function runSearch(e,historyMode='push'){
   e?.preventDefault();
@@ -718,7 +718,7 @@ $('saveSVG').onclick=()=>{
 $('saveLayout').onclick=()=>{if(state.active)download('eppa-layout.json',JSON.stringify({schema:'eppa-layout-v1',host_graph6:state.active.record.host_graph6,coords:state.P,goodness:state.goodness},null,2),'application/json');};
 $('loadLayout').onchange=async e=>{
   try{const file=e.target.files[0];if(!file)return;const d=JSON.parse(await file.text());
-    if(d.schema!=='eppa-layout-v1'||d.host_graph6!==state.active.record.host_graph6||d.coords.length!==state.A.length||d.goodness.length!==state.A.length||!d.coords.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))||!d.goodness.every(x=>Number.isFinite(x)&&x>0))throw Error('Layout must use the same labelled host and valid coordinates/weights.');
+    if(d.schema!=='eppa-layout-v1'||d.host_graph6!==state.active.record.host_graph6||d.coords.length!==state.A.length||d.goodness.length!==state.A.length||!d.coords.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))||!d.goodness.every(x=>Number.isFinite(x)&&x>0))throw Error('Layout must use the same labelled graph B and valid coordinates/weights.');
     state.P=d.coords;state.goodness=d.goodness;setText('layoutNote','Imported layout');renderSelection();rankVariants(true);
   }catch(e){setText('rankingStatus',e.message);}finally{e.target.value='';}
 };
