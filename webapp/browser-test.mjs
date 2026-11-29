@@ -8,20 +8,39 @@ try{
   // Hold a later order so the progress state is observable before completion.
   let release;const held=new Promise(r=>release=r);
   await page.route(/\/catalogue\/eppa06\.jsonl(?:\.gz)?$/,async route=>{await held;await route.continue();},{times:1});
+  // Capture the actual search messages, not just the checkbox appearances.
+  await page.addInitScript(()=>{
+    const original=Worker.prototype.postMessage;
+    Worker.prototype.postMessage=function(message,...rest){
+      if(message?.type==='search')window.lastSearch=structuredClone(message);
+      return original.call(this,message,...rest);
+    };
+  });
   await page.goto('http://127.0.0.1:8765/');
   await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('Loading order 6'),{},{timeout:60000});
-  assert.equal(await page.inputValue('#min'),'1');assert.equal(await page.inputValue('#max'),'25');
+  const published=await page.evaluate(async()=>{const m=await (await fetch('catalogue/index.json')).json();return {total:m.orders.reduce((s,r)=>s+r.hosts,0),max:m.orders.at(-1).order};});
+  assert.equal(await page.inputValue('#min'),'1');assert.equal(await page.inputValue('#max'),String(published.max));
+  for(const id of ['limitOrder','limitOccupancy','connected','coconnected'])assert(!await page.locator('#'+id).isChecked(),id);
+  for(const id of ['min','max','ratio'])assert(await page.locator('#'+id).isDisabled(),id);
+  assert(await page.locator('#userGuide summary').isVisible());
+  await page.locator('#userGuide summary').click();assert(await page.locator('.guide-content').isVisible());
+  await page.locator('#userGuide summary').click();
+  const initial=await page.evaluate(()=>window.lastSearch);
+  assert.equal(initial.min,1);assert.equal(initial.max,published.max);assert.equal(initial.ratio,'0');
+  assert(!initial.connected&&!initial.coconnected&&initial.primitive&&initial.imprimitive);
+  assert.deepEqual(initial.classification,['1','2','3a','3b','3c','4','other','unknown']);
   assert(await page.locator('#searchProgress').isVisible());
   assert.equal(await page.locator('#searchProgressBox').getAttribute('data-phase'),'running');
   assert.equal(await page.locator('#searchProgress').evaluate(el=>el.value),12);
-  assert.equal(await page.locator('#searchProgress').evaluate(el=>el.max),19459);
+  assert.equal(await page.locator('#searchProgress').evaluate(el=>el.max),published.total);
   assert((await page.locator('#searchProgressText').textContent()).includes('more results may appear'));
   release();
-  await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:60000});
+  await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:120000});
   assert.equal(await page.locator('#searchProgressBox').getAttribute('data-phase'),'complete');
-  assert.equal(await page.locator('#searchProgress').evaluate(el=>el.value),19459);
-  await page.click('#allOrders');assert.equal(await page.inputValue('#min'),'1');
-  assert.equal(await page.inputValue('#max'),await page.locator('#max').getAttribute('max'));
+  assert.equal(await page.locator('#searchProgress').evaluate(el=>el.value),published.total);
+  assert.equal(await page.locator('#resultCount').textContent(),published.total.toLocaleString('en-US')+' witnesses');
+  await page.check('#limitOrder');await page.fill('#max','5');await page.click('#allOrders');
+  assert(!await page.locator('#limitOrder').isChecked());assert.equal(await page.inputValue('#max'),String(published.max));
   await page.waitForFunction(()=>document.querySelector('#resultCount').textContent!=='0 witnesses',{},{timeout:60000});
   await page.waitForSelector('#drawing circle[data-v]');
   // The selected graph takes visual priority over its controls and metadata.
@@ -83,6 +102,7 @@ try{
   await page.click('#checkSelection');
   await page.waitForFunction(()=>document.querySelector('#ordinary').textContent==='Yes',{},{timeout:30000});
   await page.selectOption('#mode','extension');
+  await page.check('#limitOrder');await page.check('#limitOccupancy');
   await page.fill('#min','4');await page.fill('#max','5');await page.fill('#query','A_');await page.fill('#ratio','0');
   await page.click('button[type=submit]');
   await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:30000});
@@ -132,6 +152,7 @@ try{
   assert(await page.locator('#addQueryVertex').isDisabled());
   await page.fill('#query',pathCode);
   assert.equal(await page.locator('#queryStats').textContent(),'3 vertices · 2 edges');
+  await page.check('#limitOrder');await page.check('#limitOccupancy');
   await page.fill('#min','3');await page.fill('#max','6');await page.fill('#ratio','0');
   await page.click('button[type=submit]');
   await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:30000});
@@ -141,8 +162,8 @@ try{
   assert.equal(await page.inputValue('#mode'),'extension');
   assert.equal(await page.locator('#queryStats').textContent(),'3 vertices · 2 edges');
   assert(await page.locator('#graphEditor').isVisible());
-  // The default scope is connected and co-connected; exact host links
-  // can bypass these filters. The full database is still accessible.
+  // Host links bypass size limits and reset filters; the default scope
+  // includes disconnected witnesses and both complement orientations.
   assert.equal(await page.locator('h1').textContent(),'EPPA witness database');
   assert(await page.locator('.mascot img').evaluate(e=>e.complete&&e.naturalWidth>0));
   await page.click('#exampleCrown');
@@ -196,20 +217,38 @@ try{
   // Reset changes every search control and clears the editor/share state.
   await page.selectOption('#mode','extension');await page.fill('#query','A_');
   if(!await page.locator('#graphEditor').isVisible())await page.click('#toggleEditor');
+  await page.check('#limitOrder');await page.check('#limitOccupancy');
   await page.fill('#min','23');await page.fill('#max','25');await page.fill('#ratio','1/3');
-  await page.uncheck('#connected');await page.uncheck('#coconnected');
+  await page.locator('#advancedFilters').evaluate(e=>e.open=true);
+  await page.check('#connected');await page.check('#coconnected');
   await page.uncheck('#primitive');await page.check('#nonhomogeneous');await page.check('#coherentOnly');
   await page.click('#resetSearch');
   assert.equal(await page.inputValue('#mode'),'occupancy');
-  assert.equal(await page.inputValue('#min'),'1');assert.equal(await page.inputValue('#max'),'25');
+  assert.equal(await page.inputValue('#min'),'1');assert.equal(await page.inputValue('#max'),String(published.max));
   assert.equal(await page.inputValue('#ratio'),'1/2');assert.equal(await page.inputValue('#query'),'');
-  for(const id of ['connected','coconnected','primitive','imprimitive'])assert(await page.locator('#'+id).isChecked(),id);
-  for(const id of ['nonhomogeneous','coherentOnly','noncoherentOnly'])assert(!await page.locator('#'+id).isChecked(),id);
+  for(const id of ['primitive','imprimitive'])assert(await page.locator('#'+id).isChecked(),id);
+  for(const id of ['limitOrder','limitOccupancy','connected','coconnected','nonhomogeneous','coherentOnly','noncoherentOnly'])assert(!await page.locator('#'+id).isChecked(),id);
+  for(const id of ['min','max','ratio'])assert(await page.locator('#'+id).isDisabled(),id);
   assert(!await page.locator('#graphEditor').isVisible());
   assert(!new URL(page.url()).searchParams.has('host'));
   assert(await page.locator('#showBlocks').isChecked()); // view preference is independent of search
-  await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:30000});
-  assert.notEqual(await page.locator('#resultCount').textContent(),'0 witnesses');
+  // Stop the second full default search, having already verified it once.
+  await page.click('#stop');
+  const presets=[
+    ['exampleSporadic',['4'],'1/2',true],
+    ['examplePrimitive',['1','2','3a','3b','3c','4'],'1/2',false],
+    ['exampleClassified',['1','2','3a','3b','3c','4'],'1/2',true],
+    ['exampleBeyondHalf',['other'],'1/3',true]
+  ];
+  for(const [id,classes,ratio,imprimitive] of presets){
+    await page.click('#'+id);
+    const s=await page.evaluate(()=>window.lastSearch);
+    assert.equal(s.mode,'occupancy');assert.equal(s.min,1);assert.equal(s.max,published.max);assert.equal(s.ratio,ratio);
+    assert.deepEqual(s.classification,classes);assert(s.primitive&&s.imprimitive===imprimitive&&!s.connected&&!s.coconnected);
+    assert(await page.locator('#limitOccupancy').isChecked());assert(!await page.locator('#limitOrder').isChecked());
+    assert(await page.locator('#ratio').isEnabled());assert(await page.locator('#min').isDisabled());
+    await page.click('#stop');
+  }
   // Compare the visible unlisted filter with the actual sparse case file.
   // The known case filters are independent of the occupancy restriction.
   const expected=await page.evaluate(async()=>{
@@ -222,9 +261,12 @@ try{
     return [rows.length,rows.filter(r=>r.witnesses.some(w=>w.selected_vertices.length>=4)).length];
   });
   assert(expected[0]>0);
+  await page.locator('#advancedFilters').evaluate(e=>e.open=true);
+  await page.check('#connected');await page.check('#coconnected');
   await page.click('#classOtherOnly');
   for(const k of ['1','2','3a','3b','3c','4','unknown'])assert(!await page.locator('#class-'+k).isChecked());
   assert(await page.locator('#class-other').isChecked());
+  await page.check('#limitOrder');await page.check('#limitOccupancy');
   await page.fill('#min','8');await page.fill('#max','8');await page.fill('#ratio','1/2');
   await page.click('button[type=submit]');
   await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:30000});

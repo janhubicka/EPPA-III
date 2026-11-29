@@ -35,7 +35,8 @@ try{
   assert(await page.locator('#obstacleDrawing circle[fill="#c64d50"]').count()>0);
   await page.check('#showBlocks');
   await page.click('#resetSearch');
-  await page.fill('#min',String(n));await page.fill('#max',String(n));await page.fill('#ratio','0');
+  await page.check('#limitOrder');
+  await page.fill('#min',String(n));await page.fill('#max',String(n));
   await page.click('button[type=submit]');
   await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:60000});
   assert.notEqual(await page.locator('#resultCount').textContent(),'0 witnesses');

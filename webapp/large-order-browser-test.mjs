@@ -26,6 +26,9 @@ const waitDone=()=>page.waitForFunction(()=>document.querySelector('#progress').
 try{
   await page.goto('http://127.0.0.1:8765/');
   await page.waitForFunction(()=>Number(document.querySelector('#max').max)>=30);
+  await page.check('#limitOrder');await page.check('#limitOccupancy');
+  await page.locator('#advancedFilters').evaluate(e=>e.open=true);
+  await page.check('#connected');await page.check('#coconnected');
   await page.fill('#min','30');await page.fill('#max','30');await page.fill('#ratio','1/2');
   await page.click('button[type=submit]');await waitDone();
   assert.equal(await page.locator('#searchProgressBox').getAttribute('data-phase'),'complete');
