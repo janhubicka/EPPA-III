@@ -227,3 +227,17 @@ button.graph-reset:hover{color:var(--accent);background:#edf6f0}
 .obstacle-try-good{margin:9px 0 2px;color:var(--accent);font-size:13px;font-weight:600;background:#edf6ef}
 .lesson-proof+.lesson-proof{margin-top:8px}
 @media(max-width:680px){.obstacle-definition-grid,.obstacle-pair{grid-template-columns:1fr}.obstacle-experiment{padding:10px}.obstacle-distance strong{font-size:22px}}
+
+/* Guided catalogue tours: the existing lesson visual language, without JS. */
+.tour-jumps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.tour-jumps a{display:flex;flex-direction:column;gap:5px;min-width:0;padding:12px;border:1px solid #cbded5;border-radius:8px;background:#f5faf6;text-decoration:none}
+.tour-jumps a:hover{background:#e6f3ed}
+.tour-jumps a:focus-visible,.tour-steps a:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:3px}
+.tour-route{scroll-margin-top:18px}
+.tour-steps{list-style:decimal;padding-left:30px;margin:16px 0 4px}
+.tour-steps li{padding:12px 4px;border-top:1px solid var(--line)}
+.tour-steps li::marker{font-weight:700;color:var(--accent)}
+.tour-steps a{font-size:16px;font-weight:650;text-underline-offset:3px}
+.tour-steps p{margin:5px 0;color:var(--muted);max-width:78ch}
+@media(max-width:780px){.tour-jumps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.tour-jumps{grid-template-columns:1fr}.tour-steps{padding-left:24px}}

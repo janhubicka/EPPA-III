@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {parseSearchURL} from './search-url.mjs';
+const browser=await chromium.launch({headless:true});
+const root='http://127.0.0.1:8765/',errors=[];
+const page=await browser.newPage({viewport:{width:1280,height:900}});
+page.on('pageerror',e=>errors.push(e.message));
+try{
+  await page.goto(root+'?host=DUW');
+  await page.locator('#guidedToursLink').click();
+  await page.waitForURL('**/tours.html');
+  assert.equal(await page.locator('h1').innerText(),'Guided catalogue tours');
+  assert.equal(await page.locator('.tour-route').count(),4);
+  assert.equal(await page.locator('[data-tour-step]').count(),18);
+  assert(!/\b(?:hosts?|occupancy|occupancies)\b/i.test(await page.locator('body').innerText()));
+  await page.setViewportSize({width:390,height:844});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'tour page must not overflow');
+  await page.locator('.tour-jumps a[href="#third"]').click();
+  assert.equal(new URL(page.url()).hash,'#third');
+  await page.setViewportSize({width:1280,height:900});
+  const direct=page.locator('[data-tour-step="third-exact"]');
+  const s=parseSearchURL(new URL(await direct.getAttribute('href'),root).searchParams);
+  await direct.click();
+  await page.waitForFunction(s=>document.querySelector('#hostCode')?.textContent===s.query&&document.querySelector('#selectedVertices')?.textContent==='Vertices: '+s.vertices.join(', '),s,{timeout:30000});
+  await page.waitForFunction(()=>document.querySelector('#ordinary')?.textContent==='Yes',{},{timeout:30000});
+  await page.goBack();await page.waitForURL('**/tours.html#third');
+  await page.locator('[data-tour-step="quarter-search"]').click();
+  await page.waitForFunction(()=>document.querySelector('#searchProgressBox')?.dataset.phase==='complete',{},{timeout:30000});
+  assert.equal(await page.inputValue('#min'),'1');assert.equal(await page.inputValue('#max'),'12');
+  assert(await page.locator('#limitOrder').isChecked());
+  assert(await page.locator('#limitOccupancy').isChecked());
+  assert.equal(await page.inputValue('#ratio'),'1/4');
+  assert(await page.locator('#class-other').isChecked());
+  assert(!await page.locator('#class-unknown').isChecked());
+  assert.notEqual(await page.locator('#resultCount').textContent(),'0 witnesses');
+  assert.equal(errors.length,0,errors.join('\n'));
+  console.log('Guided tours: responsive page, exact pair, Back navigation and real filtered search passed.');
+}finally{await browser.close();}

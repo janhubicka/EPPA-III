@@ -358,3 +358,15 @@ An exhaustive finite test enumerates all automorphisms and partial
 maps, checks proper subsets, and compares the results with the
 published complete maximal selections and minimal-obstacle index.
 The original manuscript artwork and census are unchanged.
+
+### Guided catalogue tours
+
+The static `tours.html` page links four routes: first EPPA examples,
+the half-size theorem, the research comparison at one third and one
+quarter, and obstacles/coherence/block systems. Links use the existing
+search URL API; exact pairs retain their original catalogue labellings.
+The two lower-ratio comparison queries have identical order and structural
+filters. Small-order searches are explicitly labelled samples, with
+separate links across all published orders. No extra catalogue scan or
+new data is required to read the guide. Static and browser tests verify
+the page navigation, exact selections, matched filters, and mobile layout.
