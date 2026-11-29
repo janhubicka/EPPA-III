@@ -108,10 +108,10 @@ function layoutB(e,B,S,Apoints){
 }
 // Original graph6 vertex labels are retained in both panels. In the A
 // panel data-v also names the original vertex of B, not a new index.
-function graphSVG(matrix,labels,P,selected,kind){
+function graphSVG(matrix,labels,P,selected,kind,bounds){
   const isSelected=v=>selected.has(v);
   const E=edgeList(matrix),dense=E.length>matrix.length*2.8;
-  let parts=['<g data-graph="'+kind+'">'];
+  let parts=['<g data-graph="'+kind+'" data-drag-region="'+bounds.join(' ')+'">'];
   for(const hi of [false,true]){
     for(const [i,j] of E){
       const u=labels[i],v=labels[j],bold=isSelected(u)&&isSelected(v);
@@ -135,12 +135,12 @@ function drawing(e,data){
   svg+='<rect x="1" y="1" width="498" height="258" rx="9" fill="#f4f9f6" stroke="#e0ebe5"/>';
   svg+='<text x="16" y="24" font-family="system-ui,sans-serif" font-size="13" font-weight="650" fill="#365c53">'+(full?'H = G · EPPA witness':'H · EPPA witness')+'</text>';
   if(full){
-    svg+=graphSVG(B,vertices(B),fit(Bp,12,33,476,215,12),sel,'B');
+    svg+=graphSVG(B,vertices(B),fit(Bp,12,33,476,215,12),sel,'B',[24,45,476,236]);
   }else{
     svg+='<rect x="317" y="34" width="172" height="215" rx="8" fill="#ffffff" stroke="#dce7e1"/>';
     svg+='<text x="326" y="24" font-family="system-ui,sans-serif" font-size="13" font-weight="650" fill="#365c53">G · induced subgraph</text>';
-    svg+=graphSVG(B,vertices(B),fit(Bp,7,34,306,214,9),sel,'B');
-    svg+=graphSVG(A,S,fit(Apoints,322,39,162,205,9),sel,'A');
+    svg+=graphSVG(B,vertices(B),fit(Bp,7,34,306,214,9),sel,'B',[16,43,304,239]);
+    svg+=graphSVG(A,S,fit(Apoints,322,39,162,205,9),sel,'A',[331,48,475,235]);
   }
   return svg+'</svg>';
 }
@@ -150,10 +150,10 @@ function figure(e){
   const href='index.html?host='+encodeURIComponent(e.code)+'&amp;vertices='+encodeURIComponent(S.join(','));
   const ratio=S.length+'/'+d.B.length,percent=(100*S.length/d.B.length).toLocaleString('en-US',{maximumFractionDigits:1});
   return '<figure class="gallery-figure" data-example="'+e.id+'" data-case="'+e.case+'" data-b="'+esc(e.code)+'" data-selection="'+S.join(',')+'">'+
-    '<a class="gallery-link" href="'+href+'" aria-label="'+esc('Inspect the illustrated EPPA pair: '+e.title)+'">'+svg+'</a>'+
+    '<div class="gallery-canvas">'+svg+'</div>'+
     '<figcaption><strong class="gallery-title">'+esc(e.title)+'</strong><span class="gallery-caption">'+esc(e.caption)+'</span>'+
     '<span class="gallery-stats">'+ratio+' vertices selected · '+percent+'% size ratio</span>'+ (original?'<span class="gallery-caption" title="'+esc(original.source)+'">'+esc(original.method+(original.adaptation?' — '+original.adaptation:''))+'</span>':'')+
-    '<a class="gallery-open" href="'+href+'">Inspect this pair →</a></figcaption></figure>';
+    '<div class="gallery-controls"><a class="gallery-link" href="'+href+'" aria-label="'+esc('Inspect the illustrated EPPA pair: '+e.title)+'">Inspect this pair →</a><button class="graph-reset" type="button" hidden>Reset layout</button></div></figcaption></figure>';
 }
 const grouped=new Map();
 for(const e of examples){if(!grouped.has(e.case))grouped.set(e.case,[]);grouped.get(e.case).push(figure(e));}

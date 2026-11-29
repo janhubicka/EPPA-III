@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Theorem 1.2 — Interactive classification · EPPA III</title>
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
-<link rel="stylesheet" href="style.css?v=illustrated-theorem-1">
+<link rel="stylesheet" href="style.css?v=draggable-graphs-1">
 </head>
 <body class="classification-page">
 <main class="theorem-main">
@@ -28,7 +28,7 @@
     </div>
     <p class="small muted">The links filter the structural forms of <em>H</em> and (unless otherwise indicated) maximal selections with size ratio at least one half. Families can overlap. A listed form of H does not certify that H is an EPPA witness for an arbitrary induced subgraph G.</p>
   </section>
-  <div class="theorem-drawing-key" aria-label="How to read the illustrations"><span><i class="gallery-dot selected"></i> Induced subgraph G</span><span><i class="gallery-dot remainder"></i> Remaining vertices of H</span><span class="small muted">Each drawing shows a recorded EPPA pair. Click it to inspect the exact selection.</span></div>
+  <div class="theorem-drawing-key" aria-label="How to read the illustrations"><span><i class="gallery-dot selected"></i> Induced subgraph G</span><span><i class="gallery-dot remainder"></i> Remaining vertices of H</span><span class="small muted">Each drawing shows a recorded EPPA pair. Drag any vertex to explore its geometry (or focus it and use the arrow keys). Use “Inspect this pair” to open the exact pair.</span></div>
   <nav class="theorem-toc" aria-label="Theorem cases"><a href="#case-1">1 · Homogeneous</a><a href="#case-2">2 · Triangular</a><a href="#case-3">3 · Doubles and covers</a><a href="#case-4">4 · Sporadic</a><a href="#notation">Notation</a></nav>
   <section class="panel theorem-family" id="case-1" aria-labelledby="heading-1">
     <p class="case-number">Case 1</p><h2 id="heading-1">Homogeneous graphs</h2>
@@ -140,11 +140,12 @@
     </div>
     <p class="theorem-aside">Eleven exceptions, twenty-two EPPA witnesses including complements. Even the exceptions come in pairs.</p>
   </section>
-  <section class="panel theorem-family" id="beyond-half"><p class="eyebrow">Beyond the theorem</p><h2>What happens below one half?</h2><p>The classification does not assert that the listed forms exhaust EPPA witnesses at smaller size ratios. Search for EPPA witnesses outside the listed forms at other thresholds.</p><div class="theorem-actions"><a class="theorem-search" data-search="outside-third" href="index.html?occupancy=1%2F3&amp;classes=other">Unlisted witnesses at ≥ ⅓ <span aria-hidden="true">→</span></a><a class="theorem-search" data-search="outside-quarter" href="index.html?occupancy=1%2F4&amp;classes=other">Unlisted witnesses at ≥ ¼ <span aria-hidden="true">→</span></a><a class="theorem-search" data-search="outside-all" href="index.html?classes=other">All unlisted witnesses <span aria-hidden="true">→</span></a></div></section>
+  <section class="panel theorem-family" id="beyond-half"><p class="eyebrow">Beyond the theorem</p><h2>What happens below one half?</h2><p>The classification does not assert that the listed forms exhaust EPPA witnesses at smaller size ratios. Search for EPPA witnesses outside the listed forms at other thresholds.</p><p><a href="half-size.html"><strong>Why is one half special?</strong> Try the orbital-counting experiment and two smaller EPPA pairs.</a></p><div class="theorem-actions"><a class="theorem-search" data-search="outside-third" href="index.html?occupancy=1%2F3&amp;classes=other">Unlisted witnesses at ≥ ⅓ <span aria-hidden="true">→</span></a><a class="theorem-search" data-search="outside-quarter" href="index.html?occupancy=1%2F4&amp;classes=other">Unlisted witnesses at ≥ ¼ <span aria-hidden="true">→</span></a><a class="theorem-search" data-search="outside-all" href="index.html?classes=other">All unlisted witnesses <span aria-hidden="true">→</span></a></div></section>
   <section class="panel theorem-family" id="notation"><h2>Notation</h2>
     <dl class="theorem-notation"><dt>K<sub>n</sub>, C<sub>n</sub>, ⊔</dt><dd>Complete graph, cycle and disjoint union. Complementation reverses adjacency of distinct vertices.</dd><dt>L(F), T(n)</dt><dd>The line graph of F has its edges as vertices; two vertices are adjacent exactly when those edges intersect. T(n) = L(K<sub>n</sub>).</dd><dt>L<sub>r,s</sub>, R<sub>n</sub>, □</dt><dd>Lattice graph K<sub>r</sub> □ K<sub>s</sub>; R<sub>n</sub> = L<sub>n,n</sub>. In a Cartesian product an edge changes exactly one coordinate along an edge of that factor.</dd><dt>F[K<sub>t</sub>]</dt><dd>Replace each vertex of F by a clique of order t and every edge by a complete bipartite connection.</dd><dt>Taylor double</dt><dd>Two copies of the vertex set; within each layer adjacency agrees with F. Across layers distinct underlying vertices are adjacent exactly when nonadjacent in F. Corresponding vertices are nonadjacent.</dd><dt>Seidel switching</dt><dd>Reverse adjacency across a cut, leaving both induced sides unchanged. Switching equivalence also allows graph isomorphism.</dd></dl>
   </section>
   <footer>Web-friendly rendering of the manuscript statement, not a substitute for the paper. <a href="https://github.com/janhubicka/EPPA-III/wiki/Small-Witness-Classification">Technical reference</a> · <a href="index.html">Return to the catalogue</a>.</footer>
 </main>
+<script type="module" src="classification-drag.mjs?v=1"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {parseSearchURL} from './search-url.mjs';
+import {dragAndCheck,graphGeometry} from './test-graph-drag.mjs';
 const browser=await chromium.launch({headless:true});
 const context=await browser.newContext({viewport:{width:1280,height:900}});
 const page=await context.newPage(),errors=[];
@@ -25,17 +26,35 @@ try{
   assert.equal(await page.locator('.sporadic-card').count(),11);
   assert.equal(await page.locator('.gallery-figure').count(),19);
   assert.equal(await page.locator('.sporadic-card .gallery-figure').count(),11);
-  assert.equal(await page.locator('.gallery-link svg').count(),19);
+  assert.equal(await page.locator('.gallery-canvas svg').count(),19);
   for(const id of ['1-rook','3a-taylor','4a','4b','4c','4d','4e','4f','4g','4h','4i','4j','4k']){
     const fig=page.locator('.gallery-figure[data-example="'+id+'"]');
     assert.match(await fig.innerText(),/Manuscript layout/);
-    assert.equal(await fig.locator('svg [data-graph="B"] circle').count(),(await fig.getAttribute('data-b')).charCodeAt(0)-63);
+    assert.equal(await fig.locator('svg [data-graph="B"] circle[data-v]').count(),(await fig.getAttribute('data-b')).charCodeAt(0)-63);
   }
   const shown=await page.locator('.gallery-figure[data-example="4a"]').evaluate(fig=>({
     code:fig.dataset.b,selection:fig.dataset.selection.split(',').map(Number),href:fig.querySelector('.gallery-link').href
   }));
   assert.equal(parseSearchURL(new URL(shown.href).searchParams).query,shown.code);
   assert.deepEqual(parseSearchURL(new URL(shown.href).searchParams).vertices,shown.selection);
+  // Geometry-only movement in the two independent panels. The labelled
+  // graph and share URL must survive, and reset must restore every point.
+  const draggable=page.locator('.gallery-figure[data-example="4a"]');
+  const svg=draggable.locator('.gallery-canvas svg');
+  await svg.scrollIntoViewIfNeeded();
+  await page.waitForSelector('.gallery-figure[data-example="4a"] [data-graph-draggable]');
+  const original=await graphGeometry(svg),guideURL=page.url();
+  await dragAndCheck(page,svg,'[data-graph="B"] circle[data-v="0"]',24,12);
+  assert.equal(page.url(),guideURL);
+  const smaller=svg.locator('[data-graph="A"] circle[data-v="0"]');
+  await smaller.focus();
+  await smaller.press('ArrowRight');
+  const moved=await graphGeometry(svg);
+  assert.notDeepEqual(moved,original);
+  assert.deepEqual(moved.map(r=>r.edges.map(e=>e.slice(0,3))),original.map(r=>r.edges.map(e=>e.slice(0,3))));
+  await draggable.locator('.graph-reset').click();
+  assert.deepEqual(await graphGeometry(svg),original);
+  assert.equal(await draggable.locator('.gallery-link').getAttribute('href'),new URL(shown.href).pathname.split('/').at(-1)+new URL(shown.href).search);
   assert.equal(await page.locator('[data-orientation]').count(),22);
   assert.equal(await page.locator('[data-search]').count(),18);
   for(const href of await page.locator('[data-search],[data-orientation]').evaluateAll(a=>a.map(e=>e.href))){

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What is EPPA? · EPPA III</title>
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
-<link rel="stylesheet" href="style.css?v=eppa-lesson-1">
+<link rel="stylesheet" href="style.css?v=draggable-graphs-1">
 </head>
 <body class="lesson-page">
 <main class="theorem-main">
@@ -32,6 +32,7 @@
         <div class="lesson-arrow" aria-hidden="true">→</div>
         <figure><svg data-panel="image" viewBox="0 0 320 270" role="img" aria-label="Image of the partial automorphism in C5"></svg><figcaption>After: image E</figcaption></figure>
       </div>
+      <div class="lesson-drawing-controls"><span class="small muted">Drag vertices (or focus one and use the arrow keys). The graph stays the same.</span><button class="graph-reset" type="button" hidden>Reset layouts</button></div>
       <div class="lesson-mapping" aria-label="Partial automorphism"></div>
       <button class="primary lesson-toggle" type="button" aria-pressed="false">Reveal the full automorphism</button>
       <p class="lesson-result" role="status">The two marked edges are isomorphic. Can the rest of H follow along?</p>
@@ -53,6 +54,7 @@
         <div class="lesson-arrow" aria-hidden="true">→</div>
         <figure><svg data-panel="image" viewBox="0 0 320 270" role="img" aria-label="Independent image triple in the Petersen graph"></svg><figcaption>After: image E</figcaption></figure>
       </div>
+      <div class="lesson-drawing-controls"><span class="small muted">Drag vertices (or focus one and use the arrow keys). The graph stays the same.</span><button class="graph-reset" type="button" hidden>Reset layouts</button></div>
       <div class="lesson-mapping" aria-label="Partial automorphism"></div>
       <button class="primary lesson-toggle" type="button" aria-pressed="false">Look for a common neighbour</button>
       <p class="lesson-result" role="status">The triples have exactly the same induced graph. What can the rest of H tell us?</p>
@@ -66,12 +68,12 @@
   <section class="panel lesson-section" id="whats-next">
     <p class="eyebrow">From a pair to the research question</p><h2>How small can an EPPA witness be?</h2>
     <p>For an induced subgraph G of its EPPA witness H, the size ratio is |G| / |H|. Here |G| and |H| denote the numbers of vertices. The higher the size ratio, the smaller H is relative to G. If H is an EPPA witness for G, it is also an EPPA witness for every induced subgraph of G. The catalogue therefore stores inclusion-maximal selections, up to automorphisms of H.</p>
-    <p>Theorem 1.2 describes the pairs with vertex-transitive H and size ratio at least one half. At lower size ratios new structural forms can appear.</p>
+    <p>Theorem 1.2 describes the pairs with vertex-transitive H and size ratio at least one half. At lower size ratios new structural forms can appear. <a href="half-size.html">Why is one half special?</a></p>
     <div class="lesson-next"><a href="classification.html"><strong>The illustrated classification →</strong><span>Explore the theorem, its families and all eleven sporadic cases.</span></a><a href="index.html?occupancy=1%2F2"><strong>Explore half-size witnesses →</strong><span>Open a catalogue search with size ratio at least one half.</span></a></div>
     <p class="small muted">Coherent EPPA asks for additional compatibility between chosen extensions. It is a stronger requirement than the extension property explained here.</p>
   </section>
   <footer><a href="index.html">Return to the catalogue</a> · <a href="classification.html">Theorem 1.2</a> · <a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database">Technical definitions</a>. Diagrams are generated from exact graph6 records.</footer>
 </main>
-<script type="module" src="eppa-lesson.mjs?v=manuscript-notation-1"></script>
+<script type="module" src="eppa-lesson.mjs?v=draggable-graphs-1"></script>
 </body>
 </html>

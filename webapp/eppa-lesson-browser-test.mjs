@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {checked} from './eppa-lesson-model.mjs';
 import {edgeList} from './core.mjs';
+import {dragAndCheck,graphGeometry} from './test-graph-drag.mjs';
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
 page.on('pageerror',e=>errors.push(e.message));
@@ -26,9 +27,16 @@ try{
       assert.deepEqual(data.nodes.filter(x=>x[2]).map(x=>x[0]),(panel==='source'?e.domain:e.image).slice().sort((a,b)=>a-b));
       assert.deepEqual(data.edges.map(x=>x.join(',')).sort(),edgeList(e.B).map(([u,v])=>[u,v,e.selection.includes(u)&&e.selection.includes(v)].join(',')).sort());
     }
+    const source=demo.locator('[data-panel="source"]');
+    await source.scrollIntoViewIfNeeded();
+    const original=await graphGeometry(source);
+    await dragAndCheck(page,source,'g[data-vertex="0"]',21,15);
+    const dragged=await graphGeometry(source);
     const btn=demo.locator('.lesson-toggle');
     await btn.click();
     assert.equal(await btn.getAttribute('aria-pressed'),'true');
+    // A reveal changes the proof highlight, not the dragged coordinates.
+    assert.deepEqual((await graphGeometry(source)).map(r=>r.points),dragged.map(r=>r.points));
     assert.equal(await demo.locator('.lesson-result').getAttribute('data-outcome'),name==='cycle'?'yes':'no');
     if(name==='cycle'){
       assert.equal(await demo.locator('.lesson-map-pair').count(),5);
@@ -40,6 +48,8 @@ try{
     await btn.click();
     assert.equal(await btn.getAttribute('aria-pressed'),'false');
     assert.equal(await demo.locator('.lesson-map-pair').count(),e.domain.length);
+    await demo.locator('.graph-reset').click();
+    assert.deepEqual(await graphGeometry(source),original);
   }
   await page.setViewportSize({width:390,height:844});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));

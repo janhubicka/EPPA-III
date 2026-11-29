@@ -317,3 +317,27 @@ R4 grid (gently bowed to display all edges, not just the subset of edges
 drawn in the printed paper). These two adaptations are explicitly
 labelled in the guide and layout tooltip. The existing manual drawing
 layouts, dragging, ranking and saved layouts remain available.
+
+### Draggable mathematical diagrams and the half-size boundary
+
+The shared `graph-drag.mjs` interaction enables mouse, touch and
+keyboard movement of the vertices in the illustrated classification
+and both introductory experiments. Graph edges, highlighted vertices
+and exact share links never change as a consequence of dragging.
+The H and G panels move independently. Reset restores the original
+coordinates, including the manuscript-derived layouts. Revealing a
+proof in the EPPA lesson preserves the user's drawing. The catalogue
+inspector already has its own dragging and layout tools.
+
+`half-size.html` explains the orbital counting argument underlying
+the rank-at-most-three conclusion above one half (and at equality for
+primitive witnesses). An interactive slider selects a consecutive
+subset of C8 and displays the antipodal orbital, with dashed lines
+explicitly distinguished from graph edges. It does not claim EPPA for
+arbitrary slider selections. The page also shows two independently
+verified pairs outside the listed forms: an independent triple in C9
+at size ratio 1/3 and an antipodal pair in C8 at 1/4. Both are exact
+catalogue entries. Tests verify all partial maps of the two independent
+sets, all subsets of the matching illustration and the graph adjacency
+and classification metadata. Browser tests check pointer and keyboard
+movement, edge endpoints, resets, unchanged selections, and touch input.

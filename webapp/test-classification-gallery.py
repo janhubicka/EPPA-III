@@ -95,7 +95,7 @@ def main(site):
         assert An==len(S) and AE=={(i,j) for j in range(len(S)) for i in range(j) if (S[i],S[j]) in E}
         k=item["case"];prefix=f"Case {k}:" if len(k)==1 else f"Case {k[0]}({k[1]}):"
         assert cases[code]["status"]=="complete" and any(c.startswith(prefix) for c in cases[code]["pairs"][",".join(map(str,S))]["cases"])
-        assert len(fig["links"])==2
+        assert len(fig["links"])==1
         for href in fig["links"]:
             url=urlsplit(href)
             assert url.path=="index.html" and parse_qs(url.query)=={"host":[code],"vertices":[",".join(map(str,S))]}
