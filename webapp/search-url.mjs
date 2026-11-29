@@ -1,5 +1,42 @@
 // Omitted parameters mean unrestricted filters. Legacy graph links retain their meaning.
 import {decode,encode,occupancyMinimum,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS} from './core.mjs';
+export const DEFAULT_RENDERING=Object.freeze({layout:'auto',blocks:true,highlightQuery:true,blockHost:null,blockSystem:null});
+const LAYOUTS=['auto','circle','grid','rows','blocks','force'];
+const VIEW_KEYS=['layout','blocks','highlight','blockHost','blockSystem'];
+function parseRendering(get){
+  const layout=get('layout')??DEFAULT_RENDERING.layout;
+  if(!LAYOUTS.includes(layout))throw Error('Unknown drawing layout.');
+  const enabled=key=>{
+    const value=get(key);
+    if(value===null||value==='1')return true;
+    if(value==='0')return false;
+    throw Error('Invalid '+key+' drawing setting (use 0 or 1).');
+  };
+  const blockHost=get('blockHost'),blockSystem=get('blockSystem');
+  if((blockHost===null)!==(blockSystem===null))throw Error('A saved block system needs its labelled host.');
+  let canonicalHost=null,canonicalPartition=null;
+  if(blockHost!==null){
+    const A=decode(blockHost);
+    if(!/^\d+(,\d+)+(;\d+(,\d+)+)+$/.test(blockSystem))throw Error('Invalid block partition.');
+    const partition=blockSystem.split(';').map(b=>b.split(',').map(Number).sort((a,b)=>a-b)).sort((a,b)=>a[0]-b[0]);
+    const flat=partition.flat();
+    if(partition.some(b=>b.length!==partition[0].length)||flat.length!==A.length||
+       new Set(flat).size!==A.length||flat.some(v=>!Number.isSafeInteger(v)||v<0||v>=A.length))throw Error('Invalid block partition for this labelled host.');
+    canonicalHost=encode(A);canonicalPartition=partition.map(b=>b.join(',')).join(';');
+  }
+  return {layout,blocks:enabled('blocks'),highlightQuery:enabled('highlight'),blockHost:canonicalHost,blockSystem:canonicalPartition};
+}
+export function writeRenderingURL(url,rendering=DEFAULT_RENDERING){
+  const p=url.searchParams;
+  for(const k of VIEW_KEYS)p.delete(k);
+  if(rendering.layout!=='auto')p.set('layout',rendering.layout);
+  if(!rendering.blocks)p.set('blocks','0');
+  if(!rendering.highlightQuery)p.set('highlight','0');
+  if(rendering.blockHost!==null&&rendering.blockSystem!==null){
+    p.set('blockHost',rendering.blockHost);p.set('blockSystem',rendering.blockSystem);
+  }
+  return url;
+}
 export function parseSearchURL(params){
   const get=key=>{
     const values=params.getAll(key);
@@ -38,7 +75,7 @@ export function parseSearchURL(params){
   if(!classification.length||new Set(classification).size!==classification.length||classification.some(k=>!CLASSIFICATION_GROUPS.includes(k)))throw Error('Invalid classification groups.');
   return {mode,query:A?encode(A):'',vertices,order,occupancy:occupancy===null?null:occupancy.trim(),
     connected:flag('connected'),coconnected:flag('coconnected'),primitive:group!=='imprimitive',imprimitive:group!=='primitive',
-    nonhomogeneous:flag('nonhomogeneous'),coherence,classification:CLASSIFICATION_GROUPS.filter(k=>classification.includes(k))};
+    nonhomogeneous:flag('nonhomogeneous'),coherence,classification:CLASSIFICATION_GROUPS.filter(k=>classification.includes(k)),rendering:parseRendering(get)};
 }
 export function buildSearchURL(base,s){
   const url=new URL(base);url.search='';
@@ -57,5 +94,5 @@ export function buildSearchURL(base,s){
   if(s.nonhomogeneous)p.set('nonhomogeneous','1');
   if(s.coherence!=='all')p.set('coherence',s.coherence);
   if(s.classification.length!==CLASSIFICATION_GROUPS.length)p.set('classes',CLASSIFICATION_GROUPS.filter(k=>s.classification.includes(k)).join(','));
-  return url;
+  return writeRenderingURL(url,s.rendering);
 }

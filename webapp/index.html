@@ -21,7 +21,7 @@
         <div><h3>3. Explore the classification</h3><p>Theorem 1.2 concerns pairs with occupancy at least 1/2. The first three examples turn on this threshold and select the relevant known forms of B (sporadic, primitive, or all listed forms). Below half occupancy, graphs outside these forms may occur; their appearance is not a counterexample to the theorem. The classification filter is on B, not an assertion about every chosen A.</p></div>
         <div><h3>4. Inspect a witness</h3><p>Click a result to see B, with the selected A highlighted in green. Choose an orbit of A or cycle through its embeddings. Drag vertices or change the layout. Under the drawing you can inspect the classification, copy graph6, check ordinary or coherent EPPA for a custom selection, and explore minimal EPPA obstacles. An unresolved bounded check is not a negative result.</p></div>
       </div>
-      <p class="small muted">Searches run in your browser. Results appear progressively; Stop retains partial results. After submitting a search (or clicking an example), copy the address bar or use Copy search link to share the exact filters. Opening the link restores and runs the search. The number of results counts distinct catalogue hosts B, not all their embeddings of A.</p>
+      <p class="small muted">Searches run in your browser. Results appear progressively; Stop retains partial results. After submitting a search (or clicking an example), copy the address bar or use Copy search link to share the exact filters. Opening the link restores and runs the search, with the saved drawing preferences. Blocks of imprimitivity are shown by default. The number of results counts distinct catalogue hosts B, not all their embeddings of A.</p>
       <p><a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database">Mathematical background and definitions</a> · <a href="https://github.com/janhubicka/EPPA-III/wiki/Small-Witness-Classification">Full classification in Theorem 1.2</a></p>
     </div>
   </details>
@@ -105,7 +105,7 @@
         <label id="showQueryLabel" class="check" hidden><input type="checkbox" id="showQuery"> Highlight query copy</label>
         <label class="check"><input type="checkbox" id="edit"> Edit selection</label>
       </div>
-      <div class="tools block-controls"><label class="check"><input type="checkbox" id="showBlocks"> Show blocks of imprimitivity</label><label id="blockSystemLabel" hidden>Block system<select id="blockSystem"></select></label><span id="blockStatus" class="small muted" role="status"></span></div>
+      <div class="tools block-controls"><label class="check"><input type="checkbox" id="showBlocks" checked> Show blocks of imprimitivity</label><label id="blockSystemLabel" hidden>Block system<select id="blockSystem"></select></label><span id="blockStatus" class="small muted" role="status"></span></div>
       <div class="tools nav"><button id="prevVariant">← Previous</button><span id="variantCount">—</span><button id="nextVariant">Next →</button><button id="rerank">Rank by layout</button><button id="saveSVG">Export SVG</button></div>
       <p class="small muted" id="rankingStatus"></p>
       <div class="weight"><label>Vertex weight<select id="weightVertex"></select></label><input id="weight" type="number" min=".01" max="100" step=".1" value="1" aria-label="Vertex goodness weight"><button id="setWeight">Apply weight</button><button id="saveLayout">Save layout</button><label class="upload">Load layout<input id="loadLayout" type="file" accept=".json,application/json"></label></div>
@@ -147,6 +147,6 @@
 </div>
 <footer>Data: <a href="https://doi.org/10.5281/zenodo.4010122">Holt–Royle, vertex-transitive graph census (CC BY 4.0)</a>. EPPA lists are up to ambient automorphism. Paper cases refer to Theorem 1.2 and require occupancy at least one half. <span id="snapshot"></span></footer>
 </main>
-<script type="module" src="app.mjs?v=search-links-1"></script>
+<script type="module" src="app.mjs?v=render-settings-1"></script>
 </body>
 </html>
