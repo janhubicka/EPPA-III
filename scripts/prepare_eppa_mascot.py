@@ -62,6 +62,8 @@ guide='<a href="#userGuide">User guide</a>' if 'id="userGuide"' in html else ''
 intro_link="eppa.html" if (site/"eppa.html").is_file() else base+"EPPA-Witness-Database#eppa-and-eppa-witnesses"
 theorem_link="classification.html" if (site/"classification.html").is_file() else base+"Small-Witness-Classification"
 ratio_label="Size ratio" if 'data-notation="GH"' in html else "Occupancy"
+ratio_link="half-size.html" if (site/"half-size.html").is_file() else base+"EPPA-Witness-Database#occupancy"
+obstacle_link="obstacles.html" if (site/"obstacles.html").is_file() else base+"EPPA-Witness-Database#eppa-obstacles"
 header=f"""<header>{figure}<div class="header-copy">
   <p class="eyebrow">EPPA III · Research companion</p>
   <h1>EPPA witness database</h1>
@@ -70,8 +72,8 @@ header=f"""<header>{figure}<div class="header-copy">
     {guide}
     <a href="{intro_link}">What is EPPA?</a>
     <a href="{theorem_link}">Theorem 1.2</a>
-    <a href="{base}EPPA-Witness-Database#occupancy">{ratio_label}</a>
-    <a href="{base}EPPA-Witness-Database#eppa-obstacles">EPPA obstacles</a>
+    <a href="{ratio_link}">{ratio_label}</a>
+    <a href="{obstacle_link}">EPPA obstacles</a>
     <a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a>
   </nav>
   <p class="small muted">Companion to <em>Graphs with small EPPA witnesses</em> (forthcoming), by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička.</p>
