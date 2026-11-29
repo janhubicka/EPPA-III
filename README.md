@@ -29,10 +29,10 @@ Web Workers.
 
 ## Mathematics and limits
 
-* An order/occupancy search filters the stored maximal EPPA selections.
+* An order/size ratio search filters the stored maximal EPPA selections.
   A graph6 extension query searches for induced copies inside them, not
   merely identical maximal graph6 strings. Both complement orientations are
-  searchable. A lookup of graph B permits isomorphic relabellings.
+  searchable. A lookup of graph H permits isomorphic relabellings.
 * The paper's cases are computed by the existing Python classifier, both
   for the outer graph and for each recorded maximal witness meeting the
   half threshold. For a certified proper subset above the threshold, only
@@ -44,13 +44,13 @@ Web Workers.
 * For a known EPPA pair, coherence holds iff the restriction map from
   the setwise stabilizer in Aut(H) to Aut(H[D]) splits for every subset
   D of the selected graph. One D per ambient orbit suffices by EPPA.
-  The browser enumerates the automorphism group of B from the stored full generators
+  The browser enumerates the automorphism group of H from the stored full generators
   and searches for a subgroup section of each restriction. It verifies
   consistency of all generator products, not only element orders.
   Equal-clique unions and complements have an elementary coherent
   extension; a canonical generalized clique-cover half has an explicit
   coherent extension by simultaneous block/coordinate permutations.
-  An isomorphism of B with the selected vertices marked is required before using this last shortcut.
+  An isomorphism of H with the selected vertices marked is required before using this last shortcut.
   Positive coherence is hereditary. A negative result includes the
   obstructing D and explanation; a time/group-size limit is unknown.
 * Orbit expansion and score sorting are bounded in the browser; the UI
@@ -69,7 +69,7 @@ It is not a Lean proof or an unconditional validation of the paper.
 ## Shareable examples and structural coherence
 
 A URL with `?host=<graph6>&vertices=0,1,...` restores the exact labelled
-selection and checks it. The share button generates this URL. Graph B must
+selection and checks it. The share button generates this URL. Graph H must
 have the original catalogue labelling: an isomorphic lookup with a different
 labelling does not silently reinterpret the vertex labels. The individual graph examples include the non-coherent C4 and a crown graph. The footer identifies
 the immutable catalogue snapshot.
@@ -85,14 +85,14 @@ transversal C5, choose representatives in the fibers, lift the quotient D5
 by transporting corresponding coordinates, and note that the action of D5
 on a set of at least two specified vertices has trivial pointwise stabilizer.
 All singleton restrictions split trivially. These give sections for every
-induced subset. The browser checks the full structure of B and the selected
+induced subset. The browser checks the full structure of H and the selected
 set before applying either certificate; large groups need not be enumerated.
 The small-family tests compare the certificates with the independent group
-search. Graph6 padding and occupancy fractions are checked exactly.
+search. Graph6 padding and size ratio fractions are checked exactly.
 
 ## Drawing query graphs
 
-In **Find EPPA witnesses of a graph** or **Look up a particular graph B**, open
+In **Find EPPA witnesses of a graph** or **Look up a particular graph H**, open
 **Draw / edit graph**. Start with an independent set, complete graph, path
 or cycle; add isolated vertices, click two vertices to toggle an edge,
 remove vertices in Delete mode, and drag in Move mode. The optional
@@ -101,18 +101,18 @@ redo apply to graph structure (not layout). Graph6 is updated immediately;
 valid manually entered graph6 loads into the editor. Invalid text is never
 silently replaced by a different graph. The editor supports 1–25 vertices,
 without loops or multiple edges. Creating a preset replaces the query;
-deleting a vertex renumbers the remaining labels. The order range of B and
-occupancy still constrain search, and the editor indicates the eligible
+deleting a vertex renumbers the remaining labels. The order range of H and
+size ratio still constrain search, and the editor indicates the eligible
 orders. **Find witnesses of this graph** copies the currently selected
 induced graph into the editor so it can be modified and searched again.
 
 ## Database scope and obstacles
 
-By default, the search includes all published vertex-transitive witnesses B,
-including disconnected graphs. Filters for properties of B use an exact
+By default, the search includes all published vertex-transitive witnesses H,
+including disconnected graphs. Filters for properties of H use an exact
 full-group orbital block-system test and homogeneity from the full maximal
 list. Coherence filters refer to the actual selected copy (or a maximal orbit
-when browsing witnesses or looking up B). The bounded filter may report unresolved results;
+when browsing witnesses or looking up H). The bounded filter may report unresolved results;
 these are not classified as negative. A certified coherent maximal selection
 also certifies its subsets, but non-coherent maximal selections may have
 coherent subsets.
@@ -121,11 +121,11 @@ The build derives the complete minimal-obstacle orbits independently of the
 solvers by taking the downward closure of maximal selection orbits, then
 checking one-vertex extensions and all deletions. A type is strict iff no
 positive selection has that abstract type. The native index uses nauty
-canonical labels and cross-checks complementary graphs B. The per-order JSON
-sidecars in analysis/ are generated for every graph B, including an empty list
-for homogeneous graphs B. They are available in the published site artifact.
+canonical labels and cross-checks complementary graphs H. The per-order JSON
+sidecars in analysis/ are generated for every graph H, including an empty list
+for homogeneous graphs H. They are available in the published site artifact.
 The viewer draws strict types in red on their own, and sensitive obstacles
-in red inside the original graph B. The existing Řehořek illustration is reused
+in red inside the original graph H. The existing Řehořek illustration is reused
 from BANANA's standalone rehorek.pdf (source blob dc8ae2565eb05b4b1820b5d24eff3755ea08f34f), rasterized during the build.
 
 The native BFS can emit obstacles and failing partial maps directly, via
@@ -135,15 +135,15 @@ Coherence filters on induced queries test a representative embedding per
 maximal orbit; an unmatched representative of a larger maximal witness
 is unresolved, not evidence that no matching embedding exists.
 
-Native obstacle data now include the actual failing partial automorphism and, for sensitive types, an isomorphic EPPA copy (toggle the green view). Large orders are bucketed into small checksummed files so inspecting one witness B does not download every obstacle of that order. Successful website builds cache the complete verified index using the data and solver-source fingerprints; ordinary UI changes do not rerun the search.
+Native obstacle data now include the actual failing partial automorphism and, for sensitive types, an isomorphic EPPA copy (toggle the green view). Large orders are bucketed into small checksummed files so inspecting one witness H does not download every obstacle of that order. Successful website builds cache the complete verified index using the data and solver-source fingerprints; ordinary UI changes do not rerun the search.
 
-The public terminology distinguishes the selected graph A from its EPPA witness B (the manuscript uses G and H). The obstacle panel is open by default, with a jump button and an exact count. Website rebuilds default to the exact dual of the verified maximal selection orbits for orders 1–25. This index includes positive copies for sensitive types. The independent native audit is not repeated on every web deployment. Use the native_obstacles workflow input to regenerate the certificates with actual nonextendible maps once that computation is complete; the viewer only displays such maps when present.
+The public terminology follows the manuscript: induced subgraph G and EPPA witness H, with size ratio |G| / |H|. The obstacle panel is open by default, with a jump button and an exact count. Website rebuilds default to the exact dual of the verified maximal selection orbits for orders 1–25. This index includes positive copies for sensitive types. The independent native audit is not repeated on every web deployment. Use the native_obstacles workflow input to regenerate the certificates with actual nonextendible maps once that computation is complete; the viewer only displays such maps when present.
 
 ### Reset and block systems
 
-Reset restores the original search controls (orders 8–12, occupancy 1/2, connected witness and complement, both primitive and imprimitive, no coherence or homogeneity restriction), clears graph6 and the graph editor's undo history, cancels the previous search, and reruns the default query. Drawing preferences are separate.
+Reset restores the original search controls (orders 8–12, size ratio 1/2, connected witness and complement, both primitive and imprimitive, no coherence or homogeneity restriction), clears graph6 and the graph editor's undo history, cancels the previous search, and reruns the default query. Drawing preferences are separate.
 
-Enable **Show blocks of imprimitivity** to enumerate all nontrivial invariant partitions of the full automorphism group of B using its stored generators. A pair block is shown by a dashed red curve, never as an edge; larger blocks have distinct vertex colors around the usual selected/unselected centers. Choose among multiple block systems in the selector. The overlay also applies to red/green obstacle embeddings inside B, never to standalone forbidden graphs. A primitive witness has no nontrivial block systems. The algorithm closes the orbital of (0,v) to get each principal invariant equivalence, then enumerates their joins, so nonprincipal block systems are not missed. Unit tests compare against direct subset-orbit enumeration on small examples. All results are verified invariant partitions, not geometrical groupings.
+Enable **Show blocks of imprimitivity** to enumerate all nontrivial invariant partitions of the full automorphism group of H using its stored generators. A pair block is shown by a dashed red curve, never as an edge; larger blocks have distinct vertex colors around the usual selected/unselected centers. Choose among multiple block systems in the selector. The overlay also applies to red/green obstacle embeddings inside H, never to standalone forbidden graphs. A primitive witness has no nontrivial block systems. The algorithm closes the orbital of (0,v) to get each principal invariant equivalence, then enumerates their joins, so nonprincipal block systems are not missed. Unit tests compare against direct subset-orbit enumeration on small examples. All results are verified invariant partitions, not geometrical groupings.
 
 ### Incremental catalogue growth
 
@@ -151,19 +151,19 @@ The browser supports orders through 30, and its search bounds and coverage are r
 
 ### Theorem 1.2 filters and larger orders
 
-The classification checkboxes select the **structural form of B**, up to complement, independently of the occupancy of the selected graph A. Cases 3(a), 3(b), and 3(c) are individually selectable; Case 4 is a single sporadic group. A graph with multiple recognized forms is included if any of them is enabled. “Outside classification” means no listed form, not an unproved or timed-out classification; the latter has its own checkbox. The sparse case files are already produced by the exact structural classifier, so no new graph searches are needed. “Only unlisted” sets the checkboxes, and the Search button applies the chosen occupancy. The half-size theorem applies to pairs separately. Browser masks now use BigInt through order 37; gaps in published orders are reported and skipped explicitly.
+The classification checkboxes select the **structural form of H**, up to complement, independently of the size ratio of the selected graph G. Cases 3(a), 3(b), and 3(c) are individually selectable; Case 4 is a single sporadic group. A graph with multiple recognized forms is included if any of them is enabled. “Outside classification” means no listed form, not an unproved or timed-out classification; the latter has its own checkbox. The sparse case files are already produced by the exact structural classifier, so no new graph searches are needed. “Only unlisted” sets the checkboxes, and the Search button applies the chosen size ratio. The half-size theorem applies to pairs separately. Browser masks now use BigInt through order 37; gaps in published orders are reported and skipped explicitly.
 
 ### Standard graph names and layouts
 
-`build_named_graphs.py` constructs standard models locally (including the manuscript's named models, polyhedra, classical cubic graphs, generalized Petersen graphs, triangular/Johnson/lattice graphs, crowns, prisms, hypercubes, Paley graphs and their complements). It uses exact canonical equality and verifies the full model-to-original-label permutation before transferring names or schematic coordinates. The compact `named-graphs.json` overlay is generated by scanning existing catalogue records, not by recomputing EPPA. Unnamed graphs remain unnamed. The selected graph A and minimal obstacles also receive names when a bounded exact isomorphism succeeds. Invariants only prune candidates; they never certify a name. The House of Graphs links use manually checked graph IDs; other links copy graph6 and open its public search page. No automated requests are sent to HoG. Cite K. Coolsaet, S. D'hondt and J. Goedgebeur, Discrete Applied Mathematics 325 (2023), 97–107, DOI 10.1016/j.dam.2022.10.013.
+`build_named_graphs.py` constructs standard models locally (including the manuscript's named models, polyhedra, classical cubic graphs, generalized Petersen graphs, triangular/Johnson/lattice graphs, crowns, prisms, hypercubes, Paley graphs and their complements). It uses exact canonical equality and verifies the full model-to-original-label permutation before transferring names or schematic coordinates. The compact `named-graphs.json` overlay is generated by scanning existing catalogue records, not by recomputing EPPA. Unnamed graphs remain unnamed. The selected graph G and minimal obstacles also receive names when a bounded exact isomorphism succeeds. Invariants only prune candidates; they never certify a name. The House of Graphs links use manually checked graph IDs; other links copy graph6 and open its public search page. No automated requests are sent to HoG. Cite K. Coolsaet, S. D'hondt and J. Goedgebeur, Discrete Applied Mathematics 325 (2023), 97–107, DOI 10.1016/j.dam.2022.10.013.
 
 The default Automatic layout prefers a known drawing, then actual cycle order, connected/complement components or twin classes. Otherwise it compares deterministic force, grid, bipartite and block-grouped arrangements using crossings and vertex/edge clearance; dense graphs may be laid out using their sparser complement. All positions retain the original vertex labels. A block-system layout can be selected explicitly. Miniatures use inexpensive structural layouts. The old circle, grid, two-row and force choices, dragging, saved layouts, and manuscript-compatible selection ranking remain available.
 
 ### Large-order browsing and layout optimization
 
-Large archival catalogue files are split into checked, deterministic browser-only hash buckets during publication. The archival files and their checksums are unchanged. Searches report incremental batch progress; exact labelled lookup and complement lookup need only the corresponding shard (isomorphic relabellings fall back to a full search). The browser retains the same classification and occupancy filters. Changing the layout, selected block layout, coordinates or vertex weights reselects the lowest-scoring available drawing in the chosen orbit scope. Custom/shared labelled selections are preserved until the user explicitly resumes ranked navigation. Orbit and ranking limits remain explicit.
+Large archival catalogue files are split into checked, deterministic browser-only hash buckets during publication. The archival files and their checksums are unchanged. Searches report incremental batch progress; exact labelled lookup and complement lookup need only the corresponding shard (isomorphic relabellings fall back to a full search). The browser retains the same classification and size ratio filters. Changing the layout, selected block layout, coordinates or vertex weights reselects the lowest-scoring available drawing in the chosen orbit scope. Custom/shared labelled selections are preserved until the user explicitly resumes ranked navigation. Orbit and ranking limits remain explicit.
 
-The default witness-order range is 1–25, with an All published orders button to set the full available range. During search the progress bar counts processed catalogue records, including records rejected by filters; matches are appended as batches arrive. An exact labelled lookup can finish early without scanning every witness B. Stopped or interrupted searches explicitly retain partial results. Missing orders are not counted as negative results or included in the progress denominator.
+The default witness-order range is 1–25, with an All published orders button to set the full available range. During search the progress bar counts processed catalogue records, including records rejected by filters; matches are appended as batches arrive. An exact labelled lookup can finish early without scanning every witness H. Stopped or interrupted searches explicitly retain partial results. Missing orders are not counted as negative results or included in the progress denominator.
 
 The desktop workspace has independently scrolling results and detail panels. Search batches append rows without replacing the existing visible buttons. The thumbnails use the same labelled automatic coordinates as the main drawing, computed only as they enter the visible list and cached per graph; manual layout changes do not mutate the default. Pale edges and vertices are painted before their highlighted counterparts in both the main drawing and the obstacle view.
 
@@ -175,20 +175,20 @@ The right-hand detail view starts with the graph name and drawing. Layout, selec
 
 ## Search guide and presets
 
-The initial and reset search browses all published orders of B, without an
-occupancy, connectivity, primitivity, coherence, or classification restriction.
-Order and occupancy are opt-in checkboxes. Their saved input values do not
-restrict a search when unchecked. Looking up B determines its order from its graph6
+The initial and reset search browses all published orders of H, without an
+size ratio, connectivity, primitivity, coherence, or classification restriction.
+Order and size ratio are opt-in checkboxes. Their saved input values do not
+restrict a search when unchecked. Looking up H determines its order from its graph6
 and ignores both limits. Additional filters are grouped under a disclosure with
 a summary of active choices. The built-in User guide explains search modes,
-occupancy, the half-size theorem, the graph inspector, and unresolved checks.
+size ratio, the half-size theorem, the graph inspector, and unresolved checks.
 
-The first three examples search all published orders at occupancy >= 1/2:
+The first three examples search all published orders at size ratio >= 1/2:
 sporadic forms (case 4), primitive witnesses of listed forms, and all listed
-forms. The fourth searches unlisted forms at occupancy >= 1/3. These presets
-filter forms of B, not annotations of every possible pair (A,B). The result
-count is the number of distinct EPPA witnesses B. The half-size theorem does
-not apply below its occupancy threshold. Individual graph lookups remain
+forms. The fourth searches unlisted forms at size ratio >= 1/3. These presets
+filter forms of H, not annotations of every possible pair (G,H). The result
+count is the number of distinct EPPA witnesses H. The half-size theorem does
+not apply below its size ratio threshold. Individual graph lookups remain
 available. The presentation-only pipeline copies the updated HTML, CSS, app
 module and guide while retaining and verifying the existing compressed data.
 
@@ -203,24 +203,24 @@ unrestricted catalogue URL.
 
 For example, `?occupancy=1%2F2&classes=4` finds sporadic half-size witnesses.
 Optional `min` and `max` enable the order limit; `occupancy` enables the
-occupancy limit; `connected=1`, `coconnected=1`, `group=primitive`
+size ratio limit; `connected=1`, `coconnected=1`, `group=primitive`
 (or `imprimitive`), `nonhomogeneous=1`, `coherence=yes` (or `no`),
 and comma-separated `classes` narrow the search. Omitted restrictions
 are disabled. The graph query uses `query` for an induced extension search
-or `host` for a lookup of graph B, with the existing optional labelled `vertices`
+or `host` for a lookup of graph H, with the existing optional labelled `vertices`
 selection. The URL API escapes graph6 characters correctly. Search links
 do not pin the data snapshot or preserve manual drawing coordinates.
 
 ## Share drawing preferences
 
-Blocks of imprimitivity are displayed by default when B has a
+Blocks of imprimitivity are displayed by default when H has a
 nontrivial block system. Changing a drawing preference updates the URL
 immediately without restarting the catalogue search. The selected layout
 (`layout=grid`, `circle`, `rows`, `blocks`, or `force`), overlay visibility
 (`blocks=0` to hide), and query highlighting (`highlight=0` to hide) are
 shared with the search link and selection links. A chosen nontrivial block
 partition is stored as `blockHost` and `blockSystem`, keyed by the exact
-labelled graph6; other graphs B keep their default block system. The
+labelled graph6; other graphs H keep their default block system. The
 partition is verified against the actual computed block systems before use.
 Default settings are omitted from the URL. Reset filters does not change
 rendering preferences. Manual coordinate edits and vertex weights still use
@@ -237,13 +237,13 @@ checks its dimensions and SHA-256 hash. The research mascot is unchanged.
 
 The landing page links to `classification.html`, a separate, responsive,
 web-friendly rendering of Theorem 1.2 based on the technical statement in
-the project wiki. Each family has two ordinary anchors: the half-occupancy
-search and an unrestricted-occupancy search for that structural form of B. The overview
+the project wiki. Each family has two ordinary anchors: the half-size-ratio
+search and an unrestricted size ratio search for that structural form of H. The overview
 links to all listed forms and their primitive/imprimitive subcollections;
 the comparison section links to unlisted forms at lower thresholds. The
 eleven sporadic cards link directly to the exact original labelled
 catalogue records in both orientations. The guide clearly distinguishes
-the theorem's pair conditions from lookups of B alone. No data schema,
+the theorem's pair conditions from lookups of H alone. No data schema,
 search algorithm, or catalogue coverage changes.
 
 The presentation pipeline checks every individual link against the
@@ -261,8 +261,8 @@ a generalised clique cover, two cliques with a matching, and every
 sporadic case. The build-time generator reads the original graph6
 labellings, exact stored maximal selections, and completed pair-case
 annotations from the already verified published snapshot. It draws
-every edge of B, highlights exactly the vertices and induced edges
-of A, and includes a separate view of A (except when A=B). The
+every edge of H, highlights exactly the vertices and induced edges
+of G, and includes a separate view of G (except when G=H). The
 Petersen example uses its standard drawing and the exact selected
 Petersen graph inside J(6,3).
 
@@ -287,10 +287,12 @@ Its two diagrams are rendered from original catalogue graph6 labels.
 For the three-vertex path in C5 the rotation extends the displayed
 partial automorphism; a short proof covers all other maps. For the
 Petersen example the two independent triples have different numbers
-of common neighbours in B. Thus that particular partial automorphism
+of common neighbours in H. Thus that particular partial automorphism
 cannot extend. Both examples have exact labelled selection links to
 the catalogue. A finite independent test enumerates all automorphisms,
 all partial maps of the path and checks the catalogue rows. Browser
 tests verify the diagrams and reveal controls. The existing Řehořek
 image accompanies the guide; no new mascot is inserted on the landing
 page.
+
+The mathematical notation in the interface is G, H and |G| / |H|. The existing URL parameter `occupancy`, form IDs, graph6 fields and data schemas are retained for compatibility; this is a presentation-only terminology change.

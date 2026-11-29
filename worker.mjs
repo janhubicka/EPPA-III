@@ -1,8 +1,8 @@
-import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,classificationGroups} from './core.mjs?v=witness-terminology-1';
+import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,classificationGroups} from './core.mjs?v=manuscript-notation-1';
 
 import {recordParts,readDataJSON} from './catalogue-io.mjs';
 const pad=n=>String(n).padStart(2,'0');
-function fraction(s){const a=s.trim().split('/').map(Number);if(a.length>2||a.some(x=>!Number.isFinite(x))||a[0]<0||(a.length===2&&a[1]<=0))throw Error("Invalid occupancy fraction");const q=a.length===2?a[0]/a[1]:a[0];if(q>1)throw Error("Occupancy must be between zero and one");return q;}
+function fraction(s){const a=s.trim().split('/').map(Number);if(a.length>2||a.some(x=>!Number.isFinite(x))||a[0]<0||(a.length===2&&a[1]<=0))throw Error("Invalid size ratio");const q=a.length===2?a[0]/a[1]:a[0];if(q>1)throw Error("Size ratio must be between zero and one");return q;}
 async function search(d){
   const Q=d.query?decode(d.query):null,min=Math.max(1,d.min),max=Math.min(MAX_CATALOGUE_ORDER,d.max);
   occupancyMinimum(d.ratio,1);
@@ -25,7 +25,7 @@ async function search(d){
       // Flush completed records periodically even during expensive coherence / isomorphism searches.
       if(Date.now()-last>=250)flush();
       checked++;
-      const f=meta[r.host_graph6];if(!f)throw Error('Missing metadata for graph B: '+r.host_graph6);
+      const f=meta[r.host_graph6];if(!f)throw Error('Missing metadata for graph H: '+r.host_graph6);
       if((d.connected&&!f.connected)||(d.coconnected&&!f.coconnected)||(f.primitive&&!d.primitive)||(!f.primitive&&!d.imprimitive)||(d.nonhomogeneous&&f.homogeneous)){excluded++;continue;}
       const classification=classificationGroups(cases===null?null:cases[r.host_graph6]);
       if(!classification.some(k=>enabled.has(k))){if(classification.includes('unknown'))unknown++;else excluded++;continue;}

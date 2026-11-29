@@ -5,7 +5,7 @@ export const examples={
     code:'DUW',selection:[0,2,4],domain:[0,2],image:[2,4],
     extension:[2,3,4,0,1],labels:['0','1','2','3','4'],
     outer:[0,2,4,1,3],inner:[],
-    prompt:'The two marked edges are isomorphic. Can the rest of B follow along?',
+    prompt:'The two marked edges are isomorphic. Can the rest of H follow along?',
     answer:'Yes. Rotating the pentagon by one step preserves every edge and nonedge and sends 0 to 2 and 2 to 4. The remaining three images are now shown.',
     reveal:'Reveal the full automorphism',hide:'Show only the partial map'
   },
@@ -13,8 +13,8 @@ export const examples={
     code:'IsP@OkWHG',selection:[2,3,5,8],domain:[5,2,8],image:[5,2,3],
     extension:null,labels:['25','34','13','14','15','12','24','35','23','45'],
     outer:[0,1,4,6,2],inner:[3,5,8,7,9],
-    prompt:'The triples have exactly the same induced graph. What can the rest of B tell us?',
-    answer:'No extension: 45 is a common neighbour of all three domain vertices, but the image triple has no common neighbour. An automorphism of B would preserve this count.',
+    prompt:'The triples have exactly the same induced graph. What can the rest of H tell us?',
+    answer:'No extension: 45 is a common neighbour of all three domain vertices, but the image triple has no common neighbour. An automorphism of H would preserve this count.',
     reveal:'Look for a common neighbour',hide:'Hide the common-neighbour test'
   }
 };

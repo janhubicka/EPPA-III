@@ -1,5 +1,5 @@
 import {edgeList,vertices} from './core.mjs';
-import {checked,coordinates} from './eppa-lesson-model.mjs';
+import {checked,coordinates} from './eppa-lesson-model.mjs?v=manuscript-notation-1';
 const ns='http://www.w3.org/2000/svg';
 function elem(tag,attrs={},text=null){
   const el=document.createElementNS(ns,tag);
@@ -23,7 +23,7 @@ function draw(svg,e,side,revealed){
     const active=marked||full||proof;
     const color=proof?'#78519c':marked?accent:full?'#4b8275':chosen?'#e6f3ed':'#f0f4f2';
     const g=elem('g',{'data-vertex':v,'data-selected':chosen,'data-mapped':marked||full});
-    g.append(elem('title',{},e.labels[v]+(chosen?' belongs to A':'')+(proof?', common neighbour':'')));
+    g.append(elem('title',{},e.labels[v]+(chosen?' belongs to G':'')+(proof?', common neighbour':'')));
     g.append(elem('circle',{cx:x,cy:y,r:13.5,fill:color,stroke:active?color:'#839990','stroke-width':1.3}));
     g.append(elem('text',{x,y:y+.5,fill:active?'white':'#29443f','font-size':11.5,'font-family':'system-ui,sans-serif','font-weight':650,'text-anchor':'middle','dominant-baseline':'central'},e.labels[v]));
     svg.append(g);
