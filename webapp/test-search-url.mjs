@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {parseSearchURL,buildSearchURL} from './search-url.mjs';
+import {CLASSIFICATION_GROUPS,encode,decode} from './core.mjs';
+const base='https://example.test/EPPA-III/?old=1#userGuide';
+const parse=raw=>parseSearchURL(new URL(raw,base).searchParams);
+const defaults=parse('https://example.test/EPPA-III/');
+assert.equal(defaults.mode,'occupancy');
+assert.equal(defaults.order,null);assert.equal(defaults.occupancy,null);
+assert.deepEqual(defaults.classification,CLASSIFICATION_GROUPS);
+assert.equal(buildSearchURL(base,defaults).href,'https://example.test/EPPA-III/#userGuide');
+const sporadic=parse('?occupancy=1%2F2&classes=4');
+assert.equal(sporadic.occupancy,'1/2');assert.deepEqual(sporadic.classification,['4']);
+assert.equal(buildSearchURL(base,sporadic).search,'?occupancy=1%2F2&classes=4');
+let comparisons=0;
+const special='UsaCCA?_C???^|^zNzb|w^^@z{BnwB^w@^{?N~??';
+assert.equal(encode(decode(special)),special);
+for(const mode of ['occupancy','extension','host'])
+for(const order of [null,[1,37],[8,12]])
+for(const occupancy of [null,'0','1/2','1/3','.25'])
+for(const group of ['all','primitive','imprimitive'])
+for(const coherence of ['all','yes','no'])
+for(const classification of [CLASSIFICATION_GROUPS,['4'],['3a','other','unknown']])
+for(const flags of [0,1,2,4,7]){
+  if(mode==='host'&&(order||occupancy!==null))continue;
+  const s={mode,query:mode==='occupancy'?'':special,vertices:mode==='host'?[0,2,21]:null,
+    order,occupancy,connected:!!(flags&1),coconnected:!!(flags&2),nonhomogeneous:!!(flags&4),
+    primitive:group!=='imprimitive',imprimitive:group!=='primitive',coherence,classification};
+  const encoded=buildSearchURL(base,s);
+  assert.deepEqual(parse(encoded.href),s);
+  assert.equal(buildSearchURL(encoded.href,parse(encoded.href)).href,encoded.href);
+  comparisons++;
+}
+assert.deepEqual(parse('?host=DUW&vertices=4,0,2').vertices,[0,2,4]);
+assert.equal(parse('?query=A_').mode,'extension');
+for(const invalid of [
+  '?min=3','?max=3','?min=5&max=2','?min=1&max=38','?min=0&max=5',
+  '?occupancy=2','?occupancy=1%2F0','?occupancy=','?classes=','?classes=4,4','?classes=5',
+  '?group=none','?coherence=maybe','?connected=true','?connected=1&connected=0',
+  '?host=DUW&query=A_','?host=DUW&min=1&max=5','?host=DUW&occupancy=0',
+  '?query=invalid','?vertices=0','?host=DUW&vertices=5','?host=DUW&vertices=0,0',
+  '?host=DUW&vertices=','?query=A_&query=A_'
+])assert.throws(()=>parse(invalid),invalid);
+console.log('Search URL roundtrip and invalid-link checks passed:',comparisons,'combinations');

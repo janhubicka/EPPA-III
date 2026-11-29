@@ -247,6 +247,11 @@ try{
     assert.deepEqual(s.classification,classes);assert(s.primitive&&s.imprimitive===imprimitive&&!s.connected&&!s.coconnected);
     assert(await page.locator('#limitOccupancy').isChecked());assert(!await page.locator('#limitOrder').isChecked());
     assert(await page.locator('#ratio').isEnabled());assert(await page.locator('#min').isDisabled());
+    const params=new URL(page.url()).searchParams;
+    assert.equal(params.get('occupancy'),ratio);assert.deepEqual(params.get('classes').split(','),classes);
+    assert.equal(params.get('group'),imprimitive?null:'primitive');
+    assert(!params.has('min')&&!params.has('max')&&!params.has('host'));
+    assert(await page.locator('#copySearchLink').isEnabled());
     await page.click('#stop');
   }
   // Compare the visible unlisted filter with the actual sparse case file.
@@ -275,6 +280,19 @@ try{
   await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:30000});
   assert.equal(await page.locator('#resultCount').textContent(),expected[0]+' witnesses');
   assert((await page.locator('#results .result-class').allTextContents()).every(x=>x==='Outside classification'));
+  const shareURL=page.url(),saved=await page.evaluate(()=>window.lastSearch);
+  const shareParams=new URL(shareURL).searchParams;
+  assert.equal(shareParams.get('min'),'8');assert.equal(shareParams.get('max'),'8');
+  assert.equal(shareParams.get('occupancy'),'0');assert.equal(shareParams.get('classes'),'other');
+  assert.equal(shareParams.get('connected'),'1');assert.equal(shareParams.get('coconnected'),'1');
+  await page.fill('#ratio','1/3');assert.equal(page.url(),shareURL);
+  await page.goto(shareURL);
+  await page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='complete',{},{timeout:30000});
+  assert.deepEqual(await page.evaluate(()=>window.lastSearch),saved);
+  assert.equal(await page.locator('#resultCount').textContent(),expected[0]+' witnesses');
+  assert.equal(await page.inputValue('#ratio'),'0');
+  assert(await page.locator('#limitOccupancy').isChecked());assert(await page.locator('#limitOrder').isChecked());
+  await page.locator('#advancedFilters').evaluate(e=>e.open=true);
   await page.click('#classAll');
   for(const k of ['1','2','3a','3b','3c','4','other','unknown'])assert(await page.locator('#class-'+k).isChecked());
   await page.click('#examplePentagon');
@@ -305,6 +323,37 @@ try{
   for(const seq of [layers.edges,layers.vertices]){
     assert(seq.includes(0)&&seq.includes(1));assert.deepEqual(seq,seq.slice().sort());
   }
+  // Full filter restoration and navigation, limited to small orders.
+  await page.selectOption('#mode','extension');await page.fill('#query','A_');
+  await page.check('#limitOrder');await page.fill('#min','2');await page.fill('#max','6');
+  await page.check('#limitOccupancy');await page.fill('#ratio','1/3');
+  await page.locator('#advancedFilters').evaluate(e=>e.open=true);
+  await page.check('#connected');await page.check('#coconnected');await page.uncheck('#primitive');
+  await page.check('#nonhomogeneous');await page.check('#noncoherentOnly');await page.click('#classOtherOnly');
+  await page.click('button[type=submit]');
+  await page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='complete',{},{timeout:30000});
+  const complexURL=page.url(),complex=await page.evaluate(()=>window.lastSearch);
+  const complexParams=new URL(complexURL).searchParams;
+  assert.equal(complexParams.get('query'),'A_');assert.equal(complexParams.get('group'),'imprimitive');
+  assert.equal(complexParams.get('nonhomogeneous'),'1');assert.equal(complexParams.get('coherence'),'no');
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='complete',{},{timeout:30000});
+  assert.deepEqual(await page.evaluate(()=>window.lastSearch),complex);
+  assert(await page.locator('#noncoherentOnly').isChecked());assert.equal(await page.inputValue('#query'),'A_');
+  await page.click('#examplePentagon');
+  const hostURL=page.url();assert.equal(new URL(hostURL).searchParams.get('host'),'DUW');
+  await page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='complete',{},{timeout:30000});
+  await page.goBack();await page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='complete'&&window.lastSearch?.mode==='extension',{},{timeout:30000});
+  assert.equal(page.url(),complexURL);assert.deepEqual(await page.evaluate(()=>window.lastSearch),complex);
+  await page.goForward();await page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='complete'&&window.lastSearch?.mode==='host',{},{timeout:30000});
+  assert.equal(page.url(),hostURL);assert.equal(await page.locator('#hostCode').textContent(),'DUW');
+  await page.click('#exampleNoncoherent');
+  const selection=new URL(page.url()).searchParams;
+  assert.equal(selection.get('host'),'Ms_??@eTPeHWJOF_?');assert.equal(selection.get('vertices'),'0,1,2,8');
+  await page.goto('http://127.0.0.1:8765/?occupancy=2');
+  await page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('Invalid search link'),{},{timeout:30000});
+  assert(await page.locator('#copySearchLink').isDisabled());
+  assert.equal(await page.evaluate(()=>window.lastSearch),undefined);
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('Browser smoke test passed: lookup, classification, coherence, dragging, custom selection, induced extension search.');
 }finally{await browser.close();}

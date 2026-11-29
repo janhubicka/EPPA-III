@@ -191,3 +191,22 @@ count is the number of distinct catalogue hosts. The half-size theorem does
 not apply below its occupancy threshold. Individual graph lookups remain
 available. The presentation-only pipeline copies the updated HTML, CSS, app
 module and guide while retaining and verifying the existing compressed data.
+
+## Share a search
+
+Every valid submitted search (including example buttons) updates the address
+bar. Copy that URL, or use **Copy search link**. The link restores the form
+and runs the search automatically on the recipient's current published
+catalogue. Browser Back and Forward restore earlier searches. Unsubmitted
+edits do not change the last submitted link. Reset filters returns to the
+unrestricted catalogue URL.
+
+For example, `?occupancy=1%2F2&classes=4` finds sporadic half-size witnesses.
+Optional `min` and `max` enable the order limit; `occupancy` enables the
+occupancy limit; `connected=1`, `coconnected=1`, `group=primitive`
+(or `imprimitive`), `nonhomogeneous=1`, `coherence=yes` (or `no`),
+and comma-separated `classes` narrow the search. Omitted restrictions
+are disabled. The graph query uses `query` for an induced extension search
+or `host` for a host lookup, with the existing optional labelled `vertices`
+selection. The URL API escapes graph6 characters correctly. Search links
+do not pin the data snapshot or preserve manual drawing coordinates.
