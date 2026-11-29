@@ -11,7 +11,8 @@ try{
   await page.waitForSelector('[data-lesson="cycle"] [data-vertex]');
   assert(await page.locator('.lesson-mascot img').evaluate(img=>img.complete&&img.naturalWidth>0));
   assert.equal(await page.locator('h1').textContent(),'Small symmetries, big extensions');
-  assert(!/\bhosts?\b/i.test(await page.locator('body').innerText()));
+  assert(!/\b(?:hosts?|occupancy|occupancies)\b/i.test(await page.locator('body').innerText()));
+  assert((await page.locator('#whats-next').innerText()).includes('|G| / |H|'));
   for(const name of ['cycle','petersen']){
     const e=checked(name),demo=page.locator('[data-lesson="'+name+'"]');
     for(const panel of ['source','image']){

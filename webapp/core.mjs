@@ -28,8 +28,8 @@ export function occupancyMinimum(value,n){
   else if(/^(?:\d{1,18}(?:\.\d{1,18})?|\.\d{1,18})$/.test(s)){
     const [whole,frac='']=s.split('.');
     b=10n**BigInt(frac.length);a=BigInt(whole||'0')*b+BigInt(frac||'0');
-  }else throw Error("Enter an occupancy fraction between 0 and 1 (e.g. 1/3).");
-  if(b<=0n||a<0n||a>b)throw Error("Occupancy must be between zero and one");
+  }else throw Error("Enter a size ratio between 0 and 1 (e.g. 1/3).");
+  if(b<=0n||a<0n||a>b)throw Error("Size ratio must be between zero and one");
   return Math.max(1,Number((BigInt(n)*a+b-1n)/b));
 }
 export const vertices=A=>A.map((_,i)=>i);
@@ -178,7 +178,7 @@ export function orbitVariants(witnesses,gens,n,cap=2500,check=budget()) {
 }
 
 export function checkSelected(record,S,check=budget()){
-  if(record.status!=="complete")return {status:"unknown",reason:"The search for graph B is incomplete."};
+  if(record.status!=="complete")return {status:"unknown",reason:"The search for graph H is incomplete."};
   const a=mask(S),n=record.order,gens=record.generators;
   try{
     for(const w of record.witnesses){
@@ -222,7 +222,7 @@ function cluster(A){
   }return true;
 }
 export function fullGroup(A,gens,check,cap=80000){
-  if(!gens.every(p=>validGenerator(A,p)))throw Error("Invalid automorphism generators of B");
+  if(!gens.every(p=>validGenerator(A,p)))throw Error("Invalid automorphism generators of H");
   const id=identity(A.length),G=[id],seen=new Set([permKey(id)]);
   for(let i=0;i<G.length;i++)for(const g of gens){check();const h=compose(g,G[i]),k=permKey(h);if(!seen.has(k)){if(G.length>=cap)throw new Limit("automorphism group too large");seen.add(k);G.push(h);}}
   return G;

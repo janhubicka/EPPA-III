@@ -8,16 +8,19 @@ page.on('pageerror',e=>errors.push(e.message));
 const root='http://127.0.0.1:8765/';
 async function checkTerminology(){
   const strings=await page.evaluate(()=>[document.body.textContent,...Array.from(document.querySelectorAll('[title],[aria-label],[alt],[placeholder]')).flatMap(e=>['title','aria-label','alt','placeholder'].map(k=>e.getAttribute(k)||''))]);
-  for(const s of strings)assert(!/\bhosts?\b/i.test(s),'Outdated mathematical terminology: '+s.match(/.{0,35}\bhosts?\b.{0,35}/i)?.[0]);
+  for(const s of strings)assert(!/\b(?:hosts?|occupancy|occupancies)\b/i.test(s),'Outdated mathematical terminology: '+s.match(/.{0,35}\b(?:hosts?|occupancy|occupancies)\b.{0,35}/i)?.[0]);
 }
 try{
   // Inspect the landing-page link without starting another full scan.
   await page.goto(root+'?host=DUW');
   await page.waitForFunction(()=>document.querySelector('#copySearchLink')&&!document.querySelector('#copySearchLink').disabled,{},{timeout:30000});
   await checkTerminology();
+  assert((await page.locator('body').textContent()).includes('Minimum size ratio'));
+  assert((await page.locator('body').textContent()).includes('Minimum |G| / |H|'));
   await page.locator('#classificationGuideLink').click();
   await page.waitForURL('**/classification.html');
   assert.equal(await page.locator('h1').textContent(),'Graphs with small EPPA witnesses');
+  assert.equal(await page.locator('.theorem-equation').textContent(),'|G| ≥ |H|/2.');
   await checkTerminology();
   assert.equal(await page.locator('.sporadic-card').count(),11);
   assert.equal(await page.locator('.gallery-figure').count(),19);

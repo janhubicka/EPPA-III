@@ -16,17 +16,17 @@
   </div>
   <section class="panel lesson-section" id="definition">
     <p class="eyebrow">The rulebook</p><h2>What must an extension preserve?</h2>
-    <p>All graphs here are finite, simple and undirected. Let A be an induced subgraph of B. A <strong>partial automorphism of A</strong> is a bijection p between two subsets D and E of V(A) such that for any u,v in D, u and v are adjacent in A if and only if p(u) and p(v) are adjacent in A. In particular it preserves nonedges as well as edges.</p>
-    <p class="lesson-equation">p: A[D] ≅ A[E]</p>
-    <p>Graph B is an <strong>EPPA witness for A</strong> if for every such p there is an automorphism g of B satisfying g(v)=p(v) for every v in D. The automorphism g is a bijection of all vertices of B preserving adjacency and nonadjacency.</p>
-    <div class="lesson-note"><strong>From pairs to a class.</strong> A class of finite graphs has the extension property for partial automorphisms (EPPA) if each graph A in the class has an EPPA witness B in the class. In this catalogue we study vertex-transitive choices of B; vertex-transitivity is not part of the general definition.</div>
+    <p>All graphs here are finite, simple and undirected. Let G be an induced subgraph of H. A <strong>partial automorphism of G</strong> is a bijection p between two subsets D and E of V(G) such that for any u,v in D, u and v are adjacent in G if and only if p(u) and p(v) are adjacent in G. In particular it preserves nonedges as well as edges.</p>
+    <p class="lesson-equation">p: G[D] ≅ G[E]</p>
+    <p>Graph H is an <strong>EPPA witness for G</strong> if for every such p there is an automorphism g of H satisfying g(v)=p(v) for every v in D. The automorphism g is a bijection of all vertices of H preserving adjacency and nonadjacency.</p>
+    <div class="lesson-note"><strong>From pairs to a class.</strong> A class of finite graphs has the extension property for partial automorphisms (EPPA) if each graph G in the class has an EPPA witness H in the class. In this catalogue we study vertex-transitive choices of H; vertex-transitivity is not part of the general definition.</div>
   </section>
   <section class="panel lesson-section" id="successful-extension">
     <div class="lesson-kicker"><p class="eyebrow">Experiment 01</p><span class="lesson-tag good">An extension exists</span></div>
     <h2>Give the pentagon a little turn</h2>
-    <p>Take B to be the cycle C₅ and A to be an induced three-vertex path in it. Send the first edge of the path to the second edge, preserving the order of its endpoints. The source and image are both edges of A, so this is a partial automorphism.</p>
+    <p>Take H to be the cycle C₅ and G to be an induced three-vertex path in it. Send the first edge of the path to the second edge, preserving the order of its endpoints. The source and image are both edges of G, so this is a partial automorphism.</p>
     <div class="lesson-demo" data-lesson="cycle">
-      <div class="lesson-legend"><span><i class="lesson-dot green"></i> A</span><span><i class="lesson-dot blue"></i> Domain D</span><span><i class="lesson-dot amber"></i> Image E</span><span class="small muted">Same graph B, drawn twice.</span></div>
+      <div class="lesson-legend"><span><i class="lesson-dot green"></i> G</span><span><i class="lesson-dot blue"></i> Domain D</span><span><i class="lesson-dot amber"></i> Image E</span><span class="small muted">Same graph H, drawn twice.</span></div>
       <div class="lesson-graphs">
         <figure><svg data-panel="source" viewBox="0 0 320 270" role="img" aria-label="Source of the partial automorphism in C5"></svg><figcaption>Before: domain D</figcaption></figure>
         <div class="lesson-arrow" aria-hidden="true">→</div>
@@ -34,7 +34,7 @@
       </div>
       <div class="lesson-mapping" aria-label="Partial automorphism"></div>
       <button class="primary lesson-toggle" type="button" aria-pressed="false">Reveal the full automorphism</button>
-      <p class="lesson-result" role="status">The two marked edges are isomorphic. Can the rest of B follow along?</p>
+      <p class="lesson-result" role="status">The two marked edges are isomorphic. Can the rest of H follow along?</p>
       <noscript><p>A rotation by one vertex extends the map to the full pentagon.</p></noscript>
     </div>
     <p><strong>Why this is an EPPA witness, not just one successful map:</strong> the dihedral group of C₅ is transitive on ordered adjacent pairs and on ordered nonadjacent pairs. It also extends the two automorphisms of the selected path (identity and reversal). Singleton maps extend by vertex-transitivity. This covers every possible size of D, including the empty map.</p>
@@ -44,10 +44,10 @@
   <section class="panel lesson-section" id="failed-extension">
     <div class="lesson-kicker"><p class="eyebrow">Experiment 02</p><span class="lesson-tag bad">An extension is impossible</span></div>
     <h2>Two triples, one missing neighbour</h2>
-    <p>Let B be the Petersen graph. Label its vertices by the two-element subsets of {1,2,3,4,5}, joining two vertices precisely when the subsets are disjoint. We write 12 for {1,2}, and similarly for the other labels. Take A on the four vertices 12, 13, 14 and 23.</p>
-    <p>The triples D={12,13,23} and E={12,13,14} are both independent in A. Fix 12 and 13 and send 23 to 14. Thus the displayed map is a partial automorphism of A.</p>
+    <p>Let H be the Petersen graph, the complement of the triangular graph T(5). Label its vertices by the two-element subsets of {1,2,3,4,5}, joining two vertices precisely when the subsets are disjoint. We write 12 for {1,2}, and similarly for the other labels. Take G on the four vertices 12, 13, 14 and 23.</p>
+    <p>The triples D={12,13,23} and E={12,13,14} are both independent in G. Fix 12 and 13 and send 23 to 14. Thus the displayed map is a partial automorphism of G.</p>
     <div class="lesson-demo" data-lesson="petersen">
-      <div class="lesson-legend"><span><i class="lesson-dot green"></i> A</span><span><i class="lesson-dot blue"></i> Domain D</span><span><i class="lesson-dot amber"></i> Image E</span><span class="small muted">Labels denote two-element sets.</span></div>
+      <div class="lesson-legend"><span><i class="lesson-dot green"></i> G</span><span><i class="lesson-dot blue"></i> Domain D</span><span><i class="lesson-dot amber"></i> Image E</span><span class="small muted">Labels denote two-element sets.</span></div>
       <div class="lesson-graphs">
         <figure><svg data-panel="source" viewBox="0 0 320 270" role="img" aria-label="Independent domain triple in the Petersen graph"></svg><figcaption>Before: domain D</figcaption></figure>
         <div class="lesson-arrow" aria-hidden="true">→</div>
@@ -55,23 +55,23 @@
       </div>
       <div class="lesson-mapping" aria-label="Partial automorphism"></div>
       <button class="primary lesson-toggle" type="button" aria-pressed="false">Look for a common neighbour</button>
-      <p class="lesson-result" role="status">The triples have exactly the same induced graph. What can the rest of B tell us?</p>
+      <p class="lesson-result" role="status">The triples have exactly the same induced graph. What can the rest of H tell us?</p>
       <noscript><p>Vertex 45 is adjacent to every member of D, whereas E has no common neighbour.</p></noscript>
     </div>
-    <details class="lesson-proof"><summary>Why can no automorphism extend this map?</summary><p>The union of the two-element sets in D is {1,2,3}. Its common neighbour is 45. The union for E is {1,2,3,4}; no two-element set is disjoint from it. Every automorphism preserves common-neighbour counts, so an extension would have to send 45 to a common neighbour of E that does not exist. Therefore B is not an EPPA witness for this particular A.</p></details>
+    <details class="lesson-proof"><summary>Why can no automorphism extend this map?</summary><p>The union of the two-element sets in D is {1,2,3}. Its common neighbour is 45. The union for E is {1,2,3,4}; no two-element set is disjoint from it. Every automorphism preserves common-neighbour counts, so an extension would have to send 45 to a common neighbour of E that does not exist. Therefore H is not an EPPA witness for this particular G.</p></details>
     <p class="theorem-aside">Řehořek says: "A missing common neighbour is a perfectly good alibi. No amount of debugging will manufacture one."</p>
     <a class="theorem-search" href="index.html?host=IsP%40OkWHG&amp;vertices=2%2C3%2C5%2C8" data-lesson-link="petersen">Try checking this selection in the catalogue →</a>
     <p class="small muted">The Petersen graph does have other selections for which it is an EPPA witness. This example rules out only the illustrated pair.</p>
   </section>
   <section class="panel lesson-section" id="whats-next">
     <p class="eyebrow">From a pair to the research question</p><h2>How small can an EPPA witness be?</h2>
-    <p>For a selected graph A inside its EPPA witness B, the occupancy is |V(A)| / |V(B)|. The higher the occupancy, the smaller B is relative to A. If B is an EPPA witness for A, it is also an EPPA witness for every induced subgraph of A. The catalogue therefore stores inclusion-maximal selections, up to automorphisms of B.</p>
-    <p>Theorem 1.2 describes the pairs with vertex-transitive B and occupancy at least one half. At lower occupancies new structural forms can appear.</p>
-    <div class="lesson-next"><a href="classification.html"><strong>The illustrated classification →</strong><span>Explore the theorem, its families and all eleven sporadic cases.</span></a><a href="index.html?occupancy=1%2F2"><strong>Explore half-size witnesses →</strong><span>Open a catalogue search with occupancy at least one half.</span></a></div>
+    <p>For an induced subgraph G of its EPPA witness H, the size ratio is |G| / |H|. Here |G| and |H| denote the numbers of vertices. The higher the size ratio, the smaller H is relative to G. If H is an EPPA witness for G, it is also an EPPA witness for every induced subgraph of G. The catalogue therefore stores inclusion-maximal selections, up to automorphisms of H.</p>
+    <p>Theorem 1.2 describes the pairs with vertex-transitive H and size ratio at least one half. At lower size ratios new structural forms can appear.</p>
+    <div class="lesson-next"><a href="classification.html"><strong>The illustrated classification →</strong><span>Explore the theorem, its families and all eleven sporadic cases.</span></a><a href="index.html?occupancy=1%2F2"><strong>Explore half-size witnesses →</strong><span>Open a catalogue search with size ratio at least one half.</span></a></div>
     <p class="small muted">Coherent EPPA asks for additional compatibility between chosen extensions. It is a stronger requirement than the extension property explained here.</p>
   </section>
   <footer><a href="index.html">Return to the catalogue</a> · <a href="classification.html">Theorem 1.2</a> · <a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database">Technical definitions</a>. Diagrams are generated from exact graph6 records.</footer>
 </main>
-<script type="module" src="eppa-lesson.mjs?v=1"></script>
+<script type="module" src="eppa-lesson.mjs?v=manuscript-notation-1"></script>
 </body>
 </html>

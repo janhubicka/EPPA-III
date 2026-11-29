@@ -130,12 +130,12 @@ function drawing(e,data){
   const Apoints=layoutA(e,A),Bp=layoutB(e,B,S,Apoints);
   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 260" role="img" aria-label="'+esc(e.title+'; '+A.length+' selected vertices in a graph of '+B.length+' vertices')+'">';
   svg+='<rect x="1" y="1" width="498" height="258" rx="9" fill="#f4f9f6" stroke="#e0ebe5"/>';
-  svg+='<text x="16" y="24" font-family="system-ui,sans-serif" font-size="13" font-weight="650" fill="#365c53">'+(full?'B = A · EPPA witness':'B · EPPA witness')+'</text>';
+  svg+='<text x="16" y="24" font-family="system-ui,sans-serif" font-size="13" font-weight="650" fill="#365c53">'+(full?'H = G · EPPA witness':'H · EPPA witness')+'</text>';
   if(full){
     svg+=graphSVG(B,vertices(B),fit(Bp,12,33,476,215,12),sel,'B');
   }else{
     svg+='<rect x="317" y="34" width="172" height="215" rx="8" fill="#ffffff" stroke="#dce7e1"/>';
-    svg+='<text x="326" y="24" font-family="system-ui,sans-serif" font-size="13" font-weight="650" fill="#365c53">A · selected graph</text>';
+    svg+='<text x="326" y="24" font-family="system-ui,sans-serif" font-size="13" font-weight="650" fill="#365c53">G · induced subgraph</text>';
     svg+=graphSVG(B,vertices(B),fit(Bp,7,34,306,214,9),sel,'B');
     svg+=graphSVG(A,S,fit(Apoints,322,39,162,205,9),sel,'A');
   }
@@ -148,7 +148,7 @@ function figure(e){
   return '<figure class="gallery-figure" data-example="'+e.id+'" data-case="'+e.case+'" data-b="'+esc(e.code)+'" data-selection="'+S.join(',')+'">'+
     '<a class="gallery-link" href="'+href+'" aria-label="'+esc('Inspect the illustrated EPPA pair: '+e.title)+'">'+svg+'</a>'+
     '<figcaption><strong class="gallery-title">'+esc(e.title)+'</strong><span class="gallery-caption">'+esc(e.caption)+'</span>'+
-    '<span class="gallery-stats">'+ratio+' vertices selected · '+percent+'% occupancy</span>'+
+    '<span class="gallery-stats">'+ratio+' vertices selected · '+percent+'% size ratio</span>'+
     '<a class="gallery-open" href="'+href+'">Inspect this pair →</a></figcaption></figure>';
 }
 const grouped=new Map();

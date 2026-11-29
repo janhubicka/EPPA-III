@@ -1,8 +1,8 @@
-import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,orderRanges} from './core.mjs?v=witness-terminology-1';
+import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,orderRanges} from './core.mjs?v=manuscript-notation-1';
 import {mountGraphEditor} from './graph-editor.mjs';
 import {NamedGraphs,graphLayout} from './layouts.mjs';
 import {loadShardIndex,exactRecord,loadStorage,readDataJSON} from './catalogue-io.mjs';
-import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs?v=witness-terminology-1';
+import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs?v=manuscript-notation-1';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
 const base=new URL('catalogue/',location.href).href.replace(/\/$/,'');
@@ -22,7 +22,7 @@ const blockCache=new Map(),defaultLayoutCache=new Map(),hostNameCache=new Map();
 const miniRecords=new WeakMap();let renderedPage=-1;
 let namedGraphs=new NamedGraphs();
 state.blockSystems=[];state.blockError='';
-const worker=()=>new Worker(new URL('./worker.mjs?v=witness-terminology-1',import.meta.url),{type:'module'});
+const worker=()=>new Worker(new URL('./worker.mjs?v=manuscript-notation-1',import.meta.url),{type:'module'});
 function stop(w){if(w)w.terminate();}
 function elem(name,attrs={}){const e=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;}
 function setText(id,t){$(id).textContent=t;}
@@ -38,7 +38,7 @@ function showSearchMeter(phase,d={}){
   $('searchProgressBox').dataset.phase=phase;
   const fmt=n=>n.toLocaleString();
   const pct=m.total?Math.min(100,Math.floor(100*m.checked/m.total)):0;
-  let label=m.exact?(complete?'Exact labelled lookup complete':'Exact labelled witness B found'):
+  let label=m.exact?(complete?'Exact labelled lookup complete':'Exact labelled witness H found'):
     m.total?fmt(m.checked)+' / '+fmt(m.total)+' catalogue graphs checked'+(complete?' · 100%':' · '+pct+'%'):
     complete?'No published graphs in this range':'Preparing catalogue search';
   if(active)label+=(m.n?' · order '+m.n:'')+' · more results may appear';
@@ -165,7 +165,7 @@ function searchLimits(mode=$('mode').value){
 }
 function advancedFilterLabels(){
   const labels=[];
-  if($('connected').checked)labels.push('connected B');
+  if($('connected').checked)labels.push('connected H');
   if($('coconnected').checked)labels.push('connected complement');
   if(!$('primitive').checked||!$('imprimitive').checked)labels.push($('primitive').checked?'primitive only':$('imprimitive').checked?'imprimitive only':'no group types selected');
   if($('nonhomogeneous').checked)labels.push('nonhomogeneous only');
@@ -184,9 +184,9 @@ function advancedFilterLabels(){
 function updateFilterSummary(){
   const mode=$('mode').value,host=mode==='host',limits=searchLimits(mode),advanced=advancedFilterLabels();
   setText('advancedSummary',advanced.length?advanced.join(' · '):'None active');
-  const scope=host?['Order from the graph6 query','occupancy not applied']:[
-    $('limitOrder').checked?'B order '+limits.min+'–'+limits.max:'All published orders',
-    $('limitOccupancy').checked?'occupancy ≥ '+limits.ratio:'no occupancy restriction'];
+  const scope=host?['Order from the graph6 query','size ratio not applied']:[
+    $('limitOrder').checked?'H order '+limits.min+'–'+limits.max:'All published orders',
+    $('limitOccupancy').checked?'size ratio ≥ '+limits.ratio:'no size ratio restriction'];
   scope.push(...(advanced.length?advanced:['all graph types']));
   setText('filterSummary',scope.join(' · '));
 }
@@ -196,14 +196,14 @@ function syncLimitControls(){
   $('min').disabled=!order;$('max').disabled=!order;$('ratio').disabled=!occupancy;
   $('allOrders').disabled=!catalogueReady||!order;
   setText('orderFilterNote',host?'Order is determined by the query graph.':order?'Only witnesses in this range.':'All published orders');
-  setText('occupancyFilterNote',host?'Not used when looking up graph B.':occupancy?'Theorem 1.2 uses occupancy ≥ 1/2.':'No minimum occupancy restriction');
+  setText('occupancyFilterNote',host?'Not used when looking up graph H.':occupancy?'Theorem 1.2 uses |G| ≥ |H|/2.':'No minimum size ratio restriction');
   updateFilterSummary();
 }
 function updateQueryRangeHint(){
   const hint=$('queryRangeHint');
   try{
     const Q=decode($('query').value),n=Q.length;
-    if($('mode').value==='host'){hint.textContent=availableOrders.includes(n)?'The search looks for isomorphic EPPA witnesses B of order '+n+'.':'Order '+n+' has not yet been published.';return;}
+    if($('mode').value==='host'){hint.textContent=availableOrders.includes(n)?'The search looks for isomorphic EPPA witnesses H of order '+n+'.':'Order '+n+' has not yet been published.';return;}
     const {min:lo,max:hi,ratio}=searchLimits();
     if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<1||hi>catalogueLimit||lo>hi){hint.textContent='Choose a valid witness-order range.';return;}
     const allowed=[];
@@ -211,7 +211,7 @@ function updateQueryRangeHint(){
     hint.textContent=allowed.length?
       'Query has '+n+' vertices. Eligible witness orders: '+orderRanges(allowed)+'. Changes update graph6 above.':
       'No published witness order meets the query size and enabled limits. Adjust the limits.';
-  }catch(e){hint.textContent='Enter or draw a valid graph, and check any enabled occupancy limit.';}
+  }catch(e){hint.textContent='Enter or draw a valid graph, and check any enabled size ratio limit.';}
 }
 const queryEditor=mountGraphEditor({query:$('query'),onChange:updateQueryRangeHint});
 for(const id of ['min','max','ratio'])$(id).addEventListener('input',()=>{updateFilterSummary();updateQueryRangeHint();});
@@ -220,7 +220,7 @@ $('advancedFilters').addEventListener('change',updateFilterSummary);
 function modeChanged(){
   const mode=$('mode').value;$('queryLabel').hidden=mode==='occupancy';
   queryEditor.setMode(mode);syncLimitControls();updateQueryRangeHint();
-  setText('searchHint',mode==='extension'?'Find EPPA witnesses B for induced copies of A. Occupancy refers to the query A.':mode==='host'?'Find the particular graph B, including isomorphic relabellings. Its order is read from graph6.':'Browse all available witnesses B, with their maximal EPPA selections A.');
+  setText('searchHint',mode==='extension'?'Find EPPA witnesses H for induced copies of G. The size ratio refers to the query G.':mode==='host'?'Find the particular graph H, including isomorphic relabellings. Its order is read from graph6.':'Browse all available witnesses H, with their inclusion-maximal induced subgraphs G.');
 }
 function runSearch(e,historyMode='push'){
   e?.preventDefault();
@@ -290,7 +290,7 @@ function showCases(){
   if(state.annotationState==='loading')listCases('hostCases','Paper classification',[],'Loading case annotations…');
   else if(state.annotationState==='missing')listCases('hostCases','Paper classification',[],'Case sidecar unavailable; not checked.');
   else if(state.annotations?.status!=='complete')listCases('hostCases','Paper classification',state.annotations?.outer_cases||[],'Classification incomplete: '+(state.annotations?.error||'unknown'));
-  else listCases('hostCases','Form of B in Theorem 1.2',state.annotations.outer_cases,state.annotations.outer_cases.length?'The form of B matches; the pair (A, B) is checked separately.':'B does not have a listed form.');
+  else listCases('hostCases','Form of H in Theorem 1.2',state.annotations.outer_cases,state.annotations.outer_cases.length?'The form of H matches; the pair (G, H) is checked separately.':'H does not have a listed form.');
   if(state.selected.length*2<r.order){listCases('pairCases','Selected pair',[],'Outside the half-size hypothesis of Theorem 1.2.');return;}
   if(!state.known){listCases('pairCases','Selected pair',[],'Verify ordinary EPPA for this embedding first.');return;}
   const a=pairAnnotation();
@@ -298,7 +298,7 @@ function showCases(){
   const rep=state.repIndex>=0?state.active.matches[state.repIndex]?.selected_vertices:state.checkedMaximal;
   const inherited=state.selected.length<rep.length;
   const labels=inherited?a.cases.filter(s=>/Case (1|2):|Case 4\([hik]\):/.test(s)):a.cases;
-  listCases('pairCases','Theorem 1.2 — selected pair',labels,labels.length?(inherited?'Inherited from the classified maximal graph A.':'Exact Python classifier annotation for this orbit.'):'No matching case recorded; check the classification.');
+  listCases('pairCases','Theorem 1.2 — selected pair',labels,labels.length?(inherited?'Inherited from the classified maximal induced subgraph G.':'Exact Python classifier annotation for this orbit.'):'No matching case recorded; check the classification.');
 }
 async function loadCases(r,token){
   state.annotations=null;state.annotationState='loading';showCases();
@@ -323,7 +323,7 @@ async function sidecar(cache,kind,n,shard=''){
   cache.set(key,data);return data;
 }
 async function loadHostFacts(record,token){
-  setText('hostFacts','Loading properties of B…');
+  setText('hostFacts','Loading properties of H…');
   try{
     const meta=(await sidecar(filterCache,'filters',record.order))[record.host_graph6];
     if(token!==loadGeneration)return;
@@ -344,7 +344,7 @@ async function loadObstacles(){
     if(token!==obstacleToken||state.active?.record.host_graph6!==r.host_graph6)return;
     if(!Array.isArray(data))throw Error('Obstacle data unavailable for this witness');
     hostObstacles=data;
-    if(!data.length){setText('obstaclesStatus','No EPPA obstacles: B is homogeneous.');return;}
+    if(!data.length){setText('obstaclesStatus','No EPPA obstacles: H is homogeneous.');return;}
     const strict=data.filter(o=>o.strict).length;setText('obstaclesStatus',data.length+' minimal obstacle orbit'+(data.length===1?'':'s')+' · '+strict+' strict · '+(data.length-strict)+' embedding-sensitive.');
     const select=$('obstacleOrbit');select.replaceChildren();
     data.forEach((o,i)=>select.append(option('#'+(i+1)+' · '+o.selected_vertices.length+' vertices · '+(o.strict?'strict forbidden':'embedding-sensitive'),String(i))));
@@ -378,7 +378,7 @@ function renderObstacle(){
     const t=elem('text',{x:p.x+7,y:p.y-6,fill:red?strokeColor:'#71837f','font-size':8});t.textContent=i;svg.append(t);
   }
   setText('obstacleCode',o.subgraph_graph6);graphReference('obstacleName','obstacleHog',namedGraphs.recognize(decode(o.subgraph_graph6)),o.subgraph_graph6);
-  setText('obstacleDescription',(o.strict?'Strict forbidden type: B is not an EPPA witness for any induced copy.':'Embedding-sensitive: B fails to witness this copy, but witnesses an isomorphic copy.')+' Minimal failing vertices: '+o.selected_vertices.join(', ')+'.'+(o.partial_automorphism?' Nonextendible partial automorphism: '+o.partial_automorphism.map(([u,v])=>u+' → '+v).join(', ')+'.':'')+(o.positive_vertices?' Positive copy in B: '+o.positive_vertices.join(', ')+'.':''));
+  setText('obstacleDescription',(o.strict?'Strict forbidden type: H is not an EPPA witness for any induced copy.':'Embedding-sensitive: H fails to witness this copy, but witnesses an isomorphic copy.')+' Minimal failing vertices: '+o.selected_vertices.join(', ')+'.'+(o.partial_automorphism?' Nonextendible partial automorphism: '+o.partial_automorphism.map(([u,v])=>u+' → '+v).join(', ')+'.':'')+(o.positive_vertices?' Positive copy in H: '+o.positive_vertices.join(', ')+'.':''));
 }
 $('obstaclesPanel').addEventListener('toggle',()=>{if($('obstaclesPanel').open)loadObstacles();});
 $('jumpObstacles').onclick=()=>{if(!$('obstaclesPanel').open)$('obstaclesPanel').open=true;$('obstaclesPanel').scrollIntoView({behavior:'smooth',block:'start'});};
@@ -464,7 +464,7 @@ function open(item,selected=null){
   const counts=r.order+' vertices · '+(r.edges??edgeList(state.A).length)+' edges';
   setText('hostTitle',state.nameInfo?.name||counts);$('hostNameMeta').hidden=!state.nameInfo;setText('hostNameMeta',counts+(state.nameInfo?.aliases?.length?' · Also: '+state.nameInfo.aliases.join('; '):''));
   graphReference(null,'hostHog',state.nameInfo,r.host_graph6);
-  setText('hostCode',r.host_graph6);loadHostFacts(r,token);if($('obstaclesPanel').open)loadObstacles();setText('hostKind',r.status==='complete'?'EPPA WITNESS B · COMPLETE':'EPPA WITNESS B · '+r.status.toUpperCase());
+  setText('hostCode',r.host_graph6);loadHostFacts(r,token);if($('obstaclesPanel').open)loadObstacles();setText('hostKind',r.status==='complete'?'EPPA WITNESS H · COMPLETE':'EPPA WITNESS H · '+r.status.toUpperCase());
   $('complement').disabled=!r.complement_graph6||r.complement_graph6===r.host_graph6;
   $('orbit').replaceChildren();
   const query=item.matches.some(w=>w.query_embedding);$('showQueryLabel').hidden=!query;$('showQuery').checked=query&&rendering.highlightQuery;
@@ -478,7 +478,7 @@ function open(item,selected=null){
     const match=item.matches.findIndex(w=>selected.every(v=>w.selected_vertices.includes(v)));
     if(match>=0){state.known=true;state.repIndex=match;$('orbit').value=String(match);}
     state.annotations=null;state.annotationState='loading';renderSelection();
-    setText('rankingStatus','Shared labelled selection. Choose a graph A orbit to resume ranked navigation.');
+    setText('rankingStatus','Shared labelled selection. Choose an orbit of G to resume ranked navigation.');
     scheduleCheck();loadCases(r,token);
   }else{loadCases(r,token);startVariants();}
 }
@@ -487,7 +487,7 @@ function startVariants(){
   stop(variantWorker);stop(rankWorker);stop(checkWorker);clearTimeout(rankTimer);
   state.manual=false;$('edit').checked=false;state.variants=[];state.ranked=[];state.orbitTruncated=false;state.rankTruncated=false;
   const r=state.active.record,ws=state.active.matches,indices=$('orbit').value==='all'?ws.map((_,i)=>i):[Number($('orbit').value)].filter(i=>ws[i]);
-  if(!indices.length){state.selected=[];state.repIndex=-1;state.known=false;renderSelection();setText('rankingStatus','No saved maximal graphs A for this witness.');return;}
+  if(!indices.length){state.selected=[];state.repIndex=-1;state.known=false;renderSelection();setText('rankingStatus','No saved maximal induced subgraphs G for this witness.');return;}
   const first=ws[indices[0]];
   state.ranked=[{vertices:first.selected_vertices,query:first.query_embedding||[],orbit:indices[0]}];state.variant=0;applyVariant(0);
   setText('rankingStatus','Expanding ambient automorphism orbits…');
@@ -718,7 +718,7 @@ $('saveSVG').onclick=()=>{
 $('saveLayout').onclick=()=>{if(state.active)download('eppa-layout.json',JSON.stringify({schema:'eppa-layout-v1',host_graph6:state.active.record.host_graph6,coords:state.P,goodness:state.goodness},null,2),'application/json');};
 $('loadLayout').onchange=async e=>{
   try{const file=e.target.files[0];if(!file)return;const d=JSON.parse(await file.text());
-    if(d.schema!=='eppa-layout-v1'||d.host_graph6!==state.active.record.host_graph6||d.coords.length!==state.A.length||d.goodness.length!==state.A.length||!d.coords.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))||!d.goodness.every(x=>Number.isFinite(x)&&x>0))throw Error('Layout must use the same labelled graph B and valid coordinates/weights.');
+    if(d.schema!=='eppa-layout-v1'||d.host_graph6!==state.active.record.host_graph6||d.coords.length!==state.A.length||d.goodness.length!==state.A.length||!d.coords.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))||!d.goodness.every(x=>Number.isFinite(x)&&x>0))throw Error('Layout must use the same labelled graph H and valid coordinates/weights.');
     state.P=d.coords;state.goodness=d.goodness;setText('layoutNote','Imported layout');renderSelection();rankVariants(true);
   }catch(e){setText('rankingStatus',e.message);}finally{e.target.value='';}
 };
