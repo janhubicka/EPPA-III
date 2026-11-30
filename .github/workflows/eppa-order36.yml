@@ -15,9 +15,10 @@ jobs:
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      max-parallel: 2
+      # Final order-36 recovery has exactly one remaining pair.
+      max-parallel: 1
       matrix:
-        part: [0, 1]
+        part: [0]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,6 +42,7 @@ jobs:
           p=Path("order36/summary.json")
           actual=json.loads(p.read_text())["complete_graphs"] if p.exists() else 0
           required=r.get("minimum_checkpoint_graphs",0)
+          assert r["runners"]==1 and r["require_complete"] is True
           if actual<required:
               raise SystemExit(f"Predecessor checkpoint has only {actual} completed graphs, need {required}")
           print(f"Verified predecessor checkpoint coverage: {actual}")

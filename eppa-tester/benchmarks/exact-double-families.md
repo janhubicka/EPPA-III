@@ -151,3 +151,22 @@ optimization is used to declare them complete. The recovery workflow
 checks original alltrans source coverage, both labelled model
 recognitions, complement transport, and previous completed checkpoint
 records, then changes only the affected compressed shards.
+
+## Final order-36 cocktail-prism pair (m=9)
+
+The last unresolved source pair was identified in diagnostic run 46359487278.
+It is covered by Section 1 without new mathematical assumptions. There are
+seven maximal ambient orbits: one full side (18 vertices), four mixed
+transversals (9 vertices), and two exceptional pairs (2 vertices).
+The exact labelled count is 2 + 4^9 - 2*2^9 + 4*9 = 261158: two full
+sides, mixed choices of one of four vertices per index excluding pure-side
+choices, and four opposite-side pairs per index. Dispatch is restricted to
+the two pinned original source graph6 strings, still requiring the entire
+adjacency check. The final regression compares the generic solver on m=3,4
+in both orientations, exhaustively enumerates the pair-invariant maxima
+on both actual hosts, checks seven distinct marked-host canonical forms
+and verifies complement transport. Pass 20 uses one compute runner and the
+usual independently verified monotone merge, requiring full order-36
+completion before committing a checkpoint. The previously verified
+1,963,200 graph records are preserved. No other census order or public site
+publication is triggered.

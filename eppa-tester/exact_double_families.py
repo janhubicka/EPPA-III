@@ -12,6 +12,12 @@ import networkx as nx
 # The full structural recognizer must still succeed; the labels are only a cheap dispatch gate.
 ORDER36_CROWN_CODES = frozenset(["c{eCKA@_C?o?_@_?O?K??_?F~~w?????D~~b^~wz~{uN~rX^}]o^}]on{~WB~Nu@^f}o@}^z?Jr~u?Br~u?Df~z??X~}o?G~~u??B~~W?@","c~~~~~~~v|~n}~|~|~}~~n~}??C??B~~|??MO?B`??lc?AuC?HnC?Hn@?GvwOAL}@?`n{CAE~oCGL~wCGL~w@GE~~?Q@n~o@_L~~_E?v~}"])
 
+# Last unresolved order-36 pair, pinned by diagnostic run 46359487278.
+# The gate never substitutes for the full adjacency recognition.
+ORDER36_PRISM_CODES = frozenset(["ctm||}~n|~Vznnn^v^|n~j~}^~w??B??DO?BQ??yG?FgO?^OO?~OG?~gA?^y?OF}O@?~l?AB|y?AFvy?@Fn|??Rn~O?Av~y??L~~f~~o??","c~rMEF?oM?W@o?o?w?E?@o?B??K??@^~{z~}Nn~`~^{F~^oN~n_N~z_F~~O@~~k@N~v_O~|}A@~n{G@}~{O?|~}O?L~~g??~~}??G??^~~"])
+ORDER36_DOUBLE_FAMILIES = {**{s: (ORDER36_CROWN_CODES, "exact-clique-blown-crown") for s in ORDER36_CROWN_CODES},
+                           **{s: (ORDER36_PRISM_CODES, "exact-cocktail-prism") for s in ORDER36_PRISM_CODES}}
+
 
 def cocktail_prism(H):
     """Return pairs of paired fibres in the two sides, or None."""

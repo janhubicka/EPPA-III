@@ -63,6 +63,8 @@ def request(path):
     require(type(s["pairs_per_runner"]) is int and 1<=s["pairs_per_runner"]<=32768,"invalid prefix budget")
     s.setdefault("minimum_checkpoint_graphs",0)
     require(type(s["minimum_checkpoint_graphs"]) is int and 0<=s["minimum_checkpoint_graphs"]<=TOTAL,"invalid minimum checkpoint")
+    s.setdefault("require_complete",False)
+    require(type(s["require_complete"]) is bool,"invalid final-pass flag")
     return s
 
 def old_summary(root):
@@ -150,6 +152,34 @@ def merge(a):
             replacements.append((source,dest,s))
             print(f"Verified order 36 degree {d}/{N-1-d}: {n}/{P.COUNTS[d]} pairs",flush=True)
         reports.append(r)
+    # For the last pass, do not publish a merely successful retry or a
+    # changed pair of the wrong family. All prior completed rows are immutable.
+    if spec["require_complete"]:
+        final_rows=dict(old)
+        for source,dest,s in replacements:
+            final_rows[s["degree"]]=s
+        require(set(final_rows)==set(range(N//2)) and
+                all(s["complete"] and s["complete_pairs"]==P.COUNTS[d] and
+                    s["statuses"]=={"complete":2*P.COUNTS[d]} for d,s in final_rows.items()),
+                "final order-36 pass did not complete every stratum")
+        require(len(replacements)==1 and replacements[0][2]["degree"]==17,
+                "unexpected final recovery stratum")
+        # Read only the relevant shard(s) in the verified output. Check the
+        # final graph6 strings, method and orbit sizes before publication.
+        source=replacements[0][0]
+        expected=C.exact_double_families.ORDER36_PRISM_CODES
+        rank={s:i for i,s in enumerate(P.rank_codes(by[17]))}
+        sparse=expected & rank.keys()
+        require(len(sparse)==1,"wrong pinned sparse source")
+        j=rank[next(iter(sparse))]//P.SHARD
+        with gzip.open(source/f"shard{j:04d}.jsonl.gz","rt",encoding="ascii") as inp:
+            recovered=[r for line in inp if (r:=json.loads(line))["host_graph6"] in expected]
+        require(len(recovered)==2 and {r["host_graph6"] for r in recovered}==expected,
+                "missing final complementary pair")
+        for r in recovered:
+            require(r["status"]=="complete" and r["method"]=="exact-cocktail-prism" and
+                    Counter(len(w["selected_vertices"]) for w in r["witnesses"])=={18:1,9:4,2:2},
+                    "incorrect final structural result")
     # Do not modify authoritative worktree until all worker artifacts validate.
     a.root.mkdir(parents=True,exist_ok=True)
     for source,dest,s in replacements:

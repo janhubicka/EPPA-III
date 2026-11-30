@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 import networkx as nx
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from exact_double_families import solve, ORDER36_CROWN_CODES
+from exact_double_families import solve, ORDER36_CROWN_CODES, ORDER36_PRISM_CODES
 
 CODES=["_tm||}~nt|vnm~l~t~{~~??@_?I_?YO?\\C?NO_ByA?^gC@~OCB}OAB|g?`|y?C]~O?Rn|??l~y??v~x~~o??","_{eCKA@_C?o?_@_?O?N~~?????J~{Z~{\\~xk^}ZJ~NWN{|`^fz?^fz?nN|_Br~W@X~z?@f~k?G~~W??~~W?C"]
 DENSE=["_~rMEF?oM?W@o?o?w?E?@_??n~xv~p|~o~nwN}}@~|oF~|?N~u@N~]AF}~A@}~p?N^}O?v~y??~~w?A??^~{","_~~~~~}~^v}~z~v~v~{??_?@~~y?@q?@o_@ZG?Uo_Cva?R]A@E~A@E~?`B^wGOv}?cE~{AOZ~oB?v~wB?v~w"]
@@ -87,6 +87,52 @@ def order36_crown():
         assert len(marked_keys(code,row["witnesses"]))==6
     print("ORDER36_CROWN_EXACT_VERIFIED",dict(orbits=6,independent_maxima_per_host=261131,elapsed=round(time.monotonic()-start,3)),flush=True)
 
+
+def order36_prism():
+    from fractions import Fraction
+    from types import SimpleNamespace
+    import build_eppa_catalogue as C
+    from benchmarks.profile_complement_pairs import equal_orbits, marked_keys
+    start=time.monotonic()
+    # Compare with the generic production solver on smaller models, without
+    # using any family shortcuts. Full-group positivity for m=3 is checked
+    # by main(); here independently check the ambient maximal-orbit lists.
+    for m in (3,4):
+        H=models(m)[0]
+        for G in (H,nx.complement(H)):
+            code=C.g6(G)
+            exact=solve(G,audit=True)
+            direct=C.solve_connected(code,30,"eppa",family_shortcuts=False)
+            assert direct["status"]=="complete", (m,direct)
+            assert equal_orbits(code,exact["witnesses"],direct["witnesses"]),m
+            assert exact["recognition"]["pair_invariant_maximal_sets"]==2+4**m-2*2**m+4*m
+    # Check the exact original labels, independent exhaustive pair-invariant
+    # upper bound, and marked-host canonical forms after complement transport.
+    groups=list(C.group_hosts(C.index(sorted(ORDER36_PRISM_CODES)),36))
+    assert len(groups)==1 and len(groups[0][1])==2
+    entries=groups[0][1]
+    assert [x["edges"] for x in entries]==[306,324]
+    args=SimpleNamespace(threshold=Fraction(0),timeout=30,solver="eppa",skip_disconnected=False,family_shortcuts=True)
+    rows=C.solve_group(entries,args)
+    assert len(rows)==2
+    for row in rows:
+        code=row["host_graph6"]
+        exact=solve(C.read(code),audit=True)
+        assert exact["method"]=="exact-cocktail-prism"
+        assert exact["recognition"]["pair_invariant_maximal_sets"]==261158
+        assert row["status"]=="complete" and row["method"]==exact["method"]
+        assert Counter(len(w["selected_vertices"]) for w in row["witnesses"])=={18:1,9:4,2:2}
+        assert equal_orbits(code,row["witnesses"],exact["witnesses"])
+        assert len(marked_keys(code,row["witnesses"]))==7
+        assert all(C.induced(C.read(code),w["selected_vertices"])==w["subgraph_graph6"] for w in row["witnesses"])
+    # Fail closed on an almost-correct model.
+    H=C.read(entries[0]["graph6"])
+    H.remove_edge(*next(iter(H.edges())))
+    assert solve(H) is None
+    print("ORDER36_PRISM_EXACT_VERIFIED",dict(orbits=7,independent_maxima_per_host=261158,
+          generic_comparisons=4,elapsed=round(time.monotonic()-start,3)),flush=True)
+
 if __name__=="__main__":
     main()
     order36_crown()
+    order36_prism()
