@@ -1,0 +1,32 @@
+name: EPPA compact search pilot
+on:
+  push:
+    branches: [eppa-compact-search-pilot]
+    paths: ['scripts/benchmark_compact_catalogue.mjs', 'webapp/compact-catalogue*.mjs', '.github/workflows/eppa-compact-search-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eppa-compact-search-pilot
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks and exact round-trip and search equivalence benchmark
+        run: |
+          node --check webapp/compact-catalogue.mjs
+          node --check webapp/compact-catalogue-reader.mjs
+          node --check scripts/benchmark_compact_catalogue.mjs
+          node --max-old-space-size=4096 scripts/benchmark_compact_catalogue.mjs compact-pilot 18 22 30 37
+          cat compact-pilot/report.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compact-search-pilot
+          path: compact-pilot/report.json
+          retention-days: 7
