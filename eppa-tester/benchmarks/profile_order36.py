@@ -76,10 +76,14 @@ def main():
     p.add_argument("--checkpoint",type=Path,required=True);p.add_argument("--output",type=Path,required=True)
     for key in ("baseline","cover","indexed"):p.add_argument("--"+key,type=Path,required=True)
     p.add_argument("--seconds",type=int,default=30);p.add_argument("--degree",type=int,default=14,choices=range(18))
+    p.add_argument("--transversal",type=Path,help="Independent solver; test only this solver on the hard pair instead of repeating failed generic searches")
+    p.add_argument("--transversal-seconds",type=int,default=90)
     a=p.parse_args();require(1<=a.seconds<=30,"invalid profile limit")
     a.output=a.output.resolve();a.output.mkdir(parents=True,exist_ok=True)
     bins={k:getattr(a,k).resolve() for k in ("baseline","cover","indexed")}
-    report={"seconds_per_process":a.seconds,"pairs":[],"checkpoint_comparisons":0,"same_label_comparisons":0,"complement_comparisons":0}
+    require(1<=a.transversal_seconds<=90,"invalid transversal limit")
+    if a.transversal:bins["transversal"]=a.transversal.resolve()
+    report={"transversal_seconds":a.transversal_seconds if a.transversal else None,"seconds_per_process":min(a.seconds,15) if a.transversal else a.seconds,"pairs":[],"checkpoint_comparisons":0,"same_label_comparisons":0,"complement_comparisons":0}
     for i,(kind,(r,q)) in enumerate(choose(a.checkpoint,a.degree)):
         codes=[r["host_graph6"],q["host_graph6"]];groups=list(C.group_hosts(C.index(codes),36))
         require(len(groups)==1 and [e["graph6"] for e in groups[0][1]]==codes,"incorrect native complementary pair")
@@ -90,16 +94,17 @@ def main():
         print("ORDER36_PROFILE_CASE",json.dumps({k:v for k,v in info.items() if k!="runs"}),flush=True)
         outputs={}
         for j,(side,old) in enumerate(zip(("sparse","dense"),(r,q))):
-            names=list(bins)
+            names=(["transversal"] if kind=="timeout" else ["baseline","transversal"]) if a.transversal else list(bins)
             if (i+j)%2:names.reverse()
             for name in names:
                 label=f"pair{i}-{side}-{name}"
-                result,rows=run(bins[name],codes[j],a.output,label,a.seconds)
+                cap=a.transversal_seconds if name=="transversal" and kind=="timeout" else min(a.seconds,15) if a.transversal else a.seconds
+                result,rows=run(bins[name],codes[j],a.output,label,cap)
                 outputs[j,name]=rows;info["runs"][side+"-"+name]=result
                 if old["status"]=="complete" and rows is not None:
                     require(equal_orbits(codes[j],old["witnesses"],rows),"checkpoint disagreement "+label)
                     report["checkpoint_comparisons"]+=1
-            completed=[(name,outputs[j,name]) for name in bins if outputs[j,name] is not None]
+            completed=[(name,outputs[j,name]) for name in names if outputs[j,name] is not None]
             for name,rows in completed[1:]:
                 require(equal_orbits(codes[j],completed[0][1],rows),"changed maximal orbit list")
                 report["same_label_comparisons"]+=1

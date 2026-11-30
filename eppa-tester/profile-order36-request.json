@@ -1,6 +1,7 @@
 {
-  "checkpoint": "c3561d87bc24c311effe0f5ff2cb06f587463b65",
+  "checkpoint": "e982033b495195e7f1d4d28f31a7c5f5e39a703c",
   "degree": 17,
   "seconds": 30,
-  "reason": "Diagnose the unresolved degree-17/18 complementary pair after pass 15; read-only profiling with exact labelled complement transport and controls"
+  "independent_transversal": true,
+  "reason": "Identify the newly timed-out final pair after pass 19; independently bounded exact transversal in both orientations, with checkpoint controls; no checkpoint writes or automatic retry."
 }

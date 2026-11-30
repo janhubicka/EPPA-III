@@ -31,7 +31,7 @@ jobs:
           sudo apt-get -o Acquire::Retries=2 update -qq
           sudo apt-get -o Acquire::Retries=2 install -y libnauty-dev pkg-config time
           python -m pip install networkx
-          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j 2
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index eppa_transversal -j 2
           cd eppa-tester
           FLAGS="-O3 -std=c++17 -march=native -DEPPA_WITH_NAUTY -DEPPA_PROFILE_SEARCH"
           g++ $FLAGS $(pkg-config --cflags nauty) eppa.cpp nauty_backend.cpp -o /tmp/eppa-base $(pkg-config --libs nauty)
@@ -49,7 +49,11 @@ jobs:
       - name: Profile original exact labels, both orientations, and controls
         run: |
           set -euo pipefail
-          python eppa-tester/benchmarks/profile_order36.py --checkpoint order36 --baseline /tmp/eppa-base --cover /tmp/eppa-cover --indexed /tmp/eppa-indexed --output order36-profile --seconds 30 --degree "$(python -c 'import json; print(json.load(open("eppa-tester/profile-order36-request.json")).get("degree",14))')"
+          EXTRA=()
+          if python -c 'import json,sys; sys.exit(0 if json.load(open("eppa-tester/profile-order36-request.json")).get("independent_transversal",False) else 1)'; then
+            EXTRA=(--transversal eppa-tester/eppa_transversal --transversal-seconds 90)
+          fi
+          python eppa-tester/benchmarks/profile_order36.py --checkpoint order36 --baseline /tmp/eppa-base --cover /tmp/eppa-cover --indexed /tmp/eppa-indexed --output order36-profile --seconds 30 --degree "$(python -c 'import json; print(json.load(open("eppa-tester/profile-order36-request.json")).get("degree",14))')" "${EXTRA[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
