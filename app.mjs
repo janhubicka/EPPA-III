@@ -1,6 +1,6 @@
 import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,orderRanges} from './core.mjs?v=manuscript-notation-1';
 import {mountGraphEditor} from './graph-editor.mjs';
-import {NamedGraphs,graphLayout,PaperLayouts} from './layouts.mjs?v=manuscript-layouts-1';
+import {NamedGraphs,graphLayout,PaperLayouts,routeGraphEdges} from './layouts.mjs?v=edge-routing-1';
 import {loadShardIndex,exactRecord,loadStorage,readDataJSON} from './catalogue-io.mjs';
 import {loadCompactRegistry,canBrowseCompact,compactBrowse,lookupCompactRecord,loadOrdinaryExtension} from './compact-browse.mjs';
 import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs?v=manuscript-notation-1';
@@ -111,11 +111,28 @@ function applyGraphLayout(selection=null){
   state.P=r.points.map(p=>({...p}));setText('layoutNote',r.method);
   $('layoutNote').title=r.source?[r.source,r.adaptation].filter(Boolean).join(' — '):'';
 }
+// Route once per geometry, not once per highlighted selection or obstacle
+// panel. Cache only the latest main drawing (coordinates are mutable).
+let lastRouting=null;
+function routedEdges(P,E,radius,fast=false){
+  const graph=E.map(e=>e.join(',')).join(';')+'|'+radius;
+  const key=P.map(p=>p.x+','+p.y).join(';')+'|'+graph+'|'+fast;
+  if(lastRouting?.key===key)return lastRouting.routes;
+  const previousRoutes=fast&&lastRouting?.graph===graph?lastRouting.routes:[];
+  const routes=routeGraphEdges(P,E,{radius,fast,previousRoutes});
+  lastRouting={key,graph,routes};return routes;
+}
+function drawEdge(svg,P,r,attrs){
+  const {u,v}=r,meta={'data-graph-edge':'','data-u':u,'data-v':v,'data-curved':String(r.curved),'data-route-clear':String(r.clear)};
+  const e=r.curved?elem('path',{d:r.path,fill:'none',...attrs,...meta}):
+    elem('line',{x1:P[u].x,y1:P[u].y,x2:P[v].x,y2:P[v].y,...attrs,...meta});
+  const title=elem('title');title.textContent='Edge '+u+' – '+v+(r.clear?'':' · Crowded route; drag vertices to separate');e.append(title);svg.append(e);
+}
 function drawMini(s,record){
   if(s.dataset.layoutReady==='true')return;
   const {points:P,E,n,method}=defaultHostLayout(record);
   s.replaceChildren();
-  for(const [i,j] of E)s.append(elem('line',{x1:P[i].x,y1:P[i].y,x2:P[j].x,y2:P[j].y,stroke:'#a8bcba','stroke-width':2.7}));
+  for(const r of routeGraphEdges(P,E,{radius:n>16?7.5:10}))drawEdge(s,P,r,{stroke:'#a8bcba','stroke-width':2.7,'stroke-linecap':'round'});
   for(const [i,p] of P.entries())s.append(elem('circle',{cx:p.x,cy:p.y,r:n>16?7.5:10,fill:'#346d65','data-mini-v':i}));
   s.dataset.layoutMethod=method;s.dataset.layoutReady='true';
 }
@@ -414,10 +431,10 @@ function renderObstacle(){
   const S=new Set(positive?o.positive_vertices:inHost?o.selected_vertices:vertices(A)),svg=$('obstacleDrawing');
   const edgeColor=positive?'#176b61':'#a63336',fillColor=positive?'#18806e':'#c64d50',strokeColor=positive?'#0d4c45':'#8b2229';
   svg.replaceChildren();
-  const E=edgeList(A);
-  for(const red of [false,true])for(const [u,v] of E){
-    if((S.has(u)&&S.has(v))!==red)continue;
-    svg.append(elem('line',{x1:P[u].x,y1:P[u].y,x2:P[v].x,y2:P[v].y,stroke:red?edgeColor:'#c2cecc','stroke-width':red?2:0.85,'stroke-linecap':'round','data-highlighted':String(red)}));
+  const E=edgeList(A),routes=routedEdges(P,E,A.length>20?4.3:5.6,!!(inHost&&drag?.moved));
+  for(const red of [false,true])for(const curved of [false,true])for(const r of routes){
+    if((S.has(r.u)&&S.has(r.v))!==red||r.curved!==curved)continue;
+    drawEdge(svg,P,r,{stroke:red?edgeColor:'#c2cecc','stroke-width':red?2:0.85,'stroke-linecap':'round','data-highlighted':String(red)});
   }
   if(inHost)drawBlockOverlay(svg,P,currentBlocks(),A.length>20?4.3:5.6);
   for(const red of [false,true])for(const i of vertices(A)){
@@ -576,10 +593,10 @@ function applyVariant(i,preserve=false){
 }
 function renderGraph(){
   const svg=$('drawing');svg.replaceChildren();const S=new Set(state.selected);
-  const E=edgeList(state.A);
-  for(const sel of [false,true])for(const [i,j] of E){
-    if((S.has(i)&&S.has(j))!==sel)continue;
-    svg.append(elem('line',{x1:state.P[i].x,y1:state.P[i].y,x2:state.P[j].x,y2:state.P[j].y,stroke:sel?'#176b61':'#c2cecc','stroke-width':sel?1.9:.9,'stroke-linecap':'round','data-highlighted':String(sel)}));
+  const E=edgeList(state.A),routes=routedEdges(state.P,E,state.A.length>20?4.3:5.6,!!drag?.moved);
+  for(const sel of [false,true])for(const curved of [false,true])for(const r of routes){
+    if((S.has(r.u)&&S.has(r.v))!==sel||r.curved!==curved)continue;
+    drawEdge(svg,state.P,r,{stroke:sel?'#176b61':'#c2cecc','stroke-width':sel?1.9:.9,'stroke-linecap':'round','data-highlighted':String(sel)});
   }
   drawBlockOverlay(svg,state.P,currentBlocks(),state.A.length>20?4.3:5.6);
   for(const sel of [false,true])for(const i of vertices(state.A)){
@@ -629,7 +646,8 @@ function check(long=false){
   };
   w.postMessage({type:'check',record:state.active.record,selected:state.selected,known:state.known,certificate:cert,long});
 }
-let drag=null;
+let drag=null,dragFrame=0;
+function paintDrag(){dragFrame=0;if(!drag||!state.active)return;renderGraph();renderObstacle();}
 $('drawing').addEventListener('pointerdown',e=>{
   const node=e.target.closest('circle[data-v]');if(!node||!state.active)return;
   e.preventDefault();const i=Number(node.dataset.v);drag={i,startX:e.clientX,startY:e.clientY,moved:false,pointer:e.pointerId};$('drawing').setPointerCapture(e.pointerId);$('weightVertex').value=i;$('weight').value=state.goodness[i];
@@ -638,14 +656,14 @@ $('drawing').addEventListener('pointermove',e=>{
   if(!drag||drag.pointer!==e.pointerId)return;
   if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>2)drag.moved=true;if(!drag.moved)return;
   const pt=$('drawing').createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform($('drawing').getScreenCTM().inverse());
-  state.P[drag.i]={x:Math.max(8,Math.min(312,p.x)),y:Math.max(8,Math.min(252,p.y))};renderGraph();renderObstacle();
+  state.P[drag.i]={x:Math.max(8,Math.min(312,p.x)),y:Math.max(8,Math.min(252,p.y))};if(!dragFrame)dragFrame=requestAnimationFrame(paintDrag);
 });
 function finishDrag(e){
-  if(!drag||drag.pointer!==e.pointerId)return;const d=drag;drag=null;
+  if(!drag||drag.pointer!==e.pointerId)return;const d=drag;drag=null;if(dragFrame){cancelAnimationFrame(dragFrame);dragFrame=0;}
   if(!d.moved&&$('edit').checked){toggle(d.i);return;}
   if(d.moved){setText('layoutNote','Manually adjusted');$('layoutNote').title='';renderSelection();clearTimeout(rankTimer);rankTimer=setTimeout(()=>rankVariants(true),150);}
 }
-$('drawing').addEventListener('pointerup',finishDrag);$('drawing').addEventListener('pointercancel',()=>{drag=null;});
+$('drawing').addEventListener('pointerup',finishDrag);$('drawing').addEventListener('pointercancel',()=>{drag=null;if(dragFrame){cancelAnimationFrame(dragFrame);dragFrame=0;renderGraph();renderObstacle();}});
 $('drawing').addEventListener('keydown',e=>{const i=e.target.dataset?.v;if(i!==undefined&&$('edit').checked&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(Number(i));}});
 function toggle(i){
   stop(checkWorker);stop(rankWorker);clearTimeout(checkTimer);clearTimeout(rankTimer);
