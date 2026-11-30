@@ -1,0 +1,2872 @@
+{
+  "schema": "eppa-exact-third-family-summary-v1",
+  "counts": {
+    "twisted 3-point fibres": 14,
+    "disjoint copies": 29,
+    "three blocks (no 3-point system)": 19,
+    "twin blow-up": 18,
+    "generalized three-layer clique cover": 33,
+    "other 3-point fibres": 1,
+    "exact relation-table product": 12,
+    "homogeneous three-layer extension": 2,
+    "aligned 3-point fibres": 4,
+    "primitive": 3
+  },
+  "boundary_graphs": 270,
+  "classes": 135,
+  "three_axis_models_tested": 327,
+  "reduced_bases": [
+    {
+      "base": "EoSo",
+      "base_names": [
+        "C6",
+        "Complement of Generalized Petersen GP(3,1)"
+      ],
+      "core_order": 6,
+      "core_mu": 3,
+      "core_clique_mu": 2,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=EEh_",
+      "multiplicities": {
+        "disjoint copies": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "twin blow-up": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "classes": 10,
+      "examples": [
+        {
+          "order": 12,
+          "degree": 2,
+          "maximum": 4,
+          "host": "KoCO?SE?A?cA",
+          "complement": "K{~~~rt{y~f~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=KoCO%3FSE%3FA%3FcA",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K%7B~~~rt%7By~f~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 12,
+          "degree": 4,
+          "maximum": 4,
+          "host": "Ks_?BLeF_{N?",
+          "complement": "K~~}ECrKw^`~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Ks_%3FBLeF_%7BN%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K~~%7DECrKw%5E%60~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        },
+        {
+          "order": 18,
+          "degree": 2,
+          "maximum": 6,
+          "host": "QoCO?CA??A_E??A?__O??O?C_?O",
+          "complement": "Q{~~~r~~~~~{~t~r}n~f~V~{~~w",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=QoCO%3FCA%3F%3FA_E%3F%3FA%3F__O%3F%3FO%3FC_%3FO",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q%7B~~~r~~~~~%7B~t~r%7Dn~f~V~%7B~~w",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 18,
+          "degree": 6,
+          "maximum": 6,
+          "host": "QsaC????BbmM[[B{@}?^_^_@}??",
+          "complement": "Q~~~~~~wF?{BFFFFbbwF~?~{B~w",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=QsaC%3F%3F%3F%3FBbmM%5B%5BB%7B%40%7D%3F%5E_%5E_%40%7D%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q~~~~~~wF%3F%7BBFFFFbbwF~%3F~%7BB~w",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        },
+        {
+          "order": 24,
+          "degree": 2,
+          "maximum": 8,
+          "host": "WoCO?CA???_A???A_?o???OC?_O???O?CC?A???A???c??A",
+          "complement": "W{~~~r~~~~~{~~~~~~~~{~~V~{~}n~}^~t~~{~~y~~~f~~~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=WoCO%3FCA%3F%3F%3F_A%3F%3F%3FA_%3Fo%3F%3F%3FOC%3F_O%3F%3F%3FO%3FCC%3FA%3F%3F%3FA%3F%3F%3Fc%3F%3FA",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W%7B~~~r~~~~~%7B~~~~~~~~%7B~~V~%7B~%7Dn~%7D%5E~t~~%7B~~y~~~f~~~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 24,
+          "degree": 8,
+          "maximum": 8,
+          "host": "WsaCCA????????]FnBro{]F_F}?N{?N{?F}?^w?B~??N{??",
+          "complement": "W~~~~~~~~~~~{?{?}?^_FBo{NBw]Fw]F{?~~?N~w@~~_F~~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=WsaCCA%3F%3F%3F%3F%3F%3F%3F%3F%5DFnBro%7B%5DF_F%7D%3FN%7B%3FN%7B%3FF%7D%3F%5Ew%3FB~%3F%3FN%7B%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~~~~~~~~~~~%7B%3F%7B%3F%7D%3F%5E_FBo%7BNBw%5DFw%5DF%7B%3F~~%3FN~w%40~~_F~~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        },
+        {
+          "order": 30,
+          "degree": 2,
+          "maximum": 10,
+          "host": "]oCO?CA???_A????_?O????S??o????OC?CA????A??_C?A????A???__??O????O???C_???O",
+          "complement": "]{~~~r~~~~~{~~~~~~~~{~~~~~~~~~~~r~~t~~{~~y~~~f~~t~~~r~~}n~~~f~~~V~~~{~~~~w",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=%5DoCO%3FCA%3F%3F%3F_A%3F%3F%3F%3F_%3FO%3F%3F%3F%3FS%3F%3Fo%3F%3F%3F%3FOC%3FCA%3F%3F%3F%3FA%3F%3F_C%3FA%3F%3F%3F%3FA%3F%3F%3F__%3F%3FO%3F%3F%3F%3FO%3F%3F%3FC_%3F%3F%3FO",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D%7B~~~r~~~~~%7B~~~~~~~~%7B~~~~~~~~~~~r~~t~~%7B~~y~~~f~~t~~~r~~%7Dn~~~f~~~V~~~%7B~~~~w",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 30,
+          "degree": 10,
+          "maximum": 10,
+          "host": "]saCCA?_C????????????^@|{FrwNbwN`{Fo?~{?F~_?^}??~{??~{?N~??B~o??^}??@~w???",
+          "complement": "]~~~~~~~~~~~~~~~~~~o?}?Fw?^o?~o?{Fo^@{FwN_~_}B~@{F~?B~~_@~~w?^~~?B~~{?N~~w",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=%5DsaCCA%3F_C%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%5E%40%7C%7BFrwNbwN%60%7BFo%3F~%7B%3FF~_%3F%5E%7D%3F%3F~%7B%3F%3F~%7B%3FN~%3F%3FB~o%3F%3F%5E%7D%3F%3F%40~w%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~~~~~~~~~~~~~~~~~o%3F%7D%3FFw%3F%5Eo%3F~o%3F%7BFo%5E%40%7BFwN_~_%7DB~%40%7BF~%3FB~~_%40~~w%3F%5E~~%3FB~~%7B%3FN~~w",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        },
+        {
+          "order": 36,
+          "degree": 2,
+          "maximum": 12,
+          "host": "coCO?CA???_A????_?O????C??O?????S??E?????A?_?CA?????A??_?_?O?????O??C?_??O?????O???CC???A?????A?????c????A",
+          "complement": "c{~~~r~~~~~{~~~~~~~~{~~~~~~~~~~~r~~~~~~~~~~~~~{~~~t~~~r~~}n~~~f~~~V~~~{~~~}n~~~}^~~~t~~~~{~~~~y~~~~~f~~~~~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=coCO%3FCA%3F%3F%3F_A%3F%3F%3F%3F_%3FO%3F%3F%3F%3FC%3F%3FO%3F%3F%3F%3F%3FS%3F%3FE%3F%3F%3F%3F%3FA%3F_%3FCA%3F%3F%3F%3F%3FA%3F%3F_%3F_%3FO%3F%3F%3F%3F%3FO%3F%3FC%3F_%3F%3FO%3F%3F%3F%3F%3FO%3F%3F%3FCC%3F%3F%3FA%3F%3F%3F%3F%3FA%3F%3F%3F%3F%3Fc%3F%3F%3F%3FA",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c%7B~~~r~~~~~%7B~~~~~~~~%7B~~~~~~~~~~~r~~~~~~~~~~~~~%7B~~~t~~~r~~%7Dn~~~f~~~V~~~%7B~~~%7Dn~~~%7D%5E~~~t~~~~%7B~~~~y~~~~~f~~~~~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 36,
+          "degree": 12,
+          "maximum": 12,
+          "host": "csaCCA?_C?O?_????????????????B{B|}@}^_^b{B{NoNo^_^_?^~_?N~o?B~{??^~_?@~}??B~{?B~{??@~}???^~_??B~{???N~o???",
+          "complement": "c~~~~~~~~~~~~~~~~~~~~~~~~~~w?Fw?F{?B~??~w?F~_?^?~?~?~?~_^_^wFwF~?~?~{B{B~w?F~~w?F~~{?B~~~??~~~w?F~~~_?^~~~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=csaCCA%3F_C%3FO%3F_%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3FB%7BB%7C%7D%40%7D%5E_%5Eb%7BB%7BNoNo%5E_%5E_%3F%5E~_%3FN~o%3FB~%7B%3F%3F%5E~_%3F%40~%7D%3F%3FB~%7B%3FB~%7B%3F%3F%40~%7D%3F%3F%3F%5E~_%3F%3FB~%7B%3F%3F%3FN~o%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~~~~~~~~~~~~~~~~~~~~~~w%3FFw%3FF%7B%3FB~%3F%3F~w%3FF~_%3F%5E%3F~%3F~%3F~%3F~_%5E_%5EwFwF~%3F~%3F~%7BB%7BB~w%3FF~~w%3FF~~%7B%3FB~~~%3F%3F~~~w%3FF~~~_%3F%5E~~~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        }
+      ]
+    },
+    {
+      "base": "Es\\o",
+      "base_names": [
+        "Möbius ladder M6"
+      ],
+      "core_order": 6,
+      "core_mu": 6,
+      "core_clique_mu": 2,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=EFz_",
+      "multiplicities": {
+        "disjoint copies": [
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "classes": 4,
+      "examples": [
+        {
+          "order": 18,
+          "degree": 3,
+          "maximum": 6,
+          "host": "Qs?GOO??G@?C?F?F?w?M?[?@o??",
+          "complement": "Q~~~~~~~Fw~bw~w~{^w~~F~{^~w",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Qs%3FGOO%3F%3FG%40%3FC%3FF%3FF%3Fw%3FM%3F%5B%3F%40o%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q~~~~~~~Fw~bw~w~%7B%5Ew~~F~%7B%5E~w",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 24,
+          "degree": 3,
+          "maximum": 8,
+          "host": "Ws?GOO??G@?C????_?O?C??[?@o?w??w?F??@o?B_??M???",
+          "complement": "W~~~~~~~~~~~~w~w~{^w~~F~{^~F~~F~~b~~F~~w~~~b~~~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Ws%3FGOO%3F%3FG%40%3FC%3F%3F%3F%3F_%3FO%3FC%3F%3F%5B%3F%40o%3Fw%3F%3Fw%3FF%3F%3F%40o%3FB_%3F%3FM%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~~~~~~~~~~~~w~w~%7B%5Ew~~F~%7B%5E~F~~F~~b~~F~~w~~~b~~~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 30,
+          "degree": 3,
+          "maximum": 10,
+          "host": "]s?GOO??G@?C????_?O?C?????G??O??O??F??@o?B_??M??F???F???w???M???[???@o????",
+          "complement": "]~~~~~~~~~~~~~~~~~~~w~~F~{^~F~~F~~b~~F~~w~~~b~~w~~~w~~~{^~~w~~~~F~~~{^~~~w",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=%5Ds%3FGOO%3F%3FG%40%3FC%3F%3F%3F%3F_%3FO%3FC%3F%3F%3F%3F%3FG%3F%3FO%3F%3FO%3F%3FF%3F%3F%40o%3FB_%3F%3FM%3F%3FF%3F%3F%3FF%3F%3F%3Fw%3F%3F%3FM%3F%3F%3F%5B%3F%3F%3F%40o%3F%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~~~~~~~~~~~~~~~~~~w~~F~%7B%5E~F~~F~~b~~F~~w~~~b~~w~~~w~~~%7B%5E~~w~~~~F~~~%7B%5E~~~w",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 36,
+          "degree": 3,
+          "maximum": 12,
+          "host": "cs?GOO??G@?C????_?O?C?????G??O??O??????G??@???C???F???F???w???M???[???@o???w????w???F????@o???B_????M?????",
+          "complement": "c~~~~~~~~~~~~~~~~~~~~~~~~~~~~F~~F~~b~~F~~w~~~b~~w~~~w~~~{^~~w~~~~F~~~{^~~~F~~~~F~~~~b~~~~F~~~~w~~~~~b~~~~~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=cs%3FGOO%3F%3FG%40%3FC%3F%3F%3F%3F_%3FO%3FC%3F%3F%3F%3F%3FG%3F%3FO%3F%3FO%3F%3F%3F%3F%3F%3FG%3F%3F%40%3F%3F%3FC%3F%3F%3FF%3F%3F%3FF%3F%3F%3Fw%3F%3F%3FM%3F%3F%3F%5B%3F%3F%3F%40o%3F%3F%3Fw%3F%3F%3F%3Fw%3F%3F%3FF%3F%3F%3F%3F%40o%3F%3F%3FB_%3F%3F%3F%3FM%3F%3F%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~~~~~~~~~~~~~~~~~~~~~~~~F~~F~~b~~F~~w~~~b~~w~~~w~~~%7B%5E~~w~~~~F~~~%7B%5E~~~F~~~~F~~~~b~~~~F~~~~w~~~~~b~~~~~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        }
+      ]
+    },
+    {
+      "base": "Gs`zro",
+      "base_names": [
+        "Complement of Hamming H(3,2) distance 2"
+      ],
+      "core_order": 8,
+      "core_mu": 8,
+      "core_clique_mu": 2,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=G%3F~vf_",
+      "multiplicities": {
+        "disjoint copies": [
+          3
+        ]
+      },
+      "classes": 1,
+      "examples": [
+        {
+          "order": 24,
+          "degree": 4,
+          "maximum": 8,
+          "host": "Ws_?GGC@???@?A?A?@??N?@w?F_F_?F_?Bo?]??Bo??N???",
+          "complement": "W~~~~~~~~~~~~o~o~w^}F{N~o~~`~~`~{N~~B~~w^~~`~~~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Ws_%3FGGC%40%3F%3F%3F%40%3FA%3FA%3F%40%3F%3FN%3F%40w%3FF_F_%3FF_%3FBo%3F%5D%3F%3FBo%3F%3FN%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~~~~~~~~~~~~o~o~w%5E%7DF%7BN~o~~%60~~%60~%7BN~~B~~w%5E~~%60~~~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        }
+      ]
+    },
+    {
+      "base": "H{_yqgj",
+      "base_names": [
+        "Complement of C9 power 2"
+      ],
+      "core_order": 9,
+      "core_mu": 3,
+      "core_clique_mu": 3,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=HCrfbo%7B",
+      "multiplicities": {
+        "disjoint copies": [
+          2,
+          3,
+          4
+        ],
+        "twin blow-up": [
+          2,
+          3,
+          4
+        ]
+      },
+      "classes": 6,
+      "examples": [
+        {
+          "order": 18,
+          "degree": 4,
+          "maximum": 6,
+          "host": "Qsc?GKC@?B_U?i?Ti?@O@Y?Ho?O",
+          "complement": "Q}j~~~}~Vt^I}J}Fi~x^}D~{N~w",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Qsc%3FGKC%40%3FB_U%3Fi%3FTi%3F%40O%40Y%3FHo%3FO",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q%7Dj~~~%7D~Vt%5EI%7DJ%7DFi~x%5E%7DD~%7BN~w",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 18,
+          "degree": 8,
+          "maximum": 6,
+          "host": "QsaCCMEX_rbMXb][nMR{W^b@~_?",
+          "complement": "Q~~~ffKrHeEXBKBK_XwE^?N{?~w",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=QsaCCMEX_rbMXb%5D%5BnMR%7BW%5Eb%40~_%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q~~~ffKrHeEXBKBK_XwE%5E%3FN%7B%3F~w",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        },
+        {
+          "order": 27,
+          "degree": 4,
+          "maximum": 9,
+          "host": "Zsc?GGC@G??@?B?A?@??F?@W?DO?DWD??@O@?s?OF?@I???I??@Y??@M???O",
+          "complement": "Z}j~~~}~V~~~~~~~^~V~i~{j~p^~`~t^~x^}}J~~o~~i~~~J~~}D~~~`~~~w",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Zsc%3FGGC%40G%3F%3F%40%3FB%3FA%3F%40%3F%3FF%3F%40W%3FDO%3FDWD%3F%3F%40O%40%3Fs%3FOF%3F%40I%3F%3F%3FI%3F%3F%40Y%3F%3F%40M%3F%3F%3FO",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z%7Dj~~~%7D~V~~~~~~~%5E~V~i~%7Bj~p%5E~%60~t%5E~x%5E%7D%7DJ~~o~~i~~~J~~%7DD~~~%60~~~w",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 27,
+          "degree": 12,
+          "maximum": 9,
+          "host": "ZsaCCA?_CBoM_[[[@pw[]Bbppozb`r{]L}NE^bpb~`oN}F?^{M?^~_?N~o??",
+          "complement": "Z~~~~~~~Fw~bwwww{[WwwFFC[[WFF?FFCBbb?FFw?w~_Bb~??~~??~~_?^~w",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=ZsaCCA%3F_CBoM_%5B%5B%5B%40pw%5B%5DBbppozb%60r%7B%5DL%7DNE%5Ebpb~%60oN%7DF%3F%5E%7BM%3F%5E~_%3FN~o%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z~~~~~~~Fw~bwwww%7B%5BWwwFFC%5B%5BWFF%3FFFCBbb%3FFFw%3Fw~_Bb~%3F%3F~~%3F%3F~~_%3F%5E~w",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        },
+        {
+          "order": 36,
+          "degree": 4,
+          "maximum": 12,
+          "host": "csc?GGC@G??@?A?A?@G????C??W??_??_??F??Ao??T???j?@O???g?_?s?O?M?A?g???@O??GE_??OF???HO????I????JO???@M????A",
+          "complement": "c}j~~~}~V~~~~~~~^~V~~~~~~~~~~v~~j~~i~~xV~~D~~{N~|V~~{n~^}J~~~`~~}j~~~x^~~vp^~~~o~~~|V~~~~J~~~~on~~~~`~~~~~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=csc%3FGGC%40G%3F%3F%40%3FA%3FA%3F%40G%3F%3F%3F%3FC%3F%3FW%3F%3F_%3F%3F_%3F%3FF%3F%3FAo%3F%3FT%3F%3F%3Fj%3F%40O%3F%3F%3Fg%3F_%3Fs%3FO%3FM%3FA%3Fg%3F%3F%3F%40O%3F%3FGE_%3F%3FOF%3F%3F%3FHO%3F%3F%3F%3FI%3F%3F%3F%3FJO%3F%3F%3F%40M%3F%3F%3F%3FA",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c%7Dj~~~%7D~V~~~~~~~%5E~V~~~~~~~~~~v~~j~~i~~xV~~D~~%7BN~%7CV~~%7Bn~%5E%7DJ~~~%60~~%7Dj~~~x%5E~~vp%5E~~~o~~~%7CV~~~~J~~~~on~~~~%60~~~~~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 36,
+          "degree": 16,
+          "maximum": 12,
+          "host": "csaCCA?_C?O?_?_FoBs?{_F`w]?NBwNBwF`{@w^Bo{FnBo]]F_{^w^Bn{N`r~Bw[^w^B`~}BoB~{F_B~{F_@~}Bo?^~}??B~~o??N~~???",
+          "complement": "c~~~~~~~~~~~~o~o~w^}F{NBo{N`w^`w[NBoBo{G]F``w]F?NBo?NBo_F`wW@w]F??{N{?Bo~w?F`~w?F`~{??N~~??B~~w??^~~_?@~~~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=csaCCA%3F_C%3FO%3F_%3F_FoBs%3F%7B_F%60w%5D%3FNBwNBwF%60%7B%40w%5EBo%7BFnBo%5D%5DF_%7B%5Ew%5EBn%7BN%60r~Bw%5B%5Ew%5EB%60~%7DBoB~%7BF_B~%7BF_%40~%7DBo%3F%5E~%7D%3F%3FB~~o%3F%3FN~~%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~~~~~~~~o~o~w%5E%7DF%7BNBo%7BN%60w%5E%60w%5BNBoBo%7BG%5DF%60%60w%5DF%3FNBo%3FNBo_F%60wW%40w%5DF%3F%3F%7BN%7B%3FBo~w%3FF%60~w%3FF%60~%7B%3F%3FN~~%3F%3FB~~w%3F%3F%5E~~_%3F%40~~~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        }
+      ]
+    },
+    {
+      "base": "H{dQXgj",
+      "base_names": [
+        "Rook graph R3",
+        "Complement of Rook graph R3",
+        "Hamming H(2,3) distance 1",
+        "Complement of Hamming H(2,3) distance 1",
+        "Hamming H(2,3) distance 2",
+        "Complement of Hamming H(2,3) distance 2"
+      ],
+      "core_order": 9,
+      "core_mu": 9,
+      "core_clique_mu": 3,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=HEhbtjK",
+      "multiplicities": {
+        "disjoint copies": [
+          3,
+          4
+        ],
+        "twin blow-up": [
+          3,
+          4
+        ]
+      },
+      "classes": 4,
+      "examples": [
+        {
+          "order": 27,
+          "degree": 4,
+          "maximum": 9,
+          "host": "Z{c?GKC@G??@?B?A?@G?I?@K?BO?DWD??AO@?W?OA_@i???Q??@K??@D???W",
+          "complement": "Z{f~~~{~N~~~~~~}^~N~i~|N~rV~d^t^~y^~}Z~vq~|i~~~R~~~L~~~D~~~W",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Z%7Bc%3FGKC%40G%3F%3F%40%3FB%3FA%3F%40G%3FI%3F%40K%3FBO%3FDWD%3F%3FAO%40%3FW%3FOA_%40i%3F%3F%3FQ%3F%3F%40K%3F%3F%40D%3F%3F%3FW",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z%7Bf~~~%7B~N~~~~~~%7D%5E~N~i~%7CN~rV~d%5Et%5E~y%5E~%7DZ~vq~%7Ci~~~R~~~L~~~D~~~W",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 27,
+          "degree": 12,
+          "maximum": 9,
+          "host": "Z}qCKIC_{FV?m?PFgbqG{Ox|BfqFN`wr_{XoNE[@v?^f[@}MwB{^~_?N~o??",
+          "complement": "Z~~~~~~wF?{BwFwF{BwwwFFC[[WwFwwF{[B~?~F?Fww_^bb?ww~?ww~_[[^w",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Z%7DqCKIC_%7BFV%3Fm%3FPFgbqG%7BOx%7CBfqFN%60wr_%7BXoNE%5B%40v%3F%5Ef%5B%40%7DMwB%7B%5E~_%3FN~o%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z~~~~~~wF%3F%7BBwFwF%7BBwwwFFC%5B%5BWwFwwF%7B%5BB~%3F~F%3FFww_%5Ebb%3Fww~%3Fww~_%5B%5B%5Ew",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        },
+        {
+          "order": 36,
+          "degree": 4,
+          "maximum": 12,
+          "host": "c{c?GKC@G??@?B?A?@G????C??W??_??c??I??AW??L???j?@O??@G?_?W?O?D?B?g???AO??GB???OA_??LO????Q????H_???@D????B",
+          "complement": "c{f~~~{~N~~~~~~}^~N~~~~~~~~~~f~~f~~i~~y^~~L^~{j~|V~~|N~~}Z~v~d~z}j~~~y^~~~r^~~vq~~~lV~~~~R~~~~xn~~~~D~~~~z",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=c%7Bc%3FGKC%40G%3F%3F%40%3FB%3FA%3F%40G%3F%3F%3F%3FC%3F%3FW%3F%3F_%3F%3Fc%3F%3FI%3F%3FAW%3F%3FL%3F%3F%3Fj%3F%40O%3F%3F%40G%3F_%3FW%3FO%3FD%3FB%3Fg%3F%3F%3FAO%3F%3FGB%3F%3F%3FOA_%3F%3FLO%3F%3F%3F%3FQ%3F%3F%3F%3FH_%3F%3F%3F%40D%3F%3F%3F%3FB",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c%7Bf~~~%7B~N~~~~~~%7D%5E~N~~~~~~~~~~f~~f~~i~~y%5E~~L%5E~%7Bj~%7CV~~%7CN~~%7DZ~v~d~z%7Dj~~~y%5E~~~r%5E~~vq~~~lV~~~~R~~~~xn~~~~D~~~~z",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 36,
+          "degree": 16,
+          "maximum": 12,
+          "host": "c}rCCEA_cCON_]_]V_Dw?n?@AFyCNqCNpAFwO]NyBp~GNF{O]NwN`pwFow{@{MN?N`pw?|w?^xzo?~pzo?~o|w?^w^~}??B~~o??N~~???",
+          "complement": "c~~~~~~~~~~~{?{?}?^_F{?~oB~_F~_F{NBoBo{G]F``w]FBoB~BoB~`w@~w]?^~?N{N??~o{G@~`wW@~`w[?{NB~?NBo~w@w]F~_F`w^~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=c%7DrCCEA_cCON_%5D_%5DV_Dw%3Fn%3F%40AFyCNqCNpAFwO%5DNyBp~GNF%7BO%5DNwN%60pwFow%7B%40%7BMN%3FN%60pw%3F%7Cw%3F%5Exzo%3F~pzo%3F~o%7Cw%3F%5Ew%5E~%7D%3F%3FB~~o%3F%3FN~~%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~~~~~~~%7B%3F%7B%3F%7D%3F%5E_F%7B%3F~oB~_F~_F%7BNBoBo%7BG%5DF%60%60w%5DFBoB~BoB~%60w%40~w%5D%3F%5E~%3FN%7BN%3F%3F~o%7BG%40~%60wW%40~%60w%5B%3F%7BNB~%3FNBo~w%40w%5DF~_F%60w%5E~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        }
+      ]
+    },
+    {
+      "base": "H}nna{~",
+      "base_names": [
+        "Complement of C9",
+        "C9 power 3"
+      ],
+      "core_order": 9,
+      "core_mu": 3,
+      "core_clique_mu": 3,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=HUzvvx%7D",
+      "multiplicities": {
+        "twin blow-up": [
+          2,
+          3,
+          4
+        ],
+        "disjoint copies": [
+          2,
+          3,
+          4
+        ]
+      },
+      "classes": 6,
+      "examples": [
+        {
+          "order": 18,
+          "degree": 5,
+          "maximum": 6,
+          "host": "Q{fw?CB?wE?X?K?Kk@b?XE?oWBG",
+          "complement": "Q}nMTmu~f{^K}W^~h~q^{L~kv}o",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Q%7Bfw%3FCB%3FwE%3FX%3FK%3FKk%40b%3FXE%3FoWBG",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q%7DnMTmu~f%7B%5EK%7DW%5E~h~q%5E%7BL~kv%7Do",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        },
+        {
+          "order": 18,
+          "degree": 6,
+          "maximum": 6,
+          "host": "Q}j\\w?@?WB?J?\\?]?Dw?~]_@{?G",
+          "complement": "Qv~vFFawVH\\AV~N~B~_~xF~c^|_",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Q%7Dj%5Cw%3F%40%3FWB%3FJ%3F%5C%3F%5D%3FDw%3F~%5D_%40%7B%3FG",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Qv~vFFawVH%5CAV~N~B~_~xF~c%5E%7C_",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 27,
+          "degree": 6,
+          "maximum": 9,
+          "host": "Z}j\\w?@?WB?I?Z?V_???@??K??o?@W?@s??{??Dw??^_Fg??N_@]_??N_??G",
+          "complement": "Zv~v~~}~Fw~a~A~H^gVV~x~zb~fF~NF~fb~kV~~x~~~B~~{F~~xF~~{b~~|_",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Z%7Dj%5Cw%3F%40%3FWB%3FI%3FZ%3FV_%3F%3F%3F%40%3F%3FK%3F%3Fo%3F%40W%3F%40s%3F%3F%7B%3F%3FDw%3F%3F%5E_Fg%3F%3FN_%40%5D_%3F%3FN_%3F%3FG",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Zv~v~~%7D~Fw~a~A~H%5EgVV~x~zb~fF~NF~fb~kV~~x~~~B~~%7BF~~xF~~%7Bb~~%7C_",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 27,
+          "degree": 8,
+          "maximum": 9,
+          "host": "Z~aK^~~???_B?F?F_Bw?w?FC?[W?F??FC?Bb[?FB_?wm?BbB_?wB_?w`o?[W",
+          "complement": "Z}q|uNEpdrvMm[~{^}F~_~bb}MF{[B~~|~~}P~~aN~{G~~oM^~fM^~fFN~r_",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Z~aK%5E~~%3F%3F%3F_B%3FF%3FF_Bw%3Fw%3FFC%3F%5BW%3FF%3F%3FFC%3FBb%5B%3FFB_%3Fwm%3FBbB_%3FwB_%3Fw%60o%3F%5BW",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z%7Dq%7CuNEpdrvMm%5B~%7B%5E%7DF~_~bb%7DMF%7B%5BB~~%7C~~%7DP~~aN~%7BG~~oM%5E~fM%5E~fFN~r_",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        },
+        {
+          "order": 36,
+          "degree": 6,
+          "maximum": 12,
+          "host": "c}j\\w?@?WB?I?Z?V_???@??K??o?@O?@k??n???????_??B???E???D_??Bg???{???A{???Fw??|????}?C?|????N_??Js????N_???@",
+          "complement": "cv~v~~}~~~~}~w~w~{V~A~xJ~gVy~~x~z{^{~F~Nw~{~b~ky~~~x~~~[^~~fF~~xw~~~fb~~|a~~~~x~~~~w^~~~{F~~~~G~~~~{b~~~~k",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=c%7Dj%5Cw%3F%40%3FWB%3FI%3FZ%3FV_%3F%3F%3F%40%3F%3FK%3F%3Fo%3F%40O%3F%40k%3F%3Fn%3F%3F%3F%3F%3F%3F%3F_%3F%3FB%3F%3F%3FE%3F%3F%3FD_%3F%3FBg%3F%3F%3F%7B%3F%3F%3FA%7B%3F%3F%3FFw%3F%3F%7C%3F%3F%3F%3F%7D%3FC%3F%7C%3F%3F%3F%3FN_%3F%3FJs%3F%3F%3F%3FN_%3F%3F%3F%40",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=cv~v~~%7D~~~~%7D~w~w~%7BV~A~xJ~gVy~~x~z%7B%5E%7B~F~Nw~%7B~b~ky~~~x~~~%5B%5E~~fF~~xw~~~fb~~%7Ca~~~~x~~~~w%5E~~~%7BF~~~~G~~~~%7Bb~~~~k",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 36,
+          "degree": 11,
+          "maximum": 12,
+          "host": "c~}CKMF~~~~~????_?W?F??{?Bw?Fw?F{?Bo??{G?F`_?]F??Bo??Bo_?@wW??]F]??N@w??{Jo?@wZo?@w[F_?Bo@w??{GN??F`_{??]F",
+          "complement": "c}rD|y{o}FW[ownFvbtw{nFb~}F~{F~{B~}?~w]F~Bo^{N?~w]?^~~~n~~~r~~~{O~~~`B~~}AF~~{AF~~{?{^~}NNF~~bpw~~{]Fb~~pw",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=c~%7DCKMF~~~~~%3F%3F%3F%3F_%3FW%3FF%3F%3F%7B%3FBw%3FFw%3FF%7B%3FBo%3F%3F%7BG%3FF%60_%3F%5DF%3F%3FBo%3F%3FBo_%3F%40wW%3F%3F%5DF%5D%3F%3FN%40w%3F%3F%7BJo%3F%40wZo%3F%40w%5BF_%3FBo%40w%3F%3F%7BGN%3F%3FF%60_%7B%3F%3F%5DF",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c%7DrD%7Cy%7Bo%7DFW%5BownFvbtw%7BnFb~%7DF~%7BF~%7BB~%7D%3F~w%5DF~Bo%5E%7BN%3F~w%5D%3F%5E~~~n~~~r~~~%7BO~~~%60B~~%7DAF~~%7BAF~~%7B%3F%7B%5E~%7DNNF~~bpw~~%7B%5DFb~~pw",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        }
+      ]
+    },
+    {
+      "base": "H}q|r|}",
+      "base_names": [],
+      "core_order": 9,
+      "core_mu": 9,
+      "core_clique_mu": 3,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=HFzf~z%7B",
+      "multiplicities": {
+        "disjoint copies": [
+          3,
+          4
+        ]
+      },
+      "classes": 2,
+      "examples": [
+        {
+          "order": 27,
+          "degree": 6,
+          "maximum": 9,
+          "host": "Z}q|o?@?WB?K?V?V????@??K??o?@_?@[??m??Fw??~?Fw??No?^_??No???",
+          "complement": "Z~~~~~~~Fw~b~?~?~_^F~w~~b~~F~FF~Fb~bF~~w~~~b~~~F~~wF~~wb~~{W",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=Z%7Dq%7Co%3F%40%3FWB%3FK%3FV%3FV%3F%3F%3F%3F%40%3F%3FK%3F%3Fo%3F%40_%3F%40%5B%3F%3Fm%3F%3FFw%3F%3F~%3FFw%3F%3FNo%3F%5E_%3F%3FNo%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z~~~~~~~Fw~b~%3F~%3F~_%5EF~w~~b~~F~FF~Fb~bF~~w~~~b~~~F~~wF~~wb~~%7BW",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 36,
+          "degree": 6,
+          "maximum": 12,
+          "host": "c}q|o?@?WB?K?V?V????@??K??o?@_?@[??m???????_??B???E???E???Aw???m???B{???No??~????~???~????No??B{????No????",
+          "complement": "c~~~~~~~~~~~~w~w~{^~?~wF~_^w~~w~~{^~~F~Fw~w~b~bw~~~w~~~{^~~~F~~ww~~~Fb~~{W~~~~w~~~~{^~~~~F~~~~?~~~~wb~~~~b",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=c%7Dq%7Co%3F%40%3FWB%3FK%3FV%3FV%3F%3F%3F%3F%40%3F%3FK%3F%3Fo%3F%40_%3F%40%5B%3F%3Fm%3F%3F%3F%3F%3F%3F%3F_%3F%3FB%3F%3F%3FE%3F%3F%3FE%3F%3F%3FAw%3F%3F%3Fm%3F%3F%3FB%7B%3F%3F%3FNo%3F%3F~%3F%3F%3F%3F~%3F%3F%3F~%3F%3F%3F%3FNo%3F%3FB%7B%3F%3F%3F%3FNo%3F%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~~~~~~~~w~w~%7B%5E~%3F~wF~_%5Ew~~w~~%7B%5E~~F~Fw~w~b~bw~~~w~~~%7B%5E~~~F~~ww~~~Fb~~%7BW~~~~w~~~~%7B%5E~~~~F~~~~%3F~~~~wb~~~~b",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        }
+      ]
+    },
+    {
+      "base": "IsaBzx{^?",
+      "base_names": [],
+      "core_order": 10,
+      "core_mu": 10,
+      "core_clique_mu": 2,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=IsaBzx%7B%5E%3F",
+      "multiplicities": {
+        "disjoint copies": [
+          3
+        ]
+      },
+      "classes": 1,
+      "examples": [
+        {
+          "order": 30,
+          "degree": 5,
+          "maximum": 10,
+          "host": "]sa??CA?_C?O????_?O?C??_?A??Bw?Bw?@{??^?Bw??N_??^???^??N_??Bw???^???@{????",
+          "complement": "]~~~~~~~~~~~~~~~~~~~_~{F~o^~_~~_~wN~}B~~o^~~@~~}B~~@~~~_~~~wN~~~@~~~{F~~~w",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=%5Dsa%3F%3FCA%3F_C%3FO%3F%3F%3F%3F_%3FO%3FC%3F%3F_%3FA%3F%3FBw%3FBw%3F%40%7B%3F%3F%5E%3FBw%3F%3FN_%3F%3F%5E%3F%3F%3F%5E%3F%3FN_%3F%3FBw%3F%3F%3F%5E%3F%3F%3F%40%7B%3F%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~~~~~~~~~~~~~~~~~~_~%7BF~o%5E~_~~_~wN~%7DB~~o%5E~~%40~~%7DB~~%40~~~_~~~wN~~~%40~~~%7BF~~~w",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        }
+      ]
+    },
+    {
+      "base": "KsaCB|}^b{No",
+      "base_names": [],
+      "core_order": 12,
+      "core_mu": 12,
+      "core_clique_mu": 2,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=KsaCB%7C%7D%5Eb%7BNo",
+      "multiplicities": {
+        "disjoint copies": [
+          3
+        ]
+      },
+      "classes": 1,
+      "examples": [
+        {
+          "order": 36,
+          "degree": 6,
+          "maximum": 12,
+          "host": "csaC??@?OA?G?O?O????@??G??_?@??@???_??Fw??~??B{??Fw??Fw?Fw??@}???No???~???@}??B{???@}????^_???B{????No????",
+          "complement": "c~~~~~~~~~~~~~~~~~~~~~~~~~~~wF~wF~{B~~?~~wF~~_^~?~~~?~~~_^~~wF~~~?~~~{B~~wF~~~wF~~~{B~~~~?~~~~wF~~~~_^~~~~",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=csaC%3F%3F%40%3FOA%3FG%3FO%3FO%3F%3F%3F%3F%40%3F%3FG%3F%3F_%3F%40%3F%3F%40%3F%3F%3F_%3F%3FFw%3F%3F~%3F%3FB%7B%3F%3FFw%3F%3FFw%3FFw%3F%3F%40%7D%3F%3F%3FNo%3F%3F%3F~%3F%3F%3F%40%7D%3F%3FB%7B%3F%3F%3F%40%7D%3F%3F%3F%3F%5E_%3F%3F%3FB%7B%3F%3F%3F%3FNo%3F%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~~~~~~~~~~~~~~~~~~~~~~~wF~wF~%7BB~~%3F~~wF~~_%5E~%3F~~~%3F~~~_%5E~~wF~~~%3F~~~%7BB~~wF~~~wF~~~%7BB~~~~%3F~~~~wF~~~~_%5E~~~~",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        }
+      ]
+    },
+    {
+      "base": "K{eY`dIPhRCj",
+      "base_names": [],
+      "core_order": 12,
+      "core_mu": 4,
+      "core_clique_mu": 4,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=K%7BeY%60dIPhRCj",
+      "multiplicities": {
+        "disjoint copies": [
+          2,
+          3
+        ],
+        "twin blow-up": [
+          2,
+          3
+        ]
+      },
+      "classes": 4,
+      "examples": [
+        {
+          "order": 24,
+          "degree": 5,
+          "maximum": 8,
+          "host": "W{eW?CB?_C_R?S?K_HOAL?IW?dY_?@_?DG?AP??hO?BC_?J",
+          "complement": "W}akv~~~~~^w~t~r^un|[~er}b~{xrV~|\\~}L~~aN~~fN~}",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=W%7BeW%3FCB%3F_C_R%3FS%3FK_HOAL%3FIW%3FdY_%3F%40_%3FDG%3FAP%3F%3FhO%3FBC_%3FJ",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W%7Dakv~~~~~%5Ew~t~r%5Eun%7C%5B~er%7Db~%7BxrV~%7C%5C~%7DL~~aN~~fN~%7D",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 24,
+          "degree": 10,
+          "maximum": 8,
+          "host": "WvyCCMF`sLkoWRWRKEz@mF`?]CBKFwqUWXJKEKNWp`zN~??",
+          "complement": "W~~fN~?oMpzFpkpkfMXrfH~?f{G{]?{]C`N~GR~w|`}BuFx",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=WvyCCMF%60sLkoWRWRKEz%40mF%60%3F%5DCBKFwqUWXJKEKNWp%60zN~%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~~fN~%3FoMpzFpkpkfMXrfH~%3Ff%7BG%7B%5D%3F%7B%5DC%60N~GR~w%7C%60%7DBuFx",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        },
+        {
+          "order": 36,
+          "degree": 5,
+          "maximum": 12,
+          "host": "c{eW?CB?_C_R????_?W?C??c?AW?A_?@c?@I??Pg?@R??Cj?S???K??_H??OAG?D?I??W?c?@Y_???@_???DG???AP????hO???BC_???J",
+          "complement": "c}akv~~~~~^w~t~r^~~~~~~~~~v~~F~~V~~e~~un~}m^~xk~~s^~~rf^un~~|\\~}~e~~r}b~~~{x~~rV~~~|\\~~~}L~~~~aN~~~~fN~~~}",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=c%7BeW%3FCB%3F_C_R%3F%3F%3F%3F_%3FW%3FC%3F%3Fc%3FAW%3FA_%3F%40c%3F%40I%3F%3FPg%3F%40R%3F%3FCj%3FS%3F%3F%3FK%3F%3F_H%3F%3FOAG%3FD%3FI%3F%3FW%3Fc%3F%40Y_%3F%3F%3F%40_%3F%3F%3FDG%3F%3F%3FAP%3F%3F%3F%3FhO%3F%3F%3FBC_%3F%3F%3FJ",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c%7Dakv~~~~~%5Ew~t~r%5E~~~~~~~~~v~~F~~V~~e~~un~%7Dm%5E~xk~~s%5E~~rf%5Eun~~%7C%5C~%7D~e~~r%7Db~~~%7Bx~~rV~~~%7C%5C~~~%7DL~~~~aN~~~~fN~~~%7D",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 36,
+          "degree": 15,
+          "maximum": 12,
+          "host": "cs~vcA?_CBoN_]_]OM{Bm[[@oGz_Pr_PpoFN[@rr_M]@}@?B{A?B{A?MM?~zb_N}BaLpoMGvF?[PmM?[M@}[MF?~MB`oNrb~~_??N~}???",
+          "complement": "c~~~~bp{^~~~w?w?{?^[Fz_~mB~BfFBfF`rbFbww{^Fbp{^C^~?C^~?aN~_W^_~?B{FwCNo^_W_W~~w_W~~{OK^~~B{wF~?^f?~w`}[B~b",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=cs~vcA%3F_CBoN_%5D_%5DOM%7BBm%5B%5B%40oGz_Pr_PpoFN%5B%40rr_M%5D%40%7D%40%3FB%7BA%3FB%7BA%3FMM%3F~zb_N%7DBaLpoMGvF%3F%5BPmM%3F%5BM%40%7D%5BMF%3F~MB%60oNrb~~_%3F%3FN~%7D%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~bp%7B%5E~~~w%3Fw%3F%7B%3F%5E%5BFz_~mB~BfFBfF%60rbFbww%7B%5EFbp%7B%5EC%5E~%3FC%5E~%3FaN~_W%5E_~%3FB%7BFwCNo%5E_W_W~~w_W~~%7BOK%5E~~B%7BwF~%3F%5Ef%3F~w%60%7D%5BB~b",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        }
+      ]
+    },
+    {
+      "base": "K}rD|y{^z~N{",
+      "base_names": [],
+      "core_order": 12,
+      "core_mu": 12,
+      "core_clique_mu": 3,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=K%7DrD%7Cy%7B%5Ez~N%7B",
+      "multiplicities": {
+        "disjoint copies": [
+          3
+        ]
+      },
+      "classes": 1,
+      "examples": [
+        {
+          "order": 36,
+          "degree": 8,
+          "maximum": 12,
+          "host": "c}rD|y{???_B?E?E?B??n?Dw?V_?????C??B???o??E???W???n???n???V_??B~???^w??@~_?^w???^w???N{??^w???B~????N{????",
+          "complement": "c~~~~~~~~~~~~o~o~w^}F~oB~?N}?^}?^o~~{N~~`~~}F~~{N~o{N~o}F~w^`~}FB~~~{N~~~w^~~~w^~~~{N~~~oB~~~{G^~~~``~~~}F",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=c%7DrD%7Cy%7B%3F%3F%3F_B%3FE%3FE%3FB%3F%3Fn%3FDw%3FV_%3F%3F%3F%3F%3FC%3F%3FB%3F%3F%3Fo%3F%3FE%3F%3F%3FW%3F%3F%3Fn%3F%3F%3Fn%3F%3F%3FV_%3F%3FB~%3F%3F%3F%5Ew%3F%3F%40~_%3F%5Ew%3F%3F%3F%5Ew%3F%3F%3FN%7B%3F%3F%5Ew%3F%3F%3FB~%3F%3F%3F%3FN%7B%3F%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~~~~~~~~o~o~w%5E%7DF~oB~%3FN%7D%3F%5E%7D%3F%5Eo~~%7BN~~%60~~%7DF~~%7BN~o%7BN~o%7DF~w%5E%60~%7DFB~~~%7BN~~~w%5E~~~w%5E~~~%7BN~~~oB~~~%7BG%5E~~~%60%60~~~%7DF",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        }
+      ]
+    },
+    {
+      "base": "K~ze}y~nr~n}",
+      "base_names": [],
+      "core_order": 12,
+      "core_mu": 12,
+      "core_clique_mu": 4,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=K~ze%7Dy~nr~n%7D",
+      "multiplicities": {
+        "disjoint copies": [
+          3
+        ]
+      },
+      "classes": 1,
+      "examples": [
+        {
+          "order": 36,
+          "degree": 9,
+          "maximum": 12,
+          "host": "c~ze}y~no??@?B?B_@o?[?B[?Lo?Vw?Vw??????G??@_??F???M???M???Ew??@m???J{???no???~w???~w?F~???@~o?B~_???N}????",
+          "complement": "c~~~~~~~Fw~b~?~?~_^w?~?F{?^F~~F~~b~~w~~FF~w{^~bw~~?w~~?{^~_W~~~~F~~~{^~~~w~~~~?~~~~C^~~~bF~~~w?~~~~?b~~~{B",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=c~ze%7Dy~no%3F%3F%40%3FB%3FB_%40o%3F%5B%3FB%5B%3FLo%3FVw%3FVw%3F%3F%3F%3F%3F%3FG%3F%3F%40_%3F%3FF%3F%3F%3FM%3F%3F%3FM%3F%3F%3FEw%3F%3F%40m%3F%3F%3FJ%7B%3F%3F%3Fno%3F%3F%3F~w%3F%3F%3F~w%3FF~%3F%3F%3F%40~o%3FB~_%3F%3F%3FN%7D%3F%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~~~Fw~b~%3F~%3F~_%5Ew%3F~%3FF%7B%3F%5EF~~F~~b~~w~~FF~w%7B%5E~bw~~%3Fw~~%3F%7B%5E~_W~~~~F~~~%7B%5E~~~w~~~~%3F~~~~C%5E~~~bF~~~w%3F~~~~%3Fb~~~%7BB",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        }
+      ]
+    },
+    {
+      "base": "N{e[y_pQQIgZIKHIcSw",
+      "base_names": [],
+      "core_order": 15,
+      "core_mu": 5,
+      "core_clique_mu": 5,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=N%7Be%5By_pQQIgZIKHIcSw",
+      "multiplicities": {
+        "disjoint copies": [
+          2
+        ],
+        "twin blow-up": [
+          2
+        ]
+      },
+      "classes": 2,
+      "examples": [
+        {
+          "order": 30,
+          "degree": 6,
+          "maximum": 10,
+          "host": "]{e[w?@?WA?H?R?R_D??p?HG?ag@BW?go?QT?CSy_??E??@Q??AP??AgO?@XO??KH??@Sa??Cw",
+          "complement": "]}qDlY[~~~~~~}~}^}F~l~|Z~rf~\\^~Zj~jw~xvF~O~~{{]\\^~~Zn~~Jz~~`v~~wO~~~{{^~~o",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=%5D%7Be%5Bw%3F%40%3FWA%3FH%3FR%3FR_D%3F%3Fp%3FHG%3Fag%40BW%3Fgo%3FQT%3FCSy_%3F%3FE%3F%3F%40Q%3F%3FAP%3F%3FAgO%3F%40XO%3F%3FKH%3F%3F%40Sa%3F%3FCw",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D%7DqDlY%5B~~~~~~%7D~%7D%5E%7DF~l~%7CZ~rf~%5C%5E~Zj~jw~xvF~O~~%7B%7B%5D%5C%5E~~Zn~~Jz~~%60v~~wO~~~%7B%7B%5E~~o",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 30,
+          "degree": 12,
+          "maximum": 10,
+          "host": "]vyCCMF`{NOz`nX_KGZAEWH\\_dr?rz?rw]@?F_OBK@~bGUEEOkKEHBLbC`eoooFnEE?|x~}???",
+          "complement": "]~~fNB`~}?W@vbvbzLerXpzBFkH{xx{x{x~KM^rHN~_C~}@Fw~?Fw~?cA^~x?f~~Fz?~o^kB~G",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=%5DvyCCMF%60%7BNOz%60nX_KGZAEWH%5C_dr%3Frz%3Frw%5D%40%3FF_OBK%40~bGUEEOkKEHBLbC%60eoooFnEE%3F%7Cx~%7D%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~fNB%60~%7D%3FW%40vbvbzLerXpzBFkH%7Bxx%7Bx%7Bx~KM%5ErHN~_C~%7D%40Fw~%3FFw~%3FcA%5E~x%3Ff~~Fz%3F~o%5EkB~G",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        }
+      ]
+    },
+    {
+      "base": "N~~DKmNXaihfKuIlbLw",
+      "base_names": [
+        "Triangular graph T6",
+        "Johnson J(6,2) distance 1",
+        "Complement of Johnson J(6,2) distance 2"
+      ],
+      "core_order": 15,
+      "core_mu": 9,
+      "core_clique_mu": 5,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=N~~DKmNXaihfKuIlbLw",
+      "multiplicities": {
+        "disjoint copies": [
+          2
+        ],
+        "twin blow-up": [
+          2
+        ]
+      },
+      "classes": 2,
+      "examples": [
+        {
+          "order": 30,
+          "degree": 8,
+          "maximum": 10,
+          "host": "]~~DKmN???_B?F?F_B??h?Ck?Pw?X_?TS?Hf?@eo?Il_?XnX_??TO??hc??Xe??EIg??kX_?@w",
+          "complement": "]{eCN~~~~}^x~o~o~tV|S~hZ}dV{rN{qr}Ud~deaj~~in~}Q~~}Q~~|E^~~Hf~~kJ^~}Sl~~u_",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~DKmN%3F%3F%3F_B%3FF%3FF_B%3F%3Fh%3FCk%3FPw%3FX_%3FTS%3FHf%3F%40eo%3FIl_%3FXnX_%3F%3FTO%3F%3Fhc%3F%3FXe%3F%3FEIg%3F%3FkX_%3F%40w",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D%7BeCN~~~~%7D%5Ex~o~o~tV%7CS~hZ%7DdV%7BrN%7Bqr%7DUd~deaj~~in~%7DQ~~%7DQ~~%7CE%5E~~Hf~~kJ%5E~%7DSl~~u_",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 30,
+          "degree": 13,
+          "maximum": 10,
+          "host": "]~}CKMF_C?oB_F~~krBKpXe@eWJBLbBLd`eKWXbG{L`bouFF`boF`bobNEEWrp`fE]Br?XwNKG",
+          "complement": "]~~v]~?oD~sMg[clqUsXnbLx~~zB{BB{@QxbSmWqXovhfB]Kpw{Kpw{DgrXxYKu]F_]N{]@w~o",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=%5D~%7DCKMF_C%3FoB_F~~krBKpXe%40eWJBLbBLd%60eKWXbG%7BL%60bouFF%60boF%60bobNEEWrp%60fE%5DBr%3FXwNKG",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~v%5D~%3FoD~sMg%5BclqUsXnbLx~~zB%7BBB%7B%40QxbSmWqXovhfB%5DKpw%7BKpw%7BDgrXxYKu%5DF_%5DN%7B%5D%40w~o",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        }
+      ]
+    },
+    {
+      "base": "Q{e[{|OKIPGdOjOZdB@GhGck`Pw",
+      "base_names": [],
+      "core_order": 18,
+      "core_mu": 6,
+      "core_clique_mu": 6,
+      "core_link": "https://janhubicka.github.io/EPPA-III/?host=Q%7Be%5B%7B%7COKIPGdOjOZdB%40GhGck%60Pw",
+      "multiplicities": {
+        "disjoint copies": [
+          2
+        ],
+        "twin blow-up": [
+          2
+        ]
+      },
+      "classes": 2,
+      "examples": [
+        {
+          "order": 36,
+          "degree": 7,
+          "maximum": 12,
+          "host": "c{e[{{??G@_C?H?H_Cw@N?D??KG?cO?aS?Oj?CEw?SK?@Gh?AHJ?ADFi???@_??@Q???HC???iC??@YA??@[g???WH???DHC???dcG??AN",
+          "complement": "c}rCDuujc{^~~~~~~~v~{~~b~{F~zn~zZ~|[~~NF~vj~~\\u~}vs~}nw^~N]F~sF~~}^Bxy~~~zm~~~r^^~~p^v~~wN^~~}AB~~~~fo~~~}",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=c%7Be%5B%7B%7B%3F%3FG%40_C%3FH%3FH_Cw%40N%3FD%3F%3FKG%3FcO%3FaS%3FOj%3FCEw%3FSK%3F%40Gh%3FAHJ%3FADFi%3F%3F%3F%40_%3F%3F%40Q%3F%3F%3FHC%3F%3F%3FiC%3F%3F%40YA%3F%3F%40%5Bg%3F%3F%3FWH%3F%3F%3FDHC%3F%3F%3FdcG%3F%3FAN",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c%7DrCDuujc%7B%5E~~~~~~~v~%7B~~b~%7BF~zn~zZ~%7C%5B~~NF~vj~~%5Cu~%7Dvs~%7Dnw%5E~N%5DF~sF~~%7D%5EBxy~~~zm~~~r%5E%5E~~p%5Ev~~wN%5E~~%7DAB~~~~fo~~~%7D",
+          "named": [],
+          "primitive": false,
+          "structural_group": "disjoint copies"
+        },
+        {
+          "order": 36,
+          "degree": 14,
+          "maximum": 12,
+          "host": "cvyCCMF`{No}`z`vovzK?WOL`?r@Az@Ax_Q^WCfr?W~k@b}F_C?F_C?Ko@~wq@WEEOJ?oW`BBWpAEEooc@e{WQ?r]EB?BvwoW?]~N~{???",
+          "complement": "c~~fNB`wF?~~o?o?z{]~Fver]ZMruEruFFz?p}oH~M^f{x~Nf{{Nf{{fN~e@r~x`H~~o?f~~?G~p~_?~p~_C_C~~~G@N~~w~u?^}B~W@~x",
+          "link": "https://janhubicka.github.io/EPPA-III/?host=cvyCCMF%60%7BNo%7D%60z%60vovzK%3FWOL%60%3Fr%40Az%40Ax_Q%5EWCfr%3FW~k%40b%7DF_C%3FF_C%3FKo%40~wq%40WEEOJ%3FoW%60BBWpAEEooc%40e%7BWQ%3Fr%5DEB%3FBvwoW%3F%5D~N~%7B%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~fNB%60wF%3F~~o%3Fo%3Fz%7B%5D~Fver%5DZMruEruFFz%3Fp%7DoH~M%5Ef%7Bx~Nf%7B%7BNf%7B%7BfN~e%40r~x%60H~~o%3Ff~~%3FG~p~_%3F~p~_C_C~~~G%40N~~w~u%3F%5E%7DB~W%40~x",
+          "named": [],
+          "primitive": false,
+          "structural_group": "twin blow-up"
+        }
+      ]
+    }
+  ],
+  "families": {
+    "C3(s,t;M,1)": [
+      {
+        "order": 12,
+        "degree": 4,
+        "maximum": 4,
+        "host": "Ks_GagjLASko",
+        "complement": "K~z\\c\\qRXVa~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Ks_GagjLASko",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K~z%5Cc%5CqRXVa~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 2,
+          "t": 2,
+          "X": "M",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "2K2"
+          ],
+          "complement": true,
+          "model_graph6": "K`l~Eez\\~[Zh"
+        }
+      },
+      {
+        "order": 18,
+        "degree": 6,
+        "maximum": 6,
+        "host": "Qsa[p@?SPPgiOsKGCdXDYQPo^_?",
+        "complement": "Q~~fuNTr\\DrhLzJvff_vxWm|\\Fw",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Qsa%5Bp%40%3FSPPgiOsKGCdXDYQPo%5E_%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q~~fuNTr%5CDrhLzJvff_vxWm%7C%5CFw",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 3,
+          "t": 2,
+          "X": "M",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "3K2"
+          ],
+          "complement": true,
+          "model_graph6": "Q`?Lz~kvNo]`nn^^||e}x}}BvsG"
+        }
+      },
+      {
+        "order": 18,
+        "degree": 7,
+        "maximum": 6,
+        "host": "QsaKCCI@RSjQMcXXilPjW][@uo?",
+        "complement": "Q~~vnZjdcRiqLdQZDLWo~@V{A~w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=QsaKCCI%40RSjQMcXXilPjW%5D%5B%40uo%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q~~vnZjdcRiqLdQZDLWo~%40V%7BA~w",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 2,
+          "t": 3,
+          "X": "M",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "2K3"
+          ],
+          "complement": true,
+          "model_graph6": "QwC[y{~{FO{bffVVff~f_yyFfcW"
+        }
+      },
+      {
+        "order": 24,
+        "degree": 8,
+        "maximum": 8,
+        "host": "Wsa[{yZGA?IAIBPDGEaCjOTWoG@GTHCS[`IUGIpYObwB~??",
+        "complement": "W~~fNB}o]yzZtsrssD{}`L~k|zpvnh^zo~NoFn{J@^^jyB~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Wsa%5B%7ByZGA%3FIAIBPDGEaCjOTWoG%40GTHCS%5B%60IUGIpYObwB~%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~~fNB%7Do%5DyzZtsrssD%7B%7D%60L~k%7Czpvnh%5Ezo~NoFn%7BJ%40%5E%5EjyB~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 4,
+          "t": 2,
+          "X": "M",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "4K2"
+          ],
+          "complement": true,
+          "model_graph6": "W`?G?E~^~]Zx}o|o~oFy@nz|~^~^ve~nfz}o|~[N|~?^ny@"
+        }
+      },
+      {
+        "order": 24,
+        "degree": 10,
+        "maximum": 8,
+        "host": "WsaCKIA_S@_e?q\\KleQxcNK`rKzUYquZOzLo^f_Bz[?N]o?",
+        "complement": "W~~~vvz|fi}faw`Fh[PVDEwlC\\`Gyggy[KB~?c~wAV~_C~~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=WsaCKIA_S%40_e%3Fq%5CKleQxcNK%60rKzUYquZOzLo%5Ef_Bz%5B%3FN%5Do%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~~~vvz%7Cfi%7Dfaw%60Fh%5BPVDEwlC%5C%60Gyggy%5BKB~%3Fc~wAV~_C~~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 2,
+          "t": 4,
+          "X": "M",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "2K4"
+          ],
+          "complement": true,
+          "model_graph6": "W~?GW]NRx^b~}?|?}O^aFbw|NRx]Vw}N~w}?|NONdx@}NaF"
+        }
+      },
+      {
+        "order": 27,
+        "degree": 10,
+        "maximum": 9,
+        "host": "Z{eCKIC_{FI?I?TCi`QeFSgxPba_sxWhCkLAIpBXTGjDKbKIFWFR~_?E~o??",
+        "complement": "Z~~vnnv|~P\\BzByb|H{`fbrC[}Wtywrx{^Bw@y}GMnpiE]~KK|~RrB~Dx`~W",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Z%7BeCKIC_%7BFI%3FI%3FTCi%60QeFSgxPba_sxWhCkLAIpBXTGjDKbKIFWFR~_%3FE~o%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z~~vnnv%7C~P%5CBzByb%7CH%7B%60fbrC%5B%7DWtywrx%7B%5EBw%40y%7DGMnpiE%5D~KK%7C~RrB~Dx%60~W",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 3,
+          "t": 3,
+          "X": "M",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "3K3"
+          ],
+          "complement": true,
+          "model_graph6": "ZwCW?CBfy~f~{wyw{{^{?~OF{_[~fy~V{~f~{~fFVyw{~fb~f{?~Vy?~f{_W"
+        }
+      },
+      {
+        "order": 30,
+        "degree": 10,
+        "maximum": 10,
+        "host": "]sa[{}]f[vc?O?S@D?YGIOBPADY?iqAI|?d]K?_@GDOcOSRGOgNGGgVCASbX?T_nQ@F{?^}???",
+        "complement": "]~~fNB`wF~WBvtvlzmevht|BNsL?V{~gCv~zN^zp}|}FvnxM~vsJ~|wF}^w?~^}@WA~n|^s@~w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=%5Dsa%5B%7B%7D%5Df%5Bvc%3FO%3FS%40D%3FYGIOBPADY%3FiqAI%7C%3Fd%5DK%3F_%40GDOcOSRGOgNGGgVCASbX%3FT_nQ%40F%7B%3F%5E%7D%3F%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~fNB%60wF~WBvtvlzmevht%7CBNsL%3FV%7B~gCv~zN%5Ezp%7D%7C%7DFvnxM~vsJ~%7CwF%7D%5Ew%3F~%5E%7D%40WA~n%7C%5Es%40~w",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 5,
+          "t": 2,
+          "X": "M",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "5K2"
+          ],
+          "complement": true,
+          "model_graph6": "]`?G?C??L~n~z{v{~]Fn`~kB|oN~?F}_E~z~^|~~^|}Z~nx}~zo|~vo~v~WFz~m@~z~_B~^|?G"
+        }
+      },
+      {
+        "order": 30,
+        "degree": 13,
+        "maximum": 10,
+        "host": "]saCCEA_cBOI_K_B_PoBa]bduMR[[a{[_}MO][XzjbVLmLkV[ZgN[ZoN{}?B}v_?^n[?@|}o??",
+        "complement": "]~~~~z|~^z~W}h}d~P{Jo_`|DwPJogjokLwVO`z@CNSaO|JA`yN@_F~_Gb~w@C~~?CV~{?G~~w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=%5DsaCCEA_cBOI_K_B_PoBa%5DbduMR%5B%5Ba%7B%5B_%7DMO%5D%5BXzjbVLmLkV%5BZgN%5BZoN%7B%7D%3FB%7Dv_%3F%5En%5B%3F%40%7C%7Do%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~~~z%7C~%5Ez~W%7Dh%7Dd~P%7BJo_%60%7CDwPJogjokLwVO%60z%40CNSaO%7CJA%60yN%40_F~_Gb~w%40C~~%3FCV~%7B%3FG~~w",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 2,
+          "t": 5,
+          "X": "M",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "2K5"
+          ],
+          "complement": true,
+          "model_graph6": "]~{?GKF@{Ng~H~D~`~~w?}_Fx?^p?~o_}Fw^P|FxNc~a}J~B{N~~B{?^P|?Nq^GB}Jw_^w^`@w"
+        }
+      },
+      {
+        "order": 36,
+        "degree": 12,
+        "maximum": 12,
+        "host": "csa[{}^fs|rne~G?G?A_AI?LC@Q?EaCAl?DUOOTy?QnGCI~OCT}K?G?C_DOHC@PBGOIA[__gBx?`OJp?PObk_Ch@nG?j?VyOAN}?B~{???",
+        "complement": "c~~fNB`wF?{?~}o@z}m~ZvvR]|MzyEvyFV|?r~OL?D~r~g@L~~zN^~nFz~^`~n^wNzv~C}~v{`v~zy@^~}{?~{~{?F}~~?J?D~v~j~g?~~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=csa%5B%7B%7D%5Efs%7Crne~G%3FG%3FA_AI%3FLC%40Q%3FEaCAl%3FDUOOTy%3FQnGCI~OCT%7DK%3FG%3FC_DOHC%40PBGOIA%5B__gBx%3F%60OJp%3FPObk_Ch%40nG%3Fj%3FVyOAN%7D%3FB~%7B%3F%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~fNB%60wF%3F%7B%3F~%7Do%40z%7Dm~ZvvR%5D%7CMzyEvyFV%7C%3Fr~OL%3FD~r~g%40L~~zN%5E~nFz~%5E%60~n%5EwNzv~C%7D~v%7B%60v~zy%40%5E~%7D%7B%3F~%7B~%7B%3FF%7D~~%3FJ%3FD~v~j~g%3F~~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 6,
+          "t": 2,
+          "X": "M",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "6K2"
+          ],
+          "complement": true,
+          "model_graph6": "c`?G?C??G??@n~^~|~e~x}~Bv{N|wFzwF~k?~v?N~o?^}_@n~n~^~^~|~|~e~}~x}~}~Bv~v{N|~|wFz~zwF~n~k?~v~v?N~v~o?^}~}_@"
+        }
+      },
+      {
+        "order": 36,
+        "degree": 13,
+        "maximum": 12,
+        "host": "c{eCKME`cJom_~_~I?@O?T?dS@QcOycGxP_^SSFq`_}I@bfS?s~J?h?d_L?PSPAJI`G`Wh__XxQ`@RpP`@bogKb@fI?z?Fy^~_??E~}???",
+        "complement": "c~~vnno{N`}~|~y@\\?^XrzwZnPn]R^Trbhxpc@f{^r?bf~rFx}]Ft|]bx}^Wt~]wE^znC^w^w?Ny~oGNt~oLOE^v~K@f|~y^r?^~D~K@~z",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=c%7BeCKME%60cJom_~_~I%3F%40O%3FT%3FdS%40QcOycGxP_%5ESSFq%60_%7DI%40bfS%3Fs~J%3Fh%3Fd_L%3FPSPAJI%60G%60Wh__XxQ%60%40RpP%60%40bogKb%40fI%3Fz%3FFy%5E~_%3F%3FE~%7D%3F%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~vnno%7BN%60%7D~%7C~y%40%5C%3F%5EXrzwZnPn%5DR%5ETrbhxpc%40f%7B%5Er%3Fbf~rFx%7D%5DFt%7C%5Dbx%7D%5EWt~%5DwE%5EznC%5Ew%5Ew%3FNy~oGNt~oLOE%5Ev~K%40f%7C~y%5Er%3F%5E~D~K%40~z",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 4,
+          "t": 3,
+          "X": "M",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "4K3"
+          ],
+          "complement": true,
+          "model_graph6": "cwCW?CB???_Bf~V~f~~fwy~Ff{^{wFywF{{B~{?F~O?~{_Bf~f~V~V~f~f~~f~fwy~y~Ff~f{^{~{wFy~ywF{~{{B~{~{?F~V~O?~{~{_B"
+        }
+      },
+      {
+        "order": 36,
+        "degree": 14,
+        "maximum": 12,
+        "host": "c}iS[A@_SAOG_N_NOFaW?K_@LBIYDQYBPKwNRLBqXW]Hb`wR?yNKosoeWUgPeBkCKmCF[qsOlpdW`j`cw`r_qBv?NX~}??Av~o??Fn~???",
+        "complement": "c~~~vvz}~v~^}~|A]_ngF|_^t@~hB~gb}GMN`{[G[^p`h}fBJ{nBF{^`}@}?Fq^`?|J{KBq^oyO[^^xO[^^{WMNn~P{[F~`Nb_~ya}MB~f",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=c%7DiS%5BA%40_SAOG_N_NOFaW%3FK_%40LBIYDQYBPKwNRLBqXW%5DHb%60wR%3FyNKosoeWUgPeBkCKmCF%5BqsOlpdW%60j%60cw%60r_qBv%3FNX~%7D%3F%3FAv~o%3F%3FFn~%3F%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~vvz%7D~v~%5E%7D~%7CA%5D_ngF%7C_%5Et%40~hB~gb%7DGMN%60%7B%5BG%5B%5Ep%60h%7DfBJ%7BnBF%7B%5E%60%7D%40%7D%3FFq%5E%60%3F%7CJ%7BKBq%5EoyO%5B%5E%5ExO%5B%5E%5E%7BWMNn~P%7B%5BF~%60Nb_~ya%7DMB~f",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 3,
+          "t": 4,
+          "X": "M",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "3K4"
+          ],
+          "complement": true,
+          "model_graph6": "c~?GW[??G@_Fb~R~d~w~~}NBs{Ndw^bw^~_?~s?N}O@~w_Fb~b~R~R~d~d~w~w~~}N}NBs~s{Nd~dw^b~bw^~b~_?~s~s?N}V}O@~w~w_F"
+        }
+      },
+      {
+        "order": 36,
+        "degree": 16,
+        "maximum": 12,
+        "host": "csaCCA@_SAOG_M_LODc?w_?{@Bo@wRyFdzBq\\o{b]FcJw]ONo{_^NBNnV`jrlwZ[ZnB\\`]{Ly@|wZwB~r{?@~u}??^zv_?B}~[??Nv}o??",
+        "complement": "c~~~~~}~n|~v~n~W^iNyR~P^|B{D{CAB|A}AGn_gd{D`VoV@n_nOO^WCGNiGaByRAO^P[D@|BwE?F~w@AF~{?Ob~~?AC~~w?GV~~_?O~~~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=csaCCA%40_SAOG_M_LODc%3Fw_%3F%7B%40Bo%40wRyFdzBq%5Co%7Bb%5DFcJw%5DONo%7B_%5ENBNnV%60jrlwZ%5BZnB%5C%60%5D%7BLy%40%7CwZwB~r%7B%3F%40~u%7D%3F%3F%5Ezv_%3FB%7D~%5B%3F%3FNv%7Do%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~%7D~n%7C~v~n~W%5EiNyR~P%5E%7CB%7BD%7BCAB%7CA%7DAGn_gd%7BD%60VoV%40n_nOO%5EWCGNiGaByRAO%5EP%5BD%40%7CBwE%3FF~w%40AF~%7B%3FOb~~%3FAC~~w%3FGV~~_%3FO~~~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 2,
+          "t": 6,
+          "X": "M",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "2K6"
+          ],
+          "complement": true,
+          "model_graph6": "c~~w?CB?wF_^_~O~c^wf~A~{F~~{?Fy?F{_B~C?~wOF~__^_~_~O~O~c^c^wfwf~A~A~{F{F~~{F{?FyFy?F{b{_B~C~C?~wVwOF~_~__^"
+        }
+      }
+    ],
+    "C3(s,t;Mbar,1)": [
+      {
+        "order": 12,
+        "degree": 4,
+        "maximum": 4,
+        "host": "Ksc?JLSQhSE`",
+        "complement": "K~z\\ShjTpNb^",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Ksc%3FJLSQhSE%60",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K~z%5CShjTpNb%5E",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 2,
+          "t": 2,
+          "X": "Mbar",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "2K2"
+          ],
+          "complement": true,
+          "model_graph6": "K`]}fDvm}y\\p"
+        }
+      },
+      {
+        "order": 18,
+        "degree": 5,
+        "maximum": 6,
+        "host": "QsaG??A?QUGfHKDKDWOuA[g@pO?",
+        "complement": "Q~~~vnnvDww\\g|^Fk^or~Dn{N^w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=QsaG%3F%3FA%3FQUGfHKDKDWOuA%5Bg%40pO%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q~~~vnnvDww%5Cg%7C%5EFk%5Eor~Dn%7BN%5Ew",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 2,
+          "t": 3,
+          "X": "Mbar",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "2K3"
+          ],
+          "complement": true,
+          "model_graph6": "QwCZ|~^zFg~B^^nnzz~^W||FzwW"
+        }
+      },
+      {
+        "order": 18,
+        "degree": 6,
+        "maximum": 6,
+        "host": "Q{a[o?@SP`giOsIGCdhDUQPo^_?",
+        "complement": "Q~~fuNTr\\DrgLvJzfN_|xWn|\\No",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Q%7Ba%5Bo%3F%40SP%60giOsIGCdhDUQPo%5E_%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q~~fuNTr%5CDrgLvJzfN_%7CxWn%7C%5CNo",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 3,
+          "t": 2,
+          "X": "Mbar",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "3K2"
+          ],
+          "complement": true,
+          "model_graph6": "Q`?J|~[zNg^@^^nnzzf^X||BzwG"
+        }
+      },
+      {
+        "order": 24,
+        "degree": 6,
+        "maximum": 8,
+        "host": "WsaCG????A?C?CP[GPxC[Cb_IM@J__j_OLoC]Q?BpG?NAO?",
+        "complement": "W~~~~~}~^v}~zovovw^@zsNmo~Z}Fz`~wM^~BZ~wVn~_~^~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=WsaCG%3F%3F%3F%3FA%3FC%3FCP%5BGPxC%5BCb_IM%40J__j_OLoC%5DQ%3FBpG%3FNAO%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~~~~~%7D~%5Ev%7D~zovovw%5E%40zsNmo~Z%7DFz%60~wM%5E~BZ~wVn~_~%5E~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 2,
+          "t": 4,
+          "X": "Mbar",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "2K4"
+          ],
+          "complement": true,
+          "model_graph6": "W~?GW\\~n}~|~|o}o~g^{F^v}~n}~n~^v~v|o}~kNz}`~v{F"
+        }
+      },
+      {
+        "order": 24,
+        "degree": 8,
+        "maximum": 8,
+        "host": "W{a[{yZ???iAKBPDGEaCjOTWgG@GUHCSk`IMGIhYObwB~??",
+        "complement": "W~~fNB}o]yzZtsrssD{}_L~[|vpvvh^|o}^oFz{J@^~jyF}",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=W%7Ba%5B%7ByZ%3F%3F%3FiAKBPDGEaCjOTWgG%40GUHCSk%60IMGIhYObwB~%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~~fNB%7Do%5DyzZtsrssD%7B%7D_L~%5B%7Cvpvvh%5E%7Co%7D%5EoFz%7BJ%40%5E~jyF%7D",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 4,
+          "t": 2,
+          "X": "Mbar",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "4K2"
+          ],
+          "complement": true,
+          "model_graph6": "W`?G?D~n}}\\x|o}o~gF{@^v}~n}~nf^vfv|o}~kNz}_^v{@"
+        }
+      },
+      {
+        "order": 27,
+        "degree": 8,
+        "maximum": 9,
+        "host": "Z{eSc]M????A?ASEE?yOqPEPAX@OL`GLOaEcOUFA@owCGo]GH_yF|??B|O??",
+        "complement": "Z~~~ffr}~n|bzpzh|k}_vkE~NcL^Ggv^{Vv~Fv^_||{bnzrB}~w[E~~l{b~o",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Z%7BeSc%5DM%3F%3F%3F%3FA%3FASEE%3FyOqPEPAX%40OL%60GLOaEcOUFA%40owCGo%5DGH_yF%7C%3F%3FB%7CO%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z~~~ffr%7D~n%7Cbzpzh%7Ck%7D_vkE~NcL%5EGgv%5E%7BVv~Fv%5E_%7C%7C%7BbnzrB%7D~w%5BE~~l%7Bb~o",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 3,
+          "t": 3,
+          "X": "Mbar",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "3K3"
+          ],
+          "complement": true,
+          "model_graph6": "ZwCW?CB^|~z~zw|w~[^z?~gF~?Z~^|~n~^z~z~^Fn|w~^zb~^z?~n|?~z~?W"
+        }
+      },
+      {
+        "order": 30,
+        "degree": 7,
+        "maximum": 10,
+        "host": "]saCCC???????G?C?@??GOn@@BxAF_aF_HBo@O{@DwCAV_GAn?G@n?CNcO?Bwa??^AG?@{CO??",
+        "complement": "]~~~~~~~~~^z~n~^~^~n_z{F^o\\~_~_^^gNvuB}|o^zn}B~]B~}@x~~_z^~wLz~~@^n~{B~^~w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=%5DsaCCC%3F%3F%3F%3F%3F%3F%3FG%3FC%3F%40%3F%3FGOn%40%40BxAF_aF_HBo%40O%7B%40DwCAV_GAn%3FG%40n%3FCNcO%3FBwa%3F%3F%5EAG%3F%40%7BCO%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~~~~~~~~%5Ez~n~%5E~%5E~n_z%7BF%5Eo%5C~_~_%5E%5EgNvuB%7D%7Co%5Ezn%7DB~%5DB~%7D%40x~~_z%5E~wLz~~%40%5En~%7BB~%5E~w",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 2,
+          "t": 5,
+          "X": "Mbar",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "2K5"
+          ],
+          "complement": true,
+          "model_graph6": "]~{?GKF@z~v~v~z~}~~v_~[F}o^}_~~?|~v~n}~}~z~|~v~|~v~}~zo^n}wN|~uB~v~O^~n}@w"
+        }
+      },
+      {
+        "order": 30,
+        "degree": 10,
+        "maximum": 10,
+        "host": "]{a[{}]f[v_??@S@E?YGIOBPADY?iqAI|?d]I?_@GD_cOSbGOgVGGgNCASRX?TOnQ@F{?^}???",
+        "complement": "]~~fNB`wF~WBvtvlzmevht|BNsL?V{~g?v~vN^vp}z}FvvxM~zsJ~}wF{~w?~v}@WA~~|^sB~o",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=%5D%7Ba%5B%7B%7D%5Df%5Bv_%3F%3F%40S%40E%3FYGIOBPADY%3FiqAI%7C%3Fd%5DI%3F_%40GD_cOSbGOgVGGgNCASRX%3FTOnQ%40F%7B%3F%5E%7D%3F%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~fNB%60wF~WBvtvlzmevht%7CBNsL%3FV%7B~g%3Fv~vN%5Evp%7Dz%7DFvvxM~zsJ~%7DwF%7B~w%3F~v%7D%40WA~~%7C%5EsB~o",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 5,
+          "t": 2,
+          "X": "Mbar",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "5K2"
+          ],
+          "complement": true,
+          "model_graph6": "]`?G?C??J~v~v{z{}}Fv`~[B}oN}_F~?D~v~n}~}~z}\\~vx|~vo}~zo~n}wF|~u@~v~OB~n}?G"
+        }
+      },
+      {
+        "order": 36,
+        "degree": 8,
+        "maximum": 12,
+        "host": "csaCCA@??????????A??O?@??A??AAA}@?_~GGN_`@{@CFo@GN_?gN_CJwA?a}?OAVo@?D^?A?E}?AB{`??@}GO??^`A??B{CG??NoGO??",
+        "complement": "c~~~~~~~~~~~~}~|~|~}~~n~|~~vwFnwFn{Bv~?|~wF~?^n|?~nz?~vz_^||wF~n^~?~|{B~~oFr~~wFl~~{Bn^~~?vz~~wD~n~~_N~^~~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=csaCCA%40%3F%3F%3F%3F%3F%3F%3F%3F%3F%3FA%3F%3FO%3F%40%3F%3FA%3F%3FAAA%7D%40%3F_~GGN_%60%40%7B%40CFo%40GN_%3FgN_CJwA%3Fa%7D%3FOAVo%40%3FD%5E%3FA%3FE%7D%3FAB%7B%60%3F%3F%40%7DGO%3F%3F%5E%60A%3F%3FB%7BCG%3F%3FNoGO%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~~~~~~~~%7D~%7C~%7C~%7D~~n~%7C~~vwFnwFn%7BBv~%3F%7C~wF~%3F%5En%7C%3F~nz%3F~vz_%5E%7C%7CwF~n%5E~%3F~%7C%7BB~~oFr~~wFl~~%7BBn%5E~~%3Fvz~~wD~n~~_N~%5E~~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 2,
+          "t": 6,
+          "X": "Mbar",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "2K6"
+          ],
+          "complement": true,
+          "model_graph6": "c~~w?CB?wF_^^~n~z~~^~|~~z~~zwF|wF~[B~z?~~gF~~?^^~^~n~n~z~z~~^~^~|~|~~z~z~~z~zwF|~|wF~^~[B~z~z?~~n~gF~~^~?^"
+        }
+      },
+      {
+        "order": 36,
+        "degree": 10,
+        "maximum": 12,
+        "host": "c{eScaNbs]????????_?C??POF@_@yOMHCFCO`pAAMGD?FWH?MgG_McCGFPA@MBoODo]@?N@w@@@oN`?`oNO_GwFcF~G???~s_??B~H???",
+        "complement": "c~~~~~w}Np~F~n~^~^~mF|}Fvs^nW~mw~gBnu?z|oF^{~aBt~CJl~CL`vn~wZ|~~A~v~{Nzv~?^nv}G^^z}KN^}~F@~z~}BoF^~~m~aF~}",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=c%7BeScaNbs%5D%3F%3F%3F%3F%3F%3F%3F%3F_%3FC%3F%3FPOF%40_%40yOMHCFCO%60pAAMGD%3FFWH%3FMgG_McCGFPA%40MBoODo%5D%40%3FN%40w%40%40%40oN%60%3F%60oNO_GwFcF~G%3F%3F%3F~s_%3F%3FB~H%3F%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~w%7DNp~F~n~%5E~%5E~mF%7C%7DFvs%5EnW~mw~gBnu%3Fz%7CoF%5E%7B~aBt~CJl~CL%60vn~wZ%7C~~A~v~%7BNzv~%3F%5Env%7DG%5E%5Ez%7DKN%5E%7D~F%40~z~%7DBoF%5E~~m~aF~%7D",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 3,
+          "t": 4,
+          "X": "Mbar",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "3K4"
+          ],
+          "complement": true,
+          "model_graph6": "c~?GW[??G@_F^~n~z~~^~|~Bz{Nzw^|w^~[?~z?N~g@~~?F^~^~n~n~z~z~~^~^~|~|~Bz~z{Nz~zw^|~|w^~^~[?~z~z?N~n~g@~~^~?F"
+        }
+      },
+      {
+        "order": 36,
+        "degree": 11,
+        "maximum": 12,
+        "host": "c{e[sqVds^p}??????O?AS?oo?yOEQGETABIOOqa@ERgAXMI?L_H?LOcOEcPA@gcGGLA[_OsDq?UFwA?MFw?_GoB}G@K?~O~|???B~i???",
+        "complement": "c~~~ffr{F_}B}~|~|_^]xznNnwf^hN^XNl{ws?v|_E~x~c@j~GDE~^~a~v~w}~^{Fn|~c^zz}?~nz{G~^|{K\\~~]WB~v~wB_E~~~l~cB~}",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=c%7Be%5BsqVds%5Ep%7D%3F%3F%3F%3F%3F%3FO%3FAS%3Foo%3FyOEQGETABIOOqa%40ERgAXMI%3FL_H%3FLOcOEcPA%40gcGGLA%5B_OsDq%3FUFwA%3FMFw%3F_GoB%7DG%40K%3F~O~%7C%3F%3F%3FB~i%3F%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~ffr%7BF_%7DB%7D~%7C~%7C_%5E%5DxznNnwf%5EhN%5EXNl%7Bws%3Fv%7C_E~x~c%40j~GDE~%5E~a~v~w%7D~%5E%7BFn%7C~c%5Ezz%7D%3F~nz%7BG~%5E%7C%7BK%5C~~%5DWB~v~wB_E~~~l~cB~%7D",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 4,
+          "t": 3,
+          "X": "Mbar",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "4K3"
+          ],
+          "complement": true,
+          "model_graph6": "cwCW?CB???_B^~n~z~~^w|~Fz{^zwF|wF~[B~z?F~g?~~?B^~^~n~n~z~z~~^~^w|~|~Fz~z{^z~zwF|~|wF~^~[B~z~z?F~n~g?~~^~?B"
+        }
+      },
+      {
+        "order": 36,
+        "degree": 12,
+        "maximum": 12,
+        "host": "c{a[{}^fs|rne~????I_AK?LC@Q?EaCAl?DUOOTy?QnGCI~OCT}I?G?C_D_HC@QBGOIC[__gDx?`OFp?PORk_Cg`nG?i_VyOAN}?B~{???",
+        "complement": "c~~fNB`wF?{?~}o@z}m~ZvvR]|MzyEvyFV|?r~OL?D~r~g?L~~vN^~^Fz}~`~m~wNzz~C}~z{`v~|y@^~~[?~x~{?F~n~?J?D~~~j~g@~}",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=c%7Ba%5B%7B%7D%5Efs%7Crne~%3F%3F%3F%3FI_AK%3FLC%40Q%3FEaCAl%3FDUOOTy%3FQnGCI~OCT%7DI%3FG%3FC_D_HC%40QBGOIC%5B__gDx%3F%60OFp%3FPORk_Cg%60nG%3Fi_VyOAN%7D%3FB~%7B%3F%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~fNB%60wF%3F%7B%3F~%7Do%40z%7Dm~ZvvR%5D%7CMzyEvyFV%7C%3Fr~OL%3FD~r~g%3FL~~vN%5E~%5EFz%7D~%60~m~wNzz~C%7D~z%7B%60v~%7Cy%40%5E~~%5B%3F~x~%7B%3FF~n~%3FJ%3FD~~~j~g%40~%7D",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 6,
+          "t": 2,
+          "X": "Mbar",
+          "Y": "1",
+          "homogeneous_layer": true,
+          "base_names": [
+            "6K2"
+          ],
+          "complement": true,
+          "model_graph6": "c`?G?C??G??@^~n~z~f^x|~Bz{NzwF|wF~[?~z?N~g?^~?@^~^~n~n~z~z~f^~^x|~|~Bz~z{Nz~zwF|~|wF~^~[?~z~z?N~n~g?^~^~?@"
+        }
+      }
+    ],
+    "other exact two-factor products": [
+      {
+        "order": 12,
+        "degree": 5,
+        "maximum": 4,
+        "host": "KseY`TIKZLKi",
+        "complement": "K}meG|wX_f`n",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=KseY%60TIKZLKi",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K%7DmeG%7CwX_f%60n",
+        "named": [],
+        "primitive": false,
+        "structural_group": "exact relation-table product",
+        "model": {
+          "kind": "Relation-table product",
+          "factors": [
+            3,
+            4
+          ],
+          "factor_degrees": [
+            2,
+            2
+          ],
+          "factor_codes": [
+            "Bw",
+            "Cr"
+          ],
+          "factor_names": [
+            [
+              "K3",
+              "C3"
+            ],
+            [
+              "C4",
+              "Rook graph R2"
+            ]
+          ],
+          "cells": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        }
+      },
+      {
+        "order": 18,
+        "degree": 7,
+        "maximum": 6,
+        "host": "QsaCC???BNne]k][I}A^_Nw?~O?",
+        "complement": "Q~~~~~~oD?aJCNBF`RwK~?^|_^w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=QsaCC%3F%3F%3FBNne%5Dk%5D%5BI%7DA%5E_Nw%3F~O%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q~~~~~~oD%3FaJCNBF%60RwK~%3F%5E%7C_%5Ew",
+        "named": [],
+        "primitive": false,
+        "structural_group": "exact relation-table product",
+        "model": {
+          "kind": "Relation-table product",
+          "factors": [
+            2,
+            9
+          ],
+          "factor_degrees": [
+            1,
+            6
+          ],
+          "factor_codes": [
+            "A_",
+            "H}q|r|}"
+          ],
+          "factor_names": [
+            [
+              "K2"
+            ],
+            []
+          ],
+          "cells": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "order": 18,
+        "degree": 7,
+        "maximum": 6,
+        "host": "Qse[{|OIIPGdOjKECaXCjWZ``Po",
+        "complement": "Q}mtdBJpuYB~]y\\uNuBZoCN{NFw",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Qse%5B%7B%7COIIPGdOjKECaXCjWZ%60%60Po",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q%7DmtdBJpuYB~%5Dy%5CuNuBZoCN%7BNFw",
+        "named": [],
+        "primitive": false,
+        "structural_group": "exact relation-table product",
+        "model": {
+          "kind": "Relation-table product",
+          "factors": [
+            3,
+            6
+          ],
+          "factor_degrees": [
+            2,
+            4
+          ],
+          "factor_codes": [
+            "Bw",
+            "E}lw"
+          ],
+          "factor_names": [
+            [
+              "K3",
+              "C3"
+            ],
+            [
+              "C6 power 2",
+              "Triangular graph T4"
+            ]
+          ],
+          "cells": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        }
+      },
+      {
+        "order": 18,
+        "degree": 8,
+        "maximum": 6,
+        "host": "Q{aSUMxPaKFAMAW^anoV{^d@}I?",
+        "complement": "Q~~}DF@gjFk]EqDq`xWhlBLsWtw",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Q%7BaSUMxPaKFAMAW%5EanoV%7B%5Ed%40%7DI%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q~~%7DDF%40gjFk%5DEqDq%60xWhlBLsWtw",
+        "named": [],
+        "primitive": false,
+        "structural_group": "exact relation-table product",
+        "model": {
+          "kind": "Relation-table product",
+          "factors": [
+            3,
+            6
+          ],
+          "factor_degrees": [
+            2,
+            3
+          ],
+          "factor_codes": [
+            "Bw",
+            "Es\\o"
+          ],
+          "factor_names": [
+            [
+              "K3",
+              "C3"
+            ],
+            [
+              "Möbius ladder M6"
+            ]
+          ],
+          "cells": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "order": 24,
+        "degree": 9,
+        "maximum": 8,
+        "host": "WsaCCA?_??????W~npry[^J`{]Af{AV{@F}?N}?@~g?F}O?",
+        "complement": "W~~~~~~~~~~~w?s?u?WOvAD{GNwMFwLF{Db~?w~w?~~m?^~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=WsaCCA%3F_%3F%3F%3F%3F%3F%3FW~npry%5B%5EJ%60%7B%5DAf%7BAV%7B%40F%7D%3FN%7D%3F%40~g%3FF%7DO%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~~~~~~~~~~~w%3Fs%3Fu%3FWOvAD%7BGNwMFwLF%7BDb~%3Fw~w%3F~~m%3F%5E~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "exact relation-table product",
+        "model": {
+          "kind": "Relation-table product",
+          "factors": [
+            2,
+            12
+          ],
+          "factor_degrees": [
+            1,
+            8
+          ],
+          "factor_codes": [
+            "A_",
+            "K}rD|y{^z~N{"
+          ],
+          "factor_names": [
+            [
+              "K2"
+            ],
+            []
+          ],
+          "cells": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "order": 24,
+        "degree": 10,
+        "maximum": 8,
+        "host": "W{aCcQCo|wg[OwOwF_`wCN?P_^wc~oQ~oC~w^xGB~C_N{H?",
+        "complement": "W~z\\~NZn^_]@{B{Bn}B~_BbgMLg[VW[N[@|Z?]vWBm|_Nq~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=W%7BaCcQCo%7Cwg%5BOwOwF_%60wCN%3FP_%5Ewc~oQ~oC~w%5ExGB~C_N%7BH%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~z%5C~NZn%5E_%5D%40%7BB%7BBn%7DB~_BbgMLg%5BVW%5BN%5B%40%7CZ%3F%5DvWBm%7C_Nq~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "exact relation-table product",
+        "model": {
+          "kind": "Relation-table product",
+          "factors": [
+            3,
+            8
+          ],
+          "factor_degrees": [
+            2,
+            4
+          ],
+          "factor_codes": [
+            "Bw",
+            "Gs`zro"
+          ],
+          "factor_names": [
+            [
+              "K3",
+              "C3"
+            ],
+            [
+              "Complement of Hamming H(3,2) distance 2"
+            ]
+          ],
+          "cells": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "order": 27,
+        "degree": 12,
+        "maximum": 9,
+        "host": "Z}mCKMF`{Nx~l~X_B`GsRWWP`PJ@aZGQ|aHnEWL_q`sbEFbF_K^]@rwN?uBo",
+        "complement": "Z}mtda_gEXxUq[pwWy?~~F~x{xbtjBrf@~M?XzoBM|?A@}~CBz}B{D~@}@~O",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Z%7DmCKMF%60%7BNx~l~X_B%60GsRWWP%60PJ%40aZGQ%7CaHnEWL_q%60sbEFbF_K%5E%5D%40rwN%3FuBo",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z%7Dmtda_gEXxUq%5BpwWy%3F~~F~x%7BxbtjBrf%40~M%3FXzoBM%7C%3FA%40%7D~CBz%7DB%7BD~%40%7D%40~O",
+        "named": [],
+        "primitive": false,
+        "structural_group": "exact relation-table product",
+        "model": {
+          "kind": "Relation-table product",
+          "factors": [
+            3,
+            9
+          ],
+          "factor_degrees": [
+            2,
+            6
+          ],
+          "factor_codes": [
+            "Bw",
+            "H}q|r|}"
+          ],
+          "factor_names": [
+            [
+              "K3",
+              "C3"
+            ],
+            []
+          ],
+          "cells": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        }
+      },
+      {
+        "order": 30,
+        "degree": 11,
+        "maximum": 10,
+        "host": "]saCCA?_C?O??????????W^|~Br|Fb{f`}Jo^`{Ab~_HN}?P^{?O~{?F~o?@~y??N~G??~{O??",
+        "complement": "]~~~~~~~~~~~~~~~~~~_?y?FW?\\o?wGM{CE~@@^wGF~_]B~?yF~?uF~_VB~wBo~~?@~~|w?^~w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=%5DsaCCA%3F_C%3FO%3F%3F%3F%3F%3F%3F%3F%3F%3F%3FW%5E%7C~Br%7CFb%7Bf%60%7DJo%5E%60%7BAb~_HN%7D%3FP%5E%7B%3FO~%7B%3FF~o%3F%40~y%3F%3FN~G%3F%3F~%7BO%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~~~~~~~~~~~~~~~~~_%3Fy%3FFW%3F%5Co%3FwGM%7BCE~%40%40%5EwGF~_%5DB~%3FyF~%3FuF~_VB~wBo~~%3F%40~~%7Cw%3F%5E~w",
+        "named": [],
+        "primitive": false,
+        "structural_group": "exact relation-table product",
+        "model": {
+          "kind": "Relation-table product",
+          "factors": [
+            2,
+            15
+          ],
+          "factor_degrees": [
+            1,
+            10
+          ],
+          "factor_codes": [
+            "A_",
+            "N}rED}}nd{N~^}^}N~?"
+          ],
+          "factor_names": [
+            [
+              "K2"
+            ],
+            []
+          ],
+          "cells": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "order": 30,
+        "degree": 12,
+        "maximum": 10,
+        "host": "]{aCCaG`CCZog^W@aGoPK@D_AMA{By{Bx]@{V_^@Br{CNNgG]^GG]^CN~?PB~oAG^}?G`~w?P?",
+        "complement": "]~~v]}~{~Zzvnv}?^?NoB}?^w@z~{B~{?F`y@w\\gNB\\_{Jv@wNn?F|Z_B|mw?}zv?Fn^[?^x^w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=%5D%7BaCCaG%60CCZog%5EW%40aGoPK%40D_AMA%7BBy%7BBx%5D%40%7BV_%5E%40Br%7BCNNgG%5D%5EGG%5D%5ECN~%3FPB~oAG%5E%7D%3FG%60~w%3FP%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~v%5D%7D~%7B~Zzvnv%7D%3F%5E%3FNoB%7D%3F%5Ew%40z~%7BB~%7B%3FF%60y%40w%5CgNB%5C_%7BJv%40wNn%3FF%7CZ_B%7Cmw%3F%7Dzv%3FFn%5E%5B%3F%5Ex%5Ew",
+        "named": [],
+        "primitive": false,
+        "structural_group": "exact relation-table product",
+        "model": {
+          "kind": "Relation-table product",
+          "factors": [
+            3,
+            10
+          ],
+          "factor_degrees": [
+            2,
+            5
+          ],
+          "factor_codes": [
+            "Bw",
+            "IsaBzx{^?"
+          ],
+          "factor_names": [
+            [
+              "K3",
+              "C3"
+            ],
+            []
+          ],
+          "cells": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "order": 36,
+        "degree": 13,
+        "maximum": 12,
+        "host": "csaCCA?_C?O?_?_??????????????B@~|~_}^sNb}P{Nwfo^on_^o^_IF~oAP~{?PN~_@A~}?AB~{?@~~???~~O??N~q??@~}G??F~wO??",
+        "complement": "c~~~~~~~~~~~~~~~~~~~~~~~~~~o?Fg?Fk?Bv??|w?F_ON^?_\\~?_Z~_OJ~wC@~~?^?~{@yB~wBkF~wB[F~{@]B~~?N_~~w?B~~~n_?^~~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=csaCCA%3F_C%3FO%3F_%3F_%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3FB%40~%7C~_%7D%5EsNb%7DP%7BNwfo%5Eon_%5Eo%5E_IF~oAP~%7B%3FPN~_%40A~%7D%3FAB~%7B%3F%40~~%3F%3F%3F~~O%3F%3FN~q%3F%3F%40~%7DG%3F%3FF~wO%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~~~~~~~~~~~~~~~~~~~~~~o%3FFg%3FFk%3FBv%3F%3F%7Cw%3FF_ON%5E%3F_%5C~%3F_Z~_OJ~wC%40~~%3F%5E%3F~%7B%40yB~wBkF~wB%5BF~%7B%40%5DB~~%3FN_~~w%3FB~~~n_%3F%5E~~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "exact relation-table product",
+        "model": {
+          "kind": "Relation-table product",
+          "factors": [
+            2,
+            18
+          ],
+          "factor_degrees": [
+            1,
+            12
+          ],
+          "factor_codes": [
+            "A_",
+            "Q}rEEA~nt}Vwno^~n~r~{^~`~}?"
+          ],
+          "factor_names": [
+            [
+              "K2"
+            ],
+            []
+          ],
+          "cells": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "order": 36,
+        "degree": 14,
+        "maximum": 12,
+        "host": "c{aCCAOaCGOO_OvoSFz?BCGWGP_GR?CJ?@B_VoFy}?~JwB{VoFwVoFwCFr}@@{~OGNfx?_}^a@@{~AB~{?`@~}?GO^~_@AB~{?CGN~o?GO",
+        "complement": "c~~~vnnv|~~N|nzvz||~n~?B{?Nw?^w?^{?N~?Bz~~_N~}??}By?}Bu_^@vWFoZv?}A}{BwFzw?N}lw?N|m{?F|vn?@}||w?Nnnv_?~{n~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=c%7BaCCAOaCGOO_OvoSFz%3FBCGWGP_GR%3FCJ%3F%40B_VoFy%7D%3F~JwB%7BVoFwVoFwCFr%7D%40%40%7B~OGNfx%3F_%7D%5Ea%40%40%7B~AB~%7B%3F%60%40~%7D%3FGO%5E~_%40AB~%7B%3FCGN~o%3FGO",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~vnnv%7C~~N%7Cnzvz%7C%7C~n~%3FB%7B%3FNw%3F%5Ew%3F%5E%7B%3FN~%3FBz~~_N~%7D%3F%3F%7DBy%3F%7DBu_%5E%40vWFoZv%3F%7DA%7D%7BBwFzw%3FN%7Dlw%3FN%7Cm%7B%3FF%7Cvn%3F%40%7D%7C%7Cw%3FNnnv_%3F~%7Bn~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "exact relation-table product",
+        "model": {
+          "kind": "Relation-table product",
+          "factors": [
+            3,
+            12
+          ],
+          "factor_degrees": [
+            2,
+            6
+          ],
+          "factor_codes": [
+            "Bw",
+            "KsaCB|}^b{No"
+          ],
+          "factor_names": [
+            [
+              "K3",
+              "C3"
+            ],
+            []
+          ],
+          "cells": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      },
+      {
+        "order": 36,
+        "degree": 17,
+        "maximum": 12,
+        "host": "c~z\\{A@_[BoN_^_^oN~N~u~}|~zb_?^@CNObBkGz_[CM@gP[Aob[@obmKCVza`E~[KGz{MM@v?[YBuG[UByKMF@}FB{?[Nz{?{^oNoBm?}",
+        "complement": "c}mtdaogD?S?rFqfXJePwp{BFgENG?~~{^~}F~~bw{[NRho]VJ_]NF_N{]?BNfo?Xy|?@ffq??_F}^w_F|^wOB}^{B~?R~_^w@^y@~_B~c",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=c~z%5C%7BA%40_%5BBoN_%5E_%5EoN~N~u~%7D%7C~zb_%3F%5E%40CNObBkGz_%5BCM%40gP%5BAob%5B%40obmKCVza%60E~%5BKGz%7BMM%40v%3F%5BYBuG%5BUByKMF%40%7DFB%7B%3F%5BNz%7B%3F%7B%5EoNoBm%3F%7D",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c%7DmtdaogD%3FS%3FrFqfXJePwp%7BBFgENG%3F~~%7B%5E~%7DF~~bw%7B%5BNRho%5DVJ_%5DNF_N%7B%5D%3FBNfo%3FXy%7C%3F%40ffq%3F%3F_F%7D%5Ew_F%7C%5EwOB%7D%5E%7BB~%3FR~_%5Ew%40%5Ey%40~_B~c",
+        "named": [],
+        "primitive": false,
+        "structural_group": "exact relation-table product",
+        "model": {
+          "kind": "Relation-table product",
+          "factors": [
+            3,
+            12
+          ],
+          "factor_degrees": [
+            2,
+            8
+          ],
+          "factor_codes": [
+            "Bw",
+            "K}rD|y{^z~N{"
+          ],
+          "factor_names": [
+            [
+              "K3",
+              "C3"
+            ],
+            []
+          ],
+          "cells": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        }
+      }
+    ],
+    "rectangular rook R(3,t)": [
+      {
+        "order": 12,
+        "degree": 5,
+        "maximum": 4,
+        "host": "K{eY`dIPhRCj",
+        "complement": "K}akrT[LaNfM",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=K%7BeY%60dIPhRCj",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K%7DakrT%5BLaNfM",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 1,
+          "t": 4,
+          "X": "M",
+          "Y": "0",
+          "homogeneous_layer": true,
+          "base_names": [
+            "1K4"
+          ],
+          "complement": false,
+          "model_graph6": "K~`HW}GPHDaN"
+        }
+      },
+      {
+        "order": 15,
+        "degree": 6,
+        "maximum": 5,
+        "host": "N{e[y_pQQIgZIKHIcSw",
+        "complement": "N}qDlY[\\Z\\JwMwO~fbo",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=N%7Be%5By_pQQIgZIKHIcSw",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=N%7DqDlY%5B%5CZ%5CJwMwO~fbo",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 1,
+          "t": 5,
+          "X": "M",
+          "Y": "0",
+          "homogeneous_layer": true,
+          "base_names": [
+            "1K5"
+          ],
+          "complement": false,
+          "model_graph6": "N~}AHKVB{GGPGRCJ`Bw"
+        }
+      },
+      {
+        "order": 18,
+        "degree": 7,
+        "maximum": 6,
+        "host": "Q{e[{|OKIPGdOjOZdB@GhGck`Pw",
+        "complement": "Q}rCDuujc{NV\\uZyJ}@zoO^{}Fo",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Q%7Be%5B%7B%7COKIPGdOjOZdB%40GhGck%60Pw",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q%7DrCDuujc%7BNV%5CuZyJ%7D%40zoO%5E%7B%7DFo",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 1,
+          "t": 6,
+          "X": "M",
+          "Y": "0",
+          "homogeneous_layer": true,
+          "base_names": [
+            "1K6"
+          ],
+          "complement": false,
+          "model_graph6": "Q~~{ACbCwV_~__OOcCW_fAA{CFw"
+        }
+      },
+      {
+        "order": 21,
+        "degree": 8,
+        "maximum": 7,
+        "host": "T{e[{}^S@_hAPDOdgIy@nIB?cIHCQXAP[_g^",
+        "complement": "T}rECA|mtmTwfo^Vn\\rnkZ}`^{@|{A@~{~@}",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=T%7Be%5B%7B%7D%5ES%40_hAPDOdgIy%40nIB%3FcIHCQXAP%5B_g%5E",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=T%7DrECA%7CmtmTwfo%5EVn%5CrnkZ%7D%60%5E%7B%40%7C%7BA%40~%7B~%40%7D",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 1,
+          "t": 7,
+          "X": "M",
+          "Y": "0",
+          "homogeneous_layer": true,
+          "base_names": [
+            "1K7"
+          ],
+          "complement": false,
+          "model_graph6": "T~~~{@@GWb`N@^?~oGA@@GCKOGwOHwGD{A@~"
+        }
+      },
+      {
+        "order": 24,
+        "degree": 9,
+        "maximum": 8,
+        "host": "W{e[{}^fy_E@QAPAgPYAVOI|?ZxOK@GICaCbGPCx@GVcA_~",
+        "complement": "W}rEEA?nlzV[lwjwR{B|^^\\xzzbnzB^|@^~?NvwA?~~f{B}",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=W%7Be%5B%7B%7D%5Efy_E%40QAPAgPYAVOI%7C%3FZxOK%40GICaCbGPCx%40GVcA_~",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W%7DrEEA%3FnlzV%5BlwjwR%7BB%7C%5E%5E%5CxzzbnzB%5E%7C%40%5E~%3FNvwA%3F~~f%7BB%7D",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 1,
+          "t": 8,
+          "X": "M",
+          "Y": "0",
+          "homogeneous_layer": true,
+          "base_names": [
+            "1K8"
+          ],
+          "complement": false,
+          "model_graph6": "W~~~~}?OH@aFAN@N_VwB~_G@?OH?OW_G[GAN@?RwC@^_GB~"
+        }
+      },
+      {
+        "order": 27,
+        "degree": 10,
+        "maximum": 9,
+        "host": "Z{e[{}^f{~i?K@Q@G_iCJOP\\?dy?jy?Z{gB?H?gHCC`cGPFGG`NGC_nc@ONw",
+        "complement": "Z}rEEB?_D}vun[m{U}D^_f{@~Vz|vrzzpz}w\\~uB^~OJ~}?Nz}?OB~~f}?~o",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Z%7Be%5B%7B%7D%5Ef%7B~i%3FK%40Q%40G_iCJOP%5C%3Fdy%3Fjy%3FZ%7BgB%3FH%3FgHCC%60cGPFGG%60NGC_nc%40ONw",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z%7DrEEB%3F_D%7Dvun%5Bm%7BU%7DD%5E_f%7B%40~Vz%7Cvrzzpz%7Dw%5C~uB%5E~OJ~%7D%3FNz%7D%3FOB~~f%7D%3F~o",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 1,
+          "t": 9,
+          "X": "M",
+          "Y": "0",
+          "homogeneous_layer": true,
+          "base_names": [
+            "1K9"
+          ],
+          "complement": false,
+          "model_graph6": "Z~~~~~~_A?cBCFAF_bwC~?V{?~{?_A?OC_CBC?_wOAF__C^?_C~?OA~_C?~w"
+        }
+      },
+      {
+        "order": 30,
+        "degree": 11,
+        "maximum": 10,
+        "host": "]{e[{}^f{~r~S?K?h?QGDO_l@Ay@Dy?d|?I~O@nxOB?C_I@G_QBGOPBcCGPx?aA^GAOJ{_D?^w",
+        "complement": "]}rEEB?oC?V|nunmVnDvol}AnwC~oB~V|~\\}^nnbz}{N^|o\\~|_Z~}_J~~_@~n{?O@~~{~w@~o",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=%5D%7Be%5B%7B%7D%5Ef%7B~r~S%3FK%3Fh%3FQGDO_l%40Ay%40Dy%3Fd%7C%3FI~O%40nxOB%3FC_I%40G_QBGOPBcCGPx%3FaA%5EGAOJ%7B_D%3F%5Ew",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D%7DrEEB%3FoC%3FV%7CnunmVnDvol%7DAnwC~oB~V%7C~%5C%7D%5Ennbz%7D%7BN%5E%7Co%5C~%7C_Z~%7D_J~~_%40~n%7B%3FO%40~~%7B~w%40~o",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 1,
+          "t": 10,
+          "X": "M",
+          "Y": "0",
+          "homogeneous_layer": true,
+          "base_names": [
+            "1K10"
+          ],
+          "complement": false,
+          "model_graph6": "]~~~~~~~{?G@GBCB`@wG^?b{@Nw@^w?~}?G?O@?H?C@a?GFA?GN@?CN_O@FwA?H~?G?n{?O@~w"
+        }
+      },
+      {
+        "order": 33,
+        "degree": 12,
+        "maximum": 11,
+        "host": "`{e[{}^f{~r~f~S?E?IOAP?TA@YAAy@A|?P^OAVy?I~g?Z~I?K?H?I?cOC_XA@CFGGGO{_O_bx?P?fx?H?V{_A_F~",
+        "complement": "`}rEEB?oE?O?n|nzVzd|wn^Az{DnwD^wA^{?^|^z~\\~Nzz{^nzw^^|wN^~[Bn~z?Z~~g@^~~?@~v~?A?F~~{~{?^}",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=%60%7Be%5B%7B%7D%5Ef%7B~r~f~S%3FE%3FIOAP%3FTA%40YAAy%40A%7C%3FP%5EOAVy%3FI~g%3FZ~I%3FK%3FH%3FI%3FcOC_XA%40CFGGGO%7B_O_bx%3FP%3Ffx%3FH%3FV%7B_A_F~",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%60%7DrEEB%3FoE%3FO%3Fn%7CnzVzd%7Cwn%5EAz%7BDnwD%5EwA%5E%7B%3F%5E%7C%5Ez~%5C~Nzz%7B%5Enzw%5E%5E%7CwN%5E~%5BBn~z%3FZ~~g%40%5E~~%3F%40~v~%3FA%3FF~~%7B~%7B%3F%5E%7D",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 1,
+          "t": 11,
+          "X": "M",
+          "Y": "0",
+          "homogeneous_layer": true,
+          "base_names": [
+            "1K11"
+          ],
+          "complement": false,
+          "model_graph6": "`~~~~~~~~~o?O@G@a?wON@@{AFwANw@N{?V~?B~{?G?G?O@G?OBC?GB`?A@wG?O^?_@B{@?ANw@?A^w?_@^{?G?^~"
+        }
+      },
+      {
+        "order": 36,
+        "degree": 13,
+        "maximum": 12,
+        "host": "c{e[{}^f{~r~f~f~i?@_@Q?HC?iC@YA@\\?_nOCJy?P^g?d~O?j~O?Z~d?B?@G?g@G_C_K`?P?x@?`@x?__`{_GOG~G@C@Nx?C_D~c?I?N~",
+        "complement": "c}rEEB?oE?W?_?n}v}t~[nva}}Dz{Dv{Av}?j~_C~{?N~V~^|v}^zz}Nz}~B|~vo^^~]@z~}wBn~}oB^~~O@^~~o?N~^}?A?B~~~f~o?~}",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=c%7Be%5B%7B%7D%5Ef%7B~r~f~f~i%3F%40_%40Q%3FHC%3FiC%40YA%40%5C%3F_nOCJy%3FP%5Eg%3Fd~O%3Fj~O%3FZ~d%3FB%3F%40G%3Fg%40G_C_K%60%3FP%3Fx%40%3F%60%40x%3F__%60%7B_GOG~G%40C%40Nx%3FC_D~c%3FI%3FN~",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c%7DrEEB%3FoE%3FW%3F_%3Fn%7Dv%7Dt~%5Bnva%7D%7DDz%7BDv%7BAv%7D%3Fj~_C~%7B%3FN~V~%5E%7Cv%7D%5Ezz%7DNz%7D~B%7C~vo%5E%5E~%5D%40z~%7DwBn~%7DoB%5E~~O%40%5E~~o%3FN~%5E%7D%3FA%3FB~~~f~o%3F~%7D",
+        "named": [],
+        "primitive": false,
+        "structural_group": "generalized three-layer clique cover",
+        "model": {
+          "family": "generalized three-layer clique cover",
+          "s": 1,
+          "t": 12,
+          "X": "M",
+          "Y": "0",
+          "homogeneous_layer": true,
+          "base_names": [
+            "1K12"
+          ],
+          "complement": false,
+          "model_graph6": "c~~~~~~~~~~~_?O?c?W_FA?{CBwCFwAF{?b~?C~w?V~_?~~_?_?O?O?c?C?W_?_FA?A?{C?CBwC?CFwA?AF{?_?b~?C?C~w?O?V~_?_?~~"
+        }
+      }
+    ],
+    "homogeneous three-layer extensions": [
+      {
+        "order": 15,
+        "degree": 4,
+        "maximum": 5,
+        "host": "Nsc?GCDP`Bi_Q`IOECG",
+        "complement": "N}n~uvi|TxK~F}Q~enw",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Nsc%3FGCDP%60Bi_Q%60IOECG",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=N%7Dn~uvi%7CTxK~F%7DQ~enw",
+        "named": [],
+        "primitive": false,
+        "structural_group": "homogeneous three-layer extension",
+        "model": {
+          "family": "three-layer relation-table extension",
+          "base_order": 5,
+          "base_graph6": "DqK",
+          "base_link": "https://janhubicka.github.io/EPPA-III/?host=DUW",
+          "base_names": [
+            "C5",
+            "Complement of C5"
+          ],
+          "base_mu": 5,
+          "homogeneous_layer": true,
+          "cross_relations": [
+            0
+          ],
+          "complement": false,
+          "model_graph6": "NUYA@GUAsGGOGQCJ@Ao"
+        }
+      },
+      {
+        "order": 15,
+        "degree": 6,
+        "maximum": 5,
+        "host": "Ntqm_GBQXbKiWjEkBhG",
+        "complement": "N}nc}agQyZemKzTidyg",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Ntqm_GBQXbKiWjEkBhG",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=N%7Dnc%7DagQyZemKzTidyg",
+        "named": [],
+        "primitive": false,
+        "structural_group": "homogeneous three-layer extension",
+        "model": {
+          "family": "three-layer relation-table extension",
+          "base_order": 5,
+          "base_graph6": "DqK",
+          "base_link": "https://janhubicka.github.io/EPPA-III/?host=DUW",
+          "base_names": [
+            "C5",
+            "Complement of C5"
+          ],
+          "base_mu": 5,
+          "homogeneous_layer": true,
+          "cross_relations": [
+            2
+          ],
+          "complement": false,
+          "model_graph6": "NUXLAgmcqSsgSiIVQco"
+        }
+      }
+    ],
+    "primitive exceptional candidates": [
+      {
+        "order": 27,
+        "degree": 6,
+        "maximum": 9,
+        "host": "Zsee??@???_I?J?S?DJB?P@ca@ogg?ca?IG`BA__KoWIG_GQG_HIGGCEGGOG",
+        "complement": "Z~~v^zv}v\\r~f~|m~]VyzzzZT}mV}d{|]~fUS}~yZz~mb~~Yx~}Nk~|fxn|w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Zsee%3F%3F%40%3F%3F%3F_I%3FJ%3FS%3FDJB%3FP%40ca%40ogg%3Fca%3FIG%60BA__KoWIG_GQG_HIGGCEGGOG",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z~~v%5Ezv%7Dv%5Cr~f~%7Cm~%5DVyzzzZT%7DmV%7Dd%7B%7C%5D~fUS%7D~yZz~mb~~Yx~%7DNk~%7Cfxn%7Cw",
+        "named": [
+          "Hamming H(3,3) distance 1"
+        ],
+        "primitive": true,
+        "structural_group": "primitive",
+        "model": null
+      },
+      {
+        "order": 27,
+        "degree": 12,
+        "maximum": 9,
+        "host": "Z}vEKiJktdTejQTOHSHAeGJKWTwKVrcqdqWkZ@irWMhBLRi@|EiEYwi_}ki_",
+        "complement": "Z}rD|y{uf`\\GdhbqSmAXyXfHT]AiNqXVXeRsKuuorjZdTuvE]mgKr\\WdUxwW",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Z%7DvEKiJktdTejQTOHSHAeGJKWTwKVrcqdqWkZ%40irWMhBLRi%40%7CEiEYwi_%7Dki_",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z%7DrD%7Cy%7Buf%60%5CGdhbqSmAXyXfHT%5DAiNqXVXeRsKuuorjZdTuvE%5DmgKr%5CWdUxwW",
+        "named": [
+          "Hamming H(3,3) distance 2"
+        ],
+        "primitive": true,
+        "structural_group": "primitive",
+        "model": null
+      },
+      {
+        "order": 36,
+        "degree": 10,
+        "maximum": 12,
+        "host": "c~~{CEB_{FgOOPOHgAy?^G`?QCGSGWKG[`AGGGQH?`Pc@BFCO`GAO_g_gOKW`AGcCCHAcOGSEWPACa_HAA`cGOaHIAAC`PgG`APR?`AGcj",
+        "complement": "c~~vVJbu]lXwsvrN^L~lmzur^{D~}Dr]}uvmju|c~xsUZnnjNn]fw~]MZn~ZX|~yVw~~`xn]~zln]~r]vn^p^{zvw^~o^px~~{MNF~~nFB",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=c~~%7BCEB_%7BFgOOPOHgAy%3F%5EG%60%3FQCGSGWKG%5B%60AGGGQH%3F%60Pc%40BFCO%60GAO_g_gOKW%60AGcCCHAcOGSEWPACa_HAA%60cGOaHIAAC%60PgG%60APR%3F%60AGcj",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~vVJbu%5DlXwsvrN%5EL~lmzur%5E%7BD~%7DDr%5D%7Duvmju%7Cc~xsUZnnjNn%5Dfw~%5DMZn~ZX%7C~yVw~~%60xn%5D~zln%5D~r%5Dvn%5Ep%5E%7Bzvw%5E~o%5Epx~~%7BMNF~~nFB",
+        "named": [
+          "Rook graph R6",
+          "Hamming H(2,6) distance 1",
+          "Complement of Hamming H(2,6) distance 2"
+        ],
+        "primitive": true,
+        "structural_group": "primitive",
+        "model": null
+      }
+    ]
+  },
+  "residual": {
+    "twisted 3-point fibres": [
+      {
+        "order": 9,
+        "degree": 2,
+        "maximum": 3,
+        "host": "H?bB@_W",
+        "complement": "HUzvvx}",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=H%3FbB%40_W",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=HUzvvx%7D",
+        "named": [
+          "C9",
+          "Complement of C9 power 3"
+        ],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 9,
+        "degree": 4,
+        "maximum": 3,
+        "host": "HCrfbo{",
+        "complement": "HEherik",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=HCrfbo%7B",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=HEherik",
+        "named": [
+          "Complement of C9 power 2"
+        ],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 12,
+        "degree": 3,
+        "maximum": 4,
+        "host": "Ks?GOGUIQcKG",
+        "complement": "K~}u^jiFxnh~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Ks%3FGOGUIQcKG",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K~%7Du%5EjiFxnh~",
+        "named": [
+          "Complement of C12 power 4",
+          "Möbius ladder M12"
+        ],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 12,
+        "degree": 3,
+        "maximum": 4,
+        "host": "Kt?GOHAOWsCg",
+        "complement": "K~zLmu{Vx~K~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Kt%3FGOHAOWsCg",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K~zLmu%7BVx~K~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 12,
+        "degree": 4,
+        "maximum": 4,
+        "host": "Ks_?BLMLasF_",
+        "complement": "K~~}DCVEyNd^",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Ks_%3FBLMLasF_",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K~~%7DDCVEyNd%5E",
+        "named": [],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 12,
+        "degree": 5,
+        "maximum": 4,
+        "host": "KsaIPKuUZkNG",
+        "complement": "K~zTQgi@wj`^",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=KsaIPKuUZkNG",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K~zTQgi%40wj%60%5E",
+        "named": [
+          "Complement of C12 power 3"
+        ],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 12,
+        "degree": 5,
+        "maximum": 4,
+        "host": "KsiYISiDZdMI",
+        "complement": "K}iuRhiDg]bN",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=KsiYISiDZdMI",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K%7DiuRhiDg%5DbN",
+        "named": [],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 15,
+        "degree": 4,
+        "maximum": 5,
+        "host": "Ns_?@DDDOTDASBL_Ho?",
+        "complement": "Nv~~uyzxVDhzLnI~inw",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Ns_%3F%40DDDOTDASBL_Ho%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Nv~~uyzxVDhzLnI~inw",
+        "named": [],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 15,
+        "degree": 4,
+        "maximum": 5,
+        "host": "Ns_?GGAAohdWTGYOMC?",
+        "complement": "N~~~tfL{vXA~B~K~hnw",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Ns_%3FGGAAohdWTGYOMC%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=N~~~tfL%7BvXA~B~K~hnw",
+        "named": [
+          "Complement of C15 power 5"
+        ],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 15,
+        "degree": 4,
+        "maximum": 5,
+        "host": "Nto?AHBHPC`PCgD?`_g",
+        "complement": "N~z^S}vstXjvX}]^fzo",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Nto%3FAHBHPC%60PCgD%3F%60_g",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=N~z%5ES%7DvstXjvX%7D%5D%5Efzo",
+        "named": [],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 15,
+        "degree": 6,
+        "maximum": 5,
+        "host": "NsaCIGbIqhfXVK]oNc?",
+        "complement": "N~~vTjILQT?n?~DV`Vw",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=NsaCIGbIqhfXVK%5DoNc%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=N~~vTjILQT%3Fn%3F~DV%60Vw",
+        "named": [
+          "Complement of C15 power 4"
+        ],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 15,
+        "degree": 6,
+        "maximum": 5,
+        "host": "NsaSXDCTPTfMUYZOMSG",
+        "complement": "Nv~vTJBNQtGlG|DV`Vw",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=NsaSXDCTPTfMUYZOMSG",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Nv~vTJBNQtGlG%7CDV%60Vw",
+        "named": [],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 15,
+        "degree": 6,
+        "maximum": 5,
+        "host": "NujLi?`AWbIJINTqDu?",
+        "complement": "N~yeLROFw~IyJjI|IlW",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=NujLi%3F%60AWbIJINTqDu%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=N~yeLROFw~IyJjI%7CIlW",
+        "named": [],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      },
+      {
+        "order": 15,
+        "degree": 6,
+        "maximum": 5,
+        "host": "Nuj\\w?@OXBiMIYTTDTO",
+        "complement": "N}nLeA_Vx~H{LxQyemg",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Nuj%5Cw%3F%40OXBiMIYTTDTO",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=N%7DnLeA_Vx~H%7BLxQyemg",
+        "named": [
+          "C15 power 3"
+        ],
+        "primitive": false,
+        "structural_group": "twisted 3-point fibres"
+      }
+    ],
+    "three blocks (no 3-point system)": [
+      {
+        "order": 12,
+        "degree": 3,
+        "maximum": 4,
+        "host": "Ks???wYP`KL?",
+        "complement": "K~~}UMr[x^b~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Ks%3F%3F%3FwYP%60KL%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K~~%7DUMr%5Bx%5Eb~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 12,
+        "degree": 4,
+        "maximum": 4,
+        "host": "Ktk?IHBD_[kK",
+        "complement": "K}muUHnVp}E^",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Ktk%3FIHBD_%5BkK",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K%7DmuUHnVp%7DE%5E",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 12,
+        "degree": 4,
+        "maximum": 4,
+        "host": "K{cAGgeBQSeK",
+        "complement": "K}ut^@VRxufl",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=K%7BcAGgeBQSeK",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K%7Dut%5E%40VRxufl",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 12,
+        "degree": 5,
+        "maximum": 4,
+        "host": "KtaHGthYaiis",
+        "complement": "K}nTRDdEox_~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=KtaHGthYaiis",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K%7DnTRDdEox_~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 24,
+        "degree": 5,
+        "maximum": 8,
+        "host": "Wsa???????????ObgHq@[OF_bo?f_?V_?Fo?NA?@wG?F_O?",
+        "complement": "W~~~~~~~~~~~zovovw^`v{L~on~_~w\\~{L~~A~~wN~~nw^~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Wsa%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3FObgHq%40%5BOF_bo%3Ff_%3FV_%3FFo%3FNA%3F%40wG%3FF_O%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~~~~~~~~~~~zovovw%5E%60v%7BL~on~_~w%5C~%7BL~~A~~wN~~nw%5E~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 24,
+        "degree": 7,
+        "maximum": 8,
+        "host": "WsaCC?????????[MmEr`[[F_M{?Zw?Vw?F{?Zo_A}C?FwO?",
+        "complement": "W~~~~~~~~~~~bo{G}A^_V{@{G~wH~wD~{@~~Ro~x]F~bw^~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=WsaCC%3F%3F%3F%3F%3F%3F%3F%3F%3F%5BMmEr%60%5B%5BF_M%7B%3FZw%3FVw%3FF%7B%3FZo_A%7DC%3FFwO%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~~~~~~~~~~~bo%7BG%7DA%5E_V%7B%40%7BG~wH~wD~%7B%40~~Ro~x%5DF~bw%5E~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 24,
+        "degree": 8,
+        "maximum": 8,
+        "host": "Wtm||}~???_B?FOCG@I?JO?{C]?C{GA{K?}FW?]A_Boh?NB",
+        "complement": "Ws~vfaNbs]Pw{M{L]Df_wZ~|^~p~~b|~`|~o]~{Bn~_@w^~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Wtm%7C%7C%7D~%3F%3F%3F_B%3FFOCG%40I%3FJO%3F%7BC%5D%3FC%7BGA%7BK%3F%7DFW%3F%5DA_Boh%3FNB",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Ws~vfaNbs%5DPw%7BM%7BL%5DDf_wZ~%7C%5E~p~~b%7C~%60%7C~o%5D~%7BBn~_%40w%5E~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 24,
+        "degree": 9,
+        "maximum": 8,
+        "host": "WtaCCQC_`WdSHoEKai_fOYKldTRFRB[B`P}@VDcatTGIxh?",
+        "complement": "W~~v]}~|FSzJhmd\\p\\zowXedTTYUXxhewiizEX\\wNF^_B~~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=WtaCCQC_%60WdSHoEKai_fOYKldTRFRB%5BB%60P%7D%40VDcatTGIxh%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~~v%5D%7D~%7CFSzJhmd%5Cp%5CzowXedTTYUXxhewiizEX%5CwNF%5E_B~~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 24,
+        "degree": 9,
+        "maximum": 8,
+        "host": "WticCuUbbCKOSEQIGhA_jQHhDF@qUHhTOkXoCxbGUii?ufO",
+        "complement": "W~z\\~bgtMYUViudyp}b`}YVhTliZf`ff[jluDvmg\\}yNoB~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=WticCuUbbCKOSEQIGhA_jQHhDF%40qUHhTOkXoCxbGUii%3FufO",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W~z%5C~bgtMYUViudyp%7Db%60%7DYVhTliZf%60ff%5BjluDvmg%5C%7DyNoB~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 24,
+        "degree": 10,
+        "maximum": 8,
+        "host": "W~aK[^nv|~_??@?@_?z_M[@loDz_Fw[N?LF`ApwWMNBmFBo",
+        "complement": "W}rD|y{nECWGoGoCF~x~}N~pb~Af}AV}@F~?NBxxw]nF`x{",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=W~aK%5B%5Env%7C~_%3F%3F%40%3F%40_%3Fz_M%5B%40loDz_Fw%5BN%3FLF%60ApwWMNBmFBo",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=W%7DrD%7Cy%7BnECWGoGoCF~x~%7DN~pb~Af%7DAV%7D%40F~%3FNBxxw%5DnF%60x%7B",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 27,
+        "degree": 10,
+        "maximum": 9,
+        "host": "Z{ffNM[ekri?Q@K@D?YHKOdd@MXHB`CbS`HfDHS_XDcaQhICRPLAciR@HSdW",
+        "complement": "Z~rNUifetwTNdmxDzCtMpeyPhzylzrRvtU|{Np}X}N{KztLUzsY^Lfdf~Kqo",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Z%7BffNM%5Bekri%3FQ%40K%40D%3FYHKOdd%40MXHB%60CbS%60HfDHS_XDcaQhICRPLAciR%40HSdW",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Z~rNUifetwTNdmxDzCtMpeyPhzylzrRvtU%7C%7BNp%7DX%7DN%7BKztLUzsY%5ELfdf~Kqo",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 30,
+        "degree": 6,
+        "maximum": 10,
+        "host": "]saC?????????????????OO|?bq?fa?V`?FoG^??bw?@N_?@^???~??FoO?@{A??N_G??}?O??",
+        "complement": "]~~~~~~~~~~~~~~~~~~n_z{F^o\\~_~o]~wM~}B^~oV~~?~~@z~~@v~~_v~~wJ~~~?~~~|~o^~w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=%5DsaC%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3FOO%7C%3Fbq%3Ffa%3FV%60%3FFoG%5E%3F%3Fbw%3F%40N_%3F%40%5E%3F%3F%3F~%3F%3FFoO%3F%40%7BA%3F%3FN_G%3F%3F%7D%3FO%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~~~~~~~~~~~~~~~~~n_z%7BF%5Eo%5C~_~o%5D~wM~%7DB%5E~oV~~%3F~~%40z~~%40v~~_v~~wJ~~~%3F~~~%7C~o%5E~w",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 30,
+        "degree": 9,
+        "maximum": 10,
+        "host": "]saCCA?_?????????????]BtwMroZboV`wFo@zw?M~??v{?@^w??~w?M}A?B^__?V{C??~oO??",
+        "complement": "]~~~~~~~~~~~~~~~~~{N_}AFwC^oC~oA~w?~@B~wC^~_H~~?J~~?F~~g}B~xN_~~D{F~{No^~w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=%5DsaCCA%3F_%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%5DBtwMroZboV%60wFo%40zw%3FM~%3F%3Fv%7B%3F%40%5Ew%3F%3F~w%3FM%7DA%3FB%5E__%3FV%7BC%3F%3F~oO%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~~~~~~~~~~~~~~~~%7BN_%7DAFwC%5EoC~oA~w%3F~%40B~wC%5E~_H~~%3FJ~~%3FF~~g%7DB~xN_~~D%7BF~%7BNo%5E~w",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 30,
+        "degree": 10,
+        "maximum": 10,
+        "host": "]tm||}~n|~_??@?@_?w?NO@@?AI?AY?@\\??^?`{?AN__C}B?D{F?B{Fk?@{A_?^@Q?BwLC?N_w",
+        "complement": "]sb~vrw}CNo}`{`{O}Fo]}BjwLfoVFoN@v~~Z~~q~~}F~~w^z~o^v~oNv~wBz~}?]~~o?Fo^~w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=%5Dtm%7C%7C%7D~n%7C~_%3F%3F%40%3F%40_%3Fw%3FNO%40%40%3FAI%3FAY%3F%40%5C%3F%3F%5E%3F%60%7B%3FAN__C%7DB%3FD%7BF%3FB%7BFk%3F%40%7BA_%3F%5E%40Q%3FBwLC%3FN_w",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5Dsb~vrw%7DCNo%7D%60%7B%60%7BO%7DFo%5D%7DBjwLfoVFoN%40v~~Z~~q~~%7DF~~w%5Ez~o%5Ev~oNv~wBz~%7D%3F%5D~~o%3FFo%5E~w",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 30,
+        "degree": 13,
+        "maximum": 10,
+        "host": "]~}CKMF`~n|~v~n~_???@??K??w?@zo@xw?z]?Lzo@^n?B~@wN_@sN__uFoWJ`{F?{N_|wN@{?",
+        "complement": "]}rED}}nd{VooOoGWAE?Oo@?~~x~~p~~o~~wW^}Ab~oHN~?P^}?O~}?Fo^bx{Fs}N_}Vo}Bw~?",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=%5D~%7DCKMF%60~n%7C~v~n~_%3F%3F%3F%40%3F%3FK%3F%3Fw%3F%40zo%40xw%3Fz%5D%3FLzo%40%5En%3FB~%40wN_%40sN__uFoWJ%60%7BF%3F%7BN_%7CwN%40%7B%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D%7DrED%7D%7Dnd%7BVooOoGWAE%3FOo%40%3F~~x~~p~~o~~wW%5E%7DAb~oHN~%3FP%5E%7D%3FO~%7D%3FFo%5Ebx%7BFs%7DN_%7DVo%7DBw~%3F",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 36,
+        "degree": 7,
+        "maximum": 12,
+        "host": "csaCC????????????????????????A@@|?O}OANa?H{G?VoO?^_GNo?AFw??P}??@No??A~???B}??@}@???~?O??NoA??@}?G??Fw?O??",
+        "complement": "c~~~~~~~~~~~~~~~~~~~~~~~~~~vwFnwFn{Bv~?|~wF~_^^~?|~~?z~~_Z~~wD~~~?^~{Bz~~wFn~~wF^~~{B^~~~?n~~~wB~~~~n~_^~~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=csaCC%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3FA%40%40%7C%3FO%7DOANa%3FH%7BG%3FVoO%3F%5E_GNo%3FAFw%3F%3FP%7D%3F%3F%40No%3F%3FA~%3F%3F%3FB%7D%3F%3F%40%7D%40%3F%3F%3F~%3FO%3F%3FNoA%3F%3F%40%7D%3FG%3F%3FFw%3FO%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~~~~~~~~~~~~~~~~~~~~~~vwFnwFn%7BBv~%3F%7C~wF~_%5E%5E~%3F%7C~~%3Fz~~_Z~~wD~~~%3F%5E~%7BBz~~wFn~~wF%5E~~%7BB%5E~~~%3Fn~~~wB~~~~n~_%5E~~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 36,
+        "degree": 11,
+        "maximum": 12,
+        "host": "csaCCA?_C?O??????????????????BwFt{Bu^?zbwE{N_Vo^?^_?}~??]~_?F^w??v~??A~{??B~w?BvwC?@v{A??Z~?_?A~wC??F~_O??",
+        "complement": "c~~~~~~~~~~~~~~~~~~~~~~~~~{FwFwCF{@B~?G~w?f~_@^~?@~?_~~_G^~w@F~~?C~~{?J~~w?N~~yFwF~{b{B~~C~?~~wVwF~~_~_^~~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=csaCCA%3F_C%3FO%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3F%3FBwFt%7BBu%5E%3FzbwE%7BN_Vo%5E%3F%5E_%3F%7D~%3F%3F%5D~_%3FF%5Ew%3F%3Fv~%3F%3FA~%7B%3F%3FB~w%3FBvwC%3F%40v%7BA%3F%3FZ~%3F_%3FA~wC%3F%3FF~_O%3F%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~~~~~~~~~~~~~~~~~~~~~~~~%7BFwFwCF%7B%40B~%3FG~w%3Ff~_%40%5E~%3F%40~%3F_~~_G%5E~w%40F~~%3FC~~%7B%3FJ~~w%3FN~~yFwF~%7Bb%7BB~~C~%3F~~wVwF~~_~_%5E~~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 36,
+        "degree": 12,
+        "maximum": 12,
+        "host": "ctm||}~n|~v~n~????G?B??[?@w?By?A@??`O?CY??Rg??nO??~?O^_?CNoG?b{B?A^_[?D}@w?F{Bz??B{@O?@}@Q??^_YG?B{BgO?NoN",
+        "complement": "csaF~z{~Fw^__~_~O^cFw_~AB{FwFvwFj{Bk~?vFwDw^_N_]~~~\\~~~L~~~a~~~wN~~~@~z~{B~n~wB~^~w@~^~{?^n~~?Bz~~w??^_^~~",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=ctm%7C%7C%7D~n%7C~v~n~%3F%3F%3F%3FG%3FB%3F%3F%5B%3F%40w%3FBy%3FA%40%3F%3F%60O%3FCY%3F%3FRg%3F%3FnO%3F%3F~%3FO%5E_%3FCNoG%3Fb%7BB%3FA%5E_%5B%3FD%7D%40w%3FF%7BBz%3F%3FB%7B%40O%3F%40%7D%40Q%3F%3F%5E_YG%3FB%7BBgO%3FNoN",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=csaF~z%7B~Fw%5E__~_~O%5EcFw_~AB%7BFwFvwFj%7BBk~%3FvFwDw%5E_N_%5D~~~%5C~~~L~~~a~~~wN~~~%40~z~%7BB~n~wB~%5E~w%40~%5E~%7B%3F%5En~~%3FBz~~w%3F%3F%5E_%5E~~",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      },
+      {
+        "order": 36,
+        "degree": 16,
+        "maximum": 12,
+        "host": "c~~{CEB_{Fo^}~|~|~}~~n~{?????G??K??F??@w??Nn_?}^?@z^?@vn_?vzw?J~^??~{BwFw?FgNoGFWNoKB[FwF?n@}@wBwNoNn_^?~?",
+        "complement": "c}rEEA~nt}VwnonoWCE?_oAB?CE?CE?A?~~~N~~p~~}F~~wN~~oWN~oIF~wAP~}?PN~o@A~~?AB~}?@}@~B{~?~P}NoNq^`}@}J{FwFw^o",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=c~~%7BCEB_%7BFo%5E%7D~%7C~%7C~%7D~~n~%7B%3F%3F%3F%3F%3FG%3F%3FK%3F%3FF%3F%3F%40w%3F%3FNn_%3F%7D%5E%3F%40z%5E%3F%40vn_%3Fvzw%3FJ~%5E%3F%3F~%7BBwFw%3FFgNoGFWNoKB%5BFwF%3Fn%40%7D%40wBwNoNn_%5E%3F~%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c%7DrEEA~nt%7DVwnonoWCE%3F_oAB%3FCE%3FCE%3FA%3F~~~N~~p~~%7DF~~wN~~oWN~oIF~wAP~%7D%3FPN~o%40A~~%3FAB~%7D%3F%40%7D%40~B%7B~%3F~P%7DNoNq%5E%60%7D%40%7DJ%7BFwFw%5Eo",
+        "named": [],
+        "primitive": false,
+        "structural_group": "three blocks (no 3-point system)"
+      }
+    ],
+    "other 3-point fibres": [
+      {
+        "order": 12,
+        "degree": 4,
+        "maximum": 4,
+        "host": "Ksd@?STWY[Eo",
+        "complement": "K~rLlpmVPNb^",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Ksd%40%3FSTWY%5BEo",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=K~rLlpmVPNb%5E",
+        "named": [],
+        "primitive": false,
+        "structural_group": "other 3-point fibres"
+      }
+    ],
+    "aligned 3-point fibres": [
+      {
+        "order": 18,
+        "degree": 4,
+        "maximum": 6,
+        "host": "Qs_?????AHgUO[HoAw?]?MG?wO?",
+        "complement": "Q~~~~~~vDw{Zwnw^b^wn~B~|{^w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Qs_%3F%3F%3F%3F%3FAHgUO%5BHoAw%3F%5D%3FMG%3FwO%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q~~~~~~vDw%7BZwnw%5Eb%5Ewn~B~%7C%7B%5Ew",
+        "named": [],
+        "primitive": false,
+        "structural_group": "aligned 3-point fibres"
+      },
+      {
+        "order": 18,
+        "degree": 5,
+        "maximum": 6,
+        "host": "Qsa?????BEkUW[EwA{?^?VC?{O?",
+        "complement": "Q~~~~~~fFC{JwNC~`^wN~VF{{^w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Qsa%3F%3F%3F%3F%3FBEkUW%5BEwA%7B%3F%5E%3FVC%3F%7BO%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q~~~~~~fFC%7BJwNC~%60%5EwN~VF%7B%7B%5Ew",
+        "named": [],
+        "primitive": false,
+        "structural_group": "aligned 3-point fibres"
+      },
+      {
+        "order": 18,
+        "degree": 6,
+        "maximum": 6,
+        "host": "Qtm|w?@?YAGDOFA[?mGFbWB`OMG",
+        "complement": "Qvzc{y[wvD[KV~N~N^bnwZ~?[^w",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Qtm%7Cw%3F%40%3FYAGDOFA%5B%3FmGFbWB%60OMG",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Qvzc%7By%5BwvD%5BKV~N~N%5EbnwZ~%3F%5B%5Ew",
+        "named": [],
+        "primitive": false,
+        "structural_group": "aligned 3-point fibres"
+      },
+      {
+        "order": 18,
+        "degree": 7,
+        "maximum": 6,
+        "host": "Q{e]|{??G@kEWJWFbF?hpBMLbF?",
+        "complement": "Q}q|trCoeAF~N}X}I~A^oMN[wzo",
+        "link": "https://janhubicka.github.io/EPPA-III/?host=Q%7Be%5D%7C%7B%3F%3FG%40kEWJWFbF%3FhpBMLbF%3F",
+        "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Q%7Dq%7CtrCoeAF~N%7DX%7DI~A%5EoMN%5Bwzo",
+        "named": [],
+        "primitive": false,
+        "structural_group": "aligned 3-point fibres"
+      }
+    ]
+  },
+  "coverage_note": "Complete through order 37, exact 3*mu=n. Product models certify graph identity, not universal occupancy."
+}
