@@ -1,0 +1,51 @@
+{
+  "schema": "eppa-strict-clique-core-v1",
+  "source_commit": "3181a416687e90103948fa54ec81a7ecf2329ef3",
+  "orders": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "counts": [
+    1,
+    2,
+    2,
+    4,
+    3,
+    8,
+    4,
+    14,
+    9,
+    22,
+    8
+  ],
+  "total": 77,
+  "criterion": "3*c>n && 2*c<n, c largest clique contained in any complete maximal EPPA selection",
+  "results": [
+    {
+      "name": "C5",
+      "order": 5,
+      "graph6": "DUW",
+      "degree": 2,
+      "mu": 5,
+      "c": 2
+    },
+    {
+      "name": "T(5)",
+      "order": 10,
+      "graph6": "I~qkzXZLw",
+      "degree": 6,
+      "mu": 6,
+      "c": 4
+    }
+  ],
+  "nonhomogeneous_gt_two_thirds_through_37": []
+}

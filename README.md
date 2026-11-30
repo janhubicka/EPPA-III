@@ -1,5 +1,7 @@
 # Strict one-third census
 
+**[Structural census and mathematical reductions (research note)](CENSUS.md)** — four infinite families, six candidate exceptional cores, exact rook and cycle bounds, and the 35/36 switching connection.
+
 Complete ordinary EPPA census through order 37, with a separately labelled partial order-38 scan.
 The maximum is over all inclusion-maximal EPPA selections, not just the existence of some smaller selection. All comparisons use 3 mu > n and 2 mu < n.
 Complement pairs are counted once; self-complementary graphs also count once. No classification or minimal-obstacle sidecars are required.
