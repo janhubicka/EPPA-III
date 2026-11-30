@@ -1,5 +1,6 @@
 // Read-only experimental browser reader. The deployed explorer still uses v1.
 import {unpackRecord,scanIndex} from './compact-catalogue.mjs';
+import {unpackPair} from './compact-pairs.mjs';
 function require(ok,message){if(!ok)throw Error(message);}
 export function hash32(code){
   let h=2166136261;
@@ -27,7 +28,9 @@ export async function openCompact(manifestURL,fetcher=fetch){
   const url=new URL(manifestURL),base=new URL('.',url),r=await fetcher(url);
   require(r.ok,'Cannot read compact manifest');
   const m=await r.json();
-  require(m.schema==='eppa-compact-pilot-v1'&&Number.isSafeInteger(m.records)&&m.records>=0&&Number.isInteger(m.order)&&m.order>=1&&m.order<=62&&Number.isInteger(m.chunkSize)&&m.chunkSize>0&&m.chunks.length===Math.ceil(m.records/m.chunkSize)&&m.lookup.buckets===m.lookup.files.length&&m.lookup.buckets>0,'Invalid compact manifest');
+  const paired=m.schema==='eppa-compact-pairs-v2';
+  require((m.schema==='eppa-compact-pilot-v1'||paired)&&Number.isSafeInteger(m.records)&&m.records>=0&&Number.isInteger(m.order)&&m.order>=1&&m.order<=62&&Number.isInteger(m.chunkSize)&&m.chunkSize>0&&m.chunks.length===Math.ceil(m.records/m.chunkSize)&&m.lookup.buckets===m.lookup.files.length&&m.lookup.buckets>0,'Invalid compact manifest');
+  if(paired)require(m.chunkSize%2===0&&m.records%2===0&&m.scope==='ordinary-eppa-complete','Invalid pair manifest');
   const index=await readPacked(base,m.index,fetcher);require(index.length===5*m.records,'Index coverage mismatch');
   const cache=new Map(),factsCache=new Map();
   async function chunk(j){
@@ -36,7 +39,7 @@ export async function openCompact(manifestURL,fetcher=fetch){
     const task=(async()=>{
       const text=new TextDecoder('utf-8',{fatal:true}).decode(await readPacked(base,spec,fetcher));
       const rows=text.trimEnd().split('\n').filter(Boolean).map(JSON.parse);
-      require(rows.length===spec.rows&&rows.length===Math.min(m.chunkSize,m.records-j*m.chunkSize),'Detail coverage mismatch');
+      require(rows.length*(paired?2:1)===spec.rows&&spec.rows===Math.min(m.chunkSize,m.records-j*m.chunkSize),'Detail coverage mismatch');
       return rows;
     })();
     cache.set(j,task);
@@ -56,7 +59,8 @@ export async function openCompact(manifestURL,fetcher=fetch){
   }
   async function detail(id){
     require(Number.isSafeInteger(id)&&id>=0&&id<m.records,'Invalid record identifier');
-    const row=unpackRecord((await chunk(Math.floor(id/m.chunkSize)))[id%m.chunkSize]);
+    const rows=await chunk(Math.floor(id/m.chunkSize)),offset=id%m.chunkSize;
+    const row=paired?unpackPair(rows[Math.floor(offset/2)][1])[offset%2]:unpackRecord(rows[offset]);
     require(row.order===m.order,'Detail order mismatch');return row;
   }
   async function page(ids,offset=0,size=25){
@@ -64,7 +68,15 @@ export async function openCompact(manifestURL,fetcher=fetch){
     return Promise.all(ids.slice(offset,offset+size).map(detail));
   }
   async function detailWithFacts(id){
-    const record=await detail(id),[facts,annotation]=(await factsChunk(Math.floor(id/m.chunkSize)))[id%m.chunkSize];
+    const record=await detail(id);
+    if(paired){
+      const flags=index[5*id+2],cm=index[5*id+3];
+      require(flags&1&&cm===128,'Incorrect ordinary-only metadata');
+      const facts={connected:!!(flags&2),coconnected:!!(flags&4),primitive:!!(flags&8),homogeneous:!!(flags&16),obstacle_count:null,obstacle_shard:null};
+      require(facts.connected===record.connected&&facts.homogeneous===record.witnesses.some(w=>w.selected_vertices.length===record.order),'Index/detail mismatch');
+      return {record,facts,annotation:{status:'unavailable',outer_cases:[],pairs:{},error:'The ordinary census is complete; classification and obstacle annotations are not yet published for this order.'}};
+    }
+    const [facts,annotation]=(await factsChunk(Math.floor(id/m.chunkSize)))[id%m.chunkSize];
     return {record,facts,annotation};
   }
   async function exactId(code){
