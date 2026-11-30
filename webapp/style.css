@@ -305,3 +305,16 @@ button.graph-reset:hover{color:var(--accent);background:#edf6f0}
 .coverage-page a:focus-visible,.coverage-table-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
 @media(max-width:800px){.catalogue-coverage{align-items:flex-start;text-align:left;overflow-wrap:anywhere}.coverage-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.coverage-orders{grid-template-columns:repeat(8,minmax(0,1fr))}}
 @media(max-width:480px){.coverage-orders{grid-template-columns:repeat(6,minmax(0,1fr))}.coverage-revisions{grid-template-columns:1fr;gap:3px}.coverage-revisions dd{margin-bottom:8px}.coverage-stats dd{font-size:21px}.coverage-stats>div{padding:9px}.coverage-page .section-head{flex-wrap:wrap}}
+
+/* Lesson-specific artwork is a mnemonic, never the exact graph diagram. */
+.lesson-hero-illustrated{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:center}
+.lesson-art{min-width:0;width:100%;margin:0}
+.lesson-art a{display:block;border-radius:14px}
+.lesson-art a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.lesson-art img{width:100%;height:auto;display:block;border-radius:14px;border:1px solid #d3e0d9;box-shadow:0 4px 15px #243b3812}
+.lesson-art figcaption{font-size:12px;line-height:1.45;font-weight:400;text-align:left;color:var(--muted);margin:9px 0 0}
+.art-full-size{color:var(--accent);font-weight:650}
+.lesson-art-detail{margin:16px 0;border:1px solid var(--line);border-radius:8px;background:#f8faf9;padding:10px 14px}
+.lesson-art-detail summary{cursor:pointer;color:var(--accent);font-weight:650;font-size:13px}
+.lesson-art-wide{max-width:820px;margin:14px auto 2px}
+@media(max-width:720px){.lesson-hero-illustrated{grid-template-columns:minmax(0,1fr);gap:14px}.lesson-hero-illustrated .lesson-art{width:100%;justify-self:stretch}.lesson-art-detail{padding:9px 11px}}

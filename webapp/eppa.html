@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What is EPPA? · EPPA III</title>
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
-<link rel="stylesheet" href="style.css?v=draggable-graphs-1">
+<link rel="stylesheet" href="style.css?v=rehorek-lessons-1">
 </head>
 <body class="lesson-page">
 <main class="theorem-main">
   <nav class="theorem-nav" aria-label="Page navigation"><a href="index.html">← EPPA witness database</a><a href="classification.html">Theorem 1.2</a><a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#eppa-and-eppa-witnesses">Technical reference</a><a href="tours.html">Guided tours</a></nav>
-  <div class="lesson-hero">
+  <div class="lesson-hero lesson-hero-illustrated">
     <div><p class="eyebrow">EPPA III · A guided introduction</p><h1>Small symmetries, big extensions</h1><p class="theorem-subtitle">What is EPPA?</p><p>A partial automorphism is a symmetry of a small piece of a graph. EPPA asks whether it can be extended to a symmetry of a larger graph. Try two examples with Řehořek.</p></div>
-    <figure class="lesson-mascot"><img src="rehorek.webp" width="800" height="800" alt="Řehořek at the EPPA research desk"><figcaption>Řehořek's extension workshop</figcaption></figure>
+    <figure class="lesson-mascot lesson-art"><a href="rehorek-extension-workshop.webp" target="_blank" rel="noopener" aria-label="View full illustration: Two versions of Řehořek try to connect matching and mismatched electrical cords."><img src="rehorek-extension-workshop.webp" width="1200" height="675" alt="Two versions of Řehořek try to connect matching and mismatched electrical cords." decoding="async"></a><figcaption>Řehořek's extension workshop. An extension cord is an English pun: sometimes an extension fits, sometimes it doesn't. The graph experiments below make this precise. <span class="art-full-size">· Click for full size</span></figcaption></figure>
   </div>
   <section class="panel lesson-section" id="definition">
     <p class="eyebrow">The rulebook</p><h2>What must an extension preserve?</h2>
     <p>All graphs here are finite, simple and undirected. Let G be an induced subgraph of H. A <strong>partial automorphism of G</strong> is a bijection p between two subsets D and E of V(G) such that for any u,v in D, u and v are adjacent in G if and only if p(u) and p(v) are adjacent in G. In particular it preserves nonedges as well as edges.</p>
     <p class="lesson-equation">p: G[D] ≅ G[E]</p>
     <p>Graph H is an <strong>EPPA witness for G</strong> if for every such p there is an automorphism g of H satisfying g(v)=p(v) for every v in D. The automorphism g is a bijection of all vertices of H preserving adjacency and nonadjacency.</p>
+    <details class="lesson-art-detail"><summary>Visit Řehořek's blackboard</summary><figure class="lesson-mascot lesson-art lesson-art-wide"><a href="rehorek-eppa-lesson.webp" target="_blank" rel="noopener" aria-label="View full illustration: Řehořek teaches partial automorphisms to a hedgehog and a sleeping cat."><img src="rehorek-eppa-lesson.webp" width="1200" height="675" alt="Řehořek teaches partial automorphisms to a hedgehog and a sleeping cat." decoding="async" loading="lazy"></a><figcaption>The hedgehog has read all the definitions. The cat is still waiting for a purr-mutation. This cartoon is a mnemonic; the exact definitions and verified examples are in the lesson. <span class="art-full-size">· Click for full size</span></figcaption></figure></details>
     <div class="lesson-note"><strong>From pairs to a class.</strong> A class of finite graphs has the extension property for partial automorphisms (EPPA) if each graph G in the class has an EPPA witness H in the class. In this catalogue we study vertex-transitive choices of H; vertex-transitivity is not part of the general definition.</div>
   </section>
   <section class="panel lesson-section" id="successful-extension">

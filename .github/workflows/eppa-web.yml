@@ -55,7 +55,7 @@ jobs:
           echo "sha=$DATA_SHA" >> "$GITHUB_OUTPUT"
           mkdir -p site
           git archive "$DATA_SHA" catalogue | tar -x -C site
-          cp webapp/index.html webapp/classification.html webapp/eppa.html webapp/half-size.html webapp/obstacles.html webapp/tours.html webapp/coverage.html webapp/style.css webapp/favicon.png webapp/rehorek.webp webapp/*.mjs webapp/README.md site/
+          cp webapp/index.html webapp/classification.html webapp/eppa.html webapp/half-size.html webapp/obstacles.html webapp/tours.html webapp/coverage.html webapp/style.css webapp/favicon.png webapp/rehorek.webp webapp/rehorek-*.webp webapp/*.mjs webapp/README.md site/
           base64 -d webapp/rehorek.pdf.b64 >/tmp/rehorek.pdf
           test "$(pdfinfo /tmp/rehorek.pdf | awk '/^Pages:/{print $2}')" = 1
           pdftoppm -png -scale-to 512 -singlefile /tmp/rehorek.pdf site/rehorek
@@ -111,6 +111,7 @@ jobs:
           node webapp/landing-browser-test.mjs
           node webapp/test-coverage.mjs site
           node webapp/coverage-browser-test.mjs
+          node webapp/artwork-browser-test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: eppa-web-explorer
