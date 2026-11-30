@@ -59,6 +59,7 @@ jobs:
           python eppa-tester/tests/test_graph6_selection.py
           if [ "${{ matrix.part }}" = 0 ]; then
             python eppa-tester/tests/test_exact_triangular.py
+            python eppa-tester/tests/test_exact_double_families.py
           fi
       - name: Compute one independent partition of remaining degree pairs
         run: |

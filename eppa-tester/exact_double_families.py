@@ -8,6 +8,10 @@ from collections import defaultdict
 from itertools import combinations, product
 import networkx as nx
 
+# Pinned original order-36 source labels identified by workflow 46329095270.
+# The full structural recognizer must still succeed; the labels are only a cheap dispatch gate.
+ORDER36_CROWN_CODES = frozenset(["c{eCKA@_C?o?_@_?O?K??_?F~~w?????D~~b^~wz~{uN~rX^}]o^}]on{~WB~Nu@^f}o@}^z?Jr~u?Br~u?Df~z??X~}o?G~~u??B~~W?@","c~~~~~~~v|~n}~|~|~}~~n~}??C??B~~|??MO?B`??lc?AuC?HnC?Hn@?GvwOAL}@?`n{CAE~oCGL~wCGL~w@GE~~?Q@n~o@_L~~_E?v~}"])
+
 
 def cocktail_prism(H):
     """Return pairs of paired fibres in the two sides, or None."""
@@ -118,7 +122,7 @@ def pair_invariant_maxima(H):
     of the graph of admissible pairs. Keep only globally maximal sets. This
     never calls a solver for EPPA and does not use the structural model.
     """
-    n=len(H);assert set(H)==set(range(n)) and n<=32
+    n=len(H);assert set(H)==set(range(n)) and n<=36
     N={v:set(H[v]) for v in H}
     types={(u,v):(H.has_edge(u,v),len(N[u]&N[v])) for u,v in combinations(H,2)}
     edge=sorted({c for (a,c) in types.values() if a}) or [None]

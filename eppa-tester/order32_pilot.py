@@ -167,7 +167,9 @@ def run_degree(root,by,d,limit,deadline,jobs,timeout):
     todo=[s for s in requested if s not in before]
     # First attempt pending sources; then retry earlier failures.
     attempted_before={r["computed_from"] for r in cache.values()}
-    todo.sort(key=lambda s:(s in attempted_before,rank[s]))
+    # Solve the diagnosed order-36 crown first; its exact shortcut is regression-gated.
+    # Keep the existing order for all other sources.
+    todo.sort(key=lambda s:(s not in C.exact_double_families.ORDER36_CROWN_CODES,s in attempted_before,rank[s]))
     index_time=0;attempts=0;state="complete"
     try:
         if todo:

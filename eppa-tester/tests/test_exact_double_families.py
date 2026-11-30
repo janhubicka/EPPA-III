@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 import networkx as nx
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from exact_double_families import solve
+from exact_double_families import solve, ORDER36_CROWN_CODES
 
 CODES=["_tm||}~nt|vnm~l~t~{~~??@_?I_?YO?\\C?NO_ByA?^gC@~OCB}OAB|g?`|y?C]~O?Rn|??l~y??v~x~~o??","_{eCKA@_C?o?_@_?O?N~~?????J~{Z~{\\~xk^}ZJ~NWN{|`^fz?^fz?nN|_Br~W@X~z?@f~k?G~~W??~~W?C"]
 DENSE=["_~rMEF?oM?W@o?o?w?E?@_??n~xv~p|~o~nwN}}@~|oF~|?N~u@N~]AF}~A@}~p?N^}O?v~y??~~w?A??^~{","_~~~~~}~^v}~z~v~v~{??_?@~~y?@q?@o_@ZG?Uo_Cva?R]A@E~A@E~?`B^wGOv}?cE~{AOZ~oB?v~wB?v~w"]
@@ -61,5 +61,32 @@ def main():
             got=(r["method"],r["recognition"]["pair_invariant_maximal_sets"],dict(Counter(map(len,r["recognition"]["selections"]))))
             assert got==expected[i],got
             print("actual",i,side,got,round(time.monotonic()-start,3),flush=True)
+def order36_crown():
+    from fractions import Fraction
+    from types import SimpleNamespace
+    import build_eppa_catalogue as C
+    from benchmarks.profile_complement_pairs import equal_orbits, marked_keys
+    start=time.monotonic()
+    codes=sorted(ORDER36_CROWN_CODES)
+    groups=list(C.group_hosts(C.index(codes),36))
+    assert len(groups)==1 and len(groups[0][1])==2
+    entries=groups[0][1]
+    assert [x["edges"] for x in entries]==[306,324]
+    args=SimpleNamespace(threshold=Fraction(0),timeout=30,solver="eppa",skip_disconnected=False,family_shortcuts=True)
+    rows=C.solve_group(entries,args)
+    assert len(rows)==2
+    for row in rows:
+        code=row["host_graph6"]
+        # Independent exhaustive necessary pair-invariant maxima on both original labels.
+        exact=solve(C.read(code),audit=True)
+        assert exact["method"]=="exact-clique-blown-crown"
+        assert exact["recognition"]["pair_invariant_maximal_sets"]==261131
+        assert row["status"]=="complete" and row["method"]==exact["method"]
+        assert Counter(len(w["selected_vertices"]) for w in row["witnesses"])=={18:1,9:4,4:1}
+        assert equal_orbits(code,row["witnesses"],exact["witnesses"])
+        assert len(marked_keys(code,row["witnesses"]))==6
+    print("ORDER36_CROWN_EXACT_VERIFIED",dict(orbits=6,independent_maxima_per_host=261131,elapsed=round(time.monotonic()-start,3)),flush=True)
+
 if __name__=="__main__":
     main()
+    order36_crown()

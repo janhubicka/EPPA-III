@@ -16,6 +16,7 @@ import tempfile
 import networkx as nx
 from witness_io import read_witnesses
 import exact_triangular
+import exact_double_families
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE/"data"/"alltrans"
@@ -179,6 +180,12 @@ def solve_group(group,args):
     family_shortcuts=getattr(args,"family_shortcuts",True)
     minimum=max(1,(len(H)*threshold.numerator+threshold.denominator-1)//threshold.denominator)
     structural=exact_triangular.solve(H,index) if family_shortcuts else None
+    if family_shortcuts and rep["graph6"] in exact_double_families.ORDER36_CROWN_CODES:
+        if {x["graph6"] for x in group} != exact_double_families.ORDER36_CROWN_CODES:
+            raise ValueError("unexpected original complement labels for pinned crown")
+        structural=exact_double_families.solve(H)
+        if structural is None or structural["method"]!="exact-clique-blown-crown":
+            raise ValueError("pinned crown failed exact adjacency recognition")
     if structural is not None:
         result=structural
     elif not nx.is_connected(H):
