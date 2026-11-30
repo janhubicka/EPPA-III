@@ -36,6 +36,46 @@ try{
   await page.selectOption('#layout','grid');assert.equal(await edge(0,2).getAttribute('data-curved'),'true');
   const sequence=await page.locator('#drawing [data-graph-edge]').evaluateAll(es=>es.map(e=>Number(e.dataset.highlighted==='true')));
   assert.deepEqual(sequence,sequence.slice().sort((a,b)=>a-b));
+  // Reproduce Colin's reported real graph, not merely a complete grid.
+  await page.goto(root+'?host=EUxo');
+  await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='EUxo');
+  async function checkClear(svgId,vertexSelector,idField){
+    return page.locator(svgId).evaluate((svg,{vertexSelector,idField})=>{
+      const V=[...svg.querySelectorAll(vertexSelector)].map(v=>({id:Number(v.dataset[idField]),x:Number(v.getAttribute('cx')),y:Number(v.getAttribute('cy')),r:Number(v.getAttribute('r'))}));
+      const E=[...svg.querySelectorAll('[data-graph-edge]')],bad=[];let min=Infinity;
+      for(const e of E){
+        const u=Number(e.dataset.u),v=Number(e.dataset.v),length=e.getTotalLength(),stroke=Number(e.getAttribute('stroke-width'))/2;
+        for(const p of V)if(p.id!==u&&p.id!==v){
+          let gap=Infinity;
+          for(let k=0;k<=256;k++){const a=e.getPointAtLength(length*k/256);gap=Math.min(gap,Math.hypot(a.x-p.x,a.y-p.y)-p.r-stroke);}
+          min=Math.min(min,gap);if(gap<2.8)bad.push([u,v,p.id,gap]);
+        }
+      }
+      return {edges:E.length,curved:E.filter(e=>e.localName==='path').length,bad,min};
+    },{vertexSelector,idField});
+  }
+  for(const kind of ['auto','grid','rows','circle','blocks','force']){
+    await page.selectOption('#layout',kind);
+    const test=await checkClear('#drawing','circle[data-v]','v');
+    assert.equal(test.edges,9);assert.deepEqual(test.bad,[],kind+' prism collisions');
+    if(kind==='auto'){
+      assert.equal(test.curved,0);assert.equal(await page.locator('#layoutNote').textContent(),'Planar triangular prism');
+    }
+    console.log('PRISM_BROWSER_LAYOUT',kind,JSON.stringify(test));
+  }
+  await page.selectOption('#mode','host');
+  await page.fill('#query','EUxo');
+  if(!await page.locator('#graphEditor').isVisible())await page.click('#toggleEditor');
+  await page.selectOption('#editorLayout','grid');
+  const q=await checkClear('#queryDrawing','circle[data-editor-v]','editorV');
+  assert.equal(q.edges,9);assert.deepEqual(q.bad,[]);assert(q.curved>0);
+  // Hit-testing follows the rescued curve, not the invisible old segment.
+  const path=page.locator('#queryDrawing path[data-editor-edge]').first();
+  assert(await path.count());
+  const d=await path.getAttribute('d'),ids=(await path.getAttribute('data-editor-edge')).split(',');
+  assert.equal(d,await page.locator('#queryDrawing [data-graph-edge][data-u="'+ids[0]+'"][data-v="'+ids[1]+'"]').getAttribute('d'));
+  await path.focus();await page.keyboard.press('Enter');
+  assert.notEqual(await page.inputValue('#query'),'EUxo');
   assert.deepEqual(errors,[]);
   console.log('EDGE_ROUTING_CHROMIUM',JSON.stringify({host,edges:15,hiddenEdgeRescued:true,clearance:clearance.d,dragRestoresStraight:true,edgeSetPreserved:true,highlightOrderPreserved:true}));
 }finally{await browser.close();}

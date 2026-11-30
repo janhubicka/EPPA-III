@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
-import {graphLayout,routeGraphEdges} from './layouts.mjs';
+import {graphLayout,routeGraphEdges,triangularPrismPoints} from './layouts.mjs';
+import {decode,edgeList} from './core.mjs';
 function complete(n){return Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i!==j));}
 function edges(n){return Array.from({length:n},(_,i)=>Array.from({length:i},(_,j)=>[j,i])).flat();}
 function point(P,r,t){
@@ -14,10 +15,10 @@ function validate(P,E,R,radius){
     assert.deepEqual([r.u,r.v],E[i]);for(const [t,v] of [[0,r.u],[1,r.v]]){const p=point(P,r,t);assert(Math.hypot(p.x-P[v].x,p.y-P[v].y)<1e-8,'changed endpoints');}
     assert.equal(r.curved,typeof r.path==='string');
     if(r.curved){assert(r.path.startsWith('M ')&&r.path.includes(' C '));assert(Math.max(Math.abs(r.b1),Math.abs(r.b2))>=24);}
-    if(r.clear&&r.curved)for(let k=0;k<=256;k++){
+    if(r.clear)for(let k=0;k<=256;k++){
       const p=point(P,r,k/256);
       assert(p.x>=0&&p.x<=320&&p.y>=0&&p.y<=260,'clipped certified route');
-      for(const [j,v] of P.entries())if(j!==r.u&&j!==r.v)assert(Math.hypot(p.x-v.x,p.y-v.y)>=radius+2.9,'certified curve hits vertex');
+      for(const [j,v] of P.entries())if(j!==r.u&&j!==r.v)assert(Math.hypot(p.x-v.x,p.y-v.y)>=radius+4.9,'certified curve hits vertex');
     }
   }
 }
@@ -38,4 +39,17 @@ for(const n of [6,9,16,25,36]){
   if(n<=36){const moved=P.map((p,i)=>i===1?{x:p.x,y:p.y+7}:p),start=performance.now();const fast=routeGraphEdges(moved,E,{radius,fast:true,previousRoutes:R});validate(moved,E,fast,radius);console.log('EDGE_ROUTING_DRAG',JSON.stringify({order:n,ms:Math.round((performance.now()-start)*10)/10,curved:fast.filter(r=>r.curved).length}));}
   console.log('EDGE_ROUTING_GRID',JSON.stringify({order:n,edges:E.length,curved:R.filter(r=>r.curved).length,unresolved:R.filter(r=>!r.clear).length,ms:Math.round(ms*10)/10}));
 }
+// Real catalogue prism, including the precise manuscript two-row layout.
+// The planar automatic choice must win over the old template.
+const A=decode('EUxo'),prismEdges=edgeList(A),oldTemplate=[{x:50,y:100},{x:100,y:100},{x:150,y:100},{x:50,y:50},{x:100,y:50},{x:150,y:50}];
+assert(triangularPrismPoints(A));
+assert(!triangularPrismPoints(decode('EEh_')));
+const planar=graphLayout(A,'auto',{template:oldTemplate});
+assert.equal(planar.method,'Planar triangular prism');
+for(const kind of ['auto','grid','rows','circle','blocks','force']){
+  const P=graphLayout(A,kind,{template:oldTemplate,blocks:[[0,3],[1,4],[2,5]]}).points;
+  const R=routeGraphEdges(P,prismEdges,{radius:5.6});assert(R.every(r=>r.clear),'prism route failed: '+kind);validate(P,prismEdges,R,5.6);
+  if(kind==='auto')assert(R.every(r=>!r.curved),'planar prism unnecessarily bent');
+}
+console.log('PRISM_EXACT_GEOMETRY all layout modes passed');
 console.log('Edge routing: exact edge identities, obstructed segments, non-obstructed segments, deterministic lanes, drag recomputation and certified cubic clearance passed.');

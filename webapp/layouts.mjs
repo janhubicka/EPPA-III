@@ -125,6 +125,25 @@ function quality(A,P){
   return z;
 }
 function validCoords(P,n){return Array.isArray(P)&&P.length===n&&P.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y))&&new Set(P.map(p=>p.x.toFixed(5)+','+p.y.toFixed(5))).size===n;}
+// Exact recognition, independent of graph6 labelling and name sidecars.
+// A triangular prism consists of two disjoint triangles linked by a
+// perfect matching. Place corresponding vertices along the same radii.
+export function triangularPrismPoints(A){
+  if(A.length!==6||A.some(row=>row.filter(Boolean).length!==3))return null;
+  let U=null,V=null;
+  for(let i=1;i<6&&!U;i++)for(let j=i+1;j<6&&!U;j++){
+    const a=[0,i,j];
+    if(!A[0][i]||!A[0][j]||!A[i][j])continue;
+    const b=vertices(A).filter(v=>!a.includes(v));
+    if(!b.every(u=>b.every(v=>u===v||A[u][v])))continue;
+    if(!a.every(u=>b.filter(v=>A[u][v]).length===1)||!b.every(v=>a.filter(u=>A[u][v]).length===1))continue;
+    U=a;V=a.map(u=>b.find(v=>A[u][v]));
+  }
+  if(!U)return null;
+  const P=Array(6),outer=ring(3),inner=ring(3,.45);
+  U.forEach((v,i)=>{P[v]=outer[i];P[V[i]]=inner[i];});
+  return P;
+}
 export function graphLayout(A,kind='auto',{template=null,blocks=null,fast=false}={}){
   const n=A.length;if(!n)return {points:[],method:'Empty graph'};
   const C=components(A),B=complement(A),D=components(B),cyc=cycleOrder(A),compCyc=cycleOrder(B);
@@ -138,6 +157,8 @@ export function graphLayout(A,kind='auto',{template=null,blocks=null,fast=false}
   const dense=edgeList(A).length>n*(n-1)/4;
   const H=dense?B:A;
   if(kind==='force')return {points:force(H,base,150),method:dense?'Force-directed on complement':'Force-directed'};
+  const prism=triangularPrismPoints(A);
+  if(kind==='auto'&&prism)return result(prism,'Planar triangular prism');
   if(template&&validCoords(template,n))return result(template,'Standard graph layout');
   if(cyc)return result(placed(cyc,base),'Cycle order');
   if(compCyc)return result(placed(compCyc,base),'Cycle order of complement');
@@ -366,7 +387,8 @@ function routeScore(r,result){
 }
 export function routeGraphEdges(P,E,{radius=5.6,bounds=[0,0,320,260],fast=false,previousRoutes=[]}={}){
   if(!Array.isArray(P)||!P.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)))throw Error('Invalid edge drawing coordinates');
-  const clearance=radius+3.0;
+  // A generous gap distinguishes the arc from a vertex incidence.
+  const clearance=radius+5.0;
   const frames=E.map(([u,v],index)=>{
     const r=edgeFrame(P,u,v);
     const obstacles=P.flatMap((p,w)=>w===u||w===v?[]:[r.local(p)]);
@@ -386,6 +408,7 @@ export function routeGraphEdges(P,E,{radius=5.6,bounds=[0,0,320,260],fast=false,
       let best=Infinity,bestEvaluation=null;
       // The midpoint bow for a symmetric cubic is .75*b, much more visible
       // than the 3.5-unit bow of the dashed block-pair quadratic.
+      // Avoid tiny bows even when a smaller displacement would suffice.
       const isClear=ev=>ev&&ev.hits===0&&ev.clipped===0&&ev.lanes===0;
       const tryCurve=(b1,b2)=>{
         const candidate={...r,b1,b2,curved:true},ev=evaluateRoute(candidate,r.obstacles,bounds,clearance,lanes,fast);
@@ -398,7 +421,7 @@ export function routeGraphEdges(P,E,{radius=5.6,bounds=[0,0,320,260],fast=false,
       const old=preferred.get(r.u+','+r.v);
       const reused=old&&tryCurve(old.b1,old.b2);
       if(!reused){
-        const bends=fast?[24,42,66,100,150]:[24,34,48,66,88,116,150];
+        const bends=fast?[34,48,66,100,150]:[34,44,58,76,100,130,165];
         search:for(const magnitude of bends){
           for(const sign of [1,-1]){
             const b=sign*magnitude;
@@ -411,6 +434,12 @@ export function routeGraphEdges(P,E,{radius=5.6,bounds=[0,0,320,260],fast=false,
           // Larger bends cannot improve a clear, separated, in-bounds route
           // once their minimum possible bend cost exceeds the best score.
           if(isClear(bestEvaluation)&&1.45*magnitude>best)break;
+        }
+      }
+      if(!fast&&(bestEvaluation.hits||bestEvaluation.clipped)){
+        for(const b1 of [-180,-145,-110,-80,-55,-34,0,34,55,80,110,145,180])for(const b2 of [-180,-145,-110,-80,-55,-34,0,34,55,80,110,145,180]){
+          if(Math.max(Math.abs(b1),Math.abs(b2))<34)continue;
+          tryCurve(b1,b2);
         }
       }
       // Coincident or nearly coincident dragged vertices may make clearance

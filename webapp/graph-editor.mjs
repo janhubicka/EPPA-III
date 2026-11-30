@@ -1,6 +1,7 @@
 // Independent, simple undirected query graph editor. The catalogue is never
 // modified: the only search input produced here is a labelled graph6 code.
 import {decode,encode,edgeList,vertices,complement} from './core.mjs';
+import {routeGraphEdges} from './layouts.mjs?v=edge-routing-2';
 
 export const MAX_QUERY_VERTICES=37;
 const copyGraph=A=>A.map(row=>row.slice());
@@ -152,12 +153,13 @@ export function mountGraphEditor({query,onChange=()=>{}}){
       const t=el('text',{x:200,y:130,'text-anchor':'middle',fill:'#64757b','font-size':13});
       t.textContent='No valid query graph';svg.append(t);renderMatrix();return;
     }
-    for(const [u,v] of edgeList(A)){
-      const p=P[u],q=P[v];
-      svg.append(el('line',{x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:'#416c66','stroke-width':1.7,'pointer-events':'none'}));
-      // A wider invisible hit area makes deleting thin edges easier.
+    const routes=routeGraphEdges(P,edgeList(A),{radius:r,bounds:[0,0,400,260],fast:!!drag});
+    for(const route of routes){
+      const {u,v}=route,p=P[u],q=P[v];
+      const shape=route.curved?'path':'line',geometry=route.curved?{d:route.path,fill:'none'}:{x1:p.x,y1:p.y,x2:q.x,y2:q.y};
+      svg.append(el(shape,{...geometry,stroke:'#416c66','stroke-width':1.7,'pointer-events':'none','data-graph-edge':'','data-u':u,'data-v':v,'data-curved':String(route.curved),'data-route-clear':String(route.clear)}));
       if($('editorMode').value==='edges'){
-        const hit=el('line',{x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:'transparent','stroke-width':10,'data-editor-edge':u+','+v,tabindex:0,role:'button','aria-label':'Remove edge '+u+'–'+v});
+        const hit=el(shape,{...geometry,stroke:'transparent','stroke-width':10,'data-editor-edge':u+','+v,tabindex:0,role:'button','aria-label':'Remove edge '+u+'–'+v});
         svg.append(hit);
       }
     }
@@ -244,7 +246,7 @@ export function mountGraphEditor({query,onChange=()=>{}}){
     const q=pt.matrixTransform(transform.inverse());
     P[drag.v]={x:clamp(q.x,12,388),y:clamp(q.y,12,237)};render();
   });
-  function endDrag(e){if(drag&&drag.pointer===e.pointerId)drag=null;}
+  function endDrag(e){if(drag&&drag.pointer===e.pointerId){drag=null;render();}}
   svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
   toggle.onclick=()=>setOpen(!opened);
   $('editorMode').onchange=selectMode;
