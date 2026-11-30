@@ -292,10 +292,65 @@ def product_models(targets,small,names):
                                              factor_names=[names.get(ca,[])[:2],names.get(cb,[])[:2]],cells=[divmod(i,3) for i in rs]))
     print("THIRD_PRODUCT_MODELS",tested,flush=True)
     return hits,tested
+def three_layer_models(targets,small,names):
+    """Recognize aligned three-layer clique covers and relation-table extensions.
+    Each homogeneous layer is successful via diagonal lifting of its
+    automorphisms. Exact equality for all parameters is a separate problem.
+    """
+    hits=defaultdict(list);tested=0
+    def batch(models):
+        nonlocal tested
+        for start in range(0,len(models),256):
+            chunk=models[start:start+256];rows=C.index([x[0] for x in chunk]);tested+=len(rows)
+            for (g,meta),r in zip(chunk,rows):
+                require(r["graph6"]==g,"three-layer model order mismatch")
+                n=len(r["lab"]);d=2*r["edges"]//n
+                for comp,cc,degree in ((False,r["canonical"],d),(True,r["complement_canonical"],n-1-d)):
+                    if cc in targets[n].get(degree,set()):
+                        t={**meta,"complement":comp,"model_graph6":g}
+                        hits[cc].append(t)
+    for n in sorted(targets):
+        if n%3:continue
+        m=n//3;models=[]
+        for ss in range(1,m+1):
+            if m%ss:continue
+            tt=m//ss
+            for X,Y in K.generalised_cover_specs():
+                G=nx.Graph();G.add_nodes_from(itertools.product(range(3),range(ss),range(tt)))
+                for a,b in itertools.combinations(G,2):
+                    l,i,x=a;L,j,y=b
+                    if l==L:
+                        edge=i==j
+                    else:
+                        z=X if i==j else Y
+                        edge=z=="1" or (z=="M" and x==y) or (z=="Mbar" and x!=y)
+                    if edge:G.add_edge(a,b)
+                d=next(iter(dict(G.degree()).values()))
+                if d in targets[n] or n-1-d in targets[n]:
+                    models.append((code(G),dict(family="generalized three-layer clique cover",s=ss,t=tt,X=X,Y=Y,homogeneous_layer=True,base_names=[f"{ss}K{tt}"])))
+        for cc,r in small.items():
+            if r["order"]!=m:continue
+            B=C.read(r["host_graph6"]);d=2*r["edges"]//m
+            weights=[1,d,m-1-d];cells=[i for i in range(3) if weights[i]]
+            for mask in range(1<<len(cells)):
+                relations=tuple(cells[j] for j in range(len(cells)) if mask>>j&1)
+                valency=d+2*sum(weights[i] for i in relations)
+                if valency not in targets[n] and n-1-valency not in targets[n]:continue
+                G=nx.Graph();G.add_nodes_from(itertools.product(range(3),range(m)))
+                for a,b in itertools.combinations(G,2):
+                    l,i=a;L,j=b
+                    if (B.has_edge(i,j) if l==L else relation(B,i,j) in relations):G.add_edge(a,b)
+                require(len(set(dict(G.degree()).values()))==1 and next(iter(dict(G.degree()).values()))==valency,"incorrect layer valency")
+                models.append((code(G),dict(family="three-layer relation-table extension",base_order=m,base_graph6=cc,base_link=url(r["host_graph6"]),base_names=names.get(cc,[])[:2],base_mu=mu(r),homogeneous_layer=mu(r)==m,cross_relations=relations)))
+        if models:batch(models)
+    print("THIRD_THREE_LAYER_MODELS",tested,flush=True)
+    return hits,tested
+
 def url(s):return "https://janhubicka.github.io/EPPA-III/?host="+quote(s,safe="")
 def main():
-    p=argparse.ArgumentParser();p.add_argument("input",type=Path);p.add_argument("out",type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("input",type=Path);p.add_argument("out",type=Path);p.add_argument("--boundary",action="store_true");a=p.parse_args()
     scan=json.loads((a.input/"scan.json").read_text());raw=readrows(a.input/"candidates.jsonl");sm=readrows(a.input/"small.jsonl")
+    require(scan.get("mode","strict")==("boundary" if a.boundary else "strict"),"incorrect scan mode")
     allrows={x["record"]["host_graph6"]:x for x in raw};require(len(allrows)==len(raw),"duplicate candidate")
     # Canonicalize using the current nauty version, never assume old labels.
     small={}
@@ -311,7 +366,7 @@ def main():
         y=allrows[d];require(y["maximum"]==x["maximum"],"complement maxima differ")
         seen.update((h,d))
         H=C.read(h);n=len(H);k=mu(r)
-        require(3*k>n and 2*k<n and k==x["maximum"],"strict band mismatch")
+        require((3*k==n if a.boundary else 3*k>n and 2*k<n) and k==x["maximum"],"size-ratio band mismatch")
         native=C.index([h])[0];cc=native["canonical"]
         block=block_systems(n,r["generators"]);require((not block)==x["primitive"],"primitivity mismatch")
         props=graph_info(H);props.update(maximum=k,ratio=f"{k}/{n}",host=h,complement=d,canonical=cc,
@@ -322,6 +377,16 @@ def main():
         red=reductions(H,r,small)
         props["reduction"]=red
         props["block_profiles"]=[block_profile(H,B,r["witnesses"]) for B in block]
+        if a.boundary:
+            props["maximum_selections"]=[w for w in r["witnesses"] if len(w["selected_vertices"])==k]
+            props["successful_clique_maximum"]=selection_clique_mu(r)
+            props["successful_independent_maximum"]=selection_clique_mu(r,True)
+            if red:
+                base=small[red["core_canonical"]]
+                red["core_link"]=url(base["host_graph6"])
+                red["core_ratio"]=f'{red["core_mu"]}/{red["core_order"]}'
+                red["core_clique_ratio"]=f'{red["core_clique_mu"]}/{red["core_order"]}'
+                red["active_terms"]=[label for label,v in (("one component or transversal",red["core_mu"]),("repeated clique",red["multiplicity"]*red["core_clique_mu"])) if v==k]
         if red:
             props["category"]=red["kind"]
             props["core_names"]=names.get(red["core_canonical"],[])
@@ -331,11 +396,15 @@ def main():
         groups.append(props)
     require(len(seen)==len(raw),"complement grouping incomplete")
     hits,tested=product_models(targets,small,names)
+    cover_hits,cover_tested=three_layer_models(targets,small,names) if a.boundary else ({},0)
     for r in groups:
         r["products"]=hits.get(r["canonical"],[])
+        if a.boundary:r["three_layer_models"]=cover_hits.get(r["canonical"],[])
         if r["category"]=="imprimitive core":
             profiles=r["block_profiles"]
-            if r["products"]:r["structural_group"]="exact relation-table product"
+            if a.boundary and any(t["family"]=="generalized three-layer clique cover" for t in r["three_layer_models"]):r["structural_group"]="generalized three-layer clique cover"
+            elif a.boundary and any(t["homogeneous_layer"] for t in r["three_layer_models"]):r["structural_group"]="homogeneous three-layer extension"
+            elif r["products"]:r["structural_group"]="exact relation-table product"
             elif any(p["block_size"]==3 and p["matching_alignment"] is True for p in profiles):r["structural_group"]="aligned 3-point fibres"
             elif any(p["block_size"]==3 and p["matching_alignment"] is False for p in profiles):r["structural_group"]="twisted 3-point fibres"
             elif any(p["block_size"]==3 for p in profiles):r["structural_group"]="other 3-point fibres"
@@ -345,7 +414,7 @@ def main():
         elif r["category"]=="primitive":r["structural_group"]="primitive"
         else:r["structural_group"]=r["category"]
     full=[r for r in groups if r["complete_order"]];partial=[r for r in groups if not r["complete_order"]]
-    result={"schema":"eppa-strict-third-structural-v1","scan":scan,"tested_product_models":tested,
+    result={"schema":"eppa-exact-third-structural-v1" if a.boundary else "eppa-strict-third-structural-v1","scan":scan,"tested_product_models":tested,"tested_three_layer_models":cover_tested,
             "full_pairs":len(full),"partial_pairs":len(partial),
             "full_groups":dict(Counter(r["structural_group"] for r in full)),
             "partial_groups":dict(Counter(r["structural_group"] for r in partial)),"cases":groups}
@@ -357,6 +426,10 @@ def main():
         if r["reduction"]:
             q=r["reduction"];name=(r.get("core_names") or [f"VT({q['core_order']})"])[0]
             return f"{q['kind']} ×{q['multiplicity']} of {name}"
+        if a.boundary and r.get("three_layer_models"):
+            t=next((x for x in r["three_layer_models"] if x["family"]=="generalized three-layer clique cover"),r["three_layer_models"][0])
+            if t["family"]=="generalized three-layer clique cover":return f"Three-cover C3({t['s']},{t['t']};{t['X']},{t['Y']})"
+            if t["base_names"]:return "Three layers of "+t["base_names"][0]
         if r["products"]:
             t=r["products"][0]
             if all(t["factor_names"]):return t["kind"]+" of "+" and ".join(x[0] for x in t["factor_names"])
@@ -372,9 +445,9 @@ def main():
             elif p:details+="; "+", ".join(f"{z['blocks']}×{z['block_size']}" for z in p)
             out.append(f"| [{esc(label(r))}]({r['link']}) ([complement]({r['complement_link']})) | {r['order']} | {r['degree']} | {r['maximum']} | {esc(details)} |")
         return out
-    report=["# Strict one-third census","",
+    report=["# Exact one-third census" if a.boundary else "# Strict one-third census","",
             "Complete ordinary EPPA census through order 37, with a separately labelled partial order-38 scan.",
-            "The maximum is over all inclusion-maximal EPPA selections, not just the existence of some smaller selection. All comparisons use 3 mu > n and 2 mu < n.",
+            "The maximum is over all inclusion-maximal EPPA selections, not just the existence of some smaller selection. "+("The boundary criterion is 3 mu = n." if a.boundary else "All comparisons use 3 mu > n and 2 mu < n."),
             "Complement pairs are counted once; self-complementary graphs also count once. No classification or minimal-obstacle sidecars are required.",
             "","## Counts by order","","| Order | Covered graphs | Strict band | Connected and co-connected | Primitive among these | Exactly one-third |","|---|---:|---:|---:|---:|---:|"]
     for s in scan["counts"]:
@@ -382,10 +455,12 @@ def main():
     report+=["","## Structural census","",f"Complete-order complement classes: **{len(full)}**; partial-order complement classes: **{len(partial)}**.",
              "Exact component and twin reductions were checked against smaller complete census records. Relation-table products are exact isomorphism identifications, not yet universal parameter theorems. Block profiles give all invariant systems, regular cross-block valencies, matching alignment/holonomy, and the maximum-selection intersection sizes in census.json.",
              "A residual case is unclassified, not a proved sporadic. Primitive graphs may belong to infinite primitive families.", ""]
+    if a.boundary:
+        report+=["All three-layer recognitions are exact graph isomorphisms. The simultaneous lift proves the lower bound for homogeneous layers; equality for arbitrary parameters remains to be proved.",""]
     for key in sorted(result["full_groups"]):
         report+=["### "+key+f" ({result['full_groups'][key]} complement classes)",""]+table([r for r in full if r["structural_group"]==key])+[""]
     if partial:report+=["## Additional partial order 38 cases","",*table(partial),""]
-    report+=["## Completeness limitations","","The finite census is exhaustive for the specified orders. Infinite-family recognition is a separate mathematical problem. Exact models establish membership, not automatic EPPA for all parameters. Missing orders and unexamined order-38 graphs cannot be treated as negatives. The exactly-one-third boundary is counted separately and not classified in this report.",""]
+    report+=["## Completeness limitations","","The finite census is exhaustive for the specified orders. Infinite-family recognition is a separate mathematical problem. Exact models establish membership, not automatic equality for all parameters. Missing orders cannot be treated as negatives. "+("All boundary records are reconstructed; candidate constructions still need parameter-wise upper bounds." if a.boundary else "The exactly-one-third boundary is counted separately and not classified in this report."),""]
     (a.out/"README.md").write_text("\n".join(report),encoding="utf-8")
     print("THIRD_STRUCTURAL_REPORT",json.dumps({k:v for k,v in result.items() if k not in ("cases","scan")}),flush=True)
 if __name__=="__main__":main()

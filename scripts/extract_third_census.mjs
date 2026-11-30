@@ -10,7 +10,9 @@ import {unpackRecord} from '../webapp/compact-catalogue.mjs';
 import {unpackPair} from '../webapp/compact-pairs.mjs';
 import {primitiveAction} from '../webapp/compact-primitive.mjs';
 import {fileURLToPath} from 'node:url';
-const [site,partial,out]=process.argv.slice(2);
+const [site,partial,out,mode='strict']=process.argv.slice(2);
+assert(['strict','boundary'].includes(mode));
+const wantedRatio=(k,n)=>mode==='strict'?3*k>n&&2*k<n:3*k===n;
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const read=async p=>JSON.parse(await fs.readFile(p,'utf8'));
 const legacy=await read(path.join(site,'catalogue/index.json'));
@@ -45,18 +47,18 @@ for(const o of orders){
   assert.equal(m.records,o.hosts);assert.equal(m.order,n);assert.equal(s.records,o.hosts);assert.equal(m.source_sha256,o.sha256);assert.equal(s.source_sha256,o.sha256);
   const index=await payload(folder,m.index);assert.equal(index.length,5*o.hosts);
   const bins={},ids=[],want=new Set();
-  let band=0,both=0,prim=0,boundary=0,half=0,below=0;
+  let band=0,both=0,prim=0,boundary=0,half=0,below=0,boundaryBoth=0,boundaryPrim=0;
   for(let i=0;i<o.hosts;i++){
     const [k,minimum,flags,cm,d]=index.subarray(5*i,5*i+5);
     assert(minimum===1&&(flags&1)&&k>0&&k<=n&&d<n);
     bins[k]=(bins[k]||0)+1;
-    if(3*k===n)boundary++;
+    if(3*k===n){boundary++;if((flags&6)===6){boundaryBoth++;if(flags&8)boundaryPrim++;}}
     if(2*k>=n)half++;
     if(3*k<n)below++;
     if(3*k>n&&2*k<n){
       band++;if((flags&6)===6){both++;if(flags&8)prim++;}
-      ids.push(i);want.add(Math.floor(i/m.chunkSize));
     }
+    if(wantedRatio(k,n)){ids.push(i);want.add(Math.floor(i/m.chunkSize));}
     if(n<=19)want.add(Math.floor(i/m.chunkSize));
   }
   assert.equal(band+boundary+half+below,o.hosts);
@@ -78,13 +80,14 @@ for(const o of orders){
       }
     }
   }
-  assert.equal(emitted,band);if(n<=19)assert.equal(smallEmitted,o.hosts);
-  counts.push({order:n,records:o.hosts,complete:true,strict:band,strict_both:both,strict_primitive_both:prim,boundary,at_least_half:half,below_third:below,maximum_histogram:bins,source_sha256:o.sha256,decoded_chunks:want.size});
+  assert.equal(emitted,mode==='strict'?band:boundary);if(n<=19)assert.equal(smallEmitted,o.hosts);
+  counts.push({order:n,records:o.hosts,complete:true,strict:band,strict_both:both,strict_primitive_both:prim,boundary,boundary_both:boundaryBoth,boundary_primitive_both:boundaryPrim,at_least_half:half,below_third:below,maximum_histogram:bins,source_sha256:o.sha256,decoded_chunks:want.size});
   console.log('THIRD_SCAN_ORDER',JSON.stringify(counts.at(-1)));
 }
 // A pinned partial order is not promoted to full coverage. Read every stored
 // record and retain exactly the same strict positive filter, no extrapolation.
 if(partial!=='-'){
+  assert.equal(mode,'strict','partial scan implemented only for strict ratios');
   const s=await read(path.join(partial,'summary.json')),n=s.order;
   assert.equal(n,38);assert.equal(s.complete,false);
   const seen=new Set(),degreeCounts={},bins={};let records=0,completed=0,strict=0,both=0,prim=0,boundary=0,half=0,below=0;
@@ -121,7 +124,7 @@ function checkComplement(rows){
   for(const a of rows){const b=map.get(a.record.complement_graph6);assert(b,'missing complement candidate');assert.equal(b.maximum,a.maximum);assert.equal(b.primitive,a.primitive);assert.equal(b.both,a.both);}
 }
 checkComplement(candidates);checkComplement(partialCandidates);
-await fs.writeFile(path.join(out,'scan.json'),JSON.stringify({schema:'eppa-strict-third-scan-v1',counts,complete_orders:37,complete_graphs:2906365,strict_count:candidates.length,partial_strict_count:partialCandidates.length},null,2)+'\n');
+await fs.writeFile(path.join(out,'scan.json'),JSON.stringify({schema:mode==='strict'?'eppa-strict-third-scan-v1':'eppa-exact-third-scan-v1',mode,counts,complete_orders:37,complete_graphs:2906365,...(mode==='strict'?{strict_count:candidates.length,partial_strict_count:partialCandidates.length}:{boundary_count:candidates.length})},null,2)+'\n');
 await fs.writeFile(path.join(out,'candidates.jsonl'),[...candidates,...partialCandidates].map(x=>JSON.stringify(x)+'\n').join(''));
 await fs.writeFile(path.join(out,'small.jsonl'),small.map(x=>JSON.stringify(x)+'\n').join(''));
 console.log('THIRD_SCAN_COMPLETE',JSON.stringify({complete:candidates.length,partial:partialCandidates.length,small:small.length}));
