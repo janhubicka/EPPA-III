@@ -36,10 +36,10 @@ def three_axes(cases):
                 models.append((T.code(G),dict(dimensions=dims,difference_masks=rel,degree_formula="+".join("*".join(str(dims[i]-1) for i in range(3) if q>>i&1) for q in rel))))
             if not models:continue
             rows=C.index([s for s,_ in models]);tested+=len(rows)
-            for (s,m),r in zip(models,rows):
+            for (s,model),r in zip(models,rows):
                 assert r["graph6"]==s
                 cc=r["canonical"]
-                if cc in ds[2*r["edges"]//n]:hits[cc].append({**m,"model_graph6":s})
+                if cc in ds[2*r["edges"]//n]:hits[cc].append({**model,"model_graph6":s})
     return hits,tested
 
 def main():
