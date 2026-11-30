@@ -153,7 +153,7 @@ export function mountGraphEditor({query,onChange=()=>{}}){
       const t=el('text',{x:200,y:130,'text-anchor':'middle',fill:'#64757b','font-size':13});
       t.textContent='No valid query graph';svg.append(t);renderMatrix();return;
     }
-    const routes=routeGraphEdges(P,edgeList(A),{radius:r,bounds:[0,0,400,260],fast:!!drag});
+    const r=n>18?6:9,routes=routeGraphEdges(P,edgeList(A),{radius:r,bounds:[0,0,400,260],fast:!!drag});
     for(const route of routes){
       const {u,v}=route,p=P[u],q=P[v];
       const shape=route.curved?'path':'line',geometry=route.curved?{d:route.path,fill:'none'}:{x1:p.x,y1:p.y,x2:q.x,y2:q.y};
@@ -164,7 +164,7 @@ export function mountGraphEditor({query,onChange=()=>{}}){
       }
     }
     for(const v of vertices(A)){
-      const p=P[v],active=v===first,r=n>18?6:9;
+      const p=P[v],active=v===first;
       const node=el('circle',{cx:p.x,cy:p.y,r,fill:active?'#176b61':'#fff',stroke:active?'#176b61':'#346d65','stroke-width':active?3:1.8,'data-editor-v':v,tabindex:0,role:'button','aria-label':'Vertex '+v,'aria-pressed':String(active)});
       svg.append(node);
       const label=el('text',{x:p.x,y:p.y+r+11,'text-anchor':'middle','pointer-events':'none',fill:'#425b60','font-size':10});

@@ -1,0 +1,42 @@
+name: EPPA one-third family refinement
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/third-boundary-summary-request.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-third-boundary-census
+  cancel-in-progress: false
+jobs:
+  refine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch exact boundary report and build graph-index
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/third-boundary-summary-request.json"))["report_commit"])')
+          git fetch --depth=1 origin refs/heads/eppa-exact-third-census-data
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          git worktree add --detach /tmp/eppa-boundary "$BASE"
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+      - name: Recognize three-coordinate families and verify block lemma
+        run: python scripts/summarize_third_boundary.py /tmp/eppa-boundary /tmp/eppa-boundary
+      - name: Append small family summary to verified report
+        run: |
+          set -euo pipefail
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          BASE=$(git -C /tmp/eppa-boundary rev-parse HEAD)
+          git -C /tmp/eppa-boundary add family-summary.json three-axis-matches.json
+          git -C /tmp/eppa-boundary commit -m "Refine exact one-third family census from $GITHUB_SHA"
+          git -C /tmp/eppa-boundary push --force-with-lease="refs/heads/eppa-exact-third-census-data:$BASE" origin HEAD:refs/heads/eppa-exact-third-census-data
