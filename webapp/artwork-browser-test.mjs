@@ -29,6 +29,27 @@ const assets=[
     "w": 1200,
     "h": 676,
     "page": "half-size.html"
+  },
+  {
+    "name": "rehorek-obstacles.webp",
+    "digest": "6d72212f7f50db15171e396fe5535258203573657b92e5c297ce12cf7fd486b1",
+    "w": 1200,
+    "h": 675,
+    "page": "obstacles.html"
+  },
+  {
+    "name": "rehorek-coherence.webp",
+    "digest": "c0addec37db5e3e1a6e42932da60371715a3c3a9f9fc31abe0c21b640b160f9b",
+    "w": 761,
+    "h": 488,
+    "page": "obstacles.html"
+  },
+  {
+    "name": "rehorek-tours.webp",
+    "digest": "ce978d875eeb742b9de88bebb0cd6876f38a7378d5de6454f2c0a5c24a3aba10",
+    "w": 841,
+    "h": 485,
+    "page": "tours.html"
   }
 ];
 const browser=await chromium.launch({headless:true});
@@ -45,6 +66,10 @@ try{
     await img.evaluate(i=>i.decode());
     assert.deepEqual(await img.evaluate(i=>[i.naturalWidth,i.naturalHeight]),[a.w,a.h],a.name);
     assert.equal(await img.locator('..').getAttribute('href'),a.name);
+    if(a.name==='rehorek-coherence.webp'){
+      assert.equal(await img.locator('xpath=ancestor::section').getAttribute('id'),'coherent-eppa');
+      assert.match(await page.locator('#coherent-eppa .lesson-equation').innerText(),/r̂ = q̂ ∘ p̂/);
+    }
     assert(await img.isVisible(),a.name);
     const response=await page.request.get(root+a.name);
     assert(response.ok(),a.name);

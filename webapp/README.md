@@ -403,10 +403,13 @@ layout, actual search links and fail-closed handling of mismatched data.
 
 The educational pages use separate AI-generated editorial illustrations:
 the extension-cord workshop and optional blackboard on the EPPA page,
-the classification studio on the theorem page, and the pigeonhole
-scene on the half-size page. WebP images are kept locally in the
-site repository (1200 pixels wide) and can be opened at their full
-resolution. Captions distinguish the metaphors from mathematically
+the classification studio on the theorem page, the pigeonhole
+scene on the half-size page, the detective and coherence workshop on
+the obstacles page, and the museum guide on the guided tours page.
+WebP images are kept locally in the site repository (761–1200 pixels
+wide) and can be opened at their full available resolution. The
+coherence workshop is accompanied by the definition of a coherent
+assignment and links to the two existing catalogue examples. Captions distinguish the metaphors from mathematically
 verified graph drawings; all exact diagrams, graph6 data, selection
 links and proofs are unchanged. The illustrated cards are not
 certified graph specimens. No new external service is required.

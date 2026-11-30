@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EPPA obstacles · EPPA III</title>
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
-<link rel="stylesheet" href="style.css?v=obstacles-1">
+<link rel="stylesheet" href="style.css?v=rehorek-lessons-2">
 </head>
 <body class="lesson-page">
 <main class="theorem-main">
   <nav class="theorem-nav" aria-label="Page navigation"><a href="index.html">← EPPA witness database</a><a href="eppa.html">What is EPPA?</a><a href="half-size.html">Why one half?</a><a href="classification.html">Theorem 1.2</a><a href="tours.html">Guided tours</a></nav>
-  <div class="lesson-hero">
+  <div class="lesson-hero lesson-hero-illustrated">
     <div><p class="eyebrow">EPPA III · An illustrated guide</p><h1>When symmetries get stuck</h1><p class="theorem-subtitle">Understanding EPPA obstacles</p><p>Sometimes a small graph contains a partial automorphism that cannot extend to the surrounding graph. Sometimes just moving to a different induced copy fixes the problem. The distinction is worth exploring.</p></div>
-    <figure class="lesson-mascot"><img src="rehorek.webp" width="800" height="800" alt="Řehořek at the EPPA research desk"><figcaption>Řehořek investigates.</figcaption></figure>
+    <figure class="lesson-mascot lesson-art"><a href="rehorek-obstacles.webp" target="_blank" rel="noopener" aria-label="View full illustration: Detective Řehořek compares two highlighted graph cards, assisted by a hedgehog witness and a sleeping cat."><img src="rehorek-obstacles.webp" width="1200" height="675" alt="Detective Řehořek compares two highlighted graph cards, assisted by a hedgehog witness and a sleeping cat." decoding="async"></a><figcaption>The hedgehog is a witness. Whether it is an EPPA witness is still under investigation. The cartoon sets the scene; the exact cycle examples below provide the evidence. <span class="art-full-size">· Click for full size</span></figcaption></figure>
   </div>
   <section class="panel lesson-section" id="definition">
     <p class="eyebrow">The rulebook</p><h2>Two kinds of EPPA obstacle</h2>
@@ -66,7 +66,18 @@
     <p>If G contains an induced copy of a failing subgraph at the same vertices in H, then H cannot be an EPPA witness for G: a partial automorphism of that subgraph is also a partial automorphism of G. Conversely, any failing induced subgraph of a finite H contains an inclusion-minimal failing induced subgraph. The minimal obstacle list therefore determines all failing selections.</p>
     <p>The catalogue records these minimal obstacles up to automorphisms of H. A strict type can be displayed by itself, while an embedding-sensitive obstacle must be shown at its particular vertices in H. The green alternative in the inspector shows a known good copy of the same abstract graph.</p>
     <div class="lesson-next"><a href="index.html?host=EEh_"><strong>Explore C₆'s minimal obstacles →</strong><span>See the strict forbidden type in the complete catalogue entry.</span></a><a href="index.html?host=FCp%60_"><strong>Explore C₇'s minimal obstacles →</strong><span>Use the green-copy control to compare the embeddings.</span></a></div>
-    <p class="small muted">This concerns ordinary EPPA. Coherent EPPA is a stronger condition and may have different obstructions.</p>
+    <p class="small muted">This concerns ordinary EPPA. <a href="#coherent-eppa">Coherent EPPA</a> is a stronger condition and may have different obstructions.</p>
+  </section>
+  <section class="panel lesson-section" id="coherent-eppa">
+    <div class="lesson-hero lesson-hero-illustrated coherence-hero">
+      <div><p class="eyebrow">A stronger demand</p><h2>When extensions must work together</h2><p>Ordinary EPPA lets us find an extension for each partial automorphism separately. Coherent EPPA asks for a single choice of extensions that also respects composition.</p></div>
+      <figure class="lesson-mascot lesson-art"><a href="rehorek-coherence.webp" target="_blank" rel="noopener" aria-label="View full illustration: Řehořek examines gears that each pass inspection individually but fail to compose."><img src="rehorek-coherence.webp" width="761" height="488" alt="Řehořek examines gears that each pass inspection individually but fail to compose." decoding="async"></a><figcaption>Individual components: passed. Assembly: not passed. The machine has declined to compose. The gears are a metaphor, not a mathematical certificate. <span class="art-full-size">· Click for full size</span></figcaption></figure>
+    </div>
+    <p>More precisely, for an EPPA pair (G, H), choose an automorphism p̂ of H extending each partial automorphism p of G. The choice is <strong>coherent</strong> if for every triple of partial automorphisms p: G[A] → G[B], q: G[B] → G[C], and r = q ∘ p: G[A] → G[C], we have</p>
+    <p class="lesson-equation">r̂ = q̂ ∘ p̂.</p>
+    <p>The domain of q must be exactly the image of p in such a triple. The equality concerns automorphisms of the entire graph H. Even when every map has an extension, the extensions might not admit a coherent simultaneous choice.</p>
+    <div class="lesson-next"><a href="index.html?host=Ms_%3F%3F%40eTPeHWJOF_%3F&amp;vertices=0%2C1%2C2%2C8"><strong>Ordinary EPPA, but not coherent EPPA →</strong><span>Inspect the induced C₄ in the 14-vertex example and compare the two checks.</span></a><a href="index.html?host=UsaCCA%3F_C%3F%3F%3F%5E%7C%5EzNzb%7Cw%5E%5E%40z%7BBnwB%5Ew%40%5E%7B%3FN~%3F%3F"><strong>Compare the 22-vertex crown graph →</strong><span>Explore its coherent extensions and block systems.</span></a></div>
+    <p class="small muted">An unresolved bounded coherence check is not a negative certificate.</p>
   </section>
   <footer><a href="index.html">Return to the catalogue</a> · <a href="eppa.html">EPPA introduction</a> · <a href="half-size.html">Why one half?</a> · <a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#eppa-obstacles">Technical definitions</a>. All graph diagrams use exact catalogue graph6 data.</footer>
 </main>

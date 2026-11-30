@@ -318,3 +318,8 @@ button.graph-reset:hover{color:var(--accent);background:#edf6f0}
 .lesson-art-detail summary{cursor:pointer;color:var(--accent);font-weight:650;font-size:13px}
 .lesson-art-wide{max-width:820px;margin:14px auto 2px}
 @media(max-width:720px){.lesson-hero-illustrated{grid-template-columns:minmax(0,1fr);gap:14px}.lesson-hero-illustrated .lesson-art{width:100%;justify-self:stretch}.lesson-art-detail{padding:9px 11px}}
+
+/* Keep the illustrated lessons readable on small phone screens. */
+.coherence-hero{margin-bottom:12px}
+.coherence-hero h2{margin-top:5px}
+@media(max-width:420px){.lesson-section,.theorem-family,.theorem-statement{overflow-wrap:anywhere}.lesson-section button,.theorem-family button{max-width:100%;white-space:normal}.lesson-art{min-width:0;width:100%}.lesson-graphs,.ratio-demo-grid,.obstacle-pair,.obstacle-definition-grid{grid-template-columns:minmax(0,1fr)}}

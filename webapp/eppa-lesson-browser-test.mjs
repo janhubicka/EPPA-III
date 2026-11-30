@@ -10,7 +10,10 @@ const root='http://127.0.0.1:8765/';
 try{
   await page.goto(root+'eppa.html');
   await page.waitForSelector('[data-lesson="cycle"] [data-vertex]');
-  assert(await page.locator('.lesson-mascot img').evaluate(img=>img.complete&&img.naturalWidth>0));
+  const heroImage=page.locator('.lesson-hero .lesson-mascot img');
+  assert.equal(await heroImage.count(),1);
+  await heroImage.evaluate(img=>img.decode());
+  assert(await heroImage.evaluate(img=>img.complete&&img.naturalWidth>0));
   assert.equal(await page.locator('h1').textContent(),'Small symmetries, big extensions');
   assert(!/\b(?:hosts?|occupancy|occupancies)\b/i.test(await page.locator('body').innerText()));
   assert((await page.locator('#whats-next').innerText()).includes('|G| / |H|'));
