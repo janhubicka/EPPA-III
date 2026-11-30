@@ -2,7 +2,7 @@ import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinim
 import {mountGraphEditor} from './graph-editor.mjs';
 import {NamedGraphs,graphLayout,PaperLayouts} from './layouts.mjs?v=manuscript-layouts-1';
 import {loadShardIndex,exactRecord,loadStorage,readDataJSON} from './catalogue-io.mjs';
-import {loadCompactRegistry,canBrowseCompact,compactBrowse,lookupCompactRecord} from './compact-browse.mjs';
+import {loadCompactRegistry,canBrowseCompact,compactBrowse,lookupCompactRecord,loadOrdinaryExtension} from './compact-browse.mjs';
 import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs?v=manuscript-notation-1';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
@@ -377,7 +377,8 @@ async function loadHostFacts(record,token){
     if(!meta)throw Error('Missing witness properties');
     setText('hostFacts',[meta.connected?'Connected':'Disconnected',meta.coconnected?'connected complement':'disconnected complement',meta.primitive?'primitive':'imprimitive',meta.homogeneous?'homogeneous':'nonhomogeneous'].join(' · '));
     if(!state.blockError&&meta.primitive!==(state.blockSystems.length===0)){state.blockError='Catalogue primitivity disagrees with computed block systems.';updateBlockControls();renderGraph();renderObstacle();}
-    setText('obstacleCount',meta.obstacle_count+' minimal orbit'+(meta.obstacle_count===1?'':'s'));$('jumpObstacles').textContent='Obstacles ('+meta.obstacle_count+')';
+    if(meta.obstacle_count===null){setText('obstacleCount','Not published for this order');$('jumpObstacles').textContent='EPPA obstacles (not published)';}
+    else{setText('obstacleCount',meta.obstacle_count+' minimal orbit'+(meta.obstacle_count===1?'':'s'));$('jumpObstacles').textContent='Obstacles ('+meta.obstacle_count+')';}
   }catch(e){if(token===loadGeneration)setText('hostFacts','Witness properties unavailable.');}
 }
 async function loadObstacles(){
@@ -386,6 +387,7 @@ async function loadObstacles(){
   $('obstacleDetail').hidden=true;setText('obstaclesStatus','Loading exact minimal obstacle orbits…');
   try{
     const meta=state.active?.compactFacts??(await sidecar(filterCache,'filters',r.order))[r.host_graph6];
+    if(meta?.obstacle_count===null)throw Error('Minimal-obstacle analysis is not yet published for this order. The ordinary EPPA census is complete.');
     if(!meta||!meta.obstacle_shard)throw Error('Missing obstacle shard');
     const data=(await sidecar(obstacleCache,'obstacles',r.order,meta.obstacle_shard))[r.host_graph6];
     if(token!==obstacleToken||state.active?.record.host_graph6!==r.host_graph6)return;
@@ -781,19 +783,33 @@ try{
   packed=await loadStorage(base);
   try{const names=await readDataJSON(new URL('named-graphs.json',location.href),packed);if(names.schema==='eppa-named-graphs-v1')namedGraphs=new NamedGraphs(names);}catch{}
   try{paperLayouts=new PaperLayouts(await readJSON(new URL('paper-layouts.json',location.href),{cache:'no-cache'}));}catch{}
-  const manifest=await readJSON(base+'/index.json',{cache:'no-cache'}),total=manifest.orders.reduce((a,r)=>a+r.hosts,0),done=manifest.orders.reduce((a,r)=>a+(r.statuses.complete||0),0);
-  const meta=await readJSON(analysisBase+'/index.json',{cache:'no-cache'}),both=meta.orders.reduce((a,r)=>a+r.both_connected,0);
-  const ns=manifest.orders.map(r=>r.order);
+  const legacy=await readJSON(base+'/index.json',{cache:'no-cache'});
+  const meta=await readJSON(analysisBase+'/index.json',{cache:'no-cache'});
+  let manifest=legacy,ordinary=[],ns=manifest.orders.map(r=>r.order);
   if(!ns.length||ns.some((n,i)=>!Number.isInteger(n)||n<1||n>MAX_CATALOGUE_ORDER||(i&&n<=ns[i-1]))||
       JSON.stringify(ns)!==JSON.stringify(meta.orders.map(r=>r.order)))throw Error('Inconsistent catalogue order coverage.');
-  browserShards=await loadShardIndex(base,manifest);
-  try{compactRegistry=await loadCompactRegistry(location.href,manifest);}catch(e){console.warn('Compact catalogue not available; using verified legacy search',e.message);}
+  browserShards=await loadShardIndex(base,legacy);
+  try{
+    const extra=await loadOrdinaryExtension(location.href,legacy);
+    const combined={...legacy,orders:[...legacy.orders,...extra].sort((a,b)=>a.order-b.order)};
+    const registry=await loadCompactRegistry(location.href,combined);
+    if(extra.some(o=>!registry?.orders[o.order]))throw Error('Missing ordinary compact order');
+    // Extra orders have no legacy full-record file. Never advertise them
+    // unless the compact registry is consistent with their exact coverage.
+    ordinary=extra;manifest=combined;compactRegistry=registry;
+  }catch(e){
+    console.warn('Compact catalogue not available; using verified legacy search',e.message);
+    compactRegistry=null;ordinary=[];manifest=legacy;
+  }
+  ns=manifest.orders.map(r=>r.order);
+  const total=manifest.orders.reduce((a,r)=>a+r.hosts,0),done=manifest.orders.reduce((a,r)=>a+(r.statuses.complete||0),0);
+  const both=meta.orders.reduce((a,r)=>a+r.both_connected,0)+ordinary.reduce((a,r)=>a+r.both_connected,0);
   availableOrders=ns;catalogueLimit=ns.at(-1);catalogueHosts=Object.fromEntries(manifest.orders.map(o=>[o.order,o.hosts]));catalogueReady=true;
   const gaps=Array.from({length:catalogueLimit},(_,i)=>i+1).filter(n=>!ns.includes(n));
   $('min').max=String(catalogueLimit);$('max').max=String(catalogueLimit);
   if(!$('limitOrder').checked){$('min').value=String(ns[0]);$('max').value=String(catalogueLimit);}
   syncLimitControls();updateQueryRangeHint();
-  setText('coverage',both.toLocaleString()+' connected & co-connected · '+done.toLocaleString()+' / '+total.toLocaleString()+' witnesses total · orders '+orderRanges(ns)+(gaps.length?' · missing '+orderRanges(gaps):''));
+  setText('coverage',both.toLocaleString()+' connected & co-connected · '+done.toLocaleString()+' / '+total.toLocaleString()+' witnesses total · orders '+orderRanges(ns)+(gaps.length?' · missing '+orderRanges(gaps):'')+(ordinary.length?' · classification and obstacles not published for '+orderRanges(ordinary.map(o=>o.order)):''));
   try{
     const meta=await readJSON(new URL('site-meta.json',location.href));
     setText('snapshot','Catalogue snapshot: '+meta.catalogue_commit.slice(0,12)+'.');

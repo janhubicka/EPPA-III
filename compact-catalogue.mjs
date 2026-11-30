@@ -67,4 +67,36 @@ function scanIndex(index,q){
   for(let i=0;i<index.length/5;i++){const s=screen(index,i,q);counts[s]++;if(s==="match"||s==="candidate")ids.push(i);}
   return {counts,ids};
 }
-export {graphOrder,inducedCode,encodeSelection,decodeSelection,packRecord,unpackRecord,filterEntry,screen,scanIndex};
+// A result set is a union of intervals of row identifiers. The index
+// is sorted by filter properties, so ordinary browse queries typically
+// need very few intervals, even if millions of graphs match.
+function scanIndexRuns(index,q){
+  require(index instanceof Uint8Array&&index.length%5===0,"bad index");
+  const counts={match:0,candidate:0,negative:0,excluded:0,unknown:0},runs=[];
+  let i=0,total=0;
+  const n=index.length/5;
+  while(i<n){
+    const p=i*5;let end=i+1;
+    // All current screen decisions depend only on the first four bytes.
+    // Valency is stored in byte five but not a filter in this query path.
+    while(end<n){const j=end*5;if(index[j]!==index[p]||index[j+1]!==index[p+1]||index[j+2]!==index[p+2]||index[j+3]!==index[p+3])break;end++;}
+    const s=screen(index,i,q),length=end-i;counts[s]+=length;
+    if(s==="match"||s==="candidate"){
+      const k=runs.length-3;
+      if(k>=0&&runs[k]+runs[k+1]===i)runs[k+1]+=length;
+      else runs.push(i,length,total);
+      total+=length;
+    }
+    i=end;
+  }
+  return {counts,runs:Uint32Array.from(runs),total};
+}
+function indexAt(runs,offset){
+  require(runs instanceof Uint32Array&&runs.length%3===0&&Number.isSafeInteger(offset)&&offset>=0,"bad result range");
+  let lo=0,hi=runs.length/3;
+  while(lo<hi){const m=(lo+hi)>>>1;if(runs[3*m+2]<=offset)lo=m+1;else hi=m;}
+  const p=3*(lo-1);
+  require(p>=0&&offset-runs[p+2]<runs[p+1],"result offset outside range");
+  return runs[p]+offset-runs[p+2];
+}
+export {graphOrder,inducedCode,encodeSelection,decodeSelection,packRecord,unpackRecord,filterEntry,screen,scanIndex,scanIndexRuns,indexAt};

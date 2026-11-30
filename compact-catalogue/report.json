@@ -716,6 +716,24 @@
       "halfConnectedMatches": 0,
       "legacyParseAndFilterMs": 179.08095799999865,
       "indexGzipRoundtripAndScanMs": 0.8116750000008324
+    },
+    {
+      "order": 32,
+      "graphs": 677402,
+      "scope": "ordinary-eppa-complete",
+      "source_commit": "8746b94d1d6e32cea16b17c0915deecf442a6066",
+      "detailsBytes": 85877156,
+      "indexBytes": 55041,
+      "lookupBytes": 4958545
+    },
+    {
+      "order": 34,
+      "graphs": 132580,
+      "scope": "ordinary-eppa-complete",
+      "source_commit": "c13a78cc9df994858f4d31ac2ce81e3ea03ed347",
+      "detailsBytes": 13884594,
+      "indexBytes": 10064,
+      "lookupBytes": 929756
     }
   ]
 }

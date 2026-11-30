@@ -1,0 +1,27 @@
+{
+  "schema": "eppa-ordinary-extension-v1",
+  "orders": [
+    {
+      "order": 32,
+      "hosts": 677402,
+      "complete": true,
+      "scope": "ordinary-eppa-complete",
+      "sha256": "9d1288f1aa10c4f293339bc0c9911922ed6e4ec36c8fa6050ca706f202a0d8ac",
+      "source_commit": "8746b94d1d6e32cea16b17c0915deecf442a6066",
+      "both_connected": 676830,
+      "classification": "unavailable",
+      "obstacles": "unavailable"
+    },
+    {
+      "order": 34,
+      "hosts": 132580,
+      "complete": true,
+      "scope": "ordinary-eppa-complete",
+      "sha256": "6b0a8cdad9a596ba27ea32049de3b4bd3c6f42aa30f20a44f42a5638d59c4511",
+      "source_commit": "c13a78cc9df994858f4d31ac2ce81e3ea03ed347",
+      "both_connected": 132506,
+      "classification": "unavailable",
+      "obstacles": "unavailable"
+    }
+  ]
+}
