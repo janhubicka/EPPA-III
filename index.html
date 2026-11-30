@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EPPA witness database · Graphs with small EPPA witnesses</title>
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
-<link rel="stylesheet" href="style.css?v=landing-1">
+<link rel="stylesheet" href="style.css?v=coverage-1">
 </head>
 <body data-notation="GH">
-<header><div class="header-copy"><p class="eyebrow">EPPA III · Research companion</p><h1>EPPA witness database</h1><p class="lede">Explore pairs (G, H), where H is a vertex-transitive EPPA witness for the graph G. Browse all published witnesses, or narrow the search to a mathematical question.</p><nav class="reference-links" aria-label="Mathematical background"><a href="eppa.html">What is EPPA?</a><a href="classification.html">Theorem 1.2</a><a href="half-size.html">Why one half?</a><a href="obstacles.html">EPPA obstacles</a><a href="tours.html">Guided tours</a><a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a></nav><p class="small muted">Companion to <em>Graphs with small EPPA witnesses</em> (forthcoming), by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička.</p></div><figure class="mascot"><img src="rehorek.png" alt="Řehořek, the group's AI research mascot"><figcaption>Web interface by Řehořek<br><span>AI-assisted research companion</span></figcaption></figure></header>
+<header><div class="header-copy"><p class="eyebrow">EPPA III · Research companion</p><h1>EPPA witness database</h1><p class="lede">Explore pairs (G, H), where H is a vertex-transitive EPPA witness for the graph G. Browse all published witnesses, or narrow the search to a mathematical question.</p><nav class="reference-links" aria-label="Mathematical background"><a href="eppa.html">What is EPPA?</a><a href="classification.html">Theorem 1.2</a><a href="half-size.html">Why one half?</a><a href="obstacles.html">EPPA obstacles</a><a href="tours.html">Guided tours</a><a href="coverage.html">Census coverage</a><a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a></nav><p class="small muted">Companion to <em>Graphs with small EPPA witnesses</em> (forthcoming), by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička.</p></div><figure class="mascot"><img src="rehorek.png" alt="Řehořek, the group's AI research mascot"><figcaption>Web interface by Řehořek<br><span>AI-assisted research companion</span></figcaption></figure></header>
 <main id="mainContent">
 <section class="landing-explore" id="landingExplore" aria-labelledby="landingExploreTitle">
   <div class="landing-section-head">
@@ -37,7 +37,7 @@
   </div>
 </section>
 <section class="panel search-panel" id="catalogueSearch" tabindex="-1" aria-label="Catalogue search">
-  <div class="section-head catalogue-heading"><h2>Catalogue search</h2><span id="coverage" class="muted">Loading coverage…</span></div>
+  <div class="section-head catalogue-heading"><h2>Catalogue search</h2><div class="catalogue-coverage"><span id="coverage" class="muted">Loading coverage…</span><a id="coverageLink" href="coverage.html">Coverage &amp; reproducibility →</a></div></div>
   <div class="catalogue-intro"><p>Browse all published EPPA witnesses, search for an induced subgraph G, or look up a particular graph H.</p><a id="jumpToResults" href="#catalogueResults">Jump to results <span aria-hidden="true">↓</span></a></div>
   <details id="userGuide" class="user-guide">
     <summary>Search help — how to use the catalogue and read the results</summary>
@@ -173,7 +173,7 @@
   </div>
 </section>
 </div>
-<footer>Data: <a href="https://doi.org/10.5281/zenodo.4010122">Holt–Royle, vertex-transitive graph census (CC BY 4.0)</a>. EPPA lists are up to ambient automorphism. Paper cases refer to Theorem 1.2 and require size ratio at least one half. <span id="snapshot"></span></footer>
+<footer>Data: <a href="https://doi.org/10.5281/zenodo.4010122">Holt–Royle, vertex-transitive graph census (CC BY 4.0)</a>. EPPA lists are up to ambient automorphism. Paper cases refer to Theorem 1.2 and require size ratio at least one half. <span id="snapshot"></span> · <a href="coverage.html">Census coverage and reproducibility</a></footer>
 </main>
 <script type="module" src="app.mjs?v=manuscript-layouts-1"></script>
 </body>
