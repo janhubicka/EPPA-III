@@ -1,0 +1,78 @@
+name: EPPA strict one-third structural census
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/third-census-request.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: eppa-third-structural-census
+  cancel-in-progress: false
+jobs:
+  classify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned complete publication and partial checkpoint
+        run: |
+          set -euo pipefail
+          PAGES=$(python -c 'import json;print(json.load(open("eppa-tester/third-census-request.json"))["pages"])')
+          PARTIAL=$(python -c 'import json;print(json.load(open("eppa-tester/third-census-request.json"))["partial38"])')
+          mkdir site partial
+          git fetch --depth=1 origin "$PAGES"
+          git archive "$PAGES" compact-catalogue catalogue/index.json large-ordinary.json | tar -x -C site
+          git fetch --depth=1 origin "$PARTIAL"
+          git archive "$PARTIAL" order38 | tar -x -C partial
+      - name: Exact scan of all five-byte indexes and candidate reconstruction
+        run: |
+          node scripts/extract_third_census.mjs site partial/order38 scan
+          python - <<'PY'
+          import json
+          s=json.load(open('scan/scan.json'));q=json.load(open('eppa-tester/third-census-request.json'))
+          assert s['complete_graphs']==q['complete_graphs'] and s['complete_orders']==q['complete_orders']
+          assert s['counts'][-1]['records']==q['partial38_complete_graphs'] and not s['counts'][-1]['complete']
+          PY
+      - name: Build native graph index and recognize exact structural models
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j 2
+          python eppa-tester/third_census.py scan report
+          cp eppa-tester/third-census-request.json report/request.json
+          cp scan/scan.json report/scan.json
+          cp scan/candidates.jsonl report/candidates.jsonl
+          cat report/README.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strict-third-census
+          path: report/
+          retention-days: 7
+      - name: Publish only the small research census report
+        run: |
+          set -euo pipefail
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          BRANCH=eppa-strict-third-census-data
+          if git ls-remote --exit-code --heads origin "refs/heads/$BRANCH"; then
+            git fetch --depth=1 origin "refs/heads/$BRANCH"
+            BASE=$(git rev-parse FETCH_HEAD)
+            git worktree add --detach /tmp/eppa-third-report "$BASE"
+          else
+            test "$?" = 2
+            BASE=
+            git worktree add --detach /tmp/eppa-third-report HEAD
+            git -C /tmp/eppa-third-report switch --orphan eppa-third-report-initial
+          fi
+          cp -a report/. /tmp/eppa-third-report/
+          git -C /tmp/eppa-third-report add -A
+          git -C /tmp/eppa-third-report commit -m "Strict one-third structural census from $GITHUB_SHA"
+          git -C /tmp/eppa-third-report push --force-with-lease="refs/heads/$BRANCH:$BASE" origin "HEAD:refs/heads/$BRANCH"
