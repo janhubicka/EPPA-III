@@ -1,6 +1,6 @@
 import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinimum,blockSystems,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,orderRanges} from './core.mjs?v=manuscript-notation-1';
-import {mountGraphEditor} from './graph-editor.mjs';
-import {NamedGraphs,graphLayout,PaperLayouts,routeGraphEdges} from './layouts.mjs?v=edge-routing-1';
+import {mountGraphEditor} from './graph-editor.mjs?v=edge-routing-2';
+import {NamedGraphs,graphLayout,PaperLayouts,routeGraphEdges,triangularPrismPoints} from './layouts.mjs?v=edge-routing-2';
 import {loadShardIndex,exactRecord,loadStorage,readDataJSON} from './catalogue-io.mjs';
 import {loadCompactRegistry,canBrowseCompact,compactBrowse,lookupCompactRecord,loadOrdinaryExtension} from './compact-browse.mjs';
 import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs?v=manuscript-notation-1';
@@ -95,7 +95,7 @@ function defaultHostLayout(record,A=null,info=null){
   try{blocks=cachedBlocks(record,A)[0]||null;}catch{} // setupBlocks reports errors when opened
   const paper=paperLayouts.lookup(code,A);
   const layout=graphLayout(A,'auto',{template:paper?.coords||info?.coords,blocks});
-  if(paper){layout.method=paper.method;layout.source=paper.source;layout.adaptation=paper.adaptation;}
+  if(paper&&layout.method!=='Planar triangular prism'){layout.method=paper.method;layout.source=paper.source;layout.adaptation=paper.adaptation;}
   const value={...layout,E:edgeList(A),n:A.length};
   if(defaultLayoutCache.size>=256)defaultLayoutCache.delete(defaultLayoutCache.keys().next().value);
   defaultLayoutCache.set(code,value);return value;
@@ -103,7 +103,7 @@ function defaultHostLayout(record,A=null,info=null){
 function applyGraphLayout(selection=null){
   if(!state.active)return;
   const kind=$('layout').value,blocks=state.blockSystems[Number($('blockSystem').value)]||state.blockSystems[0]||null;
-  const paper=kind==='auto'&&selection?.length?paperLayouts.lookup(state.active.record.host_graph6,state.A,selection):null;
+  const paper=kind==='auto'&&selection?.length&&!triangularPrismPoints(state.A)?paperLayouts.lookup(state.active.record.host_graph6,state.A,selection):null;
   const r=paper?{...graphLayout(state.A,'auto',{template:paper.coords}),method:paper.method,source:paper.source,adaptation:paper.adaptation}:
     kind==='auto'?defaultHostLayout(state.active.record,state.A,state.nameInfo):
     graphLayout(state.A,kind,{template:state.nameInfo?.coords,blocks});
