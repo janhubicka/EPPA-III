@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {chromium} from 'playwright';
+const site=process.argv[2]||'site',reference=process.argv[3]||'archive/catalogue';
+const n=30;
+const source=fs.readFileSync(reference+'/eppa30.jsonl','utf8').trim().split('\n').map(JSON.parse);
+const filters=JSON.parse(gunzipSync(fs.readFileSync(site+'/analysis/filters30.json.gz')));
+const expected=source.filter(r=>filters[r.host_graph6].connected&&filters[r.host_graph6].coconnected&&r.witnesses.some(w=>w.selected_vertices.length>=15));
+assert(expected.length>0&&expected.length<=25);
+const browser=await chromium.launch({headless:true});
+const page=await browser.newPage({viewport:{width:1280,height:1000}}),errors=[],requests=[];
+page.on('pageerror',e=>errors.push(e.message));
+page.on('request',r=>requests.push(new URL(r.url()).pathname));
+const waitDone=()=>page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches')&&document.querySelector('#searchProgressBox').dataset.phase==='complete',{},{timeout:90000});
+const url=new URL('http://127.0.0.1:8765/');
+url.searchParams.set('min','30');url.searchParams.set('max','30');url.searchParams.set('occupancy','1/2');url.searchParams.set('connected','1');url.searchParams.set('coconnected','1');
+try{
+  let t=Date.now();await page.goto(url.href);await waitDone();
+  await page.waitForFunction(()=>document.querySelector('#hostFacts').textContent.includes('Connected'),{},{timeout:30000});
+  const firstMs=Date.now()-t;
+  assert((await page.locator('#progress').textContent()).includes('indexed search'));
+  assert.equal(await page.locator('#resultCount').textContent(),expected.length.toLocaleString('en-US')+' witnesses');
+  assert.equal(await page.locator('#searchProgress').evaluate(el=>el.value),source.length);
+  const visible=await page.locator('#results .result').evaluateAll(es=>es.map(e=>e.dataset.host));
+  assert.deepEqual(visible.sort(),expected.map(r=>r.host_graph6).sort());
+  const firstReq=requests.slice();
+  assert(firstReq.some(s=>s.endsWith('/compact-catalogue/order30/search.bin.gz')));
+  assert(firstReq.some(s=>s.includes('/compact-catalogue/order30/details/')));
+  assert(firstReq.some(s=>s.includes('/compact-catalogue/order30/facts/')));
+  assert(!firstReq.some(s=>/\/(?:browser-catalogue\/30\/|analysis\/filters30\.json|cases\/cases30\.json|catalogue\/eppa30\.jsonl)/.test(s)));
+  // Unrestricted order browsing uses pagination; next/previous load bounded pages.
+  requests.length=0;url.searchParams.delete('occupancy');url.searchParams.delete('connected');url.searchParams.delete('coconnected');
+  await page.goto(url.href);await waitDone();
+  assert.equal(await page.locator('#resultCount').textContent(),source.length.toLocaleString('en-US')+' witnesses');
+  const first=await page.locator('#results .result').evaluateAll(es=>es.map(e=>e.dataset.host));
+  assert.equal(first.length,25);
+  await page.click('#nextPage');
+  await page.waitForFunction(old=>document.querySelectorAll('#results .result').length===25&&document.querySelector('#results .result').dataset.host!==old,first[0]);
+  const second=await page.locator('#results .result').evaluateAll(es=>es.map(e=>e.dataset.host));
+  assert.equal(second.length,25);assert(second.every(x=>!first.includes(x)));
+  await page.click('#prevPage');await page.waitForFunction(old=>document.querySelector('#results .result')?.dataset.host===old,first[0]);
+  assert(!requests.some(s=>s.includes('/browser-catalogue/30/')));
+  // A host query still uses the independently tested exact legacy path.
+  const host=new URL('http://127.0.0.1:8765/');host.searchParams.set('host',expected[0].host_graph6);
+  await page.goto(host.href);await waitDone();
+  assert.equal(await page.locator('#hostCode').textContent(),expected[0].host_graph6);
+  assert.equal(await page.locator('#resultCount').textContent(),'1 witnesses');
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({browser:'Chromium',order:n,firstPageMs:firstMs,halfMatches:expected.length,halfRequests:firstReq.length,pagination:'passed',hostFallback:'passed'}));
+}finally{await browser.close();}

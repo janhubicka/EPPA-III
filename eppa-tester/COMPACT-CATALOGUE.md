@@ -42,3 +42,16 @@ sidecars. A streaming external-sort implementation and on-demand property,
 classification and obstacle handling are needed before full orders 32/34/36.
 The legacy page, full sidecars, and search algorithms remain intact until
 integration and real browser equivalence/performance tests pass.
+
+## Browser integration pilot
+
+The ordinary size-ratio / structural-filter browse path uses the optional compact
+registry only when all selected published orders are covered by a matching
+source digest. It scans five-byte entries, keeps matching IDs, and loads only
+the visible page (25 results). The per-shard facts and annotation payloads
+avoid downloading whole-order filter/case objects when opening a result.
+Exact host, induced-subgraph and coherence searches still use the legacy
+worker. The pilot preserves unknown versus negative and unpublished orders,
+and refuses index/detail mismatches. Compact browsing sorts by order and
+then maximum selection size/properties; this can change result ordering.
+The staging workflow is read-only: no gh-pages or census-data writes.

@@ -2,7 +2,7 @@ name: Lean
 
 on:
   push:
-    branches-ignore: ['eppa-order-expansion', 'eppa-catalogue-expansion-data']
+    branches-ignore: ['eppa-order-expansion', 'eppa-catalogue-expansion-data', 'eppa-compact-search-pilot']
   pull_request:
   workflow_dispatch:
 

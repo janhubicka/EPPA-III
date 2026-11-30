@@ -29,7 +29,7 @@ export async function openCompact(manifestURL,fetcher=fetch){
   const m=await r.json();
   require(m.schema==='eppa-compact-pilot-v1'&&Number.isSafeInteger(m.records)&&m.records>=0&&Number.isInteger(m.order)&&m.order>=1&&m.order<=62&&Number.isInteger(m.chunkSize)&&m.chunkSize>0&&m.chunks.length===Math.ceil(m.records/m.chunkSize)&&m.lookup.buckets===m.lookup.files.length&&m.lookup.buckets>0,'Invalid compact manifest');
   const index=await readPacked(base,m.index,fetcher);require(index.length===5*m.records,'Index coverage mismatch');
-  const cache=new Map();
+  const cache=new Map(),factsCache=new Map();
   async function chunk(j){
     if(cache.has(j)){const data=cache.get(j);cache.delete(j);cache.set(j,data);return data;}
     const spec=m.chunks[j];require(spec,'Invalid chunk');
@@ -43,6 +43,17 @@ export async function openCompact(manifestURL,fetcher=fetch){
     while(cache.size>4)cache.delete(cache.keys().next().value);
     try{return await task;}catch(e){if(cache.get(j)===task)cache.delete(j);throw e;}
   }
+  async function factsChunk(j){
+    const spec=m.chunks[j]?.facts;require(spec,'Compact facts are unavailable');
+    if(factsCache.has(j)){const task=factsCache.get(j);factsCache.delete(j);factsCache.set(j,task);return task;}
+    const task=(async()=>{
+      const rows=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await readPacked(base,spec,fetcher)));
+      require(Array.isArray(rows)&&rows.length===m.chunks[j].rows&&rows.every(x=>Array.isArray(x)&&x.length===2&&x[0]&&typeof x[0]==='object'),'Incorrect compact facts');
+      return rows;
+    })();
+    factsCache.set(j,task);while(factsCache.size>4)factsCache.delete(factsCache.keys().next().value);
+    try{return await task;}catch(e){if(factsCache.get(j)===task)factsCache.delete(j);throw e;}
+  }
   async function detail(id){
     require(Number.isSafeInteger(id)&&id>=0&&id<m.records,'Invalid record identifier');
     return (await chunk(Math.floor(id/m.chunkSize)))[id%m.chunkSize];
@@ -51,6 +62,10 @@ export async function openCompact(manifestURL,fetcher=fetch){
     require(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(size)&&size>=0&&size<=100,'Invalid page');
     return Promise.all(ids.slice(offset,offset+size).map(detail));
   }
+  async function detailWithFacts(id){
+    const record=await detail(id),[facts,annotation]=(await factsChunk(Math.floor(id/m.chunkSize)))[id%m.chunkSize];
+    return {record,facts,annotation};
+  }
   async function exact(code){
     const hash=hash32(code),spec=m.lookup.files[hash%m.lookup.buckets];
     const ids=lookupIds(await readPacked(base,spec,fetcher),hash);
@@ -58,5 +73,5 @@ export async function openCompact(manifestURL,fetcher=fetch){
     require(hits.length<=1,'Duplicate graph6 in compact index');
     return hits[0]??null; // not a claim of nonisomorphism; exact labelling only
   }
-  return {manifest:m,index,search:q=>scanIndex(index,q),detail,page,exact};
+  return {manifest:m,index,search:q=>scanIndex(index,q),detail,page,detailWithFacts,exact};
 }

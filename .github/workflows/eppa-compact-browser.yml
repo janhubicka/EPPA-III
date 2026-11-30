@@ -1,0 +1,47 @@
+name: EPPA compact browser staging
+on:
+  push:
+    branches: [eppa-compact-search-pilot]
+    paths: ['webapp/compact-browse.mjs', 'webapp/compact-browser-test.mjs', 'webapp/app.mjs', '.github/workflows/eppa-compact-browser.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eppa-compact-search-pilot
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore pinned published site and authoritative archive
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin a05331586b367deb4d5c612fcf4142be3ccba302
+          mkdir site
+          git archive FETCH_HEAD | tar -x -C site
+          git fetch --depth=1 origin 3181a416687e90103948fa54ec81a7ecf2329ef3
+          mkdir archive
+          git archive FETCH_HEAD catalogue | tar -x -C archive
+      - name: Build all compact published orders and compare exact record and filter semantics
+        run: |
+          for f in webapp/compact*.mjs webapp/app.mjs; do node --check "$f"; done
+          EPPA_PILOT_ARCHIVE="$PWD/archive" EPPA_PILOT_SITE="$PWD/site" node --max-old-space-size=4096 scripts/benchmark_compact_catalogue.mjs site/compact-catalogue all
+          cp webapp/app.mjs webapp/compact*.mjs site/
+          cat site/compact-catalogue/report.json >> "$GITHUB_STEP_SUMMARY"
+          du -sh site/compact-catalogue site
+      - name: Real browser request, count, pagination and compatibility tests
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory site >/tmp/eppa-compact-http.log 2>&1 &
+          node webapp/compact-browser-test.mjs site archive/catalogue
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compact-browser-report
+          path: site/compact-catalogue/report.json
+          retention-days: 7

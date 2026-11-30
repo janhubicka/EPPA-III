@@ -13,18 +13,21 @@ const repo='janhubicka/EPPA-III';
 const data='3181a416687e90103948fa54ec81a7ecf2329ef3',pages='a05331586b367deb4d5c612fcf4142be3ccba302';
 const raw='https://raw.githubusercontent.com/'+repo+'/';
 const dest=path.resolve(process.argv[2]??'compact-pilot');
-const orders=(process.argv.slice(3).length?process.argv.slice(3):['18','22','30','37']).map(Number);
+const requested=process.argv.slice(3).length?process.argv.slice(3):['18','22','30','37'];
 const sha=b=>createHash('sha256').update(b).digest('hex'),gz=b=>gzipSync(b,{level:6});
 const pad=n=>String(n).padStart(2,'0');
 const CHUNK=512;
 const json=b=>JSON.parse(b.toString('utf8'));
 async function get(commit,file){
+  const local=commit===data?process.env.EPPA_PILOT_ARCHIVE:commit===pages?process.env.EPPA_PILOT_SITE:null;
+  if(local)return fs.readFile(path.join(local,file));
   const r=await fetch(raw+commit+'/'+file,{signal:AbortSignal.timeout(120000)});
   assert(r.ok,'Fetch failed '+file+' '+r.status);
   return Buffer.from(await r.arrayBuffer());
 }
 const manifest=json(await get(pages,'catalogue/index.json'));
 const archive=json(await get(data,'catalogue/index.json'));
+const orders=requested[0]==='all'?manifest.orders.map(o=>o.order):requested.map(Number);
 const storage=json(await get(pages,'site-storage.json'));
 const checkBytes=gunzipSync(await get(pages,'storage-checksums.json.gz'));
 assert.equal(sha(checkBytes),storage.checksums_sha256);
@@ -68,7 +71,7 @@ function testScreenFixtures(){
   assert.deepEqual(lookupIds(b,5),[1,2]);assert.deepEqual(lookupIds(b,6),[]);
 }
 testScreenFixtures();
-const reports=[];
+const reports=[],registry={schema:'eppa-compact-registry-v1',orders:{}};
 await fs.mkdir(dest,{recursive:true});
 for(const n of orders){
   const root=path.join(dest,'order'+pad(n));await fs.mkdir(root,{recursive:true});
@@ -102,7 +105,10 @@ for(const n of orders){
     const compact=Buffer.from(strings.join('\n')+'\n');
     compactRaw+=compact.length;
     legacySameShards+=gz(Buffer.from(batch.map(p=>JSON.stringify(p.r)).join('\n')+'\n')).length;
-    chunks.push(await emit(root,'details/'+String(chunks.length).padStart(6,'0')+'.jsonl.gz',compact,{rows:batch.length}));
+    const j=String(chunks.length).padStart(6,'0');
+    const chunk=await emit(root,'details/'+j+'.jsonl.gz',compact,{rows:batch.length});
+    chunk.facts=await emit(root,'facts/'+j+'.json.gz',Buffer.from(JSON.stringify(batch.map(({r,f})=>[f,cases[r.host_graph6]??null]))));
+    chunks.push(chunk);
   }
   const buckets=Math.max(1,Math.min(256,Math.ceil(prep.length/4096))),groups=Array.from({length:buckets},()=>[]);
   prep.forEach(({r},id)=>{const h=hash32(r.host_graph6);groups[h%buckets].push([h,id]);});
@@ -115,6 +121,7 @@ for(const n of orders){
   }
   const spec={schema:'eppa-compact-pilot-v1',order:n,records:prep.length,chunkSize:CHUNK,source_sha256:o.sha256,filters_sha256:sha(fbytes),cases_sha256:sha(cbytes),index:indexSpec,chunks,lookup:{buckets,files:lookupFiles}};
   await fs.writeFile(path.join(root,'manifest.json'),JSON.stringify(spec)+'\n');
+  registry.orders[n]={order:n,source_sha256:o.sha256,records:o.hosts,file:'order'+pad(n)+'/manifest.json'};
   let regressions=0;
   // Independently compare exact metadata-based decisions for every threshold.
   for(let required=1;required<=n;required++)for(const v of variants){
@@ -130,11 +137,12 @@ for(const n of orders){
   const result=loaded.search(example);
   const ids=result.ids.slice(0,25);
   assert.deepEqual(await loaded.page(result.ids,0,25),ids.map(i=>prep[i].r));
+  for(const i of ids)assert.deepEqual(await loaded.detailWithFacts(i),{record:prep[i].r,facts:prep[i].f,annotation:cases[prep[i].r.host_graph6]??null});
   for(let i=0;i<prep.length;i+=Math.max(1,Math.floor(prep.length/100)))assert.deepEqual(await loaded.exact(prep[i].r.host_graph6),prep[i].r);
   const relevant=Object.entries(checks).filter(([k])=>k==='catalogue/'+o.file||k.startsWith('browser-catalogue/'+pad(n)+'/')&&k.endsWith('.jsonl'));
   const legacyDownload=relevant.reduce((s,[,x])=>s+x[2],0)+checks['analysis/filters'+pad(n)+'.json'][2]+checks['cases/cases'+pad(n)+'.json'][2];
   const firstChunks=new Set(ids.map(i=>Math.floor(i/CHUNK)));
-  const firstPageBytes=indexSpec.packedBytes+[...firstChunks].reduce((s,i)=>s+chunks[i].packedBytes,0);
+  const firstPageBytes=indexSpec.packedBytes+[...firstChunks].reduce((s,i)=>s+chunks[i].packedBytes+chunks[i].facts.packedBytes,0);
   const sumPacked=xs=>xs.reduce((s,x)=>s+x.packedBytes,0);
   function median(values){return values.sort((a,b)=>a-b)[Math.floor(values.length/2)];}
   const oldTimes=[],newTimes=[];
@@ -146,7 +154,9 @@ for(const n of orders){
     t=performance.now();const parsed=gunzipSync(gz(index));const got=scanIndex(parsed,example);newTimes.push(performance.now()-t);
     assert.deepEqual(got.counts,result.counts);
   }
-  const report={order:n,graphs:prep.length,regressions,packedRecords,witnesses,witnessMasks,legacyRaw:source.length,compactRaw,legacySameShardsGzip:legacySameShards,compactDetailGzip:sumPacked(chunks),indexRaw:index.length,indexGzip:indexSpec.packedBytes,lookupGzip:sumPacked(lookupFiles),legacySearchDownload:legacyDownload,firstPageBytes,halfConnectedMatches:result.counts.match,legacyParseAndFilterMs:median(oldTimes),indexGzipRoundtripAndScanMs:median(newTimes)};
+  const report={order:n,graphs:prep.length,regressions,packedRecords,witnesses,witnessMasks,legacyRaw:source.length,compactRaw,legacySameShardsGzip:legacySameShards,compactDetailGzip:sumPacked(chunks),compactFactsGzip:sumPacked(chunks.map(c=>c.facts)),indexRaw:index.length,indexGzip:indexSpec.packedBytes,lookupGzip:sumPacked(lookupFiles),legacySearchDownload:legacyDownload,firstPageBytes,halfConnectedMatches:result.counts.match,legacyParseAndFilterMs:median(oldTimes),indexGzipRoundtripAndScanMs:median(newTimes)};
   reports.push(report);console.log(JSON.stringify(report));
 }
 await fs.writeFile(path.join(dest,'report.json'),JSON.stringify({schema:'eppa-compact-pilot-report-v1',source:data,site:pages,orders:reports},null,2)+'\n');
+
+await fs.writeFile(path.join(dest,'index.json'),JSON.stringify(registry)+'\n');

@@ -1,8 +1,5 @@
 name: EPPA compact search pilot
 on:
-  push:
-    branches: [eppa-compact-search-pilot]
-    paths: ['scripts/benchmark_compact_catalogue.mjs', 'webapp/compact-catalogue*.mjs', '.github/workflows/eppa-compact-search-pilot.yml']
   workflow_dispatch:
 permissions:
   contents: read
