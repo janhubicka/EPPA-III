@@ -23,7 +23,8 @@ jobs:
           BASE=$(python -c 'import json; print(json.load(open("eppa-tester/profile-order36-request.json"))["checkpoint"])')
           [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
           git fetch --depth=1 origin "$BASE"
-          git archive "$BASE" order36/summary.json order36/degree14 | tar -x
+          DEGREE=$(python -c 'import json; d=json.load(open("eppa-tester/profile-order36-request.json")).get("degree",14); assert type(d) is int and 0<=d<18; print(f"{d:02d}")')
+          git archive "$BASE" order36/summary.json "order36/degree$DEGREE" | tar -x
       - name: Build original and exact opt-in candidates
         run: |
           set -euo pipefail
@@ -48,7 +49,7 @@ jobs:
       - name: Profile original exact labels, both orientations, and controls
         run: |
           set -euo pipefail
-          python eppa-tester/benchmarks/profile_order36.py --checkpoint order36 --baseline /tmp/eppa-base --cover /tmp/eppa-cover --indexed /tmp/eppa-indexed --output order36-profile --seconds 30
+          python eppa-tester/benchmarks/profile_order36.py --checkpoint order36 --baseline /tmp/eppa-base --cover /tmp/eppa-cover --indexed /tmp/eppa-indexed --output order36-profile --seconds 30 --degree "$(python -c 'import json; print(json.load(open("eppa-tester/profile-order36-request.json")).get("degree",14))')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

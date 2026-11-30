@@ -17,14 +17,14 @@ from benchmarks.profile_complement_pairs import equal_orbits,run
 def require(ok,msg):
     if not ok:raise ValueError(msg)
 
-def choose(root):
+def choose(root, degree):
     hard=[];control=None;complex_control=None
     summary=json.loads((root/"summary.json").read_text())
     require(summary["order"]==36 and summary["archive_md5"]=="76f4f5b506982475fcd04152995f6490","wrong pinned census")
-    stats=next(x for x in summary["strata"] if x["degree"]==14)
-    require(stats["source_pairs"]==136896 and stats["complete_pairs"]==136895 and stats["statuses"]=={"complete":273790,"timeout":2},"unexpected pinned degree counts")
+    stats=next(x for x in summary["strata"] if x["degree"]==degree)
+    require(stats["statuses"]=={"complete":2*stats["complete_pairs"],"timeout":2} and stats["stored_graphs"]==2*stats["complete_pairs"]+2,"unexpected pinned degree counts")
     counts=Counter();seen=set()
-    for path in sorted((root/"degree14").glob("shard*.jsonl.gz")):
+    for path in sorted((root/f"degree{degree:02d}").glob("shard*.jsonl.gz")):
         with gzip.open(path,"rt",encoding="ascii") as fp:
             data=list(map(json.loads,fp))
         by={r["host_graph6"]:r for r in data}
@@ -35,7 +35,7 @@ def choose(root):
             if r["computed_from"]!=code:continue
             q=by.get(r["complement_graph6"])
             require(q and q["complement_graph6"]==code and q["computed_from"]==code and q["status"]==r["status"],"broken paired checkpoint")
-            require(r["order"]==q["order"]==36 and r["edges"]==252 and q["edges"]==378 and r["minimum_vertices"]==q["minimum_vertices"]==1,"wrong labelled degree pair")
+            require(r["order"]==q["order"]==36 and r["edges"]==18*degree and q["edges"]==18*(35-degree) and r["minimum_vertices"]==q["minimum_vertices"]==1,"wrong labelled degree pair")
             item=(r,q)
             if r["status"]=="timeout":
                 hard.append(item);continue
@@ -75,12 +75,12 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--checkpoint",type=Path,required=True);p.add_argument("--output",type=Path,required=True)
     for key in ("baseline","cover","indexed"):p.add_argument("--"+key,type=Path,required=True)
-    p.add_argument("--seconds",type=int,default=30)
+    p.add_argument("--seconds",type=int,default=30);p.add_argument("--degree",type=int,default=14,choices=range(18))
     a=p.parse_args();require(1<=a.seconds<=30,"invalid profile limit")
     a.output=a.output.resolve();a.output.mkdir(parents=True,exist_ok=True)
     bins={k:getattr(a,k).resolve() for k in ("baseline","cover","indexed")}
     report={"seconds_per_process":a.seconds,"pairs":[],"checkpoint_comparisons":0,"same_label_comparisons":0,"complement_comparisons":0}
-    for i,(kind,(r,q)) in enumerate(choose(a.checkpoint)):
+    for i,(kind,(r,q)) in enumerate(choose(a.checkpoint,a.degree)):
         codes=[r["host_graph6"],q["host_graph6"]];groups=list(C.group_hosts(C.index(codes),36))
         require(len(groups)==1 and [e["graph6"] for e in groups[0][1]]==codes,"incorrect native complementary pair")
         entries=groups[0][1]
