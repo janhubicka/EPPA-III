@@ -1,0 +1,46 @@
+{
+  "schema": "eppa-checkpoint-retirement-v1",
+  "archive_base": "2effed5fc30dc3d247129b044e654a5aba55ba00",
+  "pages": "a5cb31d19cf5a514156698b74e8f2c8c43d42a2f",
+  "conversion_run": 46379155989,
+  "deployment_run": 46381203948,
+  "orders": [
+    {
+      "order": 32,
+      "graphs": 677402,
+      "old_branch": "eppa-order32-data",
+      "old_commit": "8746b94d1d6e32cea16b17c0915deecf442a6066",
+      "source_sha256": "9d1288f1aa10c4f293339bc0c9911922ed6e4ec36c8fa6050ca706f202a0d8ac",
+      "source_summary_sha256": "30b47c4fb0cf6f784b7af5148c6f2f0941f0b685d39ce8acc6159f4a2602366f",
+      "original_files": 689,
+      "original_tree_bytes": 165285172,
+      "paired_files": 1411,
+      "paired_tree_bytes": 91273163
+    },
+    {
+      "order": 34,
+      "graphs": 132580,
+      "old_branch": "eppa-order34-data",
+      "old_commit": "c13a78cc9df994858f4d31ac2ce81e3ea03ed347",
+      "source_sha256": "6b0a8cdad9a596ba27ea32049de3b4bd3c6f42aa30f20a44f42a5638d59c4511",
+      "source_summary_sha256": "5533304d24d7485004d668321a4a7193e63a544292fe7a971148d77130244ac1",
+      "original_files": 158,
+      "original_tree_bytes": 28425760,
+      "paired_files": 280,
+      "paired_tree_bytes": 14913232
+    },
+    {
+      "order": 36,
+      "graphs": 1963202,
+      "old_branch": "eppa-order36-data",
+      "old_commit": "d21f4a633dd8fb5f8fcae1b6419b02c5101195d4",
+      "source_sha256": "19d657320d14f9c3f2cd80ff39187528391e0307ede700b3a1c88f3ae2ced78c",
+      "source_summary_sha256": "f75c7a7c3cb51b1bebdff1cadcfefa1a083d1e7ac986634d837d55785540590f",
+      "original_files": 1948,
+      "original_tree_bytes": 525908594,
+      "paired_files": 4080,
+      "paired_tree_bytes": 286909197
+    }
+  ],
+  "scope": "Original complete checkpoint refs only; no public files, solver history or other branches removed."
+}
