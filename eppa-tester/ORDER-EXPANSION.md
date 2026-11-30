@@ -44,3 +44,7 @@ for the format, byte-exact restore and controlled retirement of superseded
 raw checkpoint refs. These completed orders should not be recomputed just
 because their old checkpoint branches are retired. Future census orders
 must be separately staged and verified before the same retirement procedure.
+
+## Order 38 — next bounded census
+
+The complete order-36 census is now available in the verified paired archive. Holt–Royle, Table 3 of *A census of small transitive groups and vertex-transitive graphs* (JSC 101, 2020, pp. 51–60), gives 814,216 graphs of order 38, exactly 407,108 complementary pairs. Zenodo DOI 10.5281/zenodo.4010122 lists `alltrans38.tar` at 70.0 MB with MD5 `d09a5f14617322d05db581b0c35f8931`. The worker verifies that checksum, all valency members, graph6 encoding, distinct source codes and paired valency counts. The merge retains all prior completed records and checks source membership and induced selections, exactly as for order 36. The separate `eppa-order38-data` branch is advanced with a lease; stale requests are rejected. Two workers, each at most 300 seconds, 32,768 additional pairs and 90 seconds per solver call. The workflow tests 38-vertex graph6, exact complement matching and the unchanged solver before work. It records the source archive SHA-256 and actual pass number. Publication is independent and requires full conversion and capacity checks. Odd orders 39, 41, 43, 45, 47 need self-complement-aware handling; orders 40, 42, 44 and 46 remain excluded from automatic work.

@@ -1,0 +1,137 @@
+name: Bounded order-38 EPPA census
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order38-request.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eppa-bounded-expansion
+  cancel-in-progress: false
+jobs:
+  compute:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        part: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check final order-36 paired archive and current source prerequisite
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          repo=os.environ['GITHUB_REPOSITORY']
+          run=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/46372027163']))
+          assert run['conclusion']=='success' and run['head_sha']=='3cd6a080d28cf60b4da99e9f92dc3bae1e537293'
+          # Read the small report, not a second copy of the large archive.
+          report=json.loads(subprocess.check_output(['gh','api','-H','Accept: application/vnd.github.raw+json',f'repos/{repo}/contents/order36/report.json?ref=eppa-paired-data']))
+          assert report['order']==36 and report['records']==report['sourceGraphs']==1963202 and report['sample'] is False
+          assert report['source_sha256']=='19d657320d14f9c3f2cd80ff39187528391e0307ede700b3a1c88f3ae2ced78c'
+          PY
+      - name: Restore immutable census checkpoint
+        run: |
+          set -euo pipefail
+          mkdir -p order38
+          if git ls-remote --exit-code --heads origin refs/heads/eppa-order38-data >/dev/null; then
+            git fetch --depth=1 origin refs/heads/eppa-order38-data
+            git rev-parse FETCH_HEAD > base.txt
+            git archive FETCH_HEAD order38 | tar -x
+          else
+            echo initial > base.txt
+          fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path("eppa-tester/order38-request.json").read_text())
+          p=Path("order38/summary.json")
+          actual=json.loads(p.read_text())["complete_graphs"] if p.exists() else 0
+          required=r.get("minimum_checkpoint_graphs",0)
+          assert r["runners"]==2 and isinstance(r["pass"],int) and r["pass"]>=1
+          if actual!=required:
+              raise SystemExit(f"Predecessor checkpoint has only {actual} completed graphs, need {required}")
+          print(f"Verified predecessor checkpoint coverage: {actual}")
+          PY
+      - uses: actions/cache@v4
+        with:
+          path: source38/alltrans36.tar
+          key: alltrans36-d09a5f14617322d05db581b0c35f8931
+      - name: Build the unchanged production solver
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 eppa graph-index obstacle-index -j 2
+          python eppa-tester/tests/test_order36_schedule.py
+          python eppa-tester/tests/test_graph6_selection.py
+          if [ "${{ matrix.part }}" = 0 ]; then
+            python eppa-tester/tests/test_order38.py
+          fi
+      - name: Compute one independent partition of remaining degree pairs
+        run: |
+          python eppa-tester/order38_census.py worker --request eppa-tester/order38-request.json --archive source38/alltrans36.tar --root order38 --results result --base "$(cat base.txt)" --part ${{ matrix.part }}
+          cat result/report.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order38-part-${{ matrix.part }}
+          path: result/
+          retention-days: 7
+  merge:
+    needs: compute
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: source38/alltrans36.tar
+          key: alltrans36-d09a5f14617322d05db581b0c35f8931
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: order38-part-*
+          path: results
+      - name: Verify and merge the disjoint compressed checkpoints
+        run: |
+          set -euo pipefail
+          python -m pip install networkx
+          if git ls-remote --exit-code --heads origin refs/heads/eppa-order38-data >/dev/null; then
+            git fetch --depth=1 origin refs/heads/eppa-order38-data
+            BASE=$(git rev-parse FETCH_HEAD)
+            git worktree add --detach /tmp/eppa38-data "$BASE"
+          else
+            BASE=initial
+            git worktree add --detach /tmp/eppa38-data HEAD
+            git -C /tmp/eppa38-data switch --orphan eppa-order38-initial
+          fi
+          mkdir -p /tmp/eppa38-data/order38
+          python eppa-tester/order38_census.py merge --request eppa-tester/order38-request.json --archive source38/alltrans36.tar --root /tmp/eppa38-data/order38 --results results --base "$BASE"
+          cat /tmp/eppa38-data/order38/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit only the verified checkpoint
+        run: |
+          set -euo pipefail
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          BASE=$(python -c 'import json;print(json.load(open("/tmp/eppa38-data/order38/summary.json"))["base_commit"])')
+          git -C /tmp/eppa38-data add -A order38/
+          if ! git -C /tmp/eppa38-data diff --cached --quiet; then
+            git -C /tmp/eppa38-data commit -m "Verified bounded order-38 census pass from $GITHUB_SHA"
+            if [ "$BASE" = initial ]; then
+              git -C /tmp/eppa38-data push --force-with-lease=refs/heads/eppa-order38-data: origin HEAD:refs/heads/eppa-order38-data
+            else
+              git -C /tmp/eppa38-data push --force-with-lease="refs/heads/eppa-order38-data:$BASE" origin HEAD:refs/heads/eppa-order38-data
+            fi
+          fi

@@ -23,7 +23,21 @@ N=36
 MD5="76f4f5b506982475fcd04152995f6490"
 TOTAL=1963202
 SCHEMA="eppa-order36-sharded-v1"
+ARCHIVE_LIMIT=160_000_000
 assert C.COUNTS[N]==TOTAL
+
+# Reuse the unchanged complement-pair worker and verifier for order 38.
+# Odd orders can have self-complements and must NOT use this path.
+def select_order(n):
+    global N, MD5, TOTAL, SCHEMA, ARCHIVE_LIMIT
+    if n==36:
+        N,MD5,TOTAL,ARCHIVE_LIMIT=36,"76f4f5b506982475fcd04152995f6490",1963202,160_000_000
+    elif n==38:
+        N,MD5,TOTAL,ARCHIVE_LIMIT=38,"d09a5f14617322d05db581b0c35f8931",814216,80_000_000
+    else:
+        raise ValueError("unsupported even census order")
+    SCHEMA=f"eppa-order{N}-sharded-v1"
+    assert C.COUNTS[N]==TOTAL
 
 def require(ok,msg):
     if not ok:raise ValueError(msg)
@@ -31,13 +45,13 @@ def require(ok,msg):
 def configure(archive):
     P.N=N;P.MD5=MD5
     P.SOURCE=f"https://zenodo.org/records/4010122/files/alltrans{N}.tar"
-    P.fetch(archive,max_bytes=160_000_000)
+    P.fetch(archive,max_bytes=ARCHIVE_LIMIT)
     by={}
     length=1+(N*(N-1)//2+5)//6
     pad=(6-N*(N-1)//2%6)%6
     with tarfile.open(archive,"r:*") as tar:
         for m in tar.getmembers():
-            match=re.fullmatch(r"alltrans36_k=(\d+)(\.gz)?",Path(m.name).name)
+            match=re.fullmatch(rf"alltrans{N}_k=(\d+)(\.gz)?",Path(m.name).name)
             if not m.isfile() or not match:continue
             d=int(match[1])
             require(0<=d<N and d not in by,"duplicate or invalid valency")
@@ -65,6 +79,8 @@ def request(path):
     require(type(s["minimum_checkpoint_graphs"]) is int and 0<=s["minimum_checkpoint_graphs"]<=TOTAL,"invalid minimum checkpoint")
     s.setdefault("require_complete",False)
     require(type(s["require_complete"]) is bool,"invalid final-pass flag")
+    if N==38:
+        require(type(s.get("pass")) is int and s["pass"]>=1,"invalid pass")
     return s
 
 def old_summary(root):
@@ -76,6 +92,7 @@ def old_summary(root):
     require(s["schema"]==SCHEMA and s["order"]==N and s["archive_md5"]==MD5 and s["source_graphs"]==TOTAL,"wrong checkpoint")
     rows={r["degree"]:r for r in s["strata"]}
     require(len(rows)==len(s["strata"]) and all(0<=d<N//2 and r["source_pairs"]==P.COUNTS[d] and r["complement_degree"]==N-1-d for d,r in rows.items()),"invalid strata")
+    require(all(type(r["complete_pairs"]) is int and 0<=r["complete_pairs"]<=r["source_pairs"] and r["complete"]==(r["complete_pairs"]==r["source_pairs"]) for r in rows.values()),"invalid stratum completion")
     require(sum(r["complete_pairs"] for r in rows.values())*2==s["complete_graphs"],"invalid checkpoint count")
     return rows
 
@@ -109,7 +126,9 @@ def assignment(old,runners=2,pairs_per_runner=24576):
 
 def worker(a):
     spec=request(a.request);by=configure(a.archive);old=old_summary(a.root)
-    require(2*sum(s["complete_pairs"] for s in old.values())>=spec["minimum_checkpoint_graphs"],"predecessor checkpoint has not reached required coverage")
+    actual=2*sum(s["complete_pairs"] for s in old.values())
+    require(actual>=spec["minimum_checkpoint_graphs"],"predecessor checkpoint has not reached required coverage")
+    if N==38:require(actual==spec["minimum_checkpoint_graphs"],"stale order-38 request; use actual checkpoint coverage")
     groups,loads=assignment(old,spec['runners'],spec["pairs_per_runner"]);tasks=groups[a.part]
     a.results.mkdir(parents=True,exist_ok=True)
     print("ASSIGNMENT",json.dumps({"counts":P.COUNTS,"tasks":groups,"target_pairs":loads}),flush=True)
@@ -124,14 +143,16 @@ def worker(a):
                 source_counts=P.COUNTS,updated=updated,solver_sha256=P.digest_file(C.HERE/"eppa"),
                 elapsed_seconds=round(time.monotonic()-start,3))
     (a.results/"report.json").write_text(json.dumps(report,indent=2)+"\n")
-    print("ORDER36_WORKER",json.dumps(report),flush=True)
+    print(f"ORDER{N}_WORKER",json.dumps(report),flush=True)
 
 def merge(a):
     spec=request(a.request);by=configure(a.archive);old=old_summary(a.root)
-    require(2*sum(s["complete_pairs"] for s in old.values())>=spec["minimum_checkpoint_graphs"],"predecessor checkpoint has not reached required coverage")
+    actual=2*sum(s["complete_pairs"] for s in old.values())
+    require(actual>=spec["minimum_checkpoint_graphs"],"predecessor checkpoint has not reached required coverage")
+    if N==38:require(actual==spec["minimum_checkpoint_graphs"],"stale order-38 request; use actual checkpoint coverage")
     groups,loads=assignment(old,spec['runners'],spec["pairs_per_runner"]);replacements=[];reports=[]
     for i in range(spec['runners']):
-        part=a.results/f"order36-part-{i}"
+        part=a.results/f"order{N}-part-{i}"
         r=json.loads((part/"report.json").read_text())
         require(r["schema"]==SCHEMA and r["order"]==N and r["archive_md5"]==MD5 and r["base"]==a.base and r["part"]==i and r["assigned_tasks"]==groups[i] and r["source_counts"]==P.COUNTS,"wrong worker provenance")
         updates=r["updated"];degrees=[s["degree"] for s in updates]
@@ -150,7 +171,7 @@ def merge(a):
             ranked=P.rank_codes(by[d])
             require(s["request_complete"]==all(code in completed for code in ranked[:task["limit"]]),"incorrect prefix completion")
             replacements.append((source,dest,s))
-            print(f"Verified order 36 degree {d}/{N-1-d}: {n}/{P.COUNTS[d]} pairs",flush=True)
+            print(f"Verified order {N} degree {d}/{N-1-d}: {n}/{P.COUNTS[d]} pairs",flush=True)
         reports.append(r)
     # For the last pass, do not publish a merely successful retry or a
     # changed pair of the wrong family. All prior completed rows are immutable.
@@ -161,7 +182,8 @@ def merge(a):
         require(set(final_rows)==set(range(N//2)) and
                 all(s["complete"] and s["complete_pairs"]==P.COUNTS[d] and
                     s["statuses"]=={"complete":2*P.COUNTS[d]} for d,s in final_rows.items()),
-                "final order-36 pass did not complete every stratum")
+                f"final order-{N} pass did not complete every stratum")
+    if spec["require_complete"] and N==36:
         require(len(replacements)==1 and replacements[0][2]["degree"]==17,
                 "unexpected final recovery stratum")
         # Read only the relevant shard(s) in the verified output. Check the
@@ -190,8 +212,11 @@ def merge(a):
                 source_degree_counts=P.COUNTS,complete_graphs=2*n,complete_pairs=n,complete=n==TOTAL//2,
                 strata=rows,parallel_workers=reports,base_commit=a.base,budget_seconds=spec["seconds"],
                 sampling="sha256-ranked original sparse graph6 prefix",shard_pairs=P.SHARD)
+    if N==38:
+        result["pass"]=spec["pass"]
+        result["source_archive_sha256"]=P.digest_file(a.archive)
     (a.root/"summary.json").write_text(json.dumps(result,indent=2)+"\n")
-    print("ORDER36",json.dumps({k:v for k,v in result.items() if k!="parallel_workers"}),flush=True)
+    print(f"ORDER{N}",json.dumps({k:v for k,v in result.items() if k!="parallel_workers"}),flush=True)
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
