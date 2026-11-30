@@ -10,7 +10,7 @@ const registry=await read(path.join(root,'index.json')),report=await read(path.j
 const legacy=await read(path.join(site,'catalogue/index.json'));
 assert(!legacy.orders.some(x=>x.order===m.order)&&!registry.orders[m.order]);
 await fs.cp(archive,path.join(root,folder),{recursive:true,errorOnExist:true,force:false});
-registry.orders[m.order]={order:m.order,records:m.records,source_sha256:m.source_sha256,file:folder+'/manifest.json',scope:m.scope,source_commit:m.source_commit};
+registry.orders[m.order]={order:m.order,records:m.records,source_sha256:m.source_sha256,file:folder+'/manifest.json',scope:m.scope,source_commit:m.source_commit,...(r.packedManifest?{packedManifest:r.packedManifest}:{})};
 report.orders.push({order:m.order,graphs:m.records,scope:m.scope,source_commit:m.source_commit,detailsBytes:r.detailsBytes,indexBytes:r.indexBytes,lookupBytes:r.lookupBytes});
 await write(path.join(root,'index.json'),registry);await write(path.join(root,'report.json'),report);
 const extfile=path.join(site,'large-ordinary.json');

@@ -67,9 +67,20 @@ def verify(site, complete=False):
             require(lookup["buckets"] == len(lookup["files"]) > 0, "lookup dimensions")
             require(sum(x["rows"] for x in chunks) == count == sum(x["rows"] for x in lookup["files"]), "detail coverage")
             specs = [m["index"]]
+            if "packedManifest" in s:
+                require(paired, "packed manifest only for paired orders")
+                pm = s["packedManifest"]
+                require(pm["file"] == "manifest.json.gz", "packed manifest path")
+                raw_manifest = (root / s["file"]).read_bytes()
+                require(pm["bytes"] == len(raw_manifest) and pm["sha256"] == hashlib.sha256(raw_manifest).hexdigest(), "packed manifest differs from readable manifest")
+                specs.append(pm)
+            width = m.get("detailDirectoryWidth", 0)
+            require(type(width) is int and width in (0, 512) and (not width or paired), "detail directory width")
+            require(width or len(chunks) <= 3000, "too many files in detail directory")
             for j,c in enumerate(chunks):
                 suffix = ".pairs.jsonl.gz" if paired else ".jsonl.gz"
-                require(c["file"] == f"details/{j:06d}"+suffix, "detail path")
+                prefix = f"details/{j//width:03d}/" if width else "details/"
+                require(c["file"] == prefix+f"{j:06d}"+suffix, "detail path")
                 require(c["rows"] == min(m["chunkSize"],count-j*m["chunkSize"]), "chunk rows")
                 if paired:
                     require("facts" not in c and c["rows"] % 2 == 0, "pair chunk")

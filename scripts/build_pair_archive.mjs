@@ -122,10 +122,14 @@ async function build(source,out,index,commit,sample){
   const records=2*pairs,source_sha256=sourceDigest.digest('hex'),indexData=Buffer.alloc(5*records);
   const bucketCount=Math.max(1,Math.min(1024,Math.ceil(records/8192))),lookup=Array.from({length:bucketCount},()=>[]);
   const chunks=[],seenOrdinals=new Uint8Array(pairs);
+  // GitHub recommends at most 3,000 entries per directory. Keep each
+  // detail directory below 512 files for the largest orders.
+  const detailDirectoryWidth=Math.ceil(pairs/CHUNK_PAIRS)>3000?512:0;
+  const detailPath=j=>'details/'+(detailDirectoryWidth?pad(Math.floor(j/detailDirectoryWidth),3)+'/':'')+pad(j,6)+'.pairs.jsonl.gz';
   let batch=[],id=0;
   async function flush(){
     if(!batch.length)return;
-    const raw=asBytes(batch.join('')),spec=await emit(out,'details/'+pad(chunks.length,6)+'.pairs.jsonl.gz',raw,{rows:2*batch.length});
+    const raw=asBytes(batch.join('')),spec=await emit(out,detailPath(chunks.length),raw,{rows:2*batch.length});
     chunks.push(spec);batch=[];
   }
   for(const p of (await fs.readdir(spool)).sort()){
@@ -156,9 +160,13 @@ async function build(source,out,index,commit,sample){
   }
   const manifest={schema:'eppa-compact-pairs-v2',scope:sample?'ordinary-eppa-sample':'ordinary-eppa-complete',
     order:n,records,chunkSize:2*CHUNK_PAIRS,source_sha256,source_commit:commit,source_summary_sha256:sha(meta['summary.json']),
-    index:indexSpec,chunks,lookup:{buckets:bucketCount,files:lookupSpecs}};
+    index:indexSpec,chunks,lookup:{buckets:bucketCount,files:lookupSpecs},...(detailDirectoryWidth?{detailDirectoryWidth}: {})};
   const archive={schema:'eppa-pair-archive-v2',source_commit:commit,source_sha256,sample,source_meta:meta,source_shards:sourceShards};
-  await fs.writeFile(path.join(out,'manifest.json'),JSON.stringify(manifest)+'\n');
+  const manifestRaw=asBytes(JSON.stringify(manifest)+'\n');
+  await fs.writeFile(path.join(out,'manifest.json'),manifestRaw);
+  // Keep the readable archive manifest for offline reconstruction, but
+  // use an authenticated gzip representation for large browser downloads.
+  const packedManifest=detailDirectoryWidth?await emit(out,'manifest.json.gz',manifestRaw):null;
   await fs.writeFile(path.join(out,'archive.json'),JSON.stringify(archive)+'\n');
   // Independent pass over emitted compressed files, checking every original
   // pair's byte digest, ordinal, and index properties after sorting.
@@ -181,7 +189,7 @@ async function build(source,out,index,commit,sample){
   assert.equal(id,records);assert(seenOrdinals.every(x=>x===1));
   const size=xs=>xs.reduce((a,x)=>a+x.packedBytes,0),detailsBytes=size(chunks),lookupBytes=size(lookupSpecs);
   const report={order:n,sample,records,pairs,source_commit:commit,source_sha256,both_connected:both,sourceGraphs:s.source_graphs,
-    oldRaw,oldPacked,individualRaw,individualPacked,pairedRaw,sharedPackedOriginalOrder,detailsBytes,indexBytes:indexSpec.packedBytes,lookupBytes,paired,fallback,rawFallback,codecBrotli:sample?codecBrotli:null};
+    oldRaw,oldPacked,individualRaw,individualPacked,pairedRaw,sharedPackedOriginalOrder,detailsBytes,indexBytes:indexSpec.packedBytes,lookupBytes,paired,fallback,rawFallback,codecBrotli:sample?codecBrotli:null,...(packedManifest?{packedManifest}: {})};
   await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
   console.log('PAIR_ARCHIVE_REPORT',JSON.stringify(report));
 }

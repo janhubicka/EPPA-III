@@ -31,6 +31,13 @@ try{
   assert(!requests.some(x=>['/analysis/filters'+n,'/cases/cases'+n,'/catalogue/eppa'+n].some(p=>x.includes(p))));
   const searchMs=Date.now()-t;
   const initialRequests=requests.filter(x=>x.includes('/compact-catalogue/order'+n+'/'));
+  const initialBytes=[...new Set(initialRequests)].reduce((sum,p)=>sum+fs.statSync(site+p).size,0);
+  if(n===36){
+    assert(initialRequests.some(p=>p.endsWith('/manifest.json.gz')));
+    assert(!initialRequests.some(p=>p.endsWith('/manifest.json')));
+    assert(initialRequests.some(p=>/\/details\/\d{3}\//.test(p))||expected.size===0);
+    assert(initialBytes<2_000_000,'Unexpected initial order-36 download');
+  }
   // Classification-only filters cannot silently classify an unchecked graph as other.
   url.searchParams.set('classes','other');await page.goto(url.href);await done();
   assert.equal(await page.locator('#resultCount').textContent(),'0 witnesses');
@@ -54,5 +61,5 @@ try{
   await page.goto(root+'coverage.html');await page.waitForFunction(()=>!document.querySelector('#ordinaryExtension').hidden);
   assert((await page.locator('#ordinaryOrders').textContent()).includes(total.toLocaleString('en-US')));
   assert.deepEqual(errors,[]);
-  console.log('PAIR_BROWSER_STAGE',JSON.stringify({order:n,graphs:total,both,halfConnected:expected.size,firstPageMs:searchMs,initialRequests:initialRequests.length,pagination:'passed',exactLookup:'passed',complement:'passed',unknownClassification:'passed'}));
+  console.log('PAIR_BROWSER_STAGE',JSON.stringify({order:n,graphs:total,both,halfConnected:expected.size,firstPageMs:searchMs,initialRequests:initialRequests.length,initialBytes,pagination:'passed',exactLookup:'passed',complement:'passed',unknownClassification:'passed'}));
 }finally{await browser.close();}

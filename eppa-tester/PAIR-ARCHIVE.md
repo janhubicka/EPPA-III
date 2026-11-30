@@ -58,3 +58,22 @@ to the index, regardless of the number of graphs. The new scanner is checked
 against the previous exact index scan and exercised by Chromium. This applies
 only to ordinary browsing; induced and coherence searches still use the exact
 candidate worker and can retain full matching records.
+
+## Order 36: directory fan-out and compressed manifest
+
+At 1,963,202 records, a flat detail directory would exceed GitHub's recommended
+3,000 entries. The builder places at most 512 detail files per subdirectory.
+The authenticated gzip manifest is used by the browser; its original JSON
+remains available for offline reconstruction. The verifier checks the two
+manifest representations and the exact directory inventory. The order-36
+browser benchmark measures the first page's actual order-specific payload
+bytes and rejects unexpected full-catalogue transfers. It retains the prior
+large-order archives and the fully annotated older site, and requires the
+complete final census and successful 32/34 publication before advancing both
+archive and Pages references atomically. The Pages cap remains 800 MB.
+
+Repository history is not reclaimed by a new compressed snapshot; this
+publication will add only the new shared blob set, not two independent copies.
+The previous data branches and source references remain available. Review the
+repository size before beginning later census orders. Any destructive cleanup,
+external archive migration or hosting change requires approval.

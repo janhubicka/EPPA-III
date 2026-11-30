@@ -22,7 +22,14 @@ for(const n of [6,8,12,18]){
   }
 }
 const root=new URL('file://'+archive.replace(/\/$/,'')+'/');
-const reader=await openCompact(new URL('manifest.json',root),async u=>new Response(readFileSync(u)));
+const readArchive=u=>new Response(readFileSync(u));
+const archiveReport=JSON.parse(readFileSync(new URL('report.json',root),'utf8'));
+const reader=await openCompact(new URL('manifest.json',root),readArchive,archiveReport.packedManifest??null);
+if(archiveReport.packedManifest){
+  assert.deepEqual(reader.manifest,JSON.parse(readFileSync(new URL('manifest.json',root),'utf8')));
+  assert(reader.manifest.detailDirectoryWidth===512);
+  for(const [i,c] of reader.manifest.chunks.entries())assert.equal(c.file,'details/'+String(Math.floor(i/512)).padStart(3,'0')+'/'+String(i).padStart(6,'0')+'.pairs.jsonl.gz');
+}
 const m=reader.manifest;assert.equal(m.order,n);assert.equal(m.records,expectedGraphs);
 const q={mode:'occupancy',querySize:null,required:n/2,connected:true,coconnected:true,primitive:true,imprimitive:true,nonhomogeneous:false,classMask:255,coherence:'all'};
 const matches=reader.search(q);
