@@ -418,3 +418,7 @@ links and proofs are unchanged. The illustrated cards are not
 certified graph specimens. No new external service is required.
 The publication tests check image hashes, dimensions, links and
 responsive layout.
+
+### Readable edges in grid and other layouts
+
+Unobstructed graph edges remain straight. If the segment passes through an unrelated vertex (including an endpoint of a superposed edge), the renderer selects a pronounced solid cubic arc, preferring clear in-bounds routes and separated overlapping lanes. The edge set, vertex positions and highlighted selections do not change. Curves are recomputed while dragging, with at most one render per animation frame. Dashed block-pair curves remain independent relations, not edges. Crowded drawings or coincident dragged vertices can still make perfect clearance impossible; this is a bounded visual heuristic, not a planarity algorithm. The main view, thumbnails and obstacle drawing use the same routing rule.

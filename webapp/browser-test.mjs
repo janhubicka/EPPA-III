@@ -356,7 +356,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#coherence').textContent==='No');
   const layers=await page.evaluate(()=>{
     const svg=document.querySelector('#drawing'),read=tag=>[...svg.querySelectorAll(tag+'[data-highlighted]')].map(e=>e.dataset.highlighted==='true'?1:0);
-    return {edges:read('line'),vertices:read('circle')};
+    return {edges:read('[data-graph-edge]'),vertices:read('circle')};
   });
   for(const seq of [layers.edges,layers.vertices]){
     assert(seq.includes(0)&&seq.includes(1));assert.deepEqual(seq,seq.slice().sort());

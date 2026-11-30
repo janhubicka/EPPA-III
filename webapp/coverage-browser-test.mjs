@@ -11,20 +11,25 @@ try{
   await page.locator('#coverageData').waitFor({state:'visible'});
   const c=await (await page.request.get(root+'catalogue/index.json')).json();
   const a=await (await page.request.get(root+'analysis/index.json')).json();
+  const extraResponse=await page.request.get(root+'large-ordinary.json');
+  const extra=extraResponse.ok()?(await extraResponse.json()).orders:[];
+  if(extra.length)await page.locator('#ordinaryExtension').waitFor({state:'visible'});
+  const extraOrders=new Set(extra.map(x=>x.order));
   const total=key=>a.orders.reduce((s,r)=>s+r[key],0);
   const num=async id=>Number((await page.locator('#'+id).innerText()).replaceAll(',',''));
-  assert.equal(await num('graphTotal'),c.orders.reduce((s,r)=>s+r.hosts,0));
-  assert.equal(await num('bothTotal'),total('both_connected'));
+  assert.equal(await num('graphTotal'),c.orders.reduce((s,r)=>s+r.hosts,0)+extra.reduce((s,r)=>s+r.hosts,0));
+  assert.equal(await num('bothTotal'),total('both_connected')+extra.reduce((s,r)=>s+r.both_connected,0));
   assert.equal(await num('obstacleTotal'),total('obstacle_orbits'));
   assert.equal(await num('strictTotal'),total('strict_orbits'));
   assert.equal(await num('sensitiveTotal'),total('obstacle_orbits')-total('strict_orbits'));
   const max=c.orders.at(-1).order;
   assert.equal(await page.locator('#coverageRows tr').count(),max);
-  assert.equal(await page.locator('.coverage-order.published').count(),c.orders.length);
-  assert.equal(await page.locator('.coverage-order.unpublished').count(),(c.missing_orders??[]).length);
+  assert.equal(await page.locator('.coverage-order.published').count(),c.orders.length+extra.filter(x=>x.order<=max).length);
+  assert.equal(await page.locator('.coverage-order.unpublished').count(),(c.missing_orders??[]).filter(n=>!extraOrders.has(n)).length);
   for(const n of c.missing_orders??[]){
-    assert.match(await page.locator('tr[data-order="'+n+'"]').innerText(),/Not published/);
-    assert.equal(await page.locator('tr[data-order="'+n+'"] a').count(),0);
+    const row=page.locator('tr[data-order="'+n+'"]');
+    assert.match(await row.innerText(),extraOrders.has(n)?/Ordinary only/:/Not published/);
+    assert.equal(await row.locator('a').count(),extraOrders.has(n)?1:0);
   }
   assert.equal(await page.locator('#digestList code').count(),c.orders.length);
   const pending=page.waitForEvent('download');await page.locator('#downloadCoverage').click();

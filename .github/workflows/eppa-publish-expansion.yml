@@ -227,6 +227,8 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
           python -m http.server 8765 --directory site >/tmp/eppa-http.log 2>&1 &
+          node webapp/test-edge-routing.mjs
+          node webapp/edge-routing-browser-test.mjs
           node webapp/test-search-url.mjs
           python webapp/test-classification-guide.py site
           node webapp/browser-test.mjs
