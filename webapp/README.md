@@ -403,9 +403,12 @@ layout, actual search links and fail-closed handling of mismatched data.
 
 The educational pages use separate AI-generated editorial illustrations:
 the extension-cord workshop and optional blackboard on the EPPA page,
-the classification studio on the theorem page, the pigeonhole
-scene on the half-size page, the detective and coherence workshop on
-the obstacles page, and the museum guide on the guided tours page.
+the wide-format classification studio on the theorem page, the
+pigeonhole scene on the half-size page, the detective and coherence
+workshop on the obstacles page, the museum guide on the guided tours
+page, and the archive scene on the census coverage page. The archive
+artwork deliberately contains no counts or order cutoffs that could
+become stale as the manifest grows.
 WebP images are kept locally in the site repository (761–1200 pixels
 wide) and can be opened at their full available resolution. The
 coherence workshop is accompanied by the definition of a coherent

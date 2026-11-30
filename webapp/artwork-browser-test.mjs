@@ -10,10 +10,10 @@ const assets=[
     "page": "eppa.html"
   },
   {
-    "name": "rehorek-classification.webp",
-    "digest": "bf4281bc6a7fc45ef9712e5691838cb638b9e8c340d29ffb5b4e5a433945d12d",
+    "name": "rehorek-classification-wide.webp",
+    "digest": "b2aae0e75565fd7b014f059250c6cb7107473eece0fe732f94e4078461431806",
     "w": 1200,
-    "h": 900,
+    "h": 675,
     "page": "classification.html"
   },
   {
@@ -50,6 +50,13 @@ const assets=[
     "w": 841,
     "h": 485,
     "page": "tours.html"
+  },
+  {
+    "name": "rehorek-census.webp",
+    "digest": "44239488c36bf24f64331d59687f6218a29f790e44303bbb0caeaf5d728219b6",
+    "w": 1200,
+    "h": 675,
+    "page": "coverage.html"
   }
 ];
 const browser=await chromium.launch({headless:true});
@@ -61,6 +68,7 @@ try{
     await page.goto(root+a.page);
     const img=page.locator('img[src="'+a.name+'"]');
     assert.equal(await img.count(),1,a.name);
+    if(a.name==='rehorek-classification-wide.webp')assert.equal(await page.locator('img[src="rehorek-classification.webp"]').count(),0,'The previous portrait-format artwork must not be shown.');
     if(a.name==='rehorek-eppa-lesson.webp')await page.locator('.lesson-art-detail summary').click();
     await img.scrollIntoViewIfNeeded();
     await img.evaluate(i=>i.decode());
