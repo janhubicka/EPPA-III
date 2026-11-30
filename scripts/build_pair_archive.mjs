@@ -213,7 +213,8 @@ async function restore(root,target){
     const p=path.join(target,s.path);await fs.mkdir(path.dirname(p),{recursive:true});await fs.writeFile(p,gzipSync(raw,{level:5}));
   }
   assert.equal(done*2,m.records);assert.equal(digest.digest('hex'),a.source_sha256);
-  for(const [p,t] of Object.entries(a.source_meta)){const dst=path.join(target,p);await fs.mkdir(path.dirname(dst),{recursive:true});await fs.writeFile(dst,t);}
+  for(const [p,t] of Object.entries(a.source_meta)){const dst=path.join(target,a.sample?'source-reference':'',p);await fs.mkdir(path.dirname(dst),{recursive:true});await fs.writeFile(dst,t);}
+  if(a.sample)await fs.writeFile(path.join(target,'sample.json'),JSON.stringify({complete:false,sample:true,records:m.records,source_commit:a.source_commit})+'\n');
   await fs.rm(spool,{recursive:true});
   console.log('PAIR_ARCHIVE_RESTORED',m.order,m.records,a.source_sha256);
 }

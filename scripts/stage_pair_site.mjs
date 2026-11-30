@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+const [site,archive]=process.argv.slice(2),read=async p=>JSON.parse(await fs.readFile(p,'utf8'));
+const write=async(p,v)=>fs.writeFile(p,JSON.stringify(v,null,2)+'\n');
+const m=await read(path.join(archive,'manifest.json')),r=await read(path.join(archive,'report.json'));
+assert.equal(m.scope,'ordinary-eppa-complete');assert.equal(r.sample,false);assert.equal(m.records,r.sourceGraphs);
+const folder='order'+String(m.order).padStart(2,'0'),root=path.join(site,'compact-catalogue');
+const registry=await read(path.join(root,'index.json')),report=await read(path.join(root,'report.json'));
+const legacy=await read(path.join(site,'catalogue/index.json'));
+assert(!legacy.orders.some(x=>x.order===m.order)&&!registry.orders[m.order]);
+await fs.cp(archive,path.join(root,folder),{recursive:true,errorOnExist:true,force:false});
+registry.orders[m.order]={order:m.order,records:m.records,source_sha256:m.source_sha256,file:folder+'/manifest.json',scope:m.scope,source_commit:m.source_commit};
+report.orders.push({order:m.order,graphs:m.records,scope:m.scope,source_commit:m.source_commit,detailsBytes:r.detailsBytes,indexBytes:r.indexBytes,lookupBytes:r.lookupBytes});
+await write(path.join(root,'index.json'),registry);await write(path.join(root,'report.json'),report);
+const extfile=path.join(site,'large-ordinary.json');
+let ext={schema:'eppa-ordinary-extension-v1',orders:[]};
+try{ext=await read(extfile);}catch(e){if(e.code!=='ENOENT')throw e;}
+assert(!ext.orders.some(x=>x.order===m.order));
+ext.orders.push({order:m.order,hosts:m.records,complete:true,scope:m.scope,sha256:m.source_sha256,source_commit:m.source_commit,both_connected:r.both_connected,classification:'unavailable',obstacles:'unavailable'});
+await write(extfile,ext);
+console.log('STAGED_ORDINARY_ORDER',m.order,m.records);

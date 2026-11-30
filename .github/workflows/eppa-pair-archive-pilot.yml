@@ -1,0 +1,83 @@
+name: EPPA paired archive and browser pilot
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/pair-archive-pilot-request.json', '.github/workflows/eppa-pair-archive-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eppa-archive-pilot
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore pinned complete order 34 and existing public site
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin c13a78cc9df994858f4d31ac2ce81e3ea03ed347
+          mkdir archive34
+          git archive FETCH_HEAD order34 | tar -x -C archive34
+          git fetch --depth=1 origin 94fc06b790ba7e49ed9cb7a24a1996fb960e2660
+          mkdir site
+          git archive FETCH_HEAD | tar -x -C site
+      - name: Download only pinned sample shards of order 36
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,urllib.request
+          from pathlib import Path
+          r=json.load(open('eppa-tester/pair-archive-pilot-request.json'))
+          assert r['schema']=='eppa-pair-archive-pilot-v1'
+          sha=r['order36_commit'];assert sha=='d21f4a633dd8fb5f8fcae1b6419b02c5101195d4'
+          root=Path('sample36');base=f'https://raw.githubusercontent.com/janhubicka/EPPA-III/{sha}/'
+          def get(p):
+              with urllib.request.urlopen(base+p,timeout=40) as f:return f.read()
+          for x in r['sample36']:
+              p=x['path'];assert p.startswith('order36/degree') and p.endswith('.jsonl.gz')
+              b=get(p);assert len(b)==x['size']
+              assert hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest()==x['sha']
+              dest=root/p;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(b)
+          p='order36/summary.json';(root/p).write_bytes(get(p))
+          PY
+      - name: Build only the native graph index
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j 2
+          for f in webapp/compact*.mjs webapp/app.mjs webapp/coverage.mjs scripts/build_pair_archive.mjs scripts/stage_pair_site.mjs; do node --check "$f"; done
+      - name: Convert full order 34 and sample order 36; reconstruct source bytes
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          node --max-old-space-size=4096 scripts/build_pair_archive.mjs build archive34/order34 packed34 "$PWD/eppa-tester/graph-index" c13a78cc9df994858f4d31ac2ce81e3ea03ed347 full
+          node scripts/build_pair_archive.mjs restore packed34 restored34
+          node --max-old-space-size=4096 scripts/build_pair_archive.mjs build sample36/order36 packed36sample "$PWD/eppa-tester/graph-index" d21f4a633dd8fb5f8fcae1b6419b02c5101195d4 sample
+          node scripts/build_pair_archive.mjs restore packed36sample restored36sample
+          cp packed34/report.json reports/order34.json
+          cp packed36sample/report.json reports/order36sample.json
+          cat reports/*.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify exact primitivity and browser reader
+        run: node webapp/test-pair-archive.mjs "$PWD/site" "$PWD/packed34"
+      - name: Stage ordinary-only publication and enforce storage limits
+        run: |
+          node scripts/stage_pair_site.mjs site packed34
+          cp webapp/app.mjs webapp/worker.mjs webapp/compact*.mjs webapp/coverage.mjs webapp/coverage.html site/
+          python3 scripts/eppa_site_storage.py verify site
+          python3 scripts/verify_compact_site.py site --complete | tee reports/site-size.json
+      - name: Chromium search, pagination, complement and scope checks
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory site >/tmp/eppa-pair-http.log 2>&1 &
+          node webapp/pair-browser-test.mjs site archive34/order34 | tee reports/browser.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-archive-pilot-report
+          path: reports/
+          retention-days: 7

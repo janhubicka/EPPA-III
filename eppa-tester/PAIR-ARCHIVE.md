@@ -1,0 +1,41 @@
+# Shared archival and browser storage
+
+The existing compressed checkpoints are immutable. This pilot does not delete,
+rewrite, or publish any data branch. It converts full order 34 and a pinned
+24-shard sample of order 36 to measure the real size and performance.
+
+The paired v2 format retains both original graph6 labellings, every original
+generator, selection representative, method and metadata field. It reconstructs
+the dense complement from a checked permutation, the two canonical graph6
+strings from checked canonical labellings, and the dense selected sets by
+transporting the sparse maximal masks. If the original record order, field
+order or any value differs, the codec falls back to the exact per-record
+encoding (or raw JSON). This is lossless reconstruction, not a replacement of
+original representatives by arbitrary orbit representatives.
+
+The archive's source ordinal, source-shard inventory, uncompressed SHA-256
+digests and original summaries permit reconstruction in the original order and
+with the original JSONL bytes. Gzip container bytes need not be identical.
+The independent restore command verifies every original uncompressed shard
+digest. A sampled restore is labelled incomplete and cannot masquerade as a
+complete checkpoint.
+
+The same gzip pair shards can be served by GitHub Pages, so copying them to
+the website does not duplicate those Git blobs. Five-byte metadata entries
+are sorted with pairs by maximum size and structural properties. Only the
+visible page's pair shards are inflated; exact graph6 lookup uses hash buckets
+with exact code comparison. Ordinary-only orders have complete ordinary
+EPPA coverage and checked connectivity/primitivity/homogeneity metadata;
+Theorem 1.2 annotations and obstacle data are explicitly unavailable, not
+negative. Their five-byte index carries the unknown classification group.
+Original analysis coverage and provenance remain distinct.
+
+The builder uses disk buckets and a bounded detail chunk size. It can run
+on all completed even orders with the same pair-complete checkpoint schema.
+The pilot compares gzip of the old, individual compact, and shared formats,
+plus Brotli on the sample. The public browser uses gzip. No website is
+published until exact reconstruction, browser tests and the actual capacity
+gate pass. Once the format is accepted, keep one archival copy, reuse its
+compressed detail shards for the website, and separately plan Git history
+and long-term archival storage. Removing old public files or rewriting
+history requires explicit approval.

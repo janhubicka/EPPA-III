@@ -1,9 +1,24 @@
 // Read-only, indexed browsing of a complete published catalogue.
 // More expensive search modes use the same checked index in the search worker.
 import {openCompact} from './compact-catalogue-reader.mjs';
-import {CLASSIFICATION_GROUPS,occupancyMinimum} from './core.mjs';
+import {CLASSIFICATION_GROUPS,occupancyMinimum,MAX_CATALOGUE_ORDER} from './core.mjs';
 const keys=['match','candidate','negative','excluded','unknown'];
 function require(ok,msg){if(!ok)throw Error(msg);}
+// Separate scope from the legacy complete obstacle/classification dataset.
+// An ordinary-only order is searchable in full, not a sample or a negative.
+export async function loadOrdinaryExtension(base,legacy){
+  const r=await fetch(new URL('large-ordinary.json',base),{cache:'no-cache'});
+  if(r.status===404)return [];
+  require(r.ok,'Ordinary census extension unavailable');
+  const m=await r.json();
+  require(m.schema==='eppa-ordinary-extension-v1'&&Array.isArray(m.orders),'Bad ordinary extension');
+  const seen=new Set(legacy.orders.map(o=>o.order)),out=[];
+  for(const x of m.orders){
+    require(Number.isInteger(x.order)&&x.order>=1&&x.order<=MAX_CATALOGUE_ORDER&&!seen.has(x.order)&&Number.isSafeInteger(x.hosts)&&x.hosts>0&&x.complete===true&&x.scope==='ordinary-eppa-complete'&&x.classification==='unavailable'&&x.obstacles==='unavailable'&&/^[0-9a-f]{64}$/.test(x.sha256)&&/^[0-9a-f]{40}$/.test(x.source_commit)&&Number.isSafeInteger(x.both_connected)&&x.both_connected>=0&&x.both_connected<=x.hosts,'Invalid ordinary extension order');
+    seen.add(x.order);out.push({...x,statuses:{complete:x.hosts},min_vertices:[1]});
+  }
+  return out;
+}
 export async function loadCompactRegistry(base,manifest){
   const url=new URL('compact-catalogue/index.json',base);
   const r=await fetch(url,{cache:'no-cache'});
@@ -13,7 +28,7 @@ export async function loadCompactRegistry(base,manifest){
   require(reg.schema==='eppa-compact-registry-v1'&&reg.orders&&typeof reg.orders==='object','Bad compact registry');
   for(const [k,s] of Object.entries(reg.orders)){
     const o=manifest.orders.find(x=>String(x.order)===k);
-    require(o&&s.order===o.order&&s.source_sha256===o.sha256&&s.records===o.hosts&&s.file==='order'+k.padStart(2,'0')+'/manifest.json','Compact registry differs from census');
+    require(o&&s.order===o.order&&s.source_sha256===o.sha256&&s.records===o.hosts&&s.file==='order'+k.padStart(2,'0')+'/manifest.json'&&(!o.scope||(o.scope===s.scope&&o.source_commit===s.source_commit)),'Compact registry differs from census');
   }
   return {url,orders:reg.orders};
 }
@@ -68,7 +83,7 @@ export async function compactBrowse(reg,d,onProgress=()=>{},signal){
 export async function openCompactOrder(reg,n,fetcher=fetch){
   const spec=reg?.orders[n];if(!spec)return null;
   const reader=await openCompact(new URL(spec.file,reg.url),fetcher);
-  require(reader.manifest.order===n&&reader.manifest.source_sha256===spec.source_sha256&&reader.manifest.records===spec.records,'Compact order differs from census');
+  require(reader.manifest.order===n&&reader.manifest.source_sha256===spec.source_sha256&&reader.manifest.records===spec.records&&(!spec.scope||(reader.manifest.scope===spec.scope&&reader.manifest.source_commit===spec.source_commit)),'Compact order differs from census');
   return reader;
 }
 export async function lookupCompactRecord(reg,n,code){

@@ -17,7 +17,22 @@ def verify(site, complete=False):
     root = site / "compact-catalogue"
     if root.exists():
         legacy = {str(o["order"]): o for o in read(site / "catalogue/index.json")["orders"]}
+        extra_path = site / "large-ordinary.json"
+        extra = {}
+        if extra_path.exists():
+            e = read(extra_path)
+            require(e["schema"] == "eppa-ordinary-extension-v1", "ordinary extension schema")
+            for x in e["orders"]:
+                n = str(x["order"])
+                require(n not in legacy and n not in extra and x["complete"] is True and
+                        x["scope"] == "ordinary-eppa-complete" and x["classification"] == x["obstacles"] == "unavailable",
+                        "ordinary scope")
+                require(type(x["hosts"]) is int and x["hosts"] > 0 and 0 <= x["both_connected"] <= x["hosts"],
+                        "ordinary count")
+                extra[n] = x
+            legacy.update(extra)
         registry = read(root / "index.json")
+        require(set(extra) <= set(registry["orders"]), "ordinary extension missing from registry")
         require(registry["schema"] == "eppa-compact-registry-v1", "registry schema")
         require(set(registry["orders"]) <= set(legacy), "unknown compact order")
         if complete:
@@ -30,7 +45,20 @@ def verify(site, complete=False):
             inventory.add(s["file"])
             m = read(root / s["file"])
             count = legacy[n]["hosts"]
-            require(m["schema"] == "eppa-compact-pilot-v1" and m["order"] == int(n), "manifest schema")
+            paired = n in extra
+            require(m["schema"] == ("eppa-compact-pairs-v2" if paired else "eppa-compact-pilot-v1") and m["order"] == int(n), "manifest schema")
+            if paired:
+                require(m["scope"] == s["scope"] == extra[n]["scope"] and m["source_commit"] == s["source_commit"] == extra[n]["source_commit"], "ordinary source")
+                require(m["chunkSize"] % 2 == count % 2 == 0, "pair dimensions")
+                inventory.update([folder+"/archive.json",folder+"/report.json"])
+                a = read(root / folder / "archive.json")
+                require(a["schema"] == "eppa-pair-archive-v2" and a["sample"] is False and a["source_commit"] == m["source_commit"] and a["source_sha256"] == m["source_sha256"], "archive provenance")
+                summary_raw = a["source_meta"]["summary.json"]
+                summary = json.loads(summary_raw)
+                require(hashlib.sha256(summary_raw.encode()).hexdigest() == m["source_summary_sha256"] and
+                        summary["complete"] is True and summary["complete_graphs"] == summary["source_graphs"] == count,
+                        "source checkpoint completion")
+                require(sum(x["pairs"] for x in a["source_shards"])*2 == count, "archive source coverage")
             require(s["source_sha256"] == m["source_sha256"] == legacy[n]["sha256"], "source mismatch")
             require(s["records"] == m["records"] == count, "record count")
             require(m["index"]["file"] == "search.bin.gz" and m["index"]["bytes"] == 5*count, "index size")
@@ -40,10 +68,15 @@ def verify(site, complete=False):
             require(sum(x["rows"] for x in chunks) == count == sum(x["rows"] for x in lookup["files"]), "detail coverage")
             specs = [m["index"]]
             for j,c in enumerate(chunks):
-                require(c["file"] == f"details/{j:06d}.jsonl.gz", "detail path")
-                require(c["facts"]["file"] == f"facts/{j:06d}.json.gz", "facts path")
+                suffix = ".pairs.jsonl.gz" if paired else ".jsonl.gz"
+                require(c["file"] == f"details/{j:06d}"+suffix, "detail path")
                 require(c["rows"] == min(m["chunkSize"],count-j*m["chunkSize"]), "chunk rows")
-                specs.extend([c,c["facts"]])
+                if paired:
+                    require("facts" not in c and c["rows"] % 2 == 0, "pair chunk")
+                    specs.append(c)
+                else:
+                    require(c["facts"]["file"] == f"facts/{j:06d}.json.gz", "facts path")
+                    specs.extend([c,c["facts"]])
             for j,x in enumerate(lookup["files"]):
                 require(x["file"] == f"lookup/{j:03d}.bin.gz" and x["bytes"] == 8*x["rows"], "lookup path/size")
                 specs.append(x)
