@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Census coverage and reproducibility · EPPA III</title>
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="stylesheet" href="style.css?v=coverage-1">
+</head>
+<body class="lesson-page coverage-page">
+<main class="theorem-main">
+  <nav class="theorem-nav" aria-label="Page navigation"><a href="index.html">← EPPA witness database</a><a href="classification.html">Theorem 1.2</a><a href="tours.html">Guided tours</a><a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a></nav>
+  <div class="lesson-hero">
+    <div><p class="eyebrow">EPPA III · Computational companion</p><h1>Census coverage</h1><p class="theorem-subtitle">What has been computed, checked and published?</p><p>These figures describe the published snapshot, not a live job queue. We enumerate inclusion-maximal induced subgraphs G for which a vertex-transitive graph H is an EPPA witness, up to the automorphisms of H. Counts of graphs H include both complement orientations (a self-complementary graph is counted once).</p></div>
+    <figure class="lesson-mascot"><img src="rehorek.webp" width="800" height="800" alt="Řehořek at the EPPA research desk"><figcaption>Řehořek keeps the records.</figcaption></figure>
+  </div>
+  <p id="coverageStatus" class="muted" role="status">Reading the published catalogue manifests…</p>
+  <noscript><p class="lesson-note">JavaScript is required to summarize the manifests. The original files and reproduction instructions are linked below.</p></noscript>
+  <div id="coverageData" hidden>
+    <section class="panel lesson-section" aria-labelledby="coverageSummaryTitle">
+      <p class="eyebrow">Published snapshot</p><h2 id="coverageSummaryTitle">At a glance</h2>
+      <dl class="coverage-stats">
+        <div><dt>Graphs H in the census</dt><dd id="graphTotal">—</dd><p>Complete enumeration for published orders</p></div>
+        <div><dt>Connected &amp; co-connected</dt><dd id="bothTotal">—</dd><p>Both H and its complement connected</p></div>
+        <div><dt>Consecutive complete orders</dt><dd id="completePrefix">—</dd><p id="publishedSummary"></p></div>
+        <div><dt>Minimal-obstacle orbits</dt><dd id="obstacleTotal">—</dd><p><span id="strictTotal">—</span> strict · <span id="sensitiveTotal">—</span> embedding-sensitive</p></div>
+      </dl>
+      <p class="lesson-note" id="gapNote"></p>
+      <div id="orderTiles" class="coverage-orders" aria-label="Published and unpublished orders"></div>
+      <p class="small muted">Select a published order to browse it in the catalogue. An unpublished order is not a negative result; nothing is asserted about computations in progress or their eventual completion.</p>
+    </section>
+    <section class="panel lesson-section" aria-labelledby="orderTableTitle">
+      <div class="section-head"><h2 id="orderTableTitle">Counts by order</h2><button id="downloadCoverage" type="button">Download CSV</button></div>
+      <p>Obstacle counts are counts of orbits of inclusion-minimal failing vertex selections under Aut(H), summed over graphs H. The same abstract forbidden graph may occur in many different witnesses. The strict and embedding-sensitive counts partition these orbits.</p>
+      <div class="coverage-table-scroll" tabindex="0" role="region" aria-label="Per-order census counts, scroll horizontally if needed">
+      <table class="coverage-table" id="coverageTable">
+        <caption>One row for every order through the largest published order.</caption>
+        <thead><tr><th scope="col">Order</th><th scope="col">Status</th><th scope="col">Graphs H</th><th scope="col">Connected &amp; co-connected</th><th scope="col">Minimal-obstacle orbits</th><th scope="col">Strict</th><th scope="col">Embedding-sensitive</th></tr></thead>
+        <tbody id="coverageRows"></tbody><tfoot id="coverageTotals"></tfoot>
+      </table></div>
+    </section>
+    <section class="panel lesson-section" aria-labelledby="provenanceTitle">
+      <p class="eyebrow">Provenance</p><h2 id="provenanceTitle">Identify this snapshot</h2>
+      <p>Use the full per-order SHA-256 digests to identify the original JSONL catalogue bytes, regardless of how the website stores them. The initial catalogue revision and expansion input revision record separate stages of publication; the former alone does not identify the expanded census.</p>
+      <dl id="revisionList" class="coverage-revisions"></dl>
+      <p id="storageNote" class="lesson-note"></p>
+      <details class="coverage-digests"><summary>Per-order catalogue SHA-256 digests</summary><dl id="digestList" class="coverage-revisions"></dl></details>
+    </section>
+  </div>
+  <section class="panel lesson-section" id="reproduce">
+    <p class="eyebrow">Reproduction and scope</p><h2>Inspect or reproduce the computation</h2>
+    <p>The authoritative input is the <a href="https://doi.org/10.5281/zenodo.4010122">Holt–Royle vertex-transitive graph census</a> (CC BY 4.0). The published catalogue includes all nonempty maximal EPPA selections up to ambient automorphism for each completed order, rather than only those meeting a minimum size ratio such as one half. Subsets of those maximal selections also satisfy ordinary EPPA.</p>
+    <p>Classification annotations describe the structural forms from Theorem 1.2. They are distinct from the completeness of the ordinary EPPA enumeration. Coherence checks in the browser may be bounded and unresolved; this page does not assert complete enumeration of coherent witnesses. Neither the census nor its checksum audit is a proof of the general classification theorem.</p>
+    <p id="obstacleMethod">The obstacle index records its computational method in the analysis manifest.</p>
+    <div class="lesson-next"><a href="https://github.com/janhubicka/EPPA-III/tree/eppa-catalogue-data/catalogue"><strong>Original JSONL catalogue →</strong><span>Uncompressed authoritative archive on the data branch.</span></a><a href="https://github.com/janhubicka/EPPA-III/tree/eppa-order-expansion/eppa-tester"><strong>Solver and computational instructions →</strong><span>Native C++ programs, classifier, tests and census runners.</span></a></div>
+    <h3>Machine-readable manifests</h3>
+    <p class="coverage-links"><a href="catalogue/index.json">Catalogue index (JSON)</a><a href="analysis/index.json">Obstacle index (JSON)</a><a href="site-meta.json">Revision metadata (JSON)</a><a href="site-storage.json" id="storageLink" hidden>Storage manifest (JSON)</a><a href="storage-checksums.json.gz" id="checksumsLink" hidden>Payload checksums (gzip JSON)</a></p>
+    <h3>Verify a saved website snapshot</h3>
+    <p>With a local copy of the matching <code>gh-pages</code> tree and the repository's storage verifier, run the following command (replace <code>site</code> by the local path). The verifier checks the payload inventory and original file hashes, including exact reconstruction of sharded catalogue files. To reconstruct the original uncompressed archive, use <code>restore</code> instead, on a separate writable copy of the site.</p>
+    <pre class="coverage-command"><code>python3 scripts/eppa_site_storage.py verify site</code></pre>
+    <p><a href="https://github.com/janhubicka/EPPA-III/tree/gh-pages">Published static snapshot</a> · <a href="https://github.com/janhubicka/EPPA-III/blob/main/scripts/eppa_site_storage.py">Storage verifier source</a> · <a href="https://github.com/janhubicka/EPPA-III/actions">Computation and publication workflows</a></p>
+  </section>
+  <footer>Companion to <em>Graphs with small EPPA witnesses</em> · <a href="index.html">Return to the catalogue</a></footer>
+</main>
+<script type="module" src="coverage.mjs?v=1"></script>
+</body>
+</html>

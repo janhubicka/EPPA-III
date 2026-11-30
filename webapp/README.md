@@ -383,3 +383,18 @@ queries grouped beneath the main search actions. No default filters,
 URL API, drawing preferences, worker logic, catalogue schema or coverage
 are changed. The responsive and keyboard-accessible entry points are
 tested on desktop and mobile by `landing-browser-test.mjs`.
+
+### Census coverage and reproducibility
+
+`coverage.html` reads only the catalogue index, obstacle index, revision
+metadata and optional gzip storage manifest. It cross-checks graph counts
+and order coverage, derives all aggregate counts and explicitly shows
+gaps. It never reads graph payloads or starts a search until the reader
+follows an order link. The table and CSV distinguish missing values from
+zero; obstacle counts are orbits, not distinct abstract graph types.
+Original per-order digests, base and expansion input revisions, storage
+checksum metadata and the commands to verify or reconstruct a saved site
+are exposed. The dashboard reports published scope, not live Actions
+progress, and does not imply completeness of coherence checks or a proof
+of Theorem 1.2. Model and browser tests check consistency, CSV, mobile
+layout, actual search links and fail-closed handling of mismatched data.
