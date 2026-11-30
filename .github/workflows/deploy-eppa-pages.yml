@@ -23,14 +23,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build-site:
     # Never publish an unsuccessful build, a pull request, or an artifact
     # from another repository. This workflow runs on the default branch.
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-24.04
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 10
     steps:
       - name: Read already published static site (initial/manual deployment)
         if: github.event_name != 'workflow_run'
@@ -64,6 +62,39 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+  deploy:
+    needs: build-site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Two recent uploads completed successfully, but deploy-pages
+      # immediately saw zero artifacts through the REST API. The separate
+      # job ensures upload finalization has finished. Also verify the
+      # exact run's artifact is visible before invoking deployment.
+      - name: Check that the finalized Pages artifact is visible
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 24); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" > "$RUNNER_TEMP/pages-artifacts.json" && python3 - "$RUNNER_TEMP/pages-artifacts.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          a=[x for x in r["artifacts"] if x["name"]=="github-pages" and not x["expired"]]
+          if len(a)!=1 or a[0]["size_in_bytes"]<=0:
+              raise SystemExit(1)
+          print("PAGES_ARTIFACT_VISIBLE", a[0]["id"], a[0]["size_in_bytes"])
+          PY
+            then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Finalized Pages artifact not visible after bounded retries"
+          exit 1
       - name: Deploy from default branch
         id: deployment
         uses: actions/deploy-pages@v4
