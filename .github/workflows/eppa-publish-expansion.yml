@@ -39,11 +39,14 @@ jobs:
           p=r.get('presentation_only',False)
           c=r.get('compact_only',False)
           q=r.get('paired_only',False)
-          assert type(p) is bool and type(c) is bool and type(q) is bool and (not (c or q) or p) and not(c and q)
+          g=r.get('routing_only',False)
+          assert all(type(x) is bool for x in (p,c,q,g)) and (not (c or q or g) or p) and sum((c,q,g))<=1
+          if g:assert r['expected_pages']==os.environ['SITE_BASE']
           with open(os.environ['GITHUB_ENV'],'a') as f:
               f.write('PRESENTATION_ONLY='+str(p).lower()+'\n')
               f.write('COMPACT_ONLY='+str(c).lower()+'\n')
               f.write('PAIRED_ONLY='+str(q).lower()+'\n')
+              f.write('ROUTING_ONLY='+str(g).lower()+'\n')
           PY
           if python -c 'import json,sys; sys.exit(0 if json.load(open("eppa-tester/publication-request.json")).get("presentation_only",False) else 1)'; then
             python scripts/eppa_site_storage.py verify site
@@ -198,7 +201,7 @@ jobs:
           python scripts/eppa_site_storage.py pack site
           cat site/site-storage.json >> "$GITHUB_STEP_SUMMARY"
       - name: Apply presentation-only files to the verified compressed snapshot
-        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true'
+        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true'
         run: |
           set -euo pipefail
           cp webapp/index.html webapp/classification.html webapp/eppa.html webapp/half-size.html webapp/obstacles.html webapp/tours.html webapp/coverage.html webapp/style.css webapp/favicon.png webapp/rehorek.webp webapp/rehorek-*.webp webapp/app.mjs webapp/worker.mjs webapp/core.mjs webapp/layouts.mjs webapp/search-url.mjs webapp/eppa-lesson.mjs webapp/eppa-lesson-model.mjs webapp/graph-drag.mjs webapp/classification-drag.mjs webapp/half-size.mjs webapp/half-size-model.mjs webapp/obstacles.mjs webapp/obstacle-model.mjs webapp/coverage.mjs webapp/coverage-model.mjs webapp/compact*.mjs webapp/README.md site/
@@ -210,19 +213,42 @@ jobs:
           p.write_text(json.dumps(m,indent=2)+'\n')
           PY
           python scripts/eppa_site_storage.py verify site
+      - name: Stage and test edge routing on the complete paired catalogue
+        if: env.ROUTING_ONLY == 'true'
+        run: |
+          set -euo pipefail
+          cp webapp/app.mjs webapp/layouts.mjs webapp/index.html webapp/coverage.mjs webapp/README.md site/
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('site/site-meta.json')
+          m=json.loads(p.read_text());m['presentation_commit']=os.environ['GITHUB_SHA'];p.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+          node webapp/test-edge-routing.mjs
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete | tee -a "$GITHUB_STEP_SUMMARY"
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-routing-http.log 2>&1 &
+          node webapp/edge-routing-browser-test.mjs
+          node webapp/coverage-browser-test.mjs
+          git fetch --depth=1 origin 3181a416687e90103948fa54ec81a7ecf2329ef3
+          mkdir legacy-reference
+          git archive FETCH_HEAD catalogue/eppa06.jsonl catalogue/eppa18.jsonl catalogue/eppa30.jsonl | tar -x -C legacy-reference
+          node webapp/compact-browser-test.mjs site legacy-reference/catalogue
       - name: Recover and verify the original manuscript layouts (no EPPA recomputation)
-        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true'
+        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true'
         run: |
           python -m pip install networkx
           python webapp/build-paper-layouts.py site
           node webapp/test-paper-layouts.mjs site
       - name: Generate and independently audit the exact theorem illustrations
-        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true'
+        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true'
         run: |
           node webapp/build-classification-gallery.mjs site
           python webapp/test-classification-gallery.py site
       - name: Browser smoke tests on the compressed snapshot
-        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true'
+        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true'
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
@@ -336,8 +362,28 @@ jobs:
           export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
           git -C /tmp/eppa-compact commit -m "Verified compact search overlay from $GITHUB_SHA"
           git -C /tmp/eppa-compact push origin HEAD:refs/heads/gh-pages
+      - name: Publish tested geometry and provenance links without touching data
+        if: env.ROUTING_ONLY == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/gh-pages
+          test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
+          git worktree add --detach /tmp/eppa-routing "$SITE_BASE"
+          cp site/app.mjs site/layouts.mjs site/index.html site/coverage.mjs site/README.md site/site-meta.json /tmp/eppa-routing/
+          git -C /tmp/eppa-routing add app.mjs layouts.mjs index.html coverage.mjs README.md site-meta.json
+          python3 - <<'PY'
+          import subprocess
+          parts=subprocess.check_output(['git','-C','/tmp/eppa-routing','diff','--cached','--name-status','-z']).decode().split('\0')[:-1]
+          assert len(parts)%2==0
+          for status,p in zip(parts[::2],parts[1::2]):
+              assert status in ('A','M') and p in {'app.mjs','layouts.mjs','index.html','coverage.mjs','README.md','site-meta.json'}, (status,p)
+          PY
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C /tmp/eppa-routing commit -m "Verified curved-edge rendering from $GITHUB_SHA"
+          git -C /tmp/eppa-routing push --force-with-lease="refs/heads/gh-pages:$SITE_BASE" origin HEAD:refs/heads/gh-pages
       - name: Publish verified presentation without touching census data
-        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true'
+        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true'
         run: |
           set -euo pipefail
           export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'

@@ -35,6 +35,7 @@ for(const n of [6,9,16,25,36]){
   validate(P,E,R,radius);
   assert(R.some(r=>r.curved));assert(R.some(r=>!r.curved));
   assert.deepEqual(R,routeGraphEdges(P,E,{radius}),'unstable geometry');
+  if(n<=36){const moved=P.map((p,i)=>i===1?{x:p.x,y:p.y+7}:p),start=performance.now();const fast=routeGraphEdges(moved,E,{radius,fast:true,previousRoutes:R});validate(moved,E,fast,radius);console.log('EDGE_ROUTING_DRAG',JSON.stringify({order:n,ms:Math.round((performance.now()-start)*10)/10,curved:fast.filter(r=>r.curved).length}));}
   console.log('EDGE_ROUTING_GRID',JSON.stringify({order:n,edges:E.length,curved:R.filter(r=>r.curved).length,unresolved:R.filter(r=>!r.clear).length,ms:Math.round(ms*10)/10}));
 }
 console.log('Edge routing: exact edge identities, obstructed segments, non-obstructed segments, deterministic lanes, drag recomputation and certified cubic clearance passed.');

@@ -333,18 +333,18 @@ function lanePenalty(r,lanes,clearance){
   }
   return penalty;
 }
-function evaluateRoute(r,obstacles,bounds,clearance,lanes){
+function evaluateRoute(r,obstacles,bounds,clearance,lanes,fast=false){
   // The maximum deviation of the cubic from its sampled chord polyline is
   // bounded by sup |f''|/(8*N^2). Add that amount to the clearance, so a
   // clear polyline certifies clearance of the actual cubic as well.
-  const steps=32,dx=r.length/steps,ys=new Float64Array(steps+1);
+  const steps=fast?16:32,dx=r.length/steps,ys=new Float64Array(steps+1);
   const error=Math.max(Math.abs(-12*r.b1+6*r.b2),Math.abs(6*r.b1-12*r.b2))/(8*steps*steps);
   const required=clearance+error,rr=required*required;
   let clipped=0,depth=0,hits=0;
   for(let k=0;k<=steps;k++){
     const t=k/steps;ys[k]=heightAt(r,t);
-    const p=routePoint(r,t),margin=2+error;
-    clipped=Math.max(clipped,bounds[0]+margin-p.x,bounds[1]+margin-p.y,p.x-bounds[2]+margin,p.y-bounds[3]+margin,0);
+    const x=r.a.x+r.x*r.length*t-r.y*ys[k],y=r.a.y+r.y*r.length*t+r.x*ys[k],margin=2+error;
+    clipped=Math.max(clipped,bounds[0]+margin-x,bounds[1]+margin-y,x-bounds[2]+margin,y-bounds[3]+margin,0);
   }
   for(const o of obstacles){
     if(o.x< -required||o.x>r.length+required)continue;
@@ -361,10 +361,10 @@ function routeScore(r,result){
   // Prefer no obscured vertices and an in-bounds route. A minor crossing
   // is preferable to an excessively long detour. The stable tie-break
   // favours the smaller bend and uses the original vertex labels.
-  return 100000*result.hits+1500*result.depth+5000*result.clipped+
+  return 1000000*Number(result.clipped>0)+100000*result.hits+1500*result.depth+5000*result.clipped+
     80*result.lanes+Math.abs(r.b1)+Math.abs(r.b2)+.18*Math.abs(r.b1-r.b2);
 }
-export function routeGraphEdges(P,E,{radius=5.6,bounds=[0,0,320,260]}={}){
+export function routeGraphEdges(P,E,{radius=5.6,bounds=[0,0,320,260],fast=false,previousRoutes=[]}={}){
   if(!Array.isArray(P)||!P.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)))throw Error('Invalid edge drawing coordinates');
   const clearance=radius+3.0;
   const frames=E.map(([u,v],index)=>{
@@ -374,6 +374,7 @@ export function routeGraphEdges(P,E,{radius=5.6,bounds=[0,0,320,260]}={}){
     return {...r,index,obstacles,blocked,b1:0,b2:0,curved:false};
   });
   const result=Array(E.length),previous=[];
+  const preferred=fast?new Map(previousRoutes.filter(r=>r.curved).map(r=>[r.u+','+r.v,r])):new Map();
   // Shorter unobstructed edges retain the direct connection. Avoid changing
   // the input order: the renderer separately controls highlight z-order.
   for(const r of frames.slice().sort((a,b)=>a.length-b.length||a.index-b.index)){
@@ -383,26 +384,39 @@ export function routeGraphEdges(P,E,{radius=5.6,bounds=[0,0,320,260]}={}){
       let best=Infinity,bestEvaluation=null;
       // The midpoint bow for a symmetric cubic is .75*b, much more visible
       // than the 3.5-unit bow of the dashed block-pair quadratic.
-      const bends=[24,34,48,66,88,116,150];
-      for(const magnitude of bends){
-        for(const sign of [1,-1]){
-          const b=sign*magnitude;
-          for(const [b1,b2] of [[b,b],[b,.45*b],[.45*b,b],[b,-.7*b],[-.7*b,b]]){
-            const candidate={...r,b1,b2,curved:true},ev=evaluateRoute(candidate,r.obstacles,bounds,clearance,lanes);
-            const score=routeScore(candidate,ev);
-            if(score<best-EDGE_EPS){best=score;chosen=candidate;bestEvaluation=ev;}
+      const isClear=ev=>ev&&ev.hits===0&&ev.clipped===0&&ev.lanes===0;
+      const tryCurve=(b1,b2)=>{
+        const candidate={...r,b1,b2,curved:true},ev=evaluateRoute(candidate,r.obstacles,bounds,clearance,lanes,fast);
+        const score=routeScore(candidate,ev);
+        if(score<best-EDGE_EPS){best=score;chosen=candidate;bestEvaluation=ev;}
+        return isClear(ev);
+      };
+      // During dragging, reuse the previous lane if it is still clear.
+      // Test its geometry again: another vertex may have moved into it.
+      const old=preferred.get(r.u+','+r.v);
+      const reused=old&&tryCurve(old.b1,old.b2);
+      if(!reused){
+        const bends=fast?[24,42,66,100,150]:[24,34,48,66,88,116,150];
+        search:for(const magnitude of bends){
+          for(const sign of [1,-1]){
+            const b=sign*magnitude;
+            const options=fast?[[b,b],[b,.45*b],[.45*b,b]]:[[b,b],[b,.45*b],[.45*b,b],[b,-.7*b],[-.7*b,b]];
+            for(const [b1,b2] of options){
+              const good=tryCurve(b1,b2);
+              if(fast&&good)break search;
+            }
           }
+          // Larger bends cannot improve a clear, separated, in-bounds route
+          // once their minimum possible bend cost exceeds the best score.
+          if(isClear(bestEvaluation)&&1.45*magnitude>best)break;
         }
-        // Larger bends cannot improve a clear, separated, in-bounds route
-        // once their minimum possible bend cost exceeds the best score.
-        if(bestEvaluation?.hits===0&&bestEvaluation.clipped===0&&bestEvaluation.lanes===0&&1.45*magnitude>best)break;
       }
       // Coincident or nearly coincident dragged vertices may make clearance
       // impossible. Still draw the real edge, and record the compromise.
       chosen={...chosen,clear:bestEvaluation.hits===0&&bestEvaluation.clipped===0};
     }
     previous.push(chosen);
-    result[r.index]={u:r.u,v:r.v,curved:chosen.curved,clear:chosen.clear??true,
+    result[r.index]={u:r.u,v:r.v,curved:chosen.curved,clear:r.length>EDGE_EPS&&(chosen.clear??true),
       path:routePath(chosen),b1:chosen.b1,b2:chosen.b2};
   }
   return result;
