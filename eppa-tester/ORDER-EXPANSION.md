@@ -35,3 +35,12 @@ Order 34 is complete (132,580 hosts). The only missing order through 37 is now 3
 The first order-36 computation was already running when this change was prepared. The shared checkpoint verifier now uses `graph6_selection.py` rather than constructing NetworkX host and induced graph objects. For sorted vertices i<j, the graph6 bit is at position j(j-1)/2+i in the payload; the induced graph writes these bits in the same order of the selected labels. The verifier validates the header, length, padding, character range, host order, strictly increasing in-range selected vertices, exact induced graph6 and absence of duplicate selections. No solver criterion, enumeration, or complement transport changes. Local comparison against the old NetworkX encoder passed 12,262 restrictions, including graph atlas subsets through order 6, random graphs and machine-word/header boundary cases through order 128. A synthetic 1,000-host order-36 microbenchmark with eight restrictions per host took 0.899 s using the old NetworkX path and 0.045 s using direct restriction (20.0x). This is a local microbenchmark, not a claim about total census speed. The new regression is included in subsequent order-36 runs; the current run is unaffected. No new workflow is triggered by this change.
 
 The initial order-36 workers completed 98,302 hosts (one complementary pair timed out). A second bounded pass is permitted only if the authoritative merged checkpoint contains at least these 98,302 completed graphs. This prerequisite is checked before building the worker, and again by both the compute and merge scripts. The existing shared concurrency lock prevents overlapping census writers. Only two runners are requested; the new direct graph6 validation is exercised in this pass.
+
+## Archived complete large orders
+
+The final ordinary census of orders 32, 34 and 36 is transferred to the
+losslessly verified paired archive `eppa-paired-data`. See `PAIR-ARCHIVE.md`
+for the format, byte-exact restore and controlled retirement of superseded
+raw checkpoint refs. These completed orders should not be recomputed just
+because their old checkpoint branches are retired. Future census orders
+must be separately staged and verified before the same retirement procedure.

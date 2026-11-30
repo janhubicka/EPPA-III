@@ -84,7 +84,7 @@ try{
       if(extra.some(o=>!registry?.orders[o.order]))throw Error('Missing ordinary extension registry');
       $('ordinaryExtension').hidden=false;
       for(const o of extra){
-        const li=el('li');li.append(link('Order '+o.order,orderHref(o.order)),document.createTextNode(' — '+fmt(o.hosts)+' complete graph records; '+fmt(o.both_connected)+' connected and co-connected. '),link('Source checkpoint',repo+'/commit/'+o.source_commit));$('ordinaryOrders').append(li);
+        const li=el('li');li.append(link('Order '+o.order,orderHref(o.order)),document.createTextNode(' — '+fmt(o.hosts)+' complete graph records; '+fmt(o.both_connected)+' connected and co-connected. '),link('Verified paired archive',repo+'/tree/eppa-paired-data/order'+o.order),document.createTextNode(' (original checkpoint '+o.source_commit.slice(0,12)+')'));$('ordinaryOrders').append(li);
         const tr=$('coverageRows').querySelector('[data-order="'+o.order+'"]');
         if(tr){tr.dataset.status='ordinary-only';tr.children[1].textContent='Ordinary only';tr.children[2].textContent=fmt(o.hosts);tr.children[3].textContent=fmt(o.both_connected);tr.children[0].replaceChildren(link(String(o.order),orderHref(o.order)));}
       }

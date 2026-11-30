@@ -1,0 +1,69 @@
+name: Retire verified legacy EPPA checkpoints
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/retire-checkpoints-request.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  retire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Refuse competing writers and restore the pinned paired archive
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          q=json.load(open('eppa-tester/retire-checkpoints-request.json'))
+          assert q['schema']=='eppa-retire-paired-v1'
+          for state in ('queued','in_progress','waiting','pending','requested'):
+              data=json.loads(subprocess.check_output(['gh','api',f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs?status={state}&per_page=100"]))
+              assert not any(x['id']!=int(os.environ['GITHUB_RUN_ID']) and
+                  ('census' in x['name'].lower() or 'expansion' in x['name'].lower() or 'site' in x['name'].lower() or 'pages' in x['name'].lower() or 'retire' in x['name'].lower()) for x in data['workflow_runs']), 'competing writer'
+          PY
+          ARCHIVE=$(python3 -c 'import json;print(json.load(open("eppa-tester/retire-checkpoints-request.json"))["archive"])')
+          git fetch --depth=1 origin refs/heads/eppa-paired-data
+          test "$(git rev-parse FETCH_HEAD)" = "$ARCHIVE"
+          git worktree add --detach /tmp/paired-archive "$ARCHIVE"
+      - name: Audit source, archive, publication and original inventory
+        run: |
+          python3 scripts/retire_paired_checkpoints.py "$GITHUB_REPOSITORY" eppa-tester/retire-checkpoints-request.json /tmp/paired-archive retirement.json
+          cat retirement.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Independently restore all original JSONL bytes
+        run: |
+          set -euo pipefail
+          for n in 32 34 36; do
+            node scripts/build_pair_archive.mjs restore "/tmp/paired-archive/order$n" "/tmp/restored-order$n"
+            rm -rf "/tmp/restored-order$n"
+          done
+      - name: Recheck leases and atomically remove only superseded checkpoint refs
+        run: |
+          set -euo pipefail
+          python3 scripts/retire_paired_checkpoints.py "$GITHUB_REPOSITORY" eppa-tester/retire-checkpoints-request.json /tmp/paired-archive final-retirement.json
+          cmp retirement.json final-retirement.json
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          mkdir -p /tmp/paired-archive/provenance
+          cp retirement.json /tmp/paired-archive/provenance/retired-legacy-checkpoints.json
+          git -C /tmp/paired-archive add provenance/retired-legacy-checkpoints.json
+          git -C /tmp/paired-archive commit -m "Record byte-exact restore and retire superseded checkpoints for orders 32, 34, 36"
+          A=$(git -C /tmp/paired-archive rev-parse HEAD)
+          BASE=$(python3 -c 'import json;print(json.load(open("retirement.json"))["archive_base"])')
+          git push --atomic --force-with-lease="refs/heads/eppa-paired-data:$BASE" \
+            --force-with-lease=refs/heads/eppa-order32-data:8746b94d1d6e32cea16b17c0915deecf442a6066 \
+            --force-with-lease=refs/heads/eppa-order34-data:c13a78cc9df994858f4d31ac2ce81e3ea03ed347 \
+            --force-with-lease=refs/heads/eppa-order36-data:d21f4a633dd8fb5f8fcae1b6419b02c5101195d4 \
+            origin "$A:refs/heads/eppa-paired-data" :refs/heads/eppa-order32-data :refs/heads/eppa-order34-data :refs/heads/eppa-order36-data
+          echo "Retirement receipt: $A/provenance/retired-legacy-checkpoints.json" >> "$GITHUB_STEP_SUMMARY"

@@ -77,3 +77,26 @@ publication will add only the new shared blob set, not two independent copies.
 The previous data branches and source references remain available. Review the
 repository size before beginning later census orders. Any destructive cleanup,
 external archive migration or hosting change requires approval.
+
+## Retiring legacy checkpoint branches
+
+Once the full 32/34/36 conversion and Pages deployment succeed, the final
+paired archive becomes the authoritative data. Retain the code and all
+original source JSON summary bytes, per-shard SHA-256 hashes, original
+record order, and complete paired records. Retire only the three old
+order-specific raw checkpoint refs, with the approved cleanup scope.
+The retirement workflow validates the exact pinned original branch heads,
+accounts for every source file, compares the original summary Git object
+hashes and verifies blob identity between the paired archive and the
+published site. It runs a final independent byte-exact restore for every
+order. The deletion is an atomic, leased Git operation coupled to a
+permanent provenance receipt in eppa-paired-data. If any check fails,
+there is no retirement. Source commit identifiers in the manifest remain
+historical provenance; the stable data URL is the paired archive branch.
+
+Retirement does not change the main branch, any public catalogue files,
+other research branches, or the older unconverted catalogue archive.
+The remote repository size may not fall immediately: unreachable Git
+objects are reclaimed on the server's schedule, and other reachable refs
+may retain old objects. Do not force-rewrite research history or assume
+that deleting a branch immediately removes its Git objects.
