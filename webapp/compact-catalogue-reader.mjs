@@ -1,5 +1,5 @@
 // Read-only experimental browser reader. The deployed explorer still uses v1.
-import {unpackRecord,scanIndex} from './compact-catalogue.mjs';
+import {unpackRecord,scanIndex,scanIndexRuns} from './compact-catalogue.mjs';
 import {unpackPair} from './compact-pairs.mjs';
 function require(ok,message){if(!ok)throw Error(message);}
 export function hash32(code){
@@ -87,5 +87,5 @@ export async function openCompact(manifestURL,fetcher=fetch){
     return hits[0]??null; // exact labelling only, not a claim of nonisomorphism
   }
   async function exact(code){const id=await exactId(code);return id===null?null:detail(id);}
-  return {manifest:m,index,search:q=>scanIndex(index,q),detail,page,detailWithFacts,exactId,exact};
+  return {manifest:m,index,search:q=>scanIndex(index,q),searchRuns:q=>scanIndexRuns(index,q),detail,page,detailWithFacts,exactId,exact};
 }

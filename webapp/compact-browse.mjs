@@ -1,6 +1,7 @@
 // Read-only, indexed browsing of a complete published catalogue.
 // More expensive search modes use the same checked index in the search worker.
 import {openCompact} from './compact-catalogue-reader.mjs';
+import {indexAt} from './compact-catalogue.mjs';
 import {CLASSIFICATION_GROUPS,occupancyMinimum,MAX_CATALOGUE_ORDER} from './core.mjs';
 const keys=['match','candidate','negative','excluded','unknown'];
 function require(ok,msg){if(!ok)throw Error(msg);}
@@ -51,10 +52,10 @@ export async function compactBrowse(reg,d,onProgress=()=>{},signal){
     for(let i=0;i<group.length;i++){
       const n=group[i],reader=readers[i],required=occupancyMinimum(d.ratio,n);
       const q={...d,querySize:null,required,classMask};
-      const found=reader.search(q);
+      const found=reader.searchRuns(q);
       require(found.counts.candidate===0&&keys.reduce((a,k)=>a+found.counts[k],0)===reader.manifest.records,'Incomplete compact scan');
       for(const k of keys)counts[k]+=found.counts[k];
-      if(found.ids.length){ranges.push({n,reader,ids:Uint32Array.from(found.ids),start:total,end:total+found.ids.length,required});total+=found.ids.length;}
+      if(found.total){ranges.push({n,reader,runs:found.runs,start:total,end:total+found.total,required});total+=found.total;}
       checked+=reader.manifest.records;
       onProgress({n,checked,matches:total});
     }
@@ -66,7 +67,7 @@ export async function compactBrowse(reg,d,onProgress=()=>{},signal){
     const tasks=[];
     for(const range of ranges){
       for(let p=Math.max(offset,range.start);p<Math.min(offset+size,range.end);p++){
-        const id=range.ids[p-range.start],index=range.reader.index,cm=index[id*5+3];
+        const id=indexAt(range.runs,p-range.start),index=range.reader.index,cm=index[id*5+3];
         tasks.push(range.reader.detailWithFacts(id).then(({record,facts,annotation})=>{
           const matches=record.witnesses.filter(w=>w.selected_vertices.length>=range.required);
           require(matches.length>0,'Index/detail mismatch');

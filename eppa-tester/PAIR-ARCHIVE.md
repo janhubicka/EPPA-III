@@ -39,3 +39,22 @@ gate pass. Once the format is accepted, keep one archival copy, reuse its
 compressed detail shards for the website, and separately plan Git history
 and long-term archival storage. Removing old public files or rewriting
 history requires explicit approval.
+
+## First full paired publication (32 and 34)
+
+After the order-34 and order-36 sample pilot passed, the publication runner
+converts and reconstructs orders 32 and 34 in full, then stages the exact same
+files on the paired-data archive branch and Pages. The two references are
+advanced atomically; every original checkpoint and older public payload is
+preserved. Git deduplicates the identical compressed file objects across the
+two trees. These additions have complete ordinary EPPA coverage only; other
+annotations remain explicitly unresolved. The older order-32 summary obtains
+its source degree counts from its complete strata rather than a separate array.
+
+Ordinary browse results now use contiguous ranges of compact record IDs, not
+a JavaScript object or ID for every matching graph. The all-record browse of
+an order requires exactly one three-integer interval (12 bytes) in addition
+to the index, regardless of the number of graphs. The new scanner is checked
+against the previous exact index scan and exercised by Chromium. This applies
+only to ordinary browsing; induced and coherence searches still use the exact
+candidate worker and can retain full matching records.

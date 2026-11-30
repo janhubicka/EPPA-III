@@ -46,11 +46,13 @@ function verifySummary(s,n){
   assert.equal(s.order,n);assert.equal(s.complete,true);assert.equal(s.complete_graphs,s.source_graphs);
   assert.equal(s.complete_pairs*2,s.source_graphs);
   assert.equal(s.strata.length,n/2);
-  assert.equal(s.source_degree_counts.length,n/2);
+  // The older order-32 verified summary records counts in its strata.
+  const counts=s.source_degree_counts??s.strata.map(x=>x.source_pairs);
+  assert.equal(counts.length,n/2);
   assert.equal(s.strata.reduce((a,x)=>a+x.source_pairs,0),s.source_pairs);
   for(const [i,x] of s.strata.entries()){
     assert.equal(x.degree,i);assert.equal(x.complement_degree,n-1-i);assert.equal(x.complete,true);
-    assert.equal(x.source_pairs,s.source_degree_counts[i]);assert.equal(x.complete_pairs,x.source_pairs);
+    assert.equal(x.source_pairs,counts[i]);assert.equal(x.complete_pairs,x.source_pairs);
     assert.deepEqual(x.statuses,{complete:2*x.source_pairs});
   }
 }
@@ -114,7 +116,7 @@ async function build(source,out,index,commit,sample){
     sourceShards.push({path:p,start:first,pairs:pairs-first,sha256:sha(raw),bytes:raw.length,packedBytes:packed.length});
     if((k+1)%20===0||k+1===shards.length)console.log('SOURCE_PAIRS',n,k+1,shards.length,pairs);
   }
-  if(!sample){assert.equal(pairs,s.source_pairs);assert.deepEqual(degreeCounts,s.source_degree_counts);}
+  if(!sample){assert.equal(pairs,s.source_pairs);assert.deepEqual(degreeCounts,s.source_degree_counts??s.strata.map(x=>x.source_pairs));}
   else assert(pairs<s.source_pairs,'Sample must not be reported as full coverage');
   assert.equal(seen.size,2*pairs);seen.clear();
   const records=2*pairs,source_sha256=sourceDigest.digest('hex'),indexData=Buffer.alloc(5*records);

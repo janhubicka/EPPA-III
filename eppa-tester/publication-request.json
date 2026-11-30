@@ -1,10 +1,18 @@
 {
   "through": 37,
-  "presentation": "verified-compact-search-overlay",
+  "presentation": "paired-ordinary-orders-32-34",
   "presentation_only": true,
-  "compact_only": true,
-  "expected_pages": "a05331586b367deb4d5c612fcf4142be3ccba302",
-  "expected_archive": "3181a416687e90103948fa54ec81a7ecf2329ef3",
-  "verified_pilot": "f824e462baaa1cfa67ce45f5e27c6085f50e6194",
-  "verified_run": 46338949594
+  "compact_only": false,
+  "paired_only": true,
+  "orders": [
+    32,
+    34
+  ],
+  "expected_pages": "94fc06b790ba7e49ed9cb7a24a1996fb960e2660",
+  "sources": {
+    "32": "8746b94d1d6e32cea16b17c0915deecf442a6066",
+    "34": "c13a78cc9df994858f4d31ac2ce81e3ea03ed347"
+  },
+  "verified_pilot": "0a5933bb9288fdc383735c219b99ecd05dcdf258",
+  "verified_run": 46376463442
 }

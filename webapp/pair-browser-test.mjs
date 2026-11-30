@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {chromium} from 'playwright';
-const [site,source]=process.argv.slice(2),n=34;
+const [site,source,order='34']=process.argv.slice(2),n=Number(order);
 const expected=new Set();let total=0,both=0;
 const meta=JSON.parse(fs.readFileSync(source+'/summary.json','utf8'));
 for(const d of fs.readdirSync(source).filter(x=>/^degree\d\d$/.test(x)))for(const p of fs.readdirSync(source+'/'+d).filter(x=>x.endsWith('.jsonl.gz'))){
@@ -10,7 +10,7 @@ for(const d of fs.readdirSync(source).filter(x=>/^degree\d\d$/.test(x)))for(cons
   total+=rows.length;
   for(let i=0;i<rows.length;i+=2){
     const a=rows[i],b=rows[i+1];
-    if(a.connected&&b.connected){both+=2;for(const r of [a,b])if(r.witnesses.some(w=>w.selected_vertices.length>=17))expected.add(r.host_graph6);}
+    if(a.connected&&b.connected){both+=2;for(const r of [a,b])if(r.witnesses.some(w=>w.selected_vertices.length>=n/2))expected.add(r.host_graph6);}
   }
 }
 assert.equal(total,meta.source_graphs);
@@ -18,7 +18,7 @@ const browser=await chromium.launch({headless:true}),page=await browser.newPage(
 const errors=[],requests=[];
 page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(new URL(r.url()).pathname));
 const root='http://127.0.0.1:8765/',url=new URL(root);
-url.searchParams.set('min','34');url.searchParams.set('max','34');url.searchParams.set('occupancy','1/2');url.searchParams.set('connected','1');url.searchParams.set('coconnected','1');
+url.searchParams.set('min',String(n));url.searchParams.set('max',String(n));url.searchParams.set('occupancy','1/2');url.searchParams.set('connected','1');url.searchParams.set('coconnected','1');
 const done=()=>page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='complete'&&document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:90000});
 try{
   let t=Date.now();await page.goto(url.href);await done();
@@ -26,17 +26,17 @@ try{
   assert.equal(await page.locator('#searchProgress').evaluate(e=>e.value),total);
   const first=await page.locator('#results .result').evaluateAll(es=>es.map(e=>e.dataset.host));
   assert(first.length===Math.min(25,expected.size)&&first.every(x=>expected.has(x)));
-  assert((await page.locator('#coverage').textContent()).includes('classification and obstacles not published for 34'));
-  assert(requests.some(x=>x.endsWith('/order34/search.bin.gz')));
-  assert(!requests.some(x=>/\/(?:analysis\/filters34|cases\/cases34|catalogue\/eppa34)/.test(x)));
+  assert((await page.locator('#coverage').textContent()).includes('classification and obstacles not published for'));
+  assert(requests.some(x=>x.endsWith('/order'+n+'/search.bin.gz')));
+  assert(!requests.some(x=>['/analysis/filters'+n,'/cases/cases'+n,'/catalogue/eppa'+n].some(p=>x.includes(p))));
   const searchMs=Date.now()-t;
-  const initialRequests=requests.filter(x=>x.includes('/compact-catalogue/order34/'));
+  const initialRequests=requests.filter(x=>x.includes('/compact-catalogue/order'+n+'/'));
   // Classification-only filters cannot silently classify an unchecked graph as other.
   url.searchParams.set('classes','other');await page.goto(url.href);await done();
   assert.equal(await page.locator('#resultCount').textContent(),'0 witnesses');
   assert((await page.locator('#progress').textContent()).includes('unresolved'));
   // Unrestricted browsing remains full and paginated.
-  const all=new URL(root);all.searchParams.set('min','34');all.searchParams.set('max','34');
+  const all=new URL(root);all.searchParams.set('min',String(n));all.searchParams.set('max',String(n));
   await page.goto(all.href);await done();
   assert.equal(await page.locator('#resultCount').textContent(),total.toLocaleString('en-US')+' witnesses');
   const a=await page.locator('#results .result').evaluateAll(es=>es.map(e=>e.dataset.host));
@@ -52,7 +52,7 @@ try{
   assert.equal(await page.locator('#resultCount').textContent(),'1 witnesses');
   await page.click('#complement');await page.waitForFunction(old=>document.querySelector('#hostCode').textContent!==old,a[0]);
   await page.goto(root+'coverage.html');await page.waitForFunction(()=>!document.querySelector('#ordinaryExtension').hidden);
-  assert((await page.locator('#ordinaryOrders').textContent()).includes('132,580'));
+  assert((await page.locator('#ordinaryOrders').textContent()).includes(total.toLocaleString('en-US')));
   assert.deepEqual(errors,[]);
   console.log('PAIR_BROWSER_STAGE',JSON.stringify({order:n,graphs:total,both,halfConnected:expected.size,firstPageMs:searchMs,initialRequests:initialRequests.length,pagination:'passed',exactLookup:'passed',complement:'passed',unknownClassification:'passed'}));
 }finally{await browser.close();}

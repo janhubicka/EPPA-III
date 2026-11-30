@@ -13,7 +13,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,10 +38,12 @@ jobs:
           r=json.load(open('eppa-tester/publication-request.json'))
           p=r.get('presentation_only',False)
           c=r.get('compact_only',False)
-          assert type(p) is bool and type(c) is bool and (not c or p)
+          q=r.get('paired_only',False)
+          assert type(p) is bool and type(c) is bool and type(q) is bool and (not (c or q) or p) and not(c and q)
           with open(os.environ['GITHUB_ENV'],'a') as f:
               f.write('PRESENTATION_ONLY='+str(p).lower()+'\n')
               f.write('COMPACT_ONLY='+str(c).lower()+'\n')
+              f.write('PAIRED_ONLY='+str(q).lower()+'\n')
           PY
           if python -c 'import json,sys; sys.exit(0 if json.load(open("eppa-tester/publication-request.json")).get("presentation_only",False) else 1)'; then
             python scripts/eppa_site_storage.py verify site
@@ -96,6 +98,62 @@ jobs:
           npx playwright install --with-deps chromium
           python -m http.server 8765 --directory site >/tmp/eppa-compact-http.log 2>&1 &
           node webapp/compact-browser-test.mjs site archive/catalogue
+      - name: Build and reconstruct shared paired archives of complete ordinary orders
+        if: env.PAIRED_ONLY == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          r=json.load(open('eppa-tester/publication-request.json'))
+          assert r['expected_pages']==os.environ['SITE_BASE']
+          assert r['orders']==[32,34]
+          assert r['sources']=={'32':'8746b94d1d6e32cea16b17c0915deecf442a6066','34':'c13a78cc9df994858f4d31ac2ce81e3ea03ed347'}
+          run=json.loads(subprocess.check_output(['gh','api',f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{r['verified_run']}"]))
+          assert run['conclusion']=='success' and run['head_sha']==r['verified_pilot'] and run['name']=='EPPA paired archive and browser pilot'
+          PY
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j 2
+          mkdir paired-source paired-output
+          for n in 32 34; do
+            SOURCE=$(python -c 'import json,sys;print(json.load(open("eppa-tester/publication-request.json"))["sources"][sys.argv[1]])' "$n")
+            git fetch --depth=1 origin "refs/heads/eppa-order$n-data"
+            test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+            git archive "$SOURCE" "order$n" | tar -x -C paired-source
+            node --max-old-space-size=4096 scripts/build_pair_archive.mjs build "paired-source/order$n" "paired-output/order$n" "$PWD/eppa-tester/graph-index" "$SOURCE" full
+            node --max-old-space-size=4096 scripts/build_pair_archive.mjs restore "paired-output/order$n" "paired-restore-$n"
+            rm -rf "paired-restore-$n"
+            node webapp/test-pair-archive.mjs "$PWD/site" "$PWD/paired-output/order$n" "$n"
+            node scripts/stage_pair_site.mjs site "paired-output/order$n"
+            cat "paired-output/order$n/report.json" >> "$GITHUB_STEP_SUMMARY"
+          done
+          cp webapp/app.mjs webapp/worker.mjs webapp/compact*.mjs webapp/coverage.mjs webapp/coverage.html site/
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('site/site-meta.json')
+          m=json.loads(p.read_text());m['paired_commit']=os.environ['GITHUB_SHA'];m['paired_sources']=json.load(open('eppa-tester/publication-request.json'))['sources']
+          p.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Browser tests on both added orders and preserved legacy search
+        if: env.PAIRED_ONLY == 'true'
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-paired-http.log 2>&1 &
+          for n in 32 34; do
+            node webapp/pair-browser-test.mjs site "paired-source/order$n" "$n"
+          done
+          # Independent regressions of previously published indexed queries.
+          git fetch --depth=1 origin 3181a416687e90103948fa54ec81a7ecf2329ef3
+          mkdir legacy-reference
+          git archive FETCH_HEAD catalogue/eppa06.jsonl catalogue/eppa18.jsonl catalogue/eppa30.jsonl | tar -x -C legacy-reference
+          node webapp/compact-browser-test.mjs site legacy-reference/catalogue
       - name: Build and verify native analysis and browser algorithms
         if: env.PRESENTATION_ONLY != 'true'
         run: |
@@ -129,7 +187,7 @@ jobs:
           python scripts/eppa_site_storage.py pack site
           cat site/site-storage.json >> "$GITHUB_STEP_SUMMARY"
       - name: Apply presentation-only files to the verified compressed snapshot
-        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true'
+        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true'
         run: |
           set -euo pipefail
           cp webapp/index.html webapp/classification.html webapp/eppa.html webapp/half-size.html webapp/obstacles.html webapp/tours.html webapp/coverage.html webapp/style.css webapp/favicon.png webapp/rehorek.webp webapp/rehorek-*.webp webapp/app.mjs webapp/worker.mjs webapp/core.mjs webapp/layouts.mjs webapp/search-url.mjs webapp/eppa-lesson.mjs webapp/eppa-lesson-model.mjs webapp/graph-drag.mjs webapp/classification-drag.mjs webapp/half-size.mjs webapp/half-size-model.mjs webapp/obstacles.mjs webapp/obstacle-model.mjs webapp/coverage.mjs webapp/coverage-model.mjs webapp/compact*.mjs webapp/README.md site/
@@ -142,18 +200,18 @@ jobs:
           PY
           python scripts/eppa_site_storage.py verify site
       - name: Recover and verify the original manuscript layouts (no EPPA recomputation)
-        if: env.COMPACT_ONLY != 'true'
+        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true'
         run: |
           python -m pip install networkx
           python webapp/build-paper-layouts.py site
           node webapp/test-paper-layouts.mjs site
       - name: Generate and independently audit the exact theorem illustrations
-        if: env.COMPACT_ONLY != 'true'
+        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true'
         run: |
           node webapp/build-classification-gallery.mjs site
           python webapp/test-classification-gallery.py site
       - name: Browser smoke tests on the compressed snapshot
-        if: env.COMPACT_ONLY != 'true'
+        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true'
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
@@ -186,6 +244,48 @@ jobs:
           path: site
           include-hidden-files: true
           retention-days: 7
+      - name: Publish identical archive and website blobs atomically after all checks
+        if: env.PAIRED_ONLY == 'true'
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/gh-pages
+          test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
+          if git ls-remote --exit-code --heads origin refs/heads/eppa-paired-data; then
+            echo "Paired data branch already exists; refusing to replace it"
+            exit 1
+          else
+            test "$?" = 2
+          fi
+          python scripts/verify_compact_site.py site --complete
+          git worktree add --detach /tmp/eppa-paired-site "$SITE_BASE"
+          git worktree add --detach /tmp/eppa-paired-archive "$SITE_BASE"
+          git -C /tmp/eppa-paired-archive switch --orphan eppa-paired-data-initial
+          for n in 32 34; do
+            cp -a "site/compact-catalogue/order$n" /tmp/eppa-paired-archive/
+            cp -a "site/compact-catalogue/order$n" /tmp/eppa-paired-site/compact-catalogue/
+            diff -qr "/tmp/eppa-paired-archive/order$n" "/tmp/eppa-paired-site/compact-catalogue/order$n"
+          done
+          cp site/compact-catalogue/index.json site/compact-catalogue/report.json /tmp/eppa-paired-site/compact-catalogue/
+          cp site/large-ordinary.json site/app.mjs site/worker.mjs site/compact*.mjs site/coverage.mjs site/coverage.html site/site-meta.json /tmp/eppa-paired-site/
+          cp eppa-tester/PAIR-ARCHIVE.md /tmp/eppa-paired-archive/README.md
+          git -C /tmp/eppa-paired-archive add -A
+          git -C /tmp/eppa-paired-site add compact-catalogue large-ordinary.json app.mjs worker.mjs 'compact*.mjs' coverage.mjs coverage.html site-meta.json
+          python - <<'PY'
+          import subprocess
+          parts=subprocess.check_output(['git','-C','/tmp/eppa-paired-site','diff','--cached','--name-status','-z']).decode().split('\0')[:-1]
+          allowed={'large-ordinary.json','app.mjs','worker.mjs','coverage.mjs','coverage.html','site-meta.json','compact-catalogue/index.json','compact-catalogue/report.json'}
+          assert len(parts)%2==0
+          for status,p in zip(parts[::2],parts[1::2]):
+              assert status in ('A','M') and (p in allowed or (p.startswith('compact-') and p.endswith('.mjs')) or p.startswith(('compact-catalogue/order32/','compact-catalogue/order34/'))), (status,p)
+          PY
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C /tmp/eppa-paired-archive commit -m "Losslessly verified paired archives of orders 32 and 34 from $GITHUB_SHA"
+          git -C /tmp/eppa-paired-site commit -m "Publish complete ordinary EPPA orders 32 and 34 with shared paired storage"
+          A=$(git -C /tmp/eppa-paired-archive rev-parse HEAD)
+          S=$(git -C /tmp/eppa-paired-site rev-parse HEAD)
+          git push --atomic origin "$A:refs/heads/eppa-paired-data" "$S:refs/heads/gh-pages"
+          echo "Paired archive commit: $A; Pages commit: $S" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish additive compact overlay after all checks
         if: env.COMPACT_ONLY == 'true'
         run: |
@@ -210,7 +310,7 @@ jobs:
           git -C /tmp/eppa-compact commit -m "Verified compact search overlay from $GITHUB_SHA"
           git -C /tmp/eppa-compact push origin HEAD:refs/heads/gh-pages
       - name: Publish verified presentation without touching census data
-        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true'
+        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true'
         run: |
           set -euo pipefail
           export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
