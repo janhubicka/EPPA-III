@@ -311,11 +311,11 @@ The nonsingular vertices of the form
     f + w + (1+Q_W(w)) e,    w in W,
 
 induce the affine polar graph on 16 vertices with adjacency
-Q_W(w+w')=0. This is the Clebsch graph. The census certifies an isomorphic Clebsch selection as EPPA and
-maximum. The marked-model identification with this particular
-quadratic slice is separately tested by audit_named_cores.py; the
-affine-polar identification alone is not a proof of EPPA in arbitrary
-dimension.
+Q_W(w+w')=0. This is the Clebsch graph. The census certifies this particular marked Clebsch slice as EPPA
+and maximum: an independently checked exact isomorphism maps the
+recorded selection onto the slice. The explicit vertex map is stored
+in quadratic-slice-certificate.json. The affine-polar identification
+alone is not a proof of EPPA in arbitrary dimension.
 
 The Seidel matrix J-I-2A of the 36-vertex graph has two eigenvalues
 5 and -7, so this is a regular two-graph. Switching with respect

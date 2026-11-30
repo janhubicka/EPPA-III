@@ -1,0 +1,230 @@
+{
+  "schema": "eppa-strict-third-family-census-v1",
+  "criterion": "3*maximum>order && 2*maximum<order",
+  "complete_through": 37,
+  "full_graphs": 2906365,
+  "strict_graphs": 40,
+  "complement_classes": 20,
+  "partial38": {
+    "checked": 131072,
+    "total": 814216,
+    "strict_graphs": 0
+  },
+  "families": [
+    {
+      "name": "Disjoint copies of C5",
+      "parameter": "t>=3",
+      "order": "5t",
+      "maximum": "2t",
+      "kind": "disjoint copies",
+      "base": 5,
+      "examples": [
+        {
+          "t": 3,
+          "order": 15,
+          "maximum": 6,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=NoCO%3FCA%3FO%40%60%3F%40%40O%3FC%3FG",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Nv~v~~%7D~Vx%7C%5Ex~V~f~w"
+        },
+        {
+          "t": 4,
+          "order": 20,
+          "maximum": 8,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=SoCO%3FCA%3F%3F%3F_A%3FA%3F%40_G%3F%40%40A%3F%3FC%3FI%3F%3F%40%3F%3FC",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Sv~v~~%7D~~~~%7D~y~x~j~x~y~~f~y~~x~~%7B"
+        },
+        {
+          "t": 5,
+          "order": 25,
+          "maximum": 10,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=XoCO%3FCA%3F%3F%3F_A%3F%3F%3F%3F_%3FO%3FA%3F%3FK%3FG%3F%3FGGA%3F%3F%3F_%40A%3F%3F%3FG%3F%3Fg%3F%3F%3FG%3F%3F%40",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Xv~v~~%7D~~~~%7D~~~~~~v~y~~N~j~~N~y~~%7B~~y~~~N~~j~~~N~~~"
+        },
+        {
+          "t": 6,
+          "order": 30,
+          "maximum": 12,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=%5DoCO%3FCA%3F%3F%3F_A%3F%3F%3F%3F_%3FO%3F%3F%3F%3FC%3F%3FO%3F%3FO%3F%3FK%3F%40%3F%3F%3FGG%3FO%3F%3F%3F_%40%3FO%3F%3F%3FG%3F%3F%60%3F%3F%3F%3FG%3F%3F%40O%3F%3F%3F%3F_%3F%3F%3FG",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5Dv~v~~%7D~~~~%7D~~~~~~v~~~~~~~v~~V~~N~%7C%5E~~N~~V~~%7B~~~V~~~N~~%7C%5E~~~N~~~V~~~%7B~~~~w"
+        },
+        {
+          "t": 7,
+          "order": 35,
+          "maximum": 14,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=boCO%3FCA%3F%3F%3F_A%3F%3F%3F%3F_%3FO%3F%3F%3F%3FC%3F%3FO%3F%3F%3F%3F%3FC%3F%3FA%3F%3F%3FO%3F%3F%40_%3F%40%3F%3F%3F%40%40%3F%3FO%3F%3F%3FC%3FG%3FO%3F%3F%3F%40%3F%3FC%40%3F%3F%3F%3F%40%3F%3F%3FGO%3F%3F%3F%3FC%3F%3F%3F%40O%3F%3F%3F%3F%40%3F%3F%3F%3F%3F_",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=bv~v~~%7D~~~~%7D~~~~~~v~~~~~~~v~~~~~~~~%7D~~~V~~x~~%7C%5E~~x~~~V~~~f~~~V~~~x~~~%7C%5E~~~x~~~~V~~~~f~~~~V~~~~x~~~~~_"
+        }
+      ]
+    },
+    {
+      "name": "Independent blow-up of C5",
+      "parameter": "t>=3",
+      "order": "5t",
+      "maximum": "2t",
+      "kind": "twin blow-up",
+      "base": 5,
+      "examples": [
+        {
+          "t": 3,
+          "order": 15,
+          "maximum": 6,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=NsaCB%60o%5B%3F%5E%60%7DB%7B%5E_No%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=N~~~FFbF%3Fwbb%3F~%3F~_%5Ew"
+        },
+        {
+          "t": 4,
+          "order": 20,
+          "maximum": 8,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=SsaCCA%3F%5DBoN%3F%5D%3F%40~_~oN%7B%40~%60~_B~%3FB~%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=S~~~~~o%7BN%60%7DFBoBo%60wW%5DF%3FN%7B%3F~w%40~w%40~%7B"
+        },
+        {
+          "t": 5,
+          "order": 25,
+          "maximum": 10,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=XsaCCA%3F_C%3FN_%5E%3F%5E%3FN_Bw%3F%3F~%7BB~oF~_F~_B~o%5E%7D%3FB~o%3FN~%3F%3F%5E%7D%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=X~~~~~~~~o%5E%40%7DB%7DB~%40wN_%40%7BCFoWN_wN_%7B%3FN~%3FB~w%3F%5E~_%40~~%3FB~~"
+        },
+        {
+          "t": 6,
+          "order": 30,
+          "maximum": 12,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=%5DsaCCA%3F_C%3FO%3F_%3F%5E_NoB%7B%3F%5E_%40%7D%3FB%7B%3F%3FB~%7B%40~%7D%3F%5E~_B~%7B%3FN~o%3F%5E~_%5E~_%3FN~o%3FB~%7B%3F%3F%5E~_%3F%40~%7D%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~~~~~~~~~~~~%3F~%3F~_%5EwF~%3F~%7BBwFw%3FFwCB%7BB%3F~%3FwFwF_%5E_%5E%3F%3F~~%3F%3F~~_%3F%5E~w%3FF~~%3F%3F~~%7B%3FB~~w"
+        },
+        {
+          "t": 7,
+          "order": 35,
+          "maximum": 14,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=bsaCCA%3F_C%3FO%3F_%3F_%3FO%3FB%7D%3F%5Eo%40~%3FB%7D%3FB%7D%3F%40~%3F%3F%5Eo%3F%3F%40~~_F~%7D%3FN~%7B%3FN~%7B%3FF~%7D%3F%40~~_%3FN~%7B%40~~_%3FB~~%3F%3FB~~%3F%3F%40~~_%3F%3F%5E~w%3F%3FB~~%3F%3F%3F%3F",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=b~~~~~~~~~~~~~~~~oF%7B%40~_N%7D%3F~%7B%40~%7B%40~%7D%3F~%3F%5Eo%3FB%7D%3F_NwB%3F%5EoF%3F%5EoF_NwBwB%7D%3F~%3F%3FN~%7B%3F%3F~~w%3F%40~~w%3F%40~~%7B%3F%3F~~~%3F%3FN~~w%3F%40~~~_"
+        }
+      ]
+    },
+    {
+      "name": "Disjoint copies of T(5)",
+      "parameter": "t>=2",
+      "order": "10t",
+      "maximum": "4t",
+      "kind": "disjoint copies",
+      "base": 10,
+      "examples": [
+        {
+          "t": 2,
+          "order": 20,
+          "maximum": 8,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=S~qkw%3F%40%3FWB_K%3FT%3FR_Eo%40Z%3FE%7Ck%3FAs%3FHk%3FK",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=Ss~~vrs%7CFd%5DJ%7BW%7Bch~y%5E%7DJ~w%5E~W~~%40%5E%7Dc"
+        },
+        {
+          "t": 3,
+          "order": 30,
+          "maximum": 12,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=%5D~qkw%3F%40%3FWB_K%3FT%3FR_%3F%3F%3F%40%3F%3FK%3F%3Fw%3F%40_%3F%40S%3F%3Ff%3F%3FEo%3F%3Fl_%3F%40n%3FL_%3F%3FJO%3F_BW%3FZW%3F%3F%3FU_%3F%3FCu%3F%3F%3FW",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5Ds~~vr~~~~%5E%7B~s~s%5ExV%7DJ~pb~HNh~~h~zq~%7D%7B%5E~%5Eb~%7B%5DV~hR~~~R~~~D~~~o~~~zF~~~_n~~%7CG"
+        }
+      ]
+    },
+    {
+      "name": "Independent blow-up of T(5)",
+      "parameter": "t>=2",
+      "order": "10t",
+      "maximum": "4t",
+      "kind": "twin blow-up",
+      "base": 10,
+      "examples": [
+        {
+          "t": 2,
+          "order": 20,
+          "maximum": 8,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=S%7BeCN%7C_WJ%3FK%40EKEK_pwK%5EEB%3FWKGL_WL_%5B",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=S~z%5DEA~htMRZeu%5E~k~BNoUxlZepw%7Cxw%7Cw"
+        },
+        {
+          "t": 3,
+          "order": 30,
+          "maximum": 12,
+          "link": "https://janhubicka.github.io/EPPA-III/?host=%5D~aK%5BA%40_%5E~~~%5B%3F%5B%3Fm%3FZ_%3F%5B%3FDo%3FW%5BF%3F%5BFCMBb%3F%5BFwB_~_MB~B_F%3FB_F%3F%60oB_WBf%3FF%3F%5Bw%3F%7B%40r_Bw",
+          "complement_link": "https://janhubicka.github.io/EPPA-III/?host=%5D~ze%7Dz%3FoE%3FV~n%7Dg%7DS%5EDFofM%5D%5Bxsxrb~~%7C~~%7DW~%7BBF~_K%5E%7D%3FVNbfVNbfJfpr%60%7DB%7B~No%5Efw~%40%7D%5E_"
+        }
+      ]
+    }
+  ],
+  "remaining_cores": [
+    {
+      "name": "Cycle C7",
+      "order": 7,
+      "degree": 2,
+      "maximum": 3,
+      "primitive": true,
+      "maximum_selection": "P3 or K2 + K1",
+      "graph6": "FCp`_",
+      "complement_graph6": "FUzro",
+      "link": "https://janhubicka.github.io/EPPA-III/?host=FCp%60_",
+      "complement_link": "https://janhubicka.github.io/EPPA-III/?host=FUzro"
+    },
+    {
+      "name": "Cycle C8",
+      "order": 8,
+      "degree": 2,
+      "maximum": 3,
+      "primitive": false,
+      "maximum_selection": "P3",
+      "graph6": "G?qa`_",
+      "complement_graph6": "GUzvrw",
+      "link": "https://janhubicka.github.io/EPPA-III/?host=G%3Fqa%60_",
+      "complement_link": "https://janhubicka.github.io/EPPA-III/?host=GUzvrw"
+    },
+    {
+      "name": "Fano nonincidence graph",
+      "order": 14,
+      "degree": 4,
+      "maximum": 5,
+      "primitive": false,
+      "maximum_selection": "K1,4",
+      "graph6": "Ms_??@eTPeHWJOF_?",
+      "complement_graph6": "M~~~~ATayrg~K~J^_",
+      "link": "https://janhubicka.github.io/EPPA-III/?host=Ms_%3F%3F%40eTPeHWJOF_%3F",
+      "complement_link": "https://janhubicka.github.io/EPPA-III/?host=M~~~~ATayrg~K~J%5E_"
+    },
+    {
+      "name": "Rook graph R5",
+      "order": 25,
+      "degree": 8,
+      "maximum": 11,
+      "primitive": true,
+      "maximum_selection": "R3 + 2K1",
+      "graph6": "X~}CKMFPACgJONHCAaGWbGaO`DH@EWcPOIGXCPHO`DE`GaeAGcj",
+      "complement_graph6": "X~zUUNrzU{VwkvjZRudLve]xe~ir~bez|lm}Vlvb}Frf~bMN}xb",
+      "link": "https://janhubicka.github.io/EPPA-III/?host=X~%7DCKMFPACgJONHCAaGWbGaO%60DH%40EWcPOIGXCPHO%60DE%60GaeAGcj",
+      "complement_link": "https://janhubicka.github.io/EPPA-III/?host=X~zUUNrzU%7BVwkvjZRudLve%5Dxe~ir~bez%7Clm%7DVlvb%7DFrf~bMN%7Dxb"
+    },
+    {
+      "name": "Skew-line graph of PG(3,2)",
+      "order": 35,
+      "degree": 16,
+      "maximum": 16,
+      "primitive": true,
+      "maximum_selection": "R4",
+      "graph6": "b~~EMMcglBqcbHcdQHkSeaQlaUjA]jHB|S[XQjLARiShb[NSirKS[kie[bN@[YTSJTLKSjb`FxkTcj`ieW\\SZ]EccFkJQSgzQecR_",
+      "complement_graph6": "b~~~~B`w^BrKeXeFrB{NK`xeEX{KryiihTQjTJQyhTjhYe[QsrXQjJFhTYRxeYehKqjIsqtLRXdddXxYXiYolJIqxJLIlPxXeiTN_",
+      "link": "https://janhubicka.github.io/EPPA-III/?host=b~~EMMcglBqcbHcdQHkSeaQlaUjA%5DjHB%7CS%5BXQjLARiShb%5BNSirKS%5Bkie%5BbN%40%5BYTSJTLKSjb%60FxkTcj%60ieW%5CSZ%5DEccFkJQSgzQecR_",
+      "complement_link": "https://janhubicka.github.io/EPPA-III/?host=b~~~~B%60w%5EBrKeXeFrB%7BNK%60xeEX%7BKryiihTQjTJQyhTjhYe%5BQsrXQjJFhTYRxeYehKqjIsqtLRXdddXxYXiYolJIqxJLIlPxXeiTN_"
+    },
+    {
+      "name": "Nonisotropic orthogonal polar graph NO^-(6,2)",
+      "order": 36,
+      "degree": 15,
+      "maximum": 16,
+      "primitive": true,
+      "maximum_selection": "Clebsch graph",
+      "graph6": "c~rMEEih\\SSheUdhrKckpYi@dSJTOBIgDXAeT_UYqDQIoIpKHXhKEeUeBQs``JQpBKrKoKKrNGF`f`wE]WX{KrBKoBBNKKGF`w]@_Xw]WF",
+      "complement_graph6": "c~~fMjRrUTw?lRkltetUZg^A[l[ul[kxqNfH\\RfRdjUleleYrejW^}?JdslYuifjTfpppNcuxHyazVXtTVi{v_~FwJerm\\Grvb{X_~]ruW",
+      "link": "https://janhubicka.github.io/EPPA-III/?host=c~rMEEih%5CSSheUdhrKckpYi%40dSJTOBIgDXAeT_UYqDQIoIpKHXhKEeUeBQs%60%60JQpBKrKoKKrNGF%60f%60wE%5DWX%7BKrBKoBBNKKGF%60w%5D%40_Xw%5DWF",
+      "complement_link": "https://janhubicka.github.io/EPPA-III/?host=c~~fMjRrUTw%3FlRkltetUZg%5EA%5Bl%5Bul%5BkxqNfH%5CRfRdjUleleYrejW%5E%7D%3FJdslYuifjTfpppNcuxHyazVXtTVi%7Bv_~FwJerm%5CGrvb%7BX_~%5DruW"
+    }
+  ],
+  "conditional_reducible_classification": "All orders, assuming Theorem 1.2 of the half-size manuscript and the exact small finite audits",
+  "remaining_core_exhaustion": "Conjectural outside completed orders",
+  "boundary_graphs": 270
+}
