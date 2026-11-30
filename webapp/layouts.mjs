@@ -380,7 +380,9 @@ export function routeGraphEdges(P,E,{radius=5.6,bounds=[0,0,320,260],fast=false,
   for(const r of frames.slice().sort((a,b)=>a.length-b.length||a.index-b.index)){
     let chosen=r;
     if(r.blocked){
-      const lanes=nearLanes(r,previous,clearance*1.25);
+      // During motion prefer stable, checked lanes. Full inter-edge separation
+      // is refined on release; skip its expensive search while dragging.
+      const lanes=fast?[]:nearLanes(r,previous,clearance*1.25);
       let best=Infinity,bestEvaluation=null;
       // The midpoint bow for a symmetric cubic is .75*b, much more visible
       // than the 3.5-unit bow of the dashed block-pair quadratic.

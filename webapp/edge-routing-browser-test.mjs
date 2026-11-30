@@ -24,6 +24,7 @@ try{
   });
   assert(clearance.d>clearance.r+2);
   assert.equal(await edge(0,2).getAttribute('stroke-dasharray'),null);
+  await page.locator('#drawing circle[data-v="1"]').scrollIntoViewIfNeeded();
   const p=await page.locator('#drawing circle[data-v="1"]').evaluate(e=>{
     const svg=e.ownerSVGElement,pt=svg.createSVGPoint(),matrix=svg.getScreenCTM();pt.x=Number(e.getAttribute('cx'));pt.y=Number(e.getAttribute('cy'));const a=pt.matrixTransform(matrix);pt.y+=30;const b=pt.matrixTransform(matrix);return {a:{x:a.x,y:a.y},b:{x:b.x,y:b.y}};
   });

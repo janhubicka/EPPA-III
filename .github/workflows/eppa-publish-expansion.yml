@@ -217,7 +217,7 @@ jobs:
         if: env.ROUTING_ONLY == 'true'
         run: |
           set -euo pipefail
-          cp webapp/app.mjs webapp/layouts.mjs webapp/index.html webapp/coverage.mjs webapp/README.md site/
+          cp webapp/app.mjs webapp/layouts.mjs webapp/index.html webapp/coverage.mjs webapp/coverage.html webapp/README.md site/
           python3 - <<'PY'
           import json,os
           from pathlib import Path
@@ -369,14 +369,14 @@ jobs:
           git fetch --depth=1 origin refs/heads/gh-pages
           test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
           git worktree add --detach /tmp/eppa-routing "$SITE_BASE"
-          cp site/app.mjs site/layouts.mjs site/index.html site/coverage.mjs site/README.md site/site-meta.json /tmp/eppa-routing/
-          git -C /tmp/eppa-routing add app.mjs layouts.mjs index.html coverage.mjs README.md site-meta.json
+          cp site/app.mjs site/layouts.mjs site/index.html site/coverage.mjs site/coverage.html site/README.md site/site-meta.json /tmp/eppa-routing/
+          git -C /tmp/eppa-routing add app.mjs layouts.mjs index.html coverage.mjs coverage.html README.md site-meta.json
           python3 - <<'PY'
           import subprocess
           parts=subprocess.check_output(['git','-C','/tmp/eppa-routing','diff','--cached','--name-status','-z']).decode().split('\0')[:-1]
           assert len(parts)%2==0
           for status,p in zip(parts[::2],parts[1::2]):
-              assert status in ('A','M') and p in {'app.mjs','layouts.mjs','index.html','coverage.mjs','README.md','site-meta.json'}, (status,p)
+              assert status in ('A','M') and p in {'app.mjs','layouts.mjs','index.html','coverage.mjs','coverage.html','README.md','site-meta.json'}, (status,p)
           PY
           export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
           export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
