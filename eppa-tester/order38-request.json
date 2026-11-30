@@ -3,7 +3,7 @@
   "host_timeout": 90,
   "runners": 2,
   "pairs_per_runner": 32768,
-  "minimum_checkpoint_graphs": 131072,
-  "pass": 2,
+  "minimum_checkpoint_graphs": 262144,
+  "pass": 3,
   "require_complete": false
 }
