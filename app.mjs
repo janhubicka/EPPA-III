@@ -2,6 +2,7 @@ import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinim
 import {mountGraphEditor} from './graph-editor.mjs';
 import {NamedGraphs,graphLayout,PaperLayouts} from './layouts.mjs?v=manuscript-layouts-1';
 import {loadShardIndex,exactRecord,loadStorage,readDataJSON} from './catalogue-io.mjs';
+import {loadCompactRegistry,canBrowseCompact,compactBrowse,lookupCompactRecord} from './compact-browse.mjs';
 import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs?v=manuscript-notation-1';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
@@ -13,6 +14,9 @@ const state={results:[],page:0,active:null,A:null,P:[],goodness:[],variants:[],r
 let searchWorker=null,variantWorker=null,rankWorker=null,checkWorker=null,rankTimer=null,checkTimer=null,loadGeneration=0;
 const caseCache=new Map(),coherenceCache=new Map(),pageSize=25;
 let browserShards={},catalogueHosts={},catalogueReady=false,packed=false;
+let compactRegistry=null,compactSession=null,compactController=null,compactEpoch=0,compactPageEpoch=0,compactPending=0,compactPageReady=false;
+const resultCount=()=>compactSession?compactSession.total:compactPending||state.results.length;
+function clearCompact(){compactController?.abort();compactController=null;compactEpoch++;compactPageEpoch++;compactSession=null;compactPending=0;compactPageReady=false;}
 let searchMeter={checked:0,total:0,mode:'occupancy',n:null,exact:false};
 let pendingLink=null,catalogueLimit=25,availableOrders=Array.from({length:25},(_,i)=>i+1),submittedSearchURL=null;
 let rendering={...DEFAULT_RENDERING};
@@ -46,7 +50,7 @@ function showSearchMeter(phase,d={}){
   else if(phase==='error')label+=' · interrupted; results are partial';
   else if(complete&&d.missingOrders?.length)label+=' · available orders only';
   setText('searchProgressText',label);
-  setText('searchProgressMatches',fmt(state.results.length)+' matches found');
+  setText('searchProgressMatches',fmt(resultCount())+' matches found');
   bar.setAttribute('aria-valuetext',label);
   $('searchProgressBox').setAttribute('aria-busy',String(active));
 }
@@ -136,14 +140,14 @@ function mini(record){
   return s;
 }
 function renderResults(){
-  const parent=$('results'),start=state.page*pageSize,end=Math.min(start+pageSize,state.results.length);
+  const parent=$('results'),start=state.page*pageSize,total=resultCount(),end=Math.min(start+pageSize,total),renderEnd=compactSession&&!compactPageReady?start:end;
   // Append new results instead of replacing visible rows, preserving scroll/focus.
-  if(renderedPage!==state.page||parent.children.length>end-start){
+  if(renderedPage!==state.page||parent.children.length>renderEnd-start){
     for(const s of parent.querySelectorAll('svg.mini'))previewObserver.unobserve(s);
     parent.replaceChildren();parent.scrollTop=0;renderedPage=state.page;
   }
-  for(let i=start+parent.children.length;i<end;i++){
-    const item=state.results[i],r=item.record,b=document.createElement('button');b.type='button';b.className='result';
+  for(let i=start+parent.children.length;i<renderEnd;i++){
+    const item=state.results[compactSession?i-start:i],r=item.record,b=document.createElement('button');b.type='button';b.className='result';
     b.dataset.host=r.host_graph6;
     const text=document.createElement('div'),name=document.createElement('strong'),code=document.createElement('code'),detail=document.createElement('span');
     const info=hostName(r.host_graph6),counts=r.order+' vertices · '+(r.edges??'?')+' edges';
@@ -160,9 +164,9 @@ function renderResults(){
     b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
     if(active){const s=b.querySelector('svg.mini');if(s){previewObserver.unobserve(s);drawMini(s,state.active.record);}}
   }
-  setText('resultCount',state.results.length.toLocaleString()+' witnesses');
-  setText('pageNo',state.results.length?(start+1)+'–'+end+' / '+state.results.length:'—');
-  $('prevPage').disabled=state.page===0;$('nextPage').disabled=end>=state.results.length;
+  setText('resultCount',total.toLocaleString()+' witnesses');
+  setText('pageNo',total?(start+1)+'–'+end+' / '+total+(compactSession&&!compactPageReady?' · loading':''):'—');
+  $('prevPage').disabled=state.page===0||!!compactSession&&!compactPageReady;$('nextPage').disabled=end>=total||!!compactSession&&!compactPageReady;
 }
 // Unchecked limits are semantically absent, regardless of the saved values.
 function searchLimits(mode=$('mode').value){
@@ -228,10 +232,43 @@ function modeChanged(){
   queryEditor.setMode(mode);syncLimitControls();updateQueryRangeHint();
   setText('searchHint',mode==='extension'?'Find EPPA witnesses H for induced copies of G. The size ratio refers to the query G.':mode==='host'?'Find the particular graph H, including isomorphic relabellings. Its order is read from graph6.':'Browse all available witnesses H, with their inclusion-maximal induced subgraphs G.');
 }
+async function loadCompactPage(epoch=compactEpoch){
+  const session=compactSession,page=state.page,token=++compactPageEpoch;
+  compactPageReady=false;state.results=[];renderedPage=-1;renderResults();
+  try{
+    const rows=await session.page(page*pageSize,pageSize);
+    if(epoch!==compactEpoch||token!==compactPageEpoch||session!==compactSession||page!==state.page)return;
+    state.results=rows;compactPageReady=true;renderResults();
+    if(rows.length&&!state.active)openResult(rows[0]);
+  }catch(e){if(epoch===compactEpoch&&token===compactPageEpoch){msg('Could not load compact results: '+e.message);showSearchMeter('error');}}
+}
+async function runCompactSearch(d){
+  const epoch=compactEpoch,controller=compactController=new AbortController();
+  try{
+    const session=await compactBrowse(compactRegistry,d,p=>{
+      if(epoch!==compactEpoch)return;
+      compactPending=p.matches;showSearchMeter('running',p);
+      msg('Indexed search · order '+p.n+' · '+p.matches.toLocaleString()+' matches');
+    },controller.signal);
+    if(epoch!==compactEpoch)return;
+    if(session.checked!==searchMeter.total)throw Error('Compact search coverage mismatch');
+    compactSession=session;compactPending=0;
+    const {counts,missingOrders,checked,total}=session;
+    await loadCompactPage(epoch);
+    if(epoch!==compactEpoch)return;
+    if(!compactPageReady)throw Error('Initial compact page failed');
+    showSearchMeter('complete',{checked,missingOrders});
+    msg(total.toLocaleString()+' matches · '+counts.negative.toLocaleString()+' nonmatches · '+counts.unknown.toLocaleString()+' unresolved'+(counts.excluded?' · '+counts.excluded+' excluded':'')+(missingOrders.length?' · not computed: '+orderRanges(missingOrders):'')+' · indexed search');
+    $('stop').disabled=true;
+  }catch(e){
+    if(epoch!==compactEpoch)return;
+    compactPending=0;showSearchMeter('error');msg('Indexed search interrupted: '+e.message);$('stop').disabled=true;
+  }
+}
 function runSearch(e,historyMode='push'){
   e?.preventDefault();
   if(!catalogueReady){msg('Catalogue is loading.');return;}
-  if(searchWorker)showSearchMeter('stopped');stop(searchWorker);searchWorker=null;$('stop').disabled=true;
+  if(searchWorker)showSearchMeter('stopped');stop(searchWorker);searchWorker=null;clearCompact();$('stop').disabled=true;
   const mode=$('mode').value;
   let {min,max,ratio}=searchLimits(mode),query=$('query').value.trim(),queryOrder=0;
   try{
@@ -260,6 +297,8 @@ function runSearch(e,historyMode='push'){
   state.results=[];state.page=0;renderedPage=-1;renderResults();$('stop').disabled=false;msg('Searching catalogue…');
   const total=availableOrders.filter(n=>n>=min&&n<=max&&(!queryOrder||(mode==='host'?n===queryOrder:n>=queryOrder))).reduce((sum,n)=>sum+(catalogueHosts[n]||0),0);
   searchMeter={checked:0,total,mode,n:null,exact:false};showSearchMeter('running');
+  const request={type:'search',base,analysisBase,caseBase,mode,min,max,availableOrders,shards:browserShards,packed,ratio,query,compactRegistry:compactRegistry?{url:String(compactRegistry.url),orders:compactRegistry.orders}:null,...filters};
+  if(canBrowseCompact(compactRegistry,request)){runCompactSearch(request);return;}
   const w=searchWorker=worker();
   w.onmessage=({data:d})=>{
     if(w!==searchWorker)return;
@@ -278,7 +317,7 @@ function runSearch(e,historyMode='push'){
     }else if(d.type==='error'){showSearchMeter('error',d);msg(d.message);$('stop').disabled=true;stop(w);searchWorker=null;}
   };
   w.onerror=()=>{if(w!==searchWorker)return;showSearchMeter('error');msg('Search worker failed. Check the catalogue files.');$('stop').disabled=true;stop(w);searchWorker=null;};
-  w.postMessage({type:'search',base,analysisBase,caseBase,mode,min,max,availableOrders,shards:browserShards,packed,ratio,query,...filters});
+  w.postMessage(request);
 }
 function listCases(id,title,cases,note){
   const p=$(id);p.replaceChildren();const h=document.createElement('strong');h.textContent=title;p.append(h);
@@ -309,9 +348,11 @@ function showCases(){
 async function loadCases(r,token){
   state.annotations=null;state.annotationState='loading';showCases();
   try{
-    if(!caseCache.has(r.order))caseCache.set(r.order,await readDataJSON(caseBase+'/cases'+pad(r.order)+'.json',packed));
+    let annotation;
+    if(Object.hasOwn(state.active,'compactAnnotation'))annotation=state.active.compactAnnotation;
+    else{if(!caseCache.has(r.order))caseCache.set(r.order,await readDataJSON(caseBase+'/cases'+pad(r.order)+'.json',packed));annotation=caseCache.get(r.order)[r.host_graph6];}
     if(token!==loadGeneration)return;
-    state.annotations=caseCache.get(r.order)[r.host_graph6]||{status:'complete',outer_cases:[],pairs:{}};
+    state.annotations=annotation||{status:'complete',outer_cases:[],pairs:{}};
     state.annotationState='ready';showCases();scheduleCheck();
   }catch{if(token!==loadGeneration)return;state.annotationState='missing';showCases();}
 }
@@ -331,7 +372,7 @@ async function sidecar(cache,kind,n,shard=''){
 async function loadHostFacts(record,token){
   setText('hostFacts','Loading properties of H…');
   try{
-    const meta=(await sidecar(filterCache,'filters',record.order))[record.host_graph6];
+    const meta=state.active?.compactFacts??(await sidecar(filterCache,'filters',record.order))[record.host_graph6];
     if(token!==loadGeneration)return;
     if(!meta)throw Error('Missing witness properties');
     setText('hostFacts',[meta.connected?'Connected':'Disconnected',meta.coconnected?'connected complement':'disconnected complement',meta.primitive?'primitive':'imprimitive',meta.homogeneous?'homogeneous':'nonhomogeneous'].join(' · '));
@@ -344,7 +385,7 @@ async function loadObstacles(){
   const token=++obstacleToken,r=state.active.record;
   $('obstacleDetail').hidden=true;setText('obstaclesStatus','Loading exact minimal obstacle orbits…');
   try{
-    const meta=(await sidecar(filterCache,'filters',r.order))[r.host_graph6];
+    const meta=state.active?.compactFacts??(await sidecar(filterCache,'filters',r.order))[r.host_graph6];
     if(!meta||!meta.obstacle_shard)throw Error('Missing obstacle shard');
     const data=(await sidecar(obstacleCache,'obstacles',r.order,meta.obstacle_shard))[r.host_graph6];
     if(token!==obstacleToken||state.active?.record.host_graph6!==r.host_graph6)return;
@@ -635,7 +676,7 @@ function restoreSearchURL(){
     if(s.order&&s.order[1]>catalogueLimit)throw Error('The saved order range exceeds the current catalogue limit ('+catalogueLimit+').');
   }catch(e){
     if(searchWorker)showSearchMeter('stopped');
-    stop(searchWorker);searchWorker=null;$('stop').disabled=true;
+    stop(searchWorker);searchWorker=null;clearCompact();$('stop').disabled=true;
     pendingLink=null;submittedSearchURL=null;$('copySearchLink').disabled=true;
     resetForm();modeChanged();
     setText('searchLinkNote','Invalid search link. Choose search settings and submit again.');
@@ -699,9 +740,9 @@ $('mode').onchange=modeChanged;$('searchForm').onsubmit=e=>{pendingLink=null;run
 $('allOrders').onclick=()=>{$('limitOrder').checked=false;$('min').value=String(availableOrders[0]);$('max').value=String(catalogueLimit);syncLimitControls();updateQueryRangeHint();};
 $('resetSearch').onclick=()=>{pendingLink=null;resetForm();modeChanged();runSearch();};
 $('copySearchLink').onclick=()=>{if(submittedSearchURL)copy(submittedSearchURL.href,'Copy search link:');};
-$('stop').onclick=()=>{stop(searchWorker);searchWorker=null;$('stop').disabled=true;showSearchMeter('stopped');msg('Search stopped; displayed results are partial.');};
-$('prevPage').onclick=()=>{if(state.page>0){state.page--;renderResults();}};
-$('nextPage').onclick=()=>{if((state.page+1)*pageSize<state.results.length){state.page++;renderResults();}};
+$('stop').onclick=()=>{stop(searchWorker);searchWorker=null;if(compactController){clearCompact();state.results=[];state.page=0;renderedPage=-1;renderResults();} $('stop').disabled=true;showSearchMeter('stopped');msg('Search stopped; displayed results are partial.');};
+$('prevPage').onclick=()=>{if(state.page>0){state.page--;if(compactSession)loadCompactPage();else renderResults();}};
+$('nextPage').onclick=()=>{if((state.page+1)*pageSize<resultCount()){state.page++;if(compactSession)loadCompactPage();else renderResults();}};
 $('layout').onchange=()=>{rendering.layout=$('layout').value;syncRenderingURL();if(!state.active)return;applyGraphLayout(state.manual?state.selected:null);renderSelection();rankVariants(true);};
 $('orbit').onchange=startVariants;$('showQuery').onchange=()=>{rendering.highlightQuery=$('showQuery').checked;syncRenderingURL();if(state.ranked.length&&!state.manual){applyVariant(state.variant);rankVariants(true);}};
 $('edit').onchange=()=>{if($('edit').checked){setText('rankingStatus','Click vertices to toggle selection; dragging changes layout.');}};
@@ -730,8 +771,9 @@ $('loadLayout').onchange=async e=>{
 };
 $('complement').onclick=async()=>{
   if(!state.active)return;const r=state.active.record,token=loadGeneration;
-  try{const c=await exactRecord(base,r.order,browserShards[r.order],r.complement_graph6,packed);if(token!==loadGeneration||!state.active)return;if(!c)throw Error('Complement entry unavailable.');
-    open({record:c,matches:c.witnesses||[],hostLookup:true});
+  try{const compact=compactRegistry?.orders[r.order]?await lookupCompactRecord(compactRegistry,r.order,r.complement_graph6):null;
+    const c=compact?.record??await exactRecord(base,r.order,browserShards[r.order],r.complement_graph6,packed);if(token!==loadGeneration||!state.active)return;if(!c)throw Error('Complement entry unavailable.');
+    open({record:c,matches:c.witnesses||[],hostLookup:true,...(compact?{compactFacts:compact.facts,compactAnnotation:compact.annotation}:{})});
   }catch(e){setText('rankingStatus',e.message);}
 };
 modeChanged();renderResults();
@@ -745,6 +787,7 @@ try{
   if(!ns.length||ns.some((n,i)=>!Number.isInteger(n)||n<1||n>MAX_CATALOGUE_ORDER||(i&&n<=ns[i-1]))||
       JSON.stringify(ns)!==JSON.stringify(meta.orders.map(r=>r.order)))throw Error('Inconsistent catalogue order coverage.');
   browserShards=await loadShardIndex(base,manifest);
+  try{compactRegistry=await loadCompactRegistry(location.href,manifest);}catch(e){console.warn('Compact catalogue not available; using verified legacy search',e.message);}
   availableOrders=ns;catalogueLimit=ns.at(-1);catalogueHosts=Object.fromEntries(manifest.orders.map(o=>[o.order,o.hosts]));catalogueReady=true;
   const gaps=Array.from({length:catalogueLimit},(_,i)=>i+1).filter(n=>!ns.includes(n));
   $('min').max=String(catalogueLimit);$('max').max=String(catalogueLimit);
