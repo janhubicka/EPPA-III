@@ -1,0 +1,78 @@
+// Read-only, indexed browsing of a complete published catalogue.
+// More expensive search modes use the same checked index in the search worker.
+import {openCompact} from './compact-catalogue-reader.mjs';
+import {CLASSIFICATION_GROUPS,occupancyMinimum} from './core.mjs';
+const keys=['match','candidate','negative','excluded','unknown'];
+function require(ok,msg){if(!ok)throw Error(msg);}
+export async function loadCompactRegistry(base,manifest){
+  const url=new URL('compact-catalogue/index.json',base);
+  const r=await fetch(url,{cache:'no-cache'});
+  if(r.status===404)return null;
+  require(r.ok,'Compact registry unavailable');
+  const reg=await r.json();
+  require(reg.schema==='eppa-compact-registry-v1'&&reg.orders&&typeof reg.orders==='object','Bad compact registry');
+  for(const [k,s] of Object.entries(reg.orders)){
+    const o=manifest.orders.find(x=>String(x.order)===k);
+    require(o&&s.order===o.order&&s.source_sha256===o.sha256&&s.records===o.hosts&&s.file==='order'+k.padStart(2,'0')+'/manifest.json','Compact registry differs from census');
+  }
+  return {url,orders:reg.orders};
+}
+export function canBrowseCompact(reg,d){
+  return !!reg&&d.mode==='occupancy'&&d.coherence==='all'&&d.availableOrders.filter(n=>n>=d.min&&n<=d.max).every(n=>reg.orders[n]);
+}
+export async function compactBrowse(reg,d,onProgress=()=>{},signal){
+  require(canBrowseCompact(reg,d),'No exact compact coverage for this query');
+  const ranges=[],counts=Object.fromEntries(keys.map(k=>[k,0])),missingOrders=[];
+  const published=new Set(d.availableOrders),orders=[];
+  for(let n=d.min;n<=d.max;n++){if(published.has(n))orders.push(n);else missingOrders.push(n);}
+  const classMask=CLASSIFICATION_GROUPS.reduce((m,k,i)=>m|(d.classification.includes(k)?1<<i:0),0);
+  let checked=0,total=0;
+  const fetcher=(u,o)=>fetch(u,{...o,signal});
+  for(let offset=0;offset<orders.length;offset+=4){
+    const group=orders.slice(offset,offset+4);
+    const readers=await Promise.all(group.map(async n=>{
+      return openCompactOrder(reg,n,fetcher);
+    }));
+    for(let i=0;i<group.length;i++){
+      const n=group[i],reader=readers[i],required=occupancyMinimum(d.ratio,n);
+      const q={...d,querySize:null,required,classMask};
+      const found=reader.search(q);
+      require(found.counts.candidate===0&&keys.reduce((a,k)=>a+found.counts[k],0)===reader.manifest.records,'Incomplete compact scan');
+      for(const k of keys)counts[k]+=found.counts[k];
+      if(found.ids.length){ranges.push({n,reader,ids:Uint32Array.from(found.ids),start:total,end:total+found.ids.length,required});total+=found.ids.length;}
+      checked+=reader.manifest.records;
+      onProgress({n,checked,matches:total});
+    }
+    // Allow progress and cancellation to paint before the next group.
+    await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  async function page(offset,size=25){
+    require(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(size)&&size>=0&&size<=100,'Invalid compact page');
+    const tasks=[];
+    for(const range of ranges){
+      for(let p=Math.max(offset,range.start);p<Math.min(offset+size,range.end);p++){
+        const id=range.ids[p-range.start],index=range.reader.index,cm=index[id*5+3];
+        tasks.push(range.reader.detailWithFacts(id).then(({record,facts,annotation})=>{
+          const matches=record.witnesses.filter(w=>w.selected_vertices.length>=range.required);
+          require(matches.length>0,'Index/detail mismatch');
+          const classification=CLASSIFICATION_GROUPS.filter((_,i)=>cm&(1<<i));
+          return {record,matches,classification,partial:record.minimum_vertices>range.required,compactFacts:facts,compactAnnotation:annotation};
+        }));
+      }
+    }
+    return Promise.all(tasks);
+  }
+  return {total,counts,checked,missingOrders,page};
+}
+
+export async function openCompactOrder(reg,n,fetcher=fetch){
+  const spec=reg?.orders[n];if(!spec)return null;
+  const reader=await openCompact(new URL(spec.file,reg.url),fetcher);
+  require(reader.manifest.order===n&&reader.manifest.source_sha256===spec.source_sha256&&reader.manifest.records===spec.records,'Compact order differs from census');
+  return reader;
+}
+export async function lookupCompactRecord(reg,n,code){
+  const reader=await openCompactOrder(reg,n);if(!reader)return null;
+  const id=await reader.exactId(code);
+  return id===null?null:reader.detailWithFacts(id);
+}

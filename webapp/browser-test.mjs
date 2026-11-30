@@ -5,6 +5,8 @@ const page=await browser.newPage({viewport:{width:1280,height:1000}});
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 try{
+  // This test exercises the preserved legacy fallback. compact-browser-test.mjs tests indexed browsing independently.
+  await page.route('**/compact-catalogue/index.json',route=>route.fulfill({status:404,body:''}));
   // Hold a later order so the progress state is observable before completion.
   let release;const held=new Promise(r=>release=r);
   await page.route(/\/catalogue\/eppa06\.jsonl(?:\.gz)?$/,async route=>{await held;await route.continue();},{times:1});

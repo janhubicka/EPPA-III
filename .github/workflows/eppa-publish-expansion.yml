@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: eppa-web
   cancel-in-progress: false
@@ -36,9 +37,11 @@ jobs:
           import json,os
           r=json.load(open('eppa-tester/publication-request.json'))
           p=r.get('presentation_only',False)
-          assert type(p) is bool
+          c=r.get('compact_only',False)
+          assert type(p) is bool and type(c) is bool and (not c or p)
           with open(os.environ['GITHUB_ENV'],'a') as f:
               f.write('PRESENTATION_ONLY='+str(p).lower()+'\n')
+              f.write('COMPACT_ONLY='+str(c).lower()+'\n')
           PY
           if python -c 'import json,sys; sys.exit(0 if json.load(open("eppa-tester/publication-request.json")).get("presentation_only",False) else 1)'; then
             python scripts/eppa_site_storage.py verify site
@@ -55,6 +58,44 @@ jobs:
           assert type(r['through']) is int and r['through'] in (26,27,28,29,30,31,33,35,37)
           with open(os.environ['GITHUB_ENV'],'a') as f: f.write('THROUGH='+str(r['through'])+'\n')
           PY
+      - name: Build verified compact overlay without changing the public census
+        if: env.COMPACT_ONLY == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          r=json.load(open('eppa-tester/publication-request.json'))
+          assert r['expected_pages']==os.environ['SITE_BASE']
+          run=json.loads(subprocess.check_output(['gh','api',f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{r['verified_run']}"]))
+          assert run['conclusion']=='success' and run['head_sha']==r['verified_pilot'] and run['name']=='EPPA compact browser staging'
+          PY
+          git fetch origin refs/heads/eppa-catalogue-data
+          ARCHIVE=$(git rev-parse FETCH_HEAD)
+          test "$ARCHIVE" = "$(python -c 'import json; print(json.load(open("eppa-tester/publication-request.json"))["expected_archive"])')"
+          mkdir archive
+          git archive "$ARCHIVE" catalogue | tar -x -C archive
+          test ! -e site/compact-catalogue
+          EPPA_ARCHIVE_SHA="$ARCHIVE" EPPA_PAGES_SHA="$SITE_BASE" EPPA_PILOT_ARCHIVE="$PWD/archive" EPPA_PILOT_SITE="$PWD/site" node --max-old-space-size=4096 scripts/benchmark_compact_catalogue.mjs site/compact-catalogue all
+          cp webapp/app.mjs webapp/worker.mjs webapp/compact*.mjs site/
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('site/site-meta.json')
+          m=json.loads(p.read_text())
+          m['compact_commit']=os.environ['GITHUB_SHA']
+          p.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Browser equivalence and pagination on exact compact snapshot
+        if: env.COMPACT_ONLY == 'true'
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-compact-http.log 2>&1 &
+          node webapp/compact-browser-test.mjs site archive/catalogue
       - name: Build and verify native analysis and browser algorithms
         if: env.PRESENTATION_ONLY != 'true'
         run: |
@@ -88,10 +129,10 @@ jobs:
           python scripts/eppa_site_storage.py pack site
           cat site/site-storage.json >> "$GITHUB_STEP_SUMMARY"
       - name: Apply presentation-only files to the verified compressed snapshot
-        if: env.PRESENTATION_ONLY == 'true'
+        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true'
         run: |
           set -euo pipefail
-          cp webapp/index.html webapp/classification.html webapp/eppa.html webapp/half-size.html webapp/obstacles.html webapp/tours.html webapp/coverage.html webapp/style.css webapp/favicon.png webapp/rehorek.webp webapp/rehorek-*.webp webapp/app.mjs webapp/worker.mjs webapp/core.mjs webapp/layouts.mjs webapp/search-url.mjs webapp/eppa-lesson.mjs webapp/eppa-lesson-model.mjs webapp/graph-drag.mjs webapp/classification-drag.mjs webapp/half-size.mjs webapp/half-size-model.mjs webapp/obstacles.mjs webapp/obstacle-model.mjs webapp/coverage.mjs webapp/coverage-model.mjs webapp/README.md site/
+          cp webapp/index.html webapp/classification.html webapp/eppa.html webapp/half-size.html webapp/obstacles.html webapp/tours.html webapp/coverage.html webapp/style.css webapp/favicon.png webapp/rehorek.webp webapp/rehorek-*.webp webapp/app.mjs webapp/worker.mjs webapp/core.mjs webapp/layouts.mjs webapp/search-url.mjs webapp/eppa-lesson.mjs webapp/eppa-lesson-model.mjs webapp/graph-drag.mjs webapp/classification-drag.mjs webapp/half-size.mjs webapp/half-size-model.mjs webapp/obstacles.mjs webapp/obstacle-model.mjs webapp/coverage.mjs webapp/coverage-model.mjs webapp/compact*.mjs webapp/README.md site/
           python - <<'PY'
           import json,os
           from pathlib import Path
@@ -101,15 +142,18 @@ jobs:
           PY
           python scripts/eppa_site_storage.py verify site
       - name: Recover and verify the original manuscript layouts (no EPPA recomputation)
+        if: env.COMPACT_ONLY != 'true'
         run: |
           python -m pip install networkx
           python webapp/build-paper-layouts.py site
           node webapp/test-paper-layouts.mjs site
       - name: Generate and independently audit the exact theorem illustrations
+        if: env.COMPACT_ONLY != 'true'
         run: |
           node webapp/build-classification-gallery.mjs site
           python webapp/test-classification-gallery.py site
       - name: Browser smoke tests on the compressed snapshot
+        if: env.COMPACT_ONLY != 'true'
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
@@ -134,14 +178,39 @@ jobs:
             node webapp/expansion-browser-test.mjs site /tmp/eppa-reference-catalogue
             node webapp/large-order-browser-test.mjs site /tmp/eppa-reference-catalogue
           fi
+      - name: Enforce actual site capacity and overlay integrity
+        run: python scripts/verify_compact_site.py site | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: eppa-web-explorer
           path: site
           include-hidden-files: true
           retention-days: 7
+      - name: Publish additive compact overlay after all checks
+        if: env.COMPACT_ONLY == 'true'
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/gh-pages
+          test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
+          git worktree add --detach /tmp/eppa-compact "$SITE_BASE"
+          cp -a site/compact-catalogue /tmp/eppa-compact/
+          cp site/app.mjs site/worker.mjs site/compact*.mjs site/site-meta.json /tmp/eppa-compact/
+          git -C /tmp/eppa-compact add compact-catalogue app.mjs worker.mjs 'compact*.mjs' site-meta.json
+          python - <<'PY'
+          import subprocess
+          parts=subprocess.check_output(['git','-C','/tmp/eppa-compact','diff','--cached','--name-status','-z']).decode().split('\0')[:-1]
+          allowed={'app.mjs','worker.mjs','site-meta.json','compact-browse.mjs','compact-catalogue.mjs','compact-catalogue-reader.mjs','compact-browser-test.mjs'}
+          assert len(parts)%2==0
+          for status,path in zip(parts[::2],parts[1::2]):
+              assert status in ('A','M') and (path.startswith('compact-catalogue/') or path in allowed), (status,path)
+          PY
+          python scripts/verify_compact_site.py site --complete
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C /tmp/eppa-compact commit -m "Verified compact search overlay from $GITHUB_SHA"
+          git -C /tmp/eppa-compact push origin HEAD:refs/heads/gh-pages
       - name: Publish verified presentation without touching census data
-        if: env.PRESENTATION_ONLY == 'true'
+        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true'
         run: |
           set -euo pipefail
           export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
@@ -149,8 +218,8 @@ jobs:
           git fetch origin refs/heads/gh-pages
           test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
           git worktree add --detach /tmp/eppa-presentation "$SITE_BASE"
-          cp site/index.html site/classification.html site/eppa.html site/half-size.html site/obstacles.html site/tours.html site/coverage.html site/style.css site/favicon.png site/rehorek.webp site/rehorek-*.webp site/app.mjs site/worker.mjs site/core.mjs site/layouts.mjs site/paper-layouts.json site/search-url.mjs site/eppa-lesson.mjs site/eppa-lesson-model.mjs site/graph-drag.mjs site/classification-drag.mjs site/half-size.mjs site/half-size-model.mjs site/obstacles.mjs site/obstacle-model.mjs site/coverage.mjs site/coverage-model.mjs site/README.md site/site-meta.json /tmp/eppa-presentation/
-          git -C /tmp/eppa-presentation add index.html classification.html eppa.html half-size.html obstacles.html tours.html coverage.html style.css favicon.png rehorek.webp 'rehorek-*.webp' app.mjs worker.mjs core.mjs layouts.mjs paper-layouts.json search-url.mjs eppa-lesson.mjs eppa-lesson-model.mjs graph-drag.mjs classification-drag.mjs half-size.mjs half-size-model.mjs obstacles.mjs obstacle-model.mjs coverage.mjs coverage-model.mjs README.md site-meta.json
+          cp site/index.html site/classification.html site/eppa.html site/half-size.html site/obstacles.html site/tours.html site/coverage.html site/style.css site/favicon.png site/rehorek.webp site/rehorek-*.webp site/app.mjs site/worker.mjs site/core.mjs site/layouts.mjs site/paper-layouts.json site/search-url.mjs site/eppa-lesson.mjs site/eppa-lesson-model.mjs site/graph-drag.mjs site/classification-drag.mjs site/half-size.mjs site/half-size-model.mjs site/obstacles.mjs site/obstacle-model.mjs site/coverage.mjs site/coverage-model.mjs site/compact*.mjs site/README.md site/site-meta.json /tmp/eppa-presentation/
+          git -C /tmp/eppa-presentation add index.html classification.html eppa.html half-size.html obstacles.html tours.html coverage.html style.css favicon.png rehorek.webp 'rehorek-*.webp' app.mjs worker.mjs core.mjs layouts.mjs paper-layouts.json search-url.mjs eppa-lesson.mjs eppa-lesson-model.mjs graph-drag.mjs classification-drag.mjs half-size.mjs half-size-model.mjs obstacles.mjs obstacle-model.mjs coverage.mjs coverage-model.mjs 'compact*.mjs' README.md site-meta.json
           if ! git -C /tmp/eppa-presentation diff --cached --quiet; then
             git -C /tmp/eppa-presentation commit -m "Update EPPA explorer presentation from $GITHUB_SHA"
             git -C /tmp/eppa-presentation push origin HEAD:refs/heads/gh-pages

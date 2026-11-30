@@ -24,6 +24,8 @@ page.on('pageerror',e=>errors.push(e.message));
 page.on('request',r=>requests.push(new URL(r.url()).pathname));
 const waitDone=()=>page.waitForFunction(()=>document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:90000});
 try{
+  // This test exercises the preserved legacy fallback. compact-browser-test.mjs tests indexed browsing independently.
+  await page.route('**/compact-catalogue/index.json',route=>route.fulfill({status:404,body:''}));
   await page.goto('http://127.0.0.1:8765/');
   await page.waitForFunction(()=>Number(document.querySelector('#max').max)>=30);
   await page.check('#limitOrder');await page.check('#limitOccupancy');
