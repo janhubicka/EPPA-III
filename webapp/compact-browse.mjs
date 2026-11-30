@@ -1,5 +1,5 @@
 // Read-only, indexed browsing of a complete published catalogue.
-// Other search modes still use the existing exact search worker.
+// More expensive search modes use the same checked index in the search worker.
 import {openCompact} from './compact-catalogue-reader.mjs';
 import {CLASSIFICATION_GROUPS,occupancyMinimum} from './core.mjs';
 const keys=['match','candidate','negative','excluded','unknown'];
@@ -31,9 +31,7 @@ export async function compactBrowse(reg,d,onProgress=()=>{},signal){
   for(let offset=0;offset<orders.length;offset+=4){
     const group=orders.slice(offset,offset+4);
     const readers=await Promise.all(group.map(async n=>{
-      const spec=reg.orders[n],reader=await openCompact(new URL(spec.file,reg.url),fetcher);
-      require(reader.manifest.order===n&&reader.manifest.source_sha256===spec.source_sha256&&reader.manifest.records===spec.records,'Compact order differs from census');
-      return reader;
+      return openCompactOrder(reg,n,fetcher);
     }));
     for(let i=0;i<group.length;i++){
       const n=group[i],reader=readers[i],required=occupancyMinimum(d.ratio,n);
@@ -65,4 +63,16 @@ export async function compactBrowse(reg,d,onProgress=()=>{},signal){
     return Promise.all(tasks);
   }
   return {total,counts,checked,missingOrders,page};
+}
+
+export async function openCompactOrder(reg,n,fetcher=fetch){
+  const spec=reg?.orders[n];if(!spec)return null;
+  const reader=await openCompact(new URL(spec.file,reg.url),fetcher);
+  require(reader.manifest.order===n&&reader.manifest.source_sha256===spec.source_sha256&&reader.manifest.records===spec.records,'Compact order differs from census');
+  return reader;
+}
+export async function lookupCompactRecord(reg,n,code){
+  const reader=await openCompactOrder(reg,n);if(!reader)return null;
+  const id=await reader.exactId(code);
+  return id===null?null:reader.detailWithFacts(id);
 }

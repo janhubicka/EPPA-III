@@ -2,7 +2,7 @@ import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinim
 import {mountGraphEditor} from './graph-editor.mjs';
 import {NamedGraphs,graphLayout,PaperLayouts} from './layouts.mjs?v=manuscript-layouts-1';
 import {loadShardIndex,exactRecord,loadStorage,readDataJSON} from './catalogue-io.mjs';
-import {loadCompactRegistry,canBrowseCompact,compactBrowse} from './compact-browse.mjs';
+import {loadCompactRegistry,canBrowseCompact,compactBrowse,lookupCompactRecord} from './compact-browse.mjs';
 import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs?v=manuscript-notation-1';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
@@ -166,7 +166,7 @@ function renderResults(){
   }
   setText('resultCount',total.toLocaleString()+' witnesses');
   setText('pageNo',total?(start+1)+'–'+end+' / '+total+(compactSession&&!compactPageReady?' · loading':''):'—');
-  $('prevPage').disabled=state.page===0;$('nextPage').disabled=end>=total;
+  $('prevPage').disabled=state.page===0||!!compactSession&&!compactPageReady;$('nextPage').disabled=end>=total||!!compactSession&&!compactPageReady;
 }
 // Unchecked limits are semantically absent, regardless of the saved values.
 function searchLimits(mode=$('mode').value){
@@ -297,7 +297,7 @@ function runSearch(e,historyMode='push'){
   state.results=[];state.page=0;renderedPage=-1;renderResults();$('stop').disabled=false;msg('Searching catalogue…');
   const total=availableOrders.filter(n=>n>=min&&n<=max&&(!queryOrder||(mode==='host'?n===queryOrder:n>=queryOrder))).reduce((sum,n)=>sum+(catalogueHosts[n]||0),0);
   searchMeter={checked:0,total,mode,n:null,exact:false};showSearchMeter('running');
-  const request={type:'search',base,analysisBase,caseBase,mode,min,max,availableOrders,shards:browserShards,packed,ratio,query,...filters};
+  const request={type:'search',base,analysisBase,caseBase,mode,min,max,availableOrders,shards:browserShards,packed,ratio,query,compactRegistry:compactRegistry?{url:String(compactRegistry.url),orders:compactRegistry.orders}:null,...filters};
   if(canBrowseCompact(compactRegistry,request)){runCompactSearch(request);return;}
   const w=searchWorker=worker();
   w.onmessage=({data:d})=>{
@@ -771,8 +771,9 @@ $('loadLayout').onchange=async e=>{
 };
 $('complement').onclick=async()=>{
   if(!state.active)return;const r=state.active.record,token=loadGeneration;
-  try{const c=await exactRecord(base,r.order,browserShards[r.order],r.complement_graph6,packed);if(token!==loadGeneration||!state.active)return;if(!c)throw Error('Complement entry unavailable.');
-    open({record:c,matches:c.witnesses||[],hostLookup:true});
+  try{const compact=compactRegistry?.orders[r.order]?await lookupCompactRecord(compactRegistry,r.order,r.complement_graph6):null;
+    const c=compact?.record??await exactRecord(base,r.order,browserShards[r.order],r.complement_graph6,packed);if(token!==loadGeneration||!state.active)return;if(!c)throw Error('Complement entry unavailable.');
+    open({record:c,matches:c.witnesses||[],hostLookup:true,...(compact?{compactFacts:compact.facts,compactAnnotation:compact.annotation}:{})});
   }catch(e){setText('rankingStatus',e.message);}
 };
 modeChanged();renderResults();

@@ -35,8 +35,8 @@ export async function openCompact(manifestURL,fetcher=fetch){
     const spec=m.chunks[j];require(spec,'Invalid chunk');
     const task=(async()=>{
       const text=new TextDecoder('utf-8',{fatal:true}).decode(await readPacked(base,spec,fetcher));
-      const rows=text.trimEnd().split('\n').filter(Boolean).map(line=>unpackRecord(JSON.parse(line)));
-      require(rows.length===spec.rows&&rows.length===Math.min(m.chunkSize,m.records-j*m.chunkSize)&&rows.every(row=>row.order===m.order),'Detail coverage mismatch');
+      const rows=text.trimEnd().split('\n').filter(Boolean).map(JSON.parse);
+      require(rows.length===spec.rows&&rows.length===Math.min(m.chunkSize,m.records-j*m.chunkSize),'Detail coverage mismatch');
       return rows;
     })();
     cache.set(j,task);
@@ -56,7 +56,8 @@ export async function openCompact(manifestURL,fetcher=fetch){
   }
   async function detail(id){
     require(Number.isSafeInteger(id)&&id>=0&&id<m.records,'Invalid record identifier');
-    return (await chunk(Math.floor(id/m.chunkSize)))[id%m.chunkSize];
+    const row=unpackRecord((await chunk(Math.floor(id/m.chunkSize)))[id%m.chunkSize]);
+    require(row.order===m.order,'Detail order mismatch');return row;
   }
   async function page(ids,offset=0,size=25){
     require(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(size)&&size>=0&&size<=100,'Invalid page');
@@ -66,12 +67,13 @@ export async function openCompact(manifestURL,fetcher=fetch){
     const record=await detail(id),[facts,annotation]=(await factsChunk(Math.floor(id/m.chunkSize)))[id%m.chunkSize];
     return {record,facts,annotation};
   }
-  async function exact(code){
+  async function exactId(code){
     const hash=hash32(code),spec=m.lookup.files[hash%m.lookup.buckets];
     const ids=lookupIds(await readPacked(base,spec,fetcher),hash);
-    const rows=await Promise.all(ids.map(detail)),hits=rows.filter(row=>row.host_graph6===code);
+    const rows=await Promise.all(ids.map(detail)),hits=ids.filter((_,i)=>rows[i].host_graph6===code);
     require(hits.length<=1,'Duplicate graph6 in compact index');
-    return hits[0]??null; // not a claim of nonisomorphism; exact labelling only
+    return hits[0]??null; // exact labelling only, not a claim of nonisomorphism
   }
-  return {manifest:m,index,search:q=>scanIndex(index,q),detail,page,detailWithFacts,exact};
+  async function exact(code){const id=await exactId(code);return id===null?null:detail(id);}
+  return {manifest:m,index,search:q=>scanIndex(index,q),detail,page,detailWithFacts,exactId,exact};
 }

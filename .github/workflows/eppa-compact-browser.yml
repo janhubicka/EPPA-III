@@ -31,7 +31,7 @@ jobs:
         run: |
           for f in webapp/compact*.mjs webapp/app.mjs; do node --check "$f"; done
           EPPA_PILOT_ARCHIVE="$PWD/archive" EPPA_PILOT_SITE="$PWD/site" node --max-old-space-size=4096 scripts/benchmark_compact_catalogue.mjs site/compact-catalogue all
-          cp webapp/app.mjs webapp/compact*.mjs site/
+          cp webapp/app.mjs webapp/worker.mjs webapp/compact*.mjs site/
           cat site/compact-catalogue/report.json >> "$GITHUB_STEP_SUMMARY"
           du -sh site/compact-catalogue site
       - name: Real browser request, count, pagination and compatibility tests

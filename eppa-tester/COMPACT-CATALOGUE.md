@@ -55,3 +55,16 @@ worker. The pilot preserves unknown versus negative and unpublished orders,
 and refuses index/detail mismatches. Compact browsing sorts by order and
 then maximum selection size/properties; this can change result ordering.
 The staging workflow is read-only: no gh-pages or census-data writes.
+
+## Indexed exact and candidate search
+
+The worker now uses the same checked compact index for labelled graph6 lookup,
+falling back to the original exact isomorphism search if no identical labelling
+is present. For induced-subgraph and coherence queries the index only removes
+records the legacy algorithm would reject before any embedding/coherence work.
+The original bounded exact algorithms and their unresolved semantics are unchanged.
+Compact details remain packed in the cache until a particular record is needed.
+The browser test compares full worker results, including counters and selections,
+against the legacy path for relabelled graphs, induced queries and coherence.
+General queries still stream matching full records; ID-only pagination of these
+results is a further optimization. No publication is performed by staging.
