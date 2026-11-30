@@ -24,10 +24,15 @@ export async function readPacked(base,spec,fetcher=fetch){
   require(a.length===spec.bytes&&digest===spec.sha256,'Incorrect compact payload: '+spec.file);
   return a;
 }
-export async function openCompact(manifestURL,fetcher=fetch){
-  const url=new URL(manifestURL),base=new URL('.',url),r=await fetcher(url);
-  require(r.ok,'Cannot read compact manifest');
-  const m=await r.json();
+export async function openCompact(manifestURL,fetcher=fetch,packedManifest=null){
+  const url=new URL(manifestURL),base=new URL('.',url);
+  let m;
+  if(packedManifest){
+    require(packedManifest.file==='manifest.json.gz','Invalid packed manifest path');
+    m=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await readPacked(base,packedManifest,fetcher)));
+  }else{
+    const r=await fetcher(url);require(r.ok,'Cannot read compact manifest');m=await r.json();
+  }
   const paired=m.schema==='eppa-compact-pairs-v2';
   require((m.schema==='eppa-compact-pilot-v1'||paired)&&Number.isSafeInteger(m.records)&&m.records>=0&&Number.isInteger(m.order)&&m.order>=1&&m.order<=62&&Number.isInteger(m.chunkSize)&&m.chunkSize>0&&m.chunks.length===Math.ceil(m.records/m.chunkSize)&&m.lookup.buckets===m.lookup.files.length&&m.lookup.buckets>0,'Invalid compact manifest');
   if(paired)require(m.chunkSize%2===0&&m.records%2===0&&m.scope==='ordinary-eppa-complete','Invalid pair manifest');

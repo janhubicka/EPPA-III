@@ -83,7 +83,7 @@ export async function compactBrowse(reg,d,onProgress=()=>{},signal){
 
 export async function openCompactOrder(reg,n,fetcher=fetch){
   const spec=reg?.orders[n];if(!spec)return null;
-  const reader=await openCompact(new URL(spec.file,reg.url),fetcher);
+  const reader=await openCompact(new URL(spec.file,reg.url),fetcher,spec.packedManifest??null);
   require(reader.manifest.order===n&&reader.manifest.source_sha256===spec.source_sha256&&reader.manifest.records===spec.records&&(!spec.scope||(reader.manifest.scope===spec.scope&&reader.manifest.source_commit===spec.source_commit)),'Compact order differs from census');
   return reader;
 }
