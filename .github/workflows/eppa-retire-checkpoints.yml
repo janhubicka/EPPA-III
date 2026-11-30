@@ -37,6 +37,9 @@ jobs:
           git fetch --depth=1 origin refs/heads/eppa-paired-data
           test "$(git rev-parse FETCH_HEAD)" = "$ARCHIVE"
           git worktree add --detach /tmp/paired-archive "$ARCHIVE"
+          # Fetch only the exact current data and public snapshots, not their
+          # histories. Local ls-tree avoids the truncated recursive REST API.
+          git fetch --depth=1 origin refs/heads/gh-pages refs/heads/eppa-order32-data refs/heads/eppa-order34-data refs/heads/eppa-order36-data
       - name: Audit source, archive, publication and original inventory
         run: |
           python3 scripts/retire_paired_checkpoints.py "$GITHUB_REPOSITORY" eppa-tester/retire-checkpoints-request.json /tmp/paired-archive retirement.json

@@ -27,10 +27,18 @@ def read(p):
     return json.loads(p.read_bytes())
 
 def tree(repo,commit):
-    t=gh(f"repos/{repo}/git/trees/{commit}?recursive=1")
-    require(t.get("truncated") is False,"truncated Git tree")
-    blobs={x["path"]:x for x in t["tree"] if x["type"]=="blob"}
-    require(len(blobs)==sum(x["type"]=="blob" for x in t["tree"]),"duplicate Git paths")
+    # The recursive Trees REST endpoint can truncate or return incomplete
+    # JSON for the large Pages tree. Inspect the exact, shallow-fetched Git
+    # object instead; no pagination, API size limit or untrusted row count.
+    raw=subprocess.check_output(["git","ls-tree","-r","-l","-z",commit])
+    require(raw.endswith(b"\0"),"incomplete local Git tree")
+    blobs={}
+    for row in raw[:-1].split(b"\0"):
+        meta,p=row.split(b"\t",1)
+        mode,kind,sha,size=meta.split()
+        name=p.decode("utf-8")
+        require(kind==b"blob" and mode in (b"100644",b"100755") and name not in blobs,"unexpected Git tree entry")
+        blobs[name]={"path":name,"sha":sha.decode("ascii"),"size":int(size)}
     return blobs
 
 def branch(repo,name):

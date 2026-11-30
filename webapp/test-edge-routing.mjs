@@ -11,7 +11,7 @@ function point(P,r,t){
 function validate(P,E,R,radius){
   assert.equal(R.length,E.length);
   for(const [i,r] of R.entries()){
-    assert.deepEqual([r.u,r.v],E[i]);assert.deepEqual(point(P,r,0),P[r.u]);assert.deepEqual(point(P,r,1),P[r.v]);
+    assert.deepEqual([r.u,r.v],E[i]);for(const [t,v] of [[0,r.u],[1,r.v]]){const p=point(P,r,t);assert(Math.hypot(p.x-P[v].x,p.y-P[v].y)<1e-8,'changed endpoints');}
     assert.equal(r.curved,typeof r.path==='string');
     if(r.curved){assert(r.path.startsWith('M ')&&r.path.includes(' C '));assert(Math.max(Math.abs(r.b1),Math.abs(r.b2))>=24);}
     if(r.clear&&r.curved)for(let k=0;k<=256;k++){

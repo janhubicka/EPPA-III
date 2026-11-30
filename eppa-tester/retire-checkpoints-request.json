@@ -13,5 +13,8 @@
   "archive": "2effed5fc30dc3d247129b044e654a5aba55ba00",
   "pages": "a5cb31d19cf5a514156698b74e8f2c8c43d42a2f",
   "conversion_run": 46379155989,
-  "deployment_run": 46381203948
+  "deployment_run": 46381203948,
+  "attempt": 2,
+  "previous_failure_run": 46475763884,
+  "reason": "Use complete local shallow-fetched git trees rather than truncated recursive REST response"
 }
