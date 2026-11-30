@@ -385,3 +385,7 @@ rather than accidentally included in the strict census.
   reconstructed original positive records and request.json for
   the immutable data revisions. The list of twenty complement classes
   is not a list of conjectural unrelated sporadics.
+
+## The one-third boundary
+
+The [companion boundary census and induction note](BOUNDARY.md) adds all 270 graphs at maximum size ratio exactly one third, giving 310 graphs in the combined interval through order 37. The boundary note includes three proved generalized-cover families, an exact recursive reduction for disjoint copies and twin blow-ups, and a block-partition lemma for the inductive argument. Boundary data and strict data remain separate, to avoid accidentally including half-size graphs or conflating exact equality with strict inequality.
