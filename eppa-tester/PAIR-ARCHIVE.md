@@ -100,3 +100,16 @@ The remote repository size may not fall immediately: unreachable Git
 objects are reclaimed on the server's schedule, and other reachable refs
 may retain old objects. Do not force-rewrite research history or assume
 that deleting a branch immediately removes its Git objects.
+
+## Order 38
+
+The pass-7 checkpoint contains all 814,216 graphs (407,108 pairs), with
+complete degree strata and the verified original source archive digests.
+The paired publication pins the successful final census, archive and Pages
+heads. In addition to the existing per-pair digest verification, the
+independent restore is compared directly to every original uncompressed
+shard and summary. The full staged site must contain 3,720,581 records
+across orders 1–38, with order 38 explicitly ordinary-only. Both new refs
+are advanced by one atomic leased push only after all checks. The raw
+checkpoint remains untouched pending a separately verified deployment and
+retirement receipt.

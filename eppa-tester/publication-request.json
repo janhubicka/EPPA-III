@@ -1,9 +1,15 @@
 {
   "through": 37,
-  "presentation": "planar-prism-and-vertex-clearance",
   "presentation_only": true,
-  "compact_only": false,
-  "paired_only": false,
-  "routing_only": true,
-  "expected_pages": "a5c4684d8498129d993858f8e6f8e5d89a3bc6f7"
+  "paired_only": true,
+  "orders": [
+    38
+  ],
+  "sources": {
+    "38": "f9099706318ff4c58d9ee900ff7e78ffa4162b93"
+  },
+  "verified_run": 46538201670,
+  "verified_pilot": "1ee104b05356482010b741a7e7868b6b86804518",
+  "expected_archive": "a861cb1be64c1eacfc7d3fdef1532b5e88c6a8f4",
+  "expected_pages": "1a7bfeaeaddbf0115054a4f9945318dd8e7e4b82"
 }

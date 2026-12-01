@@ -112,8 +112,8 @@ jobs:
           import json,os,subprocess
           r=json.load(open('eppa-tester/publication-request.json'))
           assert r['expected_pages']==os.environ['SITE_BASE']
-          known={'32':'8746b94d1d6e32cea16b17c0915deecf442a6066','34':'c13a78cc9df994858f4d31ac2ce81e3ea03ed347','36':'d21f4a633dd8fb5f8fcae1b6419b02c5101195d4'}
-          assert r['orders'] in ([32,34],[36])
+          known={'32':'8746b94d1d6e32cea16b17c0915deecf442a6066','34':'c13a78cc9df994858f4d31ac2ce81e3ea03ed347','36':'d21f4a633dd8fb5f8fcae1b6419b02c5101195d4','38':'f9099706318ff4c58d9ee900ff7e78ffa4162b93'}
+          assert r['orders'] in ([32,34],[36],[38])
           assert r['sources']=={str(n):known[str(n)] for n in r['orders']}
           run=json.loads(subprocess.check_output(['gh','api',f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{r['verified_run']}"]))
           assert run['conclusion']=='success' and run['head_sha']==r['verified_pilot']
@@ -123,6 +123,11 @@ jobs:
               assert r['final_census_run']==46372027163
               census=json.loads(subprocess.check_output(['gh','api',f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{r['final_census_run']}"]))
               assert census['conclusion']=='success' and census['head_sha']=='3cd6a080d28cf60b4da99e9f92dc3bae1e537293'
+          elif r['orders']==[38]:
+              assert run['name']=='Bounded order-38 EPPA census'
+              assert r['verified_run']==46538201670 and r['verified_pilot']=='1ee104b05356482010b741a7e7868b6b86804518'
+              assert r['expected_archive']=='a861cb1be64c1eacfc7d3fdef1532b5e88c6a8f4'
+              assert r['expected_pages']=='1a7bfeaeaddbf0115054a4f9945318dd8e7e4b82'
           else:
               assert run['name']=='EPPA paired archive and browser pilot'
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write('PAIRED_ORDERS='+' '.join(map(str,r['orders']))+'\n')
@@ -137,8 +142,38 @@ jobs:
             git fetch --depth=1 origin "refs/heads/eppa-order$n-data"
             test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
             git archive "$SOURCE" "order$n" | tar -x -C paired-source
+            if [ "$n" = 38 ]; then
+              python - <<'PY'
+          import json
+          from pathlib import Path
+          s=json.loads(Path("paired-source/order38/summary.json").read_text())
+          counts=[1,1,2,5,27,70,252,608,1562,3240,6618,11652,19734,29854,42884,56236,69555,79510,85297]
+          assert s["order"]==38 and s["pass"]==7 and s["complete"] is True
+          assert s["complete_graphs"]==s["source_graphs"]==814216 and s["complete_pairs"]==s["source_pairs"]==407108
+          assert s["archive_md5"]=="d09a5f14617322d05db581b0c35f8931"
+          assert s["source_archive_sha256"]=="4b2513f36e4188d14e203dc2aa0e2457d4be70b32c4efdfa49aee5be3ae10267"
+          assert s["source_degree_counts"]==counts and len(s["strata"])==len(counts)
+          for i,x in enumerate(s["strata"]):
+              assert x["degree"]==i and x["complete"] is True and x["complete_pairs"]==counts[i] and x["statuses"]=={"complete":2*counts[i]}
+          PY
+            fi
             node --max-old-space-size=4096 scripts/build_pair_archive.mjs build "paired-source/order$n" "paired-output/order$n" "$PWD/eppa-tester/graph-index" "$SOURCE" full
             node --max-old-space-size=4096 scripts/build_pair_archive.mjs restore "paired-output/order$n" "paired-restore-$n"
+            if [ "$n" = 38 ]; then
+              python - <<'PY'
+          import gzip
+          from pathlib import Path
+          a=Path("paired-source/order38"); b=Path("paired-restore-38")
+          names={p.relative_to(a) for p in a.rglob("*") if p.is_file()}
+          assert names=={p.relative_to(b) for p in b.rglob("*") if p.is_file()}
+          for p in sorted(names):
+              if p.suffix==".gz":
+                  assert gzip.decompress((a/p).read_bytes())==gzip.decompress((b/p).read_bytes()),p
+              else:
+                  assert (a/p).read_bytes()==(b/p).read_bytes(),p
+          print("ORDER38_INDEPENDENT_BYTE_EXACT_RESTORE",len(names))
+          PY
+            fi
             rm -rf "paired-restore-$n"
             node webapp/test-pair-archive.mjs "$PWD/site" "$PWD/paired-output/order$n" "$n"
             node scripts/stage_pair_site.mjs site "paired-output/order$n"
@@ -292,6 +327,22 @@ jobs:
           test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
           ARCHIVE_BASE=$(python -c 'import json;print(json.load(open("eppa-tester/publication-request.json")).get("expected_archive",""))')
           python scripts/verify_compact_site.py site --complete
+          if [ "$PAIRED_ORDERS" = 38 ]; then
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("site"); r=json.loads((p/"compact-catalogue/report.json").read_text())
+          assert sorted(o["order"] for o in r["orders"])==list(range(1,39))
+          assert sum(o["graphs"] for o in r["orders"])==3720581
+          e=json.loads((p/"large-ordinary.json").read_text())
+          x=next(o for o in e["orders"] if o["order"]==38)
+          assert x["hosts"]==814216 and x["classification"]==x["obstacles"]=="unavailable" and x["complete"] is True
+          total=sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
+          added=sum(f.stat().st_size for f in (p/"compact-catalogue/order38").rglob("*") if f.is_file())
+          print(json.dumps({"order38_bytes":added,"actual_site_bytes":total,"old_tree_bytes":489954660,"warning":total>=700000000}))
+          assert total<800000000
+          PY
+          fi
           git worktree add --detach /tmp/eppa-paired-site "$SITE_BASE"
           if [ -n "$ARCHIVE_BASE" ]; then
             git fetch --depth=1 origin refs/heads/eppa-paired-data
@@ -338,7 +389,7 @@ jobs:
           git -C /tmp/eppa-paired-site commit -m "Publish complete ordinary EPPA orders $PAIRED_ORDERS with shared paired storage"
           A=$(git -C /tmp/eppa-paired-archive rev-parse HEAD)
           S=$(git -C /tmp/eppa-paired-site rev-parse HEAD)
-          git push --atomic origin "$A:refs/heads/eppa-paired-data" "$S:refs/heads/gh-pages"
+          git push --atomic --force-with-lease="refs/heads/eppa-paired-data:$ARCHIVE_BASE" --force-with-lease="refs/heads/gh-pages:$SITE_BASE" origin "$A:refs/heads/eppa-paired-data" "$S:refs/heads/gh-pages"
           echo "Paired archive commit: $A; Pages commit: $S" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish additive compact overlay after all checks
         if: env.COMPACT_ONLY == 'true'
