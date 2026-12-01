@@ -1,0 +1,49 @@
+name: EPPA odd-order source and solver preflight
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/odd-preflight-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-bounded-expansion
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check approved order and verified predecessor
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          r=json.loads(Path("eppa-tester/odd-preflight-request.json").read_text())
+          assert r["order"]==39 and r["mode"]=="preflight-only"
+          repo=os.environ["GITHUB_REPOSITORY"]
+          report=json.loads(subprocess.check_output(["gh","api","-H","Accept: application/vnd.github.raw+json",f"repos/{repo}/contents/provenance/retired-order38-checkpoint.json?ref=eppa-paired-data"]))
+          assert report["orders"][0]["graphs"]==814216 and report["deployment_run"]==46562525171
+          PY
+      - name: Build unchanged solver
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j 2
+          python eppa-tester/tests/test_graph6_selection.py
+      - name: Verify pinned source, complement groups and independent regressions
+        run: |
+          python eppa-tester/odd_preflight.py --order 39 --archive /tmp/alltrans39.tar --report odd-preflight.json
+          cat odd-preflight.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: odd39-preflight
+          path: odd-preflight.json
+          retention-days: 7
