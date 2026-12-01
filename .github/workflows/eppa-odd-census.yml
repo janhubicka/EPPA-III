@@ -1,0 +1,128 @@
+name: Bounded odd-order EPPA census
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/odd-census-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-bounded-expansion
+  cancel-in-progress: false
+jobs:
+  compute:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        part: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require exact successful source and checkpoint gates
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          r=json.loads(Path("eppa-tester/odd-census-request.json").read_text())
+          assert r["order"]==39 and r["mode"]=="census"
+          repo=os.environ["GITHUB_REPOSITORY"]
+          for run_id,head in [(46580091983,"026d3c55f58daa1ed60b7b87c140f6abda3676ef"),(46583652938,"1d2b46c74aae8343dac3fc66bebd38a9e78d2cba")]:
+              run=json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/actions/runs/{run_id}"]))
+              assert run["status"]=="completed" and run["conclusion"]=="success" and run["head_sha"]==head
+          receipt=json.loads(subprocess.check_output(["gh","api","-H","Accept: application/vnd.github.raw+json",f"repos/{repo}/contents/provenance/retired-order38-checkpoint.json?ref=eppa-paired-data"]))
+          assert receipt["orders"][0]["graphs"]==814216 and receipt["deployment_run"]==46562525171
+          PY
+          gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          git fetch --depth=1 origin "$gate"
+          git diff --exit-code "$gate" HEAD -- eppa-tester ':!eppa-tester/odd-census-request.json'
+      - name: Restore immutable predecessor or empty initial checkpoint
+        run: |
+          set -euo pipefail
+          mkdir -p order39
+          ref=refs/heads/eppa-order39-data
+          if git ls-remote --exit-code --heads origin "$ref" >/dev/null; then
+            git fetch --depth=1 origin "$ref"
+            git rev-parse FETCH_HEAD > base.txt
+            git archive FETCH_HEAD order39 | tar -x
+          else
+            rc=$?
+            test "$rc" = 2
+            echo initial > base.txt
+          fi
+      - name: Build unchanged exact solver and graph index
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j 2
+          python eppa-tester/tests/test_graph6_selection.py
+      - name: Compute disjoint bounded complement groups
+        run: |
+          set -euo pipefail
+          python eppa-tester/odd_census.py worker --request eppa-tester/odd-census-request.json --archive source39/alltrans39.tar --root order39 --results result --base "$(cat base.txt)" --part ${{ matrix.part }}
+          cat result/report.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: result/
+          retention-days: 7
+  merge:
+    needs: compute
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: results
+      - name: Rebuild independent source index
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j 2
+      - name: Independently verify checkpoint and both deltas
+        run: |
+          set -euo pipefail
+          ref=refs/heads/eppa-order39-data
+          if git ls-remote --exit-code --heads origin "$ref" >/dev/null; then
+            git fetch --depth=1 origin "$ref"
+            BASE=$(git rev-parse FETCH_HEAD)
+            git worktree add --detach /tmp/eppa39-data "$BASE"
+          else
+            rc=$?
+            test "$rc" = 2
+            BASE=initial
+            git worktree add --detach /tmp/eppa39-data HEAD
+            git -C /tmp/eppa39-data switch --orphan eppa-order39-initial
+          fi
+          mkdir -p /tmp/eppa39-data/order39
+          python eppa-tester/odd_census.py merge --request eppa-tester/odd-census-request.json --archive source39/alltrans39.tar --root /tmp/eppa39-data/order39 --results results --base "$BASE"
+          cat /tmp/eppa39-data/order39/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit only independently verified checkpoint under lease
+        run: |
+          set -euo pipefail
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          BASE=$(python -c 'import json;print(json.load(open("/tmp/eppa39-data/order39/summary.json"))["base_commit"])')
+          git -C /tmp/eppa39-data add -A order39/
+          git -C /tmp/eppa39-data commit -m "Verified bounded order-39 census pass from $GITHUB_SHA"
+          if [ "$BASE" = initial ]; then
+            git -C /tmp/eppa39-data push --force-with-lease=refs/heads/eppa-order39-data: origin HEAD:refs/heads/eppa-order39-data
+          else
+            git -C /tmp/eppa39-data push --force-with-lease="refs/heads/eppa-order39-data:$BASE" origin HEAD:refs/heads/eppa-order39-data
+          fi
