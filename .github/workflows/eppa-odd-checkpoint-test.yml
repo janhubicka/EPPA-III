@@ -1,0 +1,56 @@
+name: EPPA odd-order checkpoint regression gate
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/odd-checkpoint-test-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-bounded-expansion
+  cancel-in-progress: false
+jobs:
+  checkpoint-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check pinned successful preflight
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          r=json.loads(Path("eppa-tester/odd-checkpoint-test-request.json").read_text())
+          assert r["mode"]=="test-only" and r["order"]==39
+          run=json.loads(subprocess.check_output(["gh","api",f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/46580091983"]))
+          assert run["conclusion"]=="success" and run["head_sha"]=="026d3c55f58daa1ed60b7b87c140f6abda3676ef"
+          PY
+      - name: Build unchanged solver
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j 2
+          python eppa-tester/tests/test_graph6_selection.py
+      - name: Exact singleton and pair checkpoint regressions
+        run: |
+          python eppa-tester/tests/test_odd_checkpoint.py
+      - name: Rebuild pinned order-39 source plan without computing census
+        run: |
+          cd eppa-tester
+          python - <<'PY'
+          from pathlib import Path
+          import odd_census as D
+          gs,sha=D.source(39,Path("/tmp/alltrans39.tar"))
+          assert len(gs)==24231 and all(len(g)==2 for g in gs)
+          identity=D.identity_for(39,gs,sha,D.O.SOURCES[39][1])
+          a=D.tasks(gs,set(),set(),0,32768)
+          b=D.tasks(gs,set(),set(),1,32768)
+          assert not set(a)&set(b) and set(a)|set(b)==set(range(len(gs)))
+          print(identity, "disjoint worker sizes",len(a),len(b))
+          PY
