@@ -425,3 +425,21 @@ Unobstructed graph edges remain straight. If the segment passes through an unrel
 During dragging, a previously selected curve is reused only after rechecking its clearance with the current vertex coordinates. A bounded fast search handles newly obstructed edges, and the complete route is refined when the drag finishes. The solid curve retains the edge's colour and endpoints; a tooltip identifies its endpoints and flags an exceptionally crowded route.
 
 The triangular prism is recognized exactly by its two triangles and the perfect matching between them, irrespective of its labelling. Automatic layout now uses nested triangles (a planar drawing) in preference to the old two-row manuscript layout. Grid/rows still use pronounced arcs. The query editor uses the same edge geometry for both the visible stroke and its clickable target. The real catalogue entry EUxo is tested in every layout mode.
+
+## After-hours seminar (Easter egg)
+
+The small axe in the explorer footer opens `arcade.html`, a standalone original
+pixel-art game, Sofia and the Counterexample Apocalypse. The graph enemies use
+explicit Clebsch, Schläfli, rook, Johnson, Wagner, prism and clique-cover models.
+The two subconstituents are actual induced subgraphs; SRG pairing and the entire
+story are fictional arcade mechanics. All interactions with the cartoon research
+avatars are harmless slapstick. The simulation is independent of the catalogue,
+uses a seeded RNG, and has bounded waves, a 32-enemy cap, selectable upgrades,
+practice mode, local-only high scores, keyboard and multitouch controls, and an
+original synthesized Web Audio chiptune with explicit mute/pause. No network
+requests for census data, third-party music, analytics or player information.
+
+Run `node webapp/test-arcade.mjs` for exact graph parameters, evolution,
+producer naps, DBW's assistance, movement, wave progression and deterministic
+simulation. `arcade-browser-test.mjs` exercises the actual secret link,
+keyboard/touch play, audio, pause, persistence and responsive layout.

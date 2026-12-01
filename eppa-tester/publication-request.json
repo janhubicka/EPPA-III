@@ -1,16 +1,7 @@
 {
-  "through": 37,
+  "through": 38,
+  "presentation": "sofia-secret-arcade",
   "presentation_only": true,
-  "paired_only": true,
-  "orders": [
-    38
-  ],
-  "sources": {
-    "38": "f9099706318ff4c58d9ee900ff7e78ffa4162b93"
-  },
-  "verified_run": 46538201670,
-  "verified_pilot": "1ee104b05356482010b741a7e7868b6b86804518",
-  "expected_archive": "a861cb1be64c1eacfc7d3fdef1532b5e88c6a8f4",
-  "expected_pages": "1a7bfeaeaddbf0115054a4f9945318dd8e7e4b82",
-  "retry_reason": "Order-38 browser boundary regression: raise graph6 and editor limits, stage matching modules, preserve all browser and exact archive checks."
+  "arcade_only": true,
+  "expected_pages": "44887748cfb3e38e27d0f07d18b314a3fcaf129d"
 }

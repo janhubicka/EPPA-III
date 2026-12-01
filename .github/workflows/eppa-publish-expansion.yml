@@ -42,13 +42,15 @@ jobs:
           c=r.get('compact_only',False)
           q=r.get('paired_only',False)
           g=r.get('routing_only',False)
-          assert all(type(x) is bool for x in (p,c,q,g)) and (not (c or q or g) or p) and sum((c,q,g))<=1
-          if g:assert r['expected_pages']==os.environ['SITE_BASE']
+          a=r.get('arcade_only',False)
+          assert all(type(x) is bool for x in (p,c,q,g,a)) and (not (c or q or g or a) or p) and sum((c,q,g,a))<=1
+          if g or a:assert r['expected_pages']==os.environ['SITE_BASE']
           with open(os.environ['GITHUB_ENV'],'a') as f:
               f.write('PRESENTATION_ONLY='+str(p).lower()+'\n')
               f.write('COMPACT_ONLY='+str(c).lower()+'\n')
               f.write('PAIRED_ONLY='+str(q).lower()+'\n')
               f.write('ROUTING_ONLY='+str(g).lower()+'\n')
+              f.write('ARCADE_ONLY='+str(a).lower()+'\n')
           PY
           if python -c 'import json,sys; sys.exit(0 if json.load(open("eppa-tester/publication-request.json")).get("presentation_only",False) else 1)'; then
             python scripts/eppa_site_storage.py verify site
@@ -220,7 +222,7 @@ jobs:
         run: |
           python eppa-tester/publish_expansion_site.py site expansion --through "$THROUGH" --data-commit "$EXPANSION_SHA" --seconds-per-order 240 --annotation-seconds 120
           python eppa-tester/build_browser_shards.py site
-          cp webapp/index.html webapp/classification.html webapp/eppa.html webapp/half-size.html webapp/obstacles.html webapp/tours.html webapp/coverage.html webapp/style.css webapp/favicon.png webapp/rehorek.webp webapp/rehorek-*.webp webapp/*.mjs webapp/README.md site/
+          cp webapp/arcade.html webapp/arcade.css webapp/arcade.mjs webapp/arcade-model.mjs webapp/arcade-music.mjs webapp/index.html webapp/classification.html webapp/eppa.html webapp/half-size.html webapp/obstacles.html webapp/tours.html webapp/coverage.html webapp/style.css webapp/favicon.png webapp/rehorek.webp webapp/rehorek-*.webp webapp/*.mjs webapp/README.md site/
           python - <<'PY'
           import json,os
           from pathlib import Path
@@ -238,10 +240,10 @@ jobs:
           python scripts/eppa_site_storage.py pack site
           cat site/site-storage.json >> "$GITHUB_STEP_SUMMARY"
       - name: Apply presentation-only files to the verified compressed snapshot
-        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true'
+        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true' && env.ARCADE_ONLY != 'true'
         run: |
           set -euo pipefail
-          cp webapp/index.html webapp/classification.html webapp/eppa.html webapp/half-size.html webapp/obstacles.html webapp/tours.html webapp/coverage.html webapp/style.css webapp/favicon.png webapp/rehorek.webp webapp/rehorek-*.webp webapp/app.mjs webapp/worker.mjs webapp/core.mjs webapp/layouts.mjs webapp/search-url.mjs webapp/eppa-lesson.mjs webapp/eppa-lesson-model.mjs webapp/graph-drag.mjs webapp/classification-drag.mjs webapp/half-size.mjs webapp/half-size-model.mjs webapp/obstacles.mjs webapp/obstacle-model.mjs webapp/coverage.mjs webapp/coverage-model.mjs webapp/compact*.mjs webapp/README.md site/
+          cp webapp/arcade.html webapp/arcade.css webapp/arcade.mjs webapp/arcade-model.mjs webapp/arcade-music.mjs webapp/index.html webapp/classification.html webapp/eppa.html webapp/half-size.html webapp/obstacles.html webapp/tours.html webapp/coverage.html webapp/style.css webapp/favicon.png webapp/rehorek.webp webapp/rehorek-*.webp webapp/app.mjs webapp/worker.mjs webapp/core.mjs webapp/layouts.mjs webapp/search-url.mjs webapp/eppa-lesson.mjs webapp/eppa-lesson-model.mjs webapp/graph-drag.mjs webapp/classification-drag.mjs webapp/half-size.mjs webapp/half-size-model.mjs webapp/obstacles.mjs webapp/obstacle-model.mjs webapp/coverage.mjs webapp/coverage-model.mjs webapp/compact*.mjs webapp/README.md site/
           python - <<'PY'
           import json,os
           from pathlib import Path
@@ -273,19 +275,49 @@ jobs:
           mkdir legacy-reference
           git archive FETCH_HEAD catalogue/eppa06.jsonl catalogue/eppa18.jsonl catalogue/eppa30.jsonl | tar -x -C legacy-reference
           node webapp/compact-browser-test.mjs site legacy-reference/catalogue
+      - name: Stage and test the self-contained secret arcade
+        if: env.ARCADE_ONLY == 'true'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          old=Path('site/index.html').read_text()
+          new=Path('webapp/index.html').read_text()
+          link=' · <a id="arcadeEgg" href="arcade.html" title="After-hours seminar" aria-label="Secret arcade: Sofia and the Counterexample Apocalypse">🪓</a>'
+          assert new.replace(link,'')==old or new==old,'unexpected non-arcade landing page changes'
+          PY
+          cp webapp/index.html webapp/arcade.html webapp/arcade.css webapp/arcade.mjs webapp/arcade-model.mjs webapp/arcade-music.mjs site/
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('site/site-meta.json');m=json.loads(p.read_text());m['arcade_commit']=os.environ['GITHUB_SHA'];p.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+          node webapp/test-arcade.mjs
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete | tee -a "$GITHUB_STEP_SUMMARY"
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-arcade-http.log 2>&1 &
+          node webapp/arcade-browser-test.mjs
+      - uses: actions/upload-artifact@v4
+        if: env.ARCADE_ONLY == 'true'
+        with:
+          name: arcade-preview
+          path: arcade-test-output/
+          retention-days: 7
       - name: Recover and verify the original manuscript layouts (no EPPA recomputation)
-        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true'
+        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true' && env.ARCADE_ONLY != 'true'
         run: |
           python -m pip install networkx
           python webapp/build-paper-layouts.py site
           node webapp/test-paper-layouts.mjs site
       - name: Generate and independently audit the exact theorem illustrations
-        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true'
+        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true' && env.ARCADE_ONLY != 'true'
         run: |
           node webapp/build-classification-gallery.mjs site
           python webapp/test-classification-gallery.py site
       - name: Browser smoke tests on the compressed snapshot
-        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true'
+        if: env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true' && env.ARCADE_ONLY != 'true'
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
@@ -435,8 +467,28 @@ jobs:
           export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
           git -C /tmp/eppa-routing commit -m "Verified curved-edge rendering from $GITHUB_SHA"
           git -C /tmp/eppa-routing push --force-with-lease="refs/heads/gh-pages:$SITE_BASE" origin HEAD:refs/heads/gh-pages
+      - name: Publish tested arcade without touching census data
+        if: env.ARCADE_ONLY == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/gh-pages
+          test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
+          git worktree add --detach /tmp/eppa-arcade "$SITE_BASE"
+          cp site/index.html site/arcade.html site/arcade.css site/arcade.mjs site/arcade-model.mjs site/arcade-music.mjs site/site-meta.json /tmp/eppa-arcade/
+          git -C /tmp/eppa-arcade add index.html arcade.html arcade.css arcade.mjs arcade-model.mjs arcade-music.mjs site-meta.json
+          python3 - <<'PY'
+          import subprocess
+          parts=subprocess.check_output(['git','-C','/tmp/eppa-arcade','diff','--cached','--name-status','-z']).decode().split('\0')[:-1]
+          assert len(parts)%2==0
+          for status,p in zip(parts[::2],parts[1::2]):
+              assert status in ('A','M') and p in {'index.html','arcade.html','arcade.css','arcade.mjs','arcade-model.mjs','arcade-music.mjs','site-meta.json'}, (status,p)
+          PY
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C /tmp/eppa-arcade commit -m "Publish Sofia's verified secret arcade from $GITHUB_SHA"
+          git -C /tmp/eppa-arcade push --force-with-lease="refs/heads/gh-pages:$SITE_BASE" origin HEAD:refs/heads/gh-pages
       - name: Publish verified presentation without touching census data
-        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true'
+        if: env.PRESENTATION_ONLY == 'true' && env.COMPACT_ONLY != 'true' && env.PAIRED_ONLY != 'true' && env.ROUTING_ONLY != 'true' && env.ARCADE_ONLY != 'true'
         run: |
           set -euo pipefail
           export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
@@ -444,8 +496,8 @@ jobs:
           git fetch origin refs/heads/gh-pages
           test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
           git worktree add --detach /tmp/eppa-presentation "$SITE_BASE"
-          cp site/index.html site/classification.html site/eppa.html site/half-size.html site/obstacles.html site/tours.html site/coverage.html site/style.css site/favicon.png site/rehorek.webp site/rehorek-*.webp site/app.mjs site/worker.mjs site/core.mjs site/layouts.mjs site/paper-layouts.json site/search-url.mjs site/eppa-lesson.mjs site/eppa-lesson-model.mjs site/graph-drag.mjs site/classification-drag.mjs site/half-size.mjs site/half-size-model.mjs site/obstacles.mjs site/obstacle-model.mjs site/coverage.mjs site/coverage-model.mjs site/compact*.mjs site/README.md site/site-meta.json /tmp/eppa-presentation/
-          git -C /tmp/eppa-presentation add index.html classification.html eppa.html half-size.html obstacles.html tours.html coverage.html style.css favicon.png rehorek.webp 'rehorek-*.webp' app.mjs worker.mjs core.mjs layouts.mjs paper-layouts.json search-url.mjs eppa-lesson.mjs eppa-lesson-model.mjs graph-drag.mjs classification-drag.mjs half-size.mjs half-size-model.mjs obstacles.mjs obstacle-model.mjs coverage.mjs coverage-model.mjs 'compact*.mjs' README.md site-meta.json
+          cp site/arcade.html site/arcade.css site/arcade.mjs site/arcade-model.mjs site/arcade-music.mjs site/index.html site/classification.html site/eppa.html site/half-size.html site/obstacles.html site/tours.html site/coverage.html site/style.css site/favicon.png site/rehorek.webp site/rehorek-*.webp site/app.mjs site/worker.mjs site/core.mjs site/layouts.mjs site/paper-layouts.json site/search-url.mjs site/eppa-lesson.mjs site/eppa-lesson-model.mjs site/graph-drag.mjs site/classification-drag.mjs site/half-size.mjs site/half-size-model.mjs site/obstacles.mjs site/obstacle-model.mjs site/coverage.mjs site/coverage-model.mjs site/compact*.mjs site/README.md site/site-meta.json /tmp/eppa-presentation/
+          git -C /tmp/eppa-presentation add arcade.html arcade.css arcade.mjs arcade-model.mjs arcade-music.mjs index.html classification.html eppa.html half-size.html obstacles.html tours.html coverage.html style.css favicon.png rehorek.webp 'rehorek-*.webp' app.mjs worker.mjs core.mjs layouts.mjs paper-layouts.json search-url.mjs eppa-lesson.mjs eppa-lesson-model.mjs graph-drag.mjs classification-drag.mjs half-size.mjs half-size-model.mjs obstacles.mjs obstacle-model.mjs coverage.mjs coverage-model.mjs 'compact*.mjs' README.md site-meta.json
           if ! git -C /tmp/eppa-presentation diff --cached --quiet; then
             git -C /tmp/eppa-presentation commit -m "Update EPPA explorer presentation from $GITHUB_SHA"
             git -C /tmp/eppa-presentation push origin HEAD:refs/heads/gh-pages

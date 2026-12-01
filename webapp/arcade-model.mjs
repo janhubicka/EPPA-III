@@ -94,7 +94,14 @@ function beginWave(s){
   s.player.x=WIDTH/2;s.player.y=HEIGHT-54;s.player.invulnerable=1.5;s.player.dashTime=0;
   s.nap=0;s.bonkCooldown=0;s.dbwAssist=1;
   const first=Math.min(2+s.wave,5);
-  for(let i=0;i<first;i++){const x=105+rand(s)*(WIDTH-210),y=112+rand(s)*43;spawnPrimary(s,x,y);s.remaining--;}
+  for(let i=0;i<first;i++){const x=105+rand(s)*(WIDTH-210),y=112+rand(s)*43;
+    if(s.wave%5===0&&i===0){
+      const hp=Math.min(8,3+Math.floor(s.wave/5));
+      newEnemy(s,GRAPHS.schlafli,'primary',x,y,{boss:true,hp,maxHp:hp,radius:25,speed:30+Math.min(14,s.wave),splitAfter:19});
+      say(s,'REFEREE 2 HAS ARRIVED',WIDTH/2,104,'#ffd092');
+    }else spawnPrimary(s,x,y);
+    s.remaining--;
+  }
   event(s,'wave',{wave:s.wave});say(s,s.wave===1?'THE SEMINAR HAS BEGUN':'WAVE '+s.wave,WIDTH/2,120,'#ffe197');
 }
 function newEnemy(s,g,kind,x,y,extra={}){
@@ -120,7 +127,7 @@ function kill(s,e,assist=false){
   const i=s.enemies.findIndex(x=>x.id===e.id);if(i<0)return;
   s.enemies.splice(i,1);s.cleared++;
   s.combo=s.comboTime>0?s.combo+1:1;s.comboTime=2.8;s.bestCombo=Math.max(s.bestCombo,s.combo);
-  const base=e.kind==='paired'?250:e.kind==='sub'?45:100;
+  const base=e.boss?650:e.kind==='paired'?250:e.kind==='sub'?45:100;
   const points=Math.round(base*(1+Math.min(s.combo-1,12)*.12)*(assist?.75:1));
   award(s,points);event(s,'kill',{x:e.x,y:e.y,kind:e.kind,graph:e.graph.name});
   say(s,'+'+points+(s.combo>=3?' · ×'+s.combo:''),e.x,e.y-16,'#a9ffbb');
@@ -259,6 +266,9 @@ export function step(s,dt,input={}){
       else award(s,90);
       event(s,'pickup',{x:q.x,y:q.y,kind:q.type});
     }
+  }
+  if(s.phase==='playing'&&s.nap>0&&s.remaining>0&&!s.enemies.length){
+    const prevented=s.remaining;s.remaining=0;award(s,40*prevented);event(s,'quiet',{prevented});say(s,'PROOF BEFORE BREAK! +'+40*prevented,WIDTH/2,HEIGHT/2,'#a9ffbb');
   }
   if(s.phase==='playing'&&s.remaining===0&&!s.enemies.length){
     award(s,350+s.wave*150+s.integrity*30);s.phase='upgrade';s.upgradeOptions=chooseUpgradeOptions(s);

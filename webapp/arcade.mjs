@@ -162,7 +162,7 @@ function drawEnemy(e){
   }
   if(e.maxHp>1)for(let i=0;i<e.maxHp;i++)rect(x-(e.maxHp*5)/2+i*5,y+rad+3,3,2,i<e.hp?c:'#57475e');
   // Labels remain short and legible, with a more detailed hover in the UI text.
-  if(e.kind==='primary'||state.enemies.length<12)label(e.kind==='paired'?'SRG PAIR':e.kind==='sub'?'SUB':e.graph.name,x,y+rad+11,c);
+  if(e.kind==='primary'||state.enemies.length<12)label(e.boss?'REFEREE 2':e.kind==='paired'?'SRG PAIR':e.kind==='sub'?'SUB':e.graph.name,x,y+rad+11,c);
 }
 function drawPlayer(){
   const p=state.player;
@@ -206,6 +206,7 @@ function effects(events){
     if(e.type==='bonk')announce('Honza and both producers are sleeping.');
     if(e.type==='split')announce('A counterexample has split into subconstituents.');
     if(e.type==='pair')announce('A subconstituent has paired with a strongly regular graph.');
+    if(e.type==='quiet')announce('The graph supply was interrupted. '+e.prevented+' counterexamples prevented.');
     if(e.type==='clear')announce('Wave '+e.wave+' cleared. Choose an upgrade.');
     if(e.type==='wave'){sound.setWave(e.wave);announce('Wave '+e.wave+' begins.');}
     if(e.type==='gameover')announce('Seminar over. Score '+state.score+'.');
@@ -254,7 +255,7 @@ function button(text,fn,cls='primary'){
 function element(tag,text,cls=''){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;}
 function resetInput(){keys.clear();held.clear();pointerAttack=false;interact=false;document.querySelectorAll('[data-hold].held').forEach(e=>e.classList.remove('held'));}
 function showPhase(){
-  if(displayPhase===state.phase)return;displayPhase=state.phase;
+  if(displayPhase===state.phase)return;displayPhase=state.phase;canvas.dataset.phase=state.phase;canvas.dataset.mode=state.practice?'practice':'normal';
   const phase=state.phase,overlay=$('overlay'),card=$('overlayCard');
   $('pause').disabled=!['playing','paused'].includes(phase);$('pause').textContent=phase==='paused'?'▶ Resume':'Ⅱ Pause';
   if(phase==='ready')return;
@@ -324,6 +325,9 @@ function loop(now){
     const x=Number(active('right'))-Number(active('left')),y=Number(active('down'))-Number(active('up'));
     step(state,dt,{x,y,attack:active('attack')||pointerAttack,dash:active('dash'),interact,aim:pointerAttack?aim:null});interact=false;
   }
-  effects(drainEvents(state));updateVisual(dt);showPhase();updateHUD();sound.tick();draw();requestAnimationFrame(loop);
+  effects(drainEvents(state));updateVisual(dt);showPhase();updateHUD();sound.tick();draw();
+  // Read-only geometry attributes support accessibility and browser regressions.
+  canvas.dataset.x=state.player.x.toFixed(2);canvas.dataset.y=state.player.y.toFixed(2);canvas.dataset.enemies=String(state.enemies.length);requestAnimationFrame(loop);
 }
-updateHUD(true);draw();requestAnimationFrame(loop);
+window.addEventListener('pagehide',saveBest);
+updateHUD(true);showPhase();draw();requestAnimationFrame(loop);
