@@ -126,16 +126,27 @@ def independent_group_check(g):
                 for i,j in itertools.combinations(range(n),2)), "bad complement map")
 
 def exact_small(H):
+    """Independent literal EPPA oracle, only for the tiny regressions.
+
+    A partial isomorphism may have different domain and image, both inside
+    the selection. Record the union of each nonextendible map; a selection
+    is good iff it contains none of those unions.
+    """
     n=len(H)
+    require(n<=7, "exhaustive oracle only supports tiny graphs")
     autos=list(nx.algorithms.isomorphism.GraphMatcher(H,H).isomorphisms_iter())
-    good=[]
+    bad=set()
     for k in range(1,n+1):
-        for S in itertools.combinations(range(n),k):
-            if all(any(all(a[x]==p for x,p in zip(S,P)) for a in autos)
-                   for P in itertools.permutations(S)
-                   if all(H.has_edge(S[i],S[j])==H.has_edge(P[i],P[j])
-                          for i,j in itertools.combinations(range(k),2))):
-                good.append(frozenset(S))
+        for D in itertools.combinations(range(n),k):
+            for P in itertools.permutations(range(n),k):
+                if not all(H.has_edge(D[i],D[j])==H.has_edge(P[i],P[j])
+                           for i,j in itertools.combinations(range(k),2)):
+                    continue
+                if not any(all(a[x]==p for x,p in zip(D,P)) for a in autos):
+                    bad.add(frozenset(D)|frozenset(P))
+    good=[frozenset(S) for k in range(1,n+1)
+          for S in itertools.combinations(range(n),k)
+          if not any(B<=frozenset(S) for B in bad)]
     return {S for S in good if not any(S<T for T in good)},autos
 
 def regressions():
@@ -153,9 +164,17 @@ def regressions():
         for r in rows:
             require(r["status"]=="complete", "small exact solver failure")
             G=C.read(r["host_graph6"]); expected,autos=exact_small(G)
+            if len(G)==5:
+                require(expected=={frozenset(range(5))}, "C5 oracle sanity check")
+            else:
+                require(len(expected)==14 and all(len(S)==3 for S in expected),
+                        "C7 (or complement) oracle sanity check")
             actual={frozenset(a[v] for v in w["selected_vertices"])
                     for w in r["witnesses"] for a in autos}
-            require(actual==expected, "independent exhaustive maxima disagreement")
+            require(actual==expected, f"independent exhaustive maxima disagreement: "
+                    f"host={r['host_graph6']} method={r['method']} "
+                    f"missing={sorted(map(sorted,expected-actual))} "
+                    f"extra={sorted(map(sorted,actual-expected))}")
     for n in SOURCES:
         H=nx.empty_graph(n)
         codes=[C.g6(H),C.g6(nx.complement(H))]
