@@ -1,0 +1,73 @@
+name: Retire verified order-38 EPPA checkpoint
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/retire-order38-request.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  retire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check competing writers and immutable branch heads
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          for state in ('queued','in_progress','waiting','pending','requested'):
+              data=json.loads(subprocess.check_output(['gh','api',f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs?status={state}&per_page=100"]))
+              assert data['total_count']<=100, 'incomplete writer listing'
+              assert not any(x['id']!=int(os.environ['GITHUB_RUN_ID']) and
+                  ('census' in x['name'].lower() or 'expansion' in x['name'].lower() or 'site' in x['name'].lower() or 'pages' in x['name'].lower() or 'retire' in x['name'].lower()) for x in data['workflow_runs']), 'competing writer'
+          PY
+          git fetch --depth=1 origin refs/heads/eppa-paired-data refs/heads/gh-pages refs/heads/eppa-order38-data
+          git worktree add --detach /tmp/paired-archive aba7ec136d282f2f399193939f93b19ecb6de82f
+          mkdir /tmp/original
+          git archive f9099706318ff4c58d9ee900ff7e78ffa4162b93 order38 | tar -x -C /tmp/original
+      - name: Audit complete source inventory and identical public archive
+        run: |
+          python3 scripts/retire_order38_checkpoint.py "$GITHUB_REPOSITORY" eppa-tester/retire-order38-request.json /tmp/paired-archive retirement.json
+      - name: Independently restore and compare every original file
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=4096 scripts/build_pair_archive.mjs restore /tmp/paired-archive/order38 /tmp/restored-order38
+          python3 - <<'PY'
+          import gzip
+          from pathlib import Path
+          a=Path("/tmp/original/order38"); b=Path("/tmp/restored-order38")
+          names={p.relative_to(a) for p in a.rglob("*") if p.is_file()}
+          assert len(names)==827 and names=={p.relative_to(b) for p in b.rglob("*") if p.is_file()}
+          for p in sorted(names):
+              if p.suffix==".gz":
+                  assert gzip.decompress((a/p).read_bytes())==gzip.decompress((b/p).read_bytes()),p
+              else:
+                  assert (a/p).read_bytes()==(b/p).read_bytes(),p
+          print("ORDER38_INDEPENDENT_BYTE_EXACT_RESTORE",len(names))
+          PY
+      - name: Recheck leases and atomically retire only order 38
+        run: |
+          set -euo pipefail
+          python3 scripts/retire_order38_checkpoint.py "$GITHUB_REPOSITORY" eppa-tester/retire-order38-request.json /tmp/paired-archive final-retirement.json
+          cmp retirement.json final-retirement.json
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          test -f /tmp/paired-archive/provenance/retired-legacy-checkpoints.json
+          test ! -e /tmp/paired-archive/provenance/retired-order38-checkpoint.json
+          cp retirement.json /tmp/paired-archive/provenance/retired-order38-checkpoint.json
+          git -C /tmp/paired-archive add provenance/retired-order38-checkpoint.json
+          git -C /tmp/paired-archive commit -m "Record byte-exact restore and retire superseded order 38 checkpoint"
+          A=$(git -C /tmp/paired-archive rev-parse HEAD)
+          git push --atomic --force-with-lease=refs/heads/eppa-paired-data:aba7ec136d282f2f399193939f93b19ecb6de82f --force-with-lease=refs/heads/eppa-order38-data:f9099706318ff4c58d9ee900ff7e78ffa4162b93 origin "$A:refs/heads/eppa-paired-data" :refs/heads/eppa-order38-data
+          cat retirement.json >> "$GITHUB_STEP_SUMMARY"
+          echo "Retirement receipt: $A/provenance/retired-order38-checkpoint.json" >> "$GITHUB_STEP_SUMMARY"
