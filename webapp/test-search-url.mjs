@@ -16,7 +16,7 @@ let comparisons=0;
 const special='UsaCCA?_C???^|^zNzb|w^^@z{BnwB^w@^{?N~??';
 assert.equal(encode(decode(special)),special);
 for(const mode of ['occupancy','extension','host'])
-for(const order of [null,[1,37],[8,12]])
+for(const order of [null,[1,37],[38,38],[8,12]])
 for(const occupancy of [null,'0','1/2','1/3','.25'])
 for(const group of ['all','primitive','imprimitive'])
 for(const coherence of ['all','yes','no'])
@@ -34,7 +34,7 @@ for(const flags of [0,1,2,4,7]){
 assert.deepEqual(parse('?host=DUW&vertices=4,0,2').vertices,[0,2,4]);
 assert.equal(parse('?query=A_').mode,'extension');
 for(const invalid of [
-  '?min=3','?max=3','?min=5&max=2','?min=1&max=38','?min=0&max=5',
+  '?min=3','?max=3','?min=5&max=2','?min=1&max=39','?min=0&max=5',
   '?occupancy=2','?occupancy=1%2F0','?occupancy=','?classes=','?classes=4,4','?classes=5',
   '?group=none','?coherence=maybe','?connected=true','?connected=1&connected=0',
   '?host=DUW&query=A_','?host=DUW&min=1&max=5','?host=DUW&occupancy=0',
@@ -56,3 +56,15 @@ for(const saved of [false,true]){
 for(const invalid of ['?layout=weird','?blocks=2','?highlight=false','?blockSystem=0,1;2,3','?blockHost=DUW','?blockHost=DUW&blockSystem=0,1;2,3','?layout=grid&layout=auto'])
   assert.throws(()=>parse(invalid),invalid);
 console.log('Rendering preferences roundtrip checks passed');
+
+// Regression: the newly published boundary must be supported by all readers.
+import {MAX_CATALOGUE_ORDER,mask,fromMask,imageMask} from './core.mjs';
+import {presetGraph,addVertex,MAX_QUERY_VERTICES} from './graph-editor.mjs';
+assert.equal(MAX_CATALOGUE_ORDER,38);assert.equal(MAX_QUERY_VERTICES,38);
+const C38=presetGraph('cycle',38),g38=encode(C38);
+assert.deepEqual(decode(g38),C38);
+assert.equal(parse('?host='+encodeURIComponent(g38)).query,g38);
+assert.deepEqual(parse('?min=38&max=38').order,[38,38]);
+assert.deepEqual(fromMask(imageMask(mask([0,31,32,37]),Array.from({length:38},(_,i)=>(i+1)%38)),38),[0,1,32,33]);
+assert.equal(addVertex(presetGraph('empty',37)).length,38);
+assert.throws(()=>addVertex(C38));

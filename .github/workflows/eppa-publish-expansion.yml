@@ -25,6 +25,7 @@ jobs:
       - name: Check browser module syntax before rebuilding the snapshot
         run: |
           for f in webapp/*.mjs; do node --check "$f"; done
+          node webapp/test-search-url.mjs
       - name: Read checked source and previously published snapshot
         run: |
           set -euo pipefail
@@ -179,7 +180,7 @@ jobs:
             node scripts/stage_pair_site.mjs site "paired-output/order$n"
             cat "paired-output/order$n/report.json" >> "$GITHUB_STEP_SUMMARY"
           done
-          cp webapp/app.mjs webapp/worker.mjs webapp/compact*.mjs webapp/coverage.mjs webapp/coverage.html site/
+          cp webapp/app.mjs webapp/worker.mjs webapp/core.mjs webapp/graph-editor.mjs webapp/index.html webapp/compact*.mjs webapp/coverage.mjs webapp/coverage.html site/
           python - <<'PY'
           import json,os
           from pathlib import Path
@@ -366,14 +367,14 @@ jobs:
             diff -qr "/tmp/eppa-paired-archive/order$n" "/tmp/eppa-paired-site/compact-catalogue/order$n"
           done
           cp site/compact-catalogue/index.json site/compact-catalogue/report.json /tmp/eppa-paired-site/compact-catalogue/
-          cp site/large-ordinary.json site/app.mjs site/worker.mjs site/compact*.mjs site/coverage.mjs site/coverage.html site/site-meta.json /tmp/eppa-paired-site/
+          cp site/large-ordinary.json site/app.mjs site/worker.mjs site/core.mjs site/graph-editor.mjs site/index.html site/compact*.mjs site/coverage.mjs site/coverage.html site/site-meta.json /tmp/eppa-paired-site/
           cp eppa-tester/PAIR-ARCHIVE.md /tmp/eppa-paired-archive/README.md
           git -C /tmp/eppa-paired-archive add -A
-          git -C /tmp/eppa-paired-site add compact-catalogue large-ordinary.json app.mjs worker.mjs 'compact*.mjs' coverage.mjs coverage.html site-meta.json
+          git -C /tmp/eppa-paired-site add compact-catalogue large-ordinary.json app.mjs worker.mjs core.mjs graph-editor.mjs index.html 'compact*.mjs' coverage.mjs coverage.html site-meta.json
           python - <<'PY'
           import subprocess,os
           parts=subprocess.check_output(['git','-C','/tmp/eppa-paired-site','diff','--cached','--name-status','-z']).decode().split('\0')[:-1]
-          allowed={'large-ordinary.json','app.mjs','worker.mjs','coverage.mjs','coverage.html','site-meta.json','compact-catalogue/index.json','compact-catalogue/report.json'}
+          allowed={'large-ordinary.json','app.mjs','worker.mjs','core.mjs','graph-editor.mjs','index.html','coverage.mjs','coverage.html','site-meta.json','compact-catalogue/index.json','compact-catalogue/report.json'}
           prefixes=tuple('compact-catalogue/order'+n+'/' for n in os.environ['PAIRED_ORDERS'].split())
           assert len(parts)%2==0
           for status,p in zip(parts[::2],parts[1::2]):

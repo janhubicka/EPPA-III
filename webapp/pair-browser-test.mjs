@@ -19,7 +19,15 @@ const errors=[],requests=[];
 page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(new URL(r.url()).pathname));
 const root='http://127.0.0.1:8765/',url=new URL(root);
 url.searchParams.set('min',String(n));url.searchParams.set('max',String(n));url.searchParams.set('occupancy','1/2');url.searchParams.set('connected','1');url.searchParams.set('coconnected','1');
-const done=()=>page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='complete'&&document.querySelector('#progress').textContent.includes('nonmatches'),{},{timeout:90000});
+const done=async()=>{
+  try{
+    await page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='error'||(document.querySelector('#searchProgressBox').dataset.phase==='complete'&&document.querySelector('#progress').textContent.includes('nonmatches')),{},{timeout:90000});
+    assert.equal(await page.locator('#searchProgressBox').getAttribute('data-phase'),'complete');
+  }catch(e){
+    console.error('PAIR_BROWSER_FAILURE',JSON.stringify({url:page.url(),coverage:await page.locator('#coverage').textContent(),progress:await page.locator('#progress').textContent(),phase:await page.locator('#searchProgressBox').getAttribute('data-phase'),errors,requests:requests.slice(-12)}));
+    throw e;
+  }
+};
 try{
   let t=Date.now();await page.goto(url.href);await done();
   assert.equal(await page.locator('#resultCount').textContent(),expected.size.toLocaleString('en-US')+' witnesses');
