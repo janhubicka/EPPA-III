@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141326">
+<title>Sofia and the Counterexample Apocalypse · EPPA secret arcade</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="arcade.css?v=1">
+</head>
+<body>
+<main class="cabinet">
+  <header class="masthead">
+    <a class="back" href="index.html">← Back to mathematics</a>
+    <div class="brand"><span class="brand-dot"></span> EPPA III / AFTER HOURS</div>
+    <button id="sound" class="sound" type="button" aria-pressed="false" title="Toggle original chiptune soundtrack and game sounds">♪ SOUND OFF</button>
+  </header>
+  <div class="title-row">
+    <div><p class="eyebrow">A completely serious research simulator</p><h1>SOFIA <span>&amp; THE COUNTEREXAMPLE</span><strong>APOCALYPSE</strong></h1></div>
+    <div class="edition"><span>8-BIT EDITION</span><small>NO PROOFS WERE HARMED</small></div>
+  </div>
+  <section class="hud" aria-label="Game statistics">
+    <div><small>WAVE</small><strong id="wave">01</strong></div>
+    <div><small>PROOF INTEGRITY</small><strong id="hearts" class="hearts" aria-label="Five of five hearts">♥♥♥♥♥</strong></div>
+    <div><small>SCORE</small><strong id="score">000000</strong></div>
+    <div><small>PERSONAL BEST</small><strong id="best">000000</strong></div>
+    <div class="combo-stat"><small>COMBO</small><strong id="combo">×1</strong><span class="meter"><i id="comboBar"></i></span></div>
+  </section>
+  <div class="arena" id="arena">
+    <canvas id="game" width="480" height="300" tabindex="0" aria-label="Pixel-art graph counterexample arena. Move with WASD or arrows, attack with Space, dash with Shift, wake DBW with E."></canvas>
+    <div class="arena-overlay" id="overlay">
+      <div class="overlay-card" id="overlayCard">
+        <p class="eyebrow">★ SECRET LEVEL UNLOCKED ★</p>
+        <h2>One more counterexample.</h2>
+        <p>It was supposed to be a short meeting. Řehoř and Řehořek have other plans.</p>
+        <div class="intro-pixels" aria-hidden="true"><span>🪓</span><span>◇─◇</span><span>Z Z z</span></div>
+        <button id="start" type="button" class="primary">▶ START THE SEMINAR</button>
+        <button id="practice" type="button" class="secondary">Practice · unlimited proof integrity</button>
+        <small>Music starts only when you choose to play. No downloads, no tracking, no actual counterexamples.</small>
+      </div>
+    </div>
+  </div>
+  <div class="statusline" aria-label="Seminar status">
+    <div><span class="status-dot" id="dbwDot"></span><b>DBW</b> <span id="dbwState">asleep</span><span class="meter"><i id="dbwBar"></i></span></div>
+    <div><span class="status-dot" id="rehDot"></span><b>THE TWO ŘEHs</b> <span id="rehState">plotting</span><span class="meter"><i id="rehBar"></i></span></div>
+    <div><b>DASH</b> <span id="dashState">ready</span><span class="meter"><i id="dashBar"></i></span></div>
+    <button id="pause" type="button" class="secondary" disabled>Ⅱ Pause</button>
+  </div>
+  <div class="touch-controls" aria-label="Touch controls">
+    <div class="dpad">
+      <button data-hold="up" class="up" aria-label="Move up">↑</button>
+      <button data-hold="left" class="left" aria-label="Move left">←</button>
+      <span class="dpad-center">✦</span>
+      <button data-hold="right" class="right" aria-label="Move right">→</button>
+      <button data-hold="down" class="down" aria-label="Move down">↓</button>
+    </div>
+    <div class="actions">
+      <button data-hold="dash" class="action dash"><span>»</span>DASH</button>
+      <button data-action="interact" class="action coffee"><span>☕</span>WAKE</button>
+      <button data-hold="attack" class="action axe"><span>🪓</span>AXE</button>
+    </div>
+  </div>
+  <section class="briefing">
+    <article><span class="num">01</span><h2>Slash the graphs</h2><p>Clear sporadic graphs and generalized clique covers with Sofia's axe. Don't let them split into subconstituents and pair up with strongly regular graphs. A quick combo earns more points.</p></article>
+    <article><span class="num">02</span><h2>Wake the expert</h2><p>Go to DBW's desk and press <kbd>E</kbd> or WAKE. An awake DBW slows the swarm and periodically disposes of a counterexample with a single “trivial!”</p></article>
+    <article><span class="num">03</span><h2>Interrupt the supply</h2><p>Honza keeps Řehoř and Řehořek supplied with ideas. Give his cartoon avatar a harmless axe-bonk: all three take a nap. Use the breathing room to clear the arena.</p></article>
+  </section>
+  <p class="keyboard-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows move <span>·</span> <kbd>Space</kbd> axe <span>·</span> <kbd>Shift</kbd> dash <span>·</span> <kbd>E</kbd> wake <span>·</span> <kbd>P</kbd> pause <span>·</span> <kbd>M</kbd> music</p>
+  <details class="math-note"><summary>Are those really mathematical graphs?</summary><p>Yes. The sprites use explicit graph constructions (including the Clebsch and Schläfli graphs, rook graphs, the pentagonal prism and matching/antimatching clique covers). The two subconstituents of a graph at a vertex are the induced graphs on its neighbours and on the remaining non-neighbours. Pairing is a fictional game mechanic, not a new EPPA construction. All alleged “counterexamples” in this game are imaginary.</p><p>Music, pixel art and game logic are original, created for the EPPA III research companion. High scores are saved on your own browser; there is no server or leaderboard.</p></details>
+  <footer>THE AXE IS MIGHTIER THAN THE REFEREE'S REPORT. <a href="index.html">Return to the catalogue</a></footer>
+  <p id="announcement" class="sr-only" aria-live="polite"></p>
+</main>
+<script type="module" src="arcade.mjs?v=1"></script>
+</body>
+</html>
