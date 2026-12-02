@@ -41,7 +41,7 @@ try{
   // Peter's central desk is reachable with the same interaction key.
   await move('ArrowRight','x',['gt',226],6000);
   await page.keyboard.press('e');
-  await page.waitForFunction(()=>document.querySelector('#game').dataset.idea==='switch');
+  await page.waitForFunction(()=>Number(document.querySelector('#game').dataset.ideas)>0);
   assert((await page.locator('#peterState').innerText()).startsWith('idea'));
   await move('ArrowRight','x',['gt',400],6000);
   await page.keyboard.down('Space');
@@ -61,7 +61,13 @@ try{
     await page.waitForFunction(()=>document.querySelector('#game').dataset.recital==='true',null,{timeout:18000});
   }
   assert.equal(await canvas.getAttribute('data-music'),'piano');
+  assert.equal(await canvas.getAttribute('data-peaceful'),'true');
+  assert(Number(await canvas.getAttribute('data-dbw-awake'))>0);
+  assert(Number(await canvas.getAttribute('data-ideas'))>=2);
   assert((await page.locator('#chrisState').innerText()).startsWith('recital'));
+  assert(Number(await page.locator('#proofLog').getAttribute('data-count'))>0,'missing graph-specific proof quip');
+  assert((await page.locator('#proofRef').getAttribute('href')).includes('.html'));
+  assert(await page.locator('#beerState').isVisible());
   assert.equal(await page.locator('#hearts').getAttribute('aria-label'),'5 of 5 hearts');
   assert.equal(await page.evaluate(()=>localStorage.getItem('eppa-sofia-arcade-best-v1')),'1234','practice must not overwrite normal high score');
   // Captured game view shows the actual sprites, readable HUD and active scene.
@@ -85,5 +91,5 @@ try{
   await mobile.screenshot({path:'arcade-test-output/mobile.png',fullPage:true});
   assert.deepEqual(mobileErrors,[]);
   await mobile.close();
-  console.log('ARCADE_CHROMIUM: secret entrance, local best, actual canvas, synthesized audio toggle, keyboard DBW/Peter wake, Chris recital, bonk, short dash, pause, practice isolation, mobile controls, no census fetches passed');
+  console.log('ARCADE_CHROMIUM: secret entrance, local best, actual canvas, synthesized audio toggle, keyboard DBW/Peter wake, peaceful Chris recital with both awakened, proof quips, beer status, bonk, short dash, pause, practice isolation, mobile controls, no census fetches passed');
 }finally{await browser.close();}

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#141326">
 <title>Sofia and the Counterexample Apocalypse · EPPA secret arcade</title>
 <link rel="icon" href="favicon.png">
-<link rel="stylesheet" href="arcade.css?v=2">
+<link rel="stylesheet" href="arcade.css?v=3">
 </head>
 <body>
 <main class="cabinet">
@@ -48,6 +48,10 @@
     <div class="dash-stat"><b>DASH</b> <span id="dashState">ready</span><span class="meter"><i id="dashBar"></i></span></div>
     <button id="pause" type="button" class="secondary" disabled>Ⅱ Pause</button>
   </div>
+  <div class="proof-log" id="proofLog" data-count="0">
+    <div><span class="log-kicker">LATEST REFEREE REPORT</span> <a id="proofRef" href="classification.html">Theorem 1.2</a><p id="proofQuip">The referee is sharpening her axe.</p></div>
+    <div class="beer-tracker"><span class="log-kicker">REFRESHMENTS</span><strong id="beerState">0 intercepted</strong></div>
+  </div>
   <div class="touch-controls" aria-label="Touch controls">
     <div class="dpad">
       <button data-hold="up" class="up" aria-label="Move up">↑</button>
@@ -63,17 +67,18 @@
     </div>
   </div>
   <section class="briefing">
-    <article><span class="num">01</span><h2>Slash the graphs</h2><p>Clear sporadic graphs and generalized clique covers with Sofia's axe. Don't let them split into subconstituents and pair up with strongly regular graphs. A quick combo earns more points. Every fifth wave brings the dreaded Referee 2.</p></article>
+    <article><span class="num">01</span><h2>Slash the graphs</h2><p>Clear sporadic graphs and generalized clique covers with Sofia's axe. Act fast: neglected graphs split after roughly five seconds, then pair up with strongly regular graphs in another few seconds. Every axe victory cites a real proof idea. A quick combo earns more points. Every fifth wave brings the dreaded Referee 2.</p></article>
     <article><span class="num">02</span><h2>Wake the expert</h2><p>Go to DBW's desk and press <kbd>E</kbd> or WAKE. An awake DBW slows the swarm and periodically disposes of a counterexample with a single “trivial!”</p></article>
     <article><span class="num">03</span><h2>Interrupt the supply</h2><p>Honza keeps Řehoř and Řehořek supplied with ideas. Give his cartoon avatar a harmless axe-bonk: all three take a nap. Use the breathing room to clear the arena.</p></article>
     <article><span class="num">04</span><h2>Peter's radical ideas</h2><p>Wake Peter Cameron with <kbd>E</kbd> or WAKE. Seidel switching, complements and local substructures transform the graphs and give Sofia eight golden seconds. Peter then needs a long nap.</p></article>
-    <article><span class="num">05</span><h2>A recital by Chris</h2><p>From time to time Chris arrives at the grand piano. An original classical-style miniature replaces the chiptune for a brief recital. The graphs slow down and multiply less quickly.</p></article>
+    <article><span class="num">05</span><h2>A recital by Chris</h2><p>From time to time Chris arrives at the grand piano. An original classical-style miniature replaces the chiptune for a brief recital. The graphs become peaceful and arrange themselves in geometric orbits: no chasing, multiplication or contact damage. The music wakes both DBW and Peter, even through a hangover.</p></article>
+    <article><span class="num">06</span><h2>Intercept the beer</h2><p>A travelling mug heads toward Honza or DBW. Axe it before it arrives! Honza wakes the producers for twelve seconds of overtime, while DBW gets an eighteen-second hangover. Chris’s music clears the hangover.</p></article>
   </section>
   <p class="keyboard-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows move <span>·</span> <kbd>Space</kbd> axe <span>·</span> <kbd>Shift</kbd> dash <span>·</span> <kbd>E</kbd> wake <span>·</span> <kbd>P</kbd> pause <span>·</span> <kbd>M</kbd> music</p>
   <details class="math-note"><summary>Are those really mathematical graphs?</summary><p>Yes. The sprites use explicit graph constructions (including the Clebsch and Schläfli graphs, rook graphs, the pentagonal prism and matching/antimatching clique covers). The two subconstituents of a graph at a vertex are the induced graphs on its neighbours and on the remaining non-neighbours. Peter's Seidel switching, complementation and induced-subgraph operations are also exact graph constructions. Their game effects and the pairing mechanic are fictional, not claims about EPPA occupancy. All alleged “counterexamples” in this game are imaginary.</p><p>The chiptune, Chris's classical-style piano miniature, pixel art and game logic are original, created for the EPPA III research companion. High scores are saved on your own browser; there is no server or leaderboard.</p></details>
   <footer>THE AXE IS MIGHTIER THAN THE REFEREE'S REPORT. <a href="index.html">Return to the catalogue</a></footer>
   <p id="announcement" class="sr-only" aria-live="polite"></p>
 </main>
-<script type="module" src="arcade.mjs?v=2"></script>
+<script type="module" src="arcade.mjs?v=3"></script>
 </body>
 </html>

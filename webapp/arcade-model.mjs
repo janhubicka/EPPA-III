@@ -71,6 +71,33 @@ export const IDEAS=[
   {id:'complement',name:'Look at the complement',line:'PETER: WHAT ABOUT THE COMPLEMENT?',description:'Turn edges into nonedges. Weaker graphs and a longer axe reach.'},
   {id:'local',name:'A beautiful local structure',line:'PETER: LOOK AT THE SUBCONSTITUENTS!',description:'Focus on an actual induced subconstituent; dissolve SRG partnerships.'}
 ];
+// Mathematical references checked against the manuscript's classification,
+// Definition 1.6, switching classes and subconstituent argument.
+// The punchlines are fictional, and do not assert new EPPA theorems.
+const CASE_QUIPS={
+  wagner:{ref:'Theorem 1.2 (4a)',href:'classification.html#case-4a',lines:['Two disjoint edges made the cut. The cube did not.','The exceptional 2×2 matrix has met its exceptional axe.']},
+  prism:{ref:'Theorem 1.2 (4b)',href:'classification.html#case-4b',lines:['Two pentagons and a perfect matching. Imperfect survival.','The C₅ extends. Its prism has been extended into the floor.']},
+  rook:{ref:'Theorem 1.2 (4h)',href:'classification.html#case-4h',lines:['R₃ plus an isolated vertex? The rook has resigned.','K₂ plus a two-edge path: an objection from the chess department.']},
+  clebsch:{ref:'Theorem 1.2 (4i)',href:'classification.html#case-4i',lines:['Sixteen vertices, the O₅ obstruction. Sofia has a simpler certificate.','Five neighbours per vertex. Zero excuses per axe.']},
+  johnson:{ref:'Theorem 1.2 (4j)',href:'classification.html#case-4j',lines:['A switching-equivalent Petersen! Try switching the axe off.','Twenty triples. Ten selected vertices. One decisive referee.']},
+  schlafli:{ref:'Theorem 1.2 (4k)',href:'classification.html#case-4k',lines:['Twenty-seven lines, two obstructions, one axe.','The Schläfli graph has 27 vertices. Referee 2 requests fewer.']},
+  cover:{ref:'Definition 1.6 · Case 3(b)',href:'classification.html#case-3b',lines:['X = M, Y = 1. The connection matrix requests a coffee break.','The matching is perfect. The alibi is not.']},
+  anticover:{ref:'Definition 1.6 · Case 3(b)',href:'classification.html#case-3b',lines:['Antimatching on the diagonal. Anti-counterexample everywhere.','The diagonal blocks have been complemented. Their review has not.']},
+  triple:{ref:'One-third census · three-layer covers',href:'classification.html#beyond-half',lines:['Three layers, one third. The induction is multiplying again!','The third layer was a radical idea. So is the axe.']}
+};
+const OTHER_QUIPS={
+  sub:{ref:'Subconstituent induction · Section 6.1',href:'classification.html#beyond-half',lines:['κ(H) ≤ 1 + κ(H₁) + κ(H₂). There goes the smaller term.','Minimal counterexample? Sofia has made it smaller.','Neighbourhood or non-neighbourhood? Both are now under review.']},
+  paired:{ref:'Rank-three subconstituent analysis · Sections 6–7',href:'classification.html#beyond-half',lines:['The (v,k,λ,μ) parameters matched. The axe did not.','Table of possible SRGs: one less row.','Strongly regular. Weakly resistant.']},
+  switch:{ref:'Switching classes · Section 2.4',href:'classification.html#case-3a',lines:['Peter switched the graph. Sofia switched off the argument.']},
+  complement:{ref:'Complementation · Theorem 1.2',href:'classification.html',lines:['Up to complement. Down to zero counterexamples.']},
+  local:{ref:'Subconstituent induction · Section 6.1',href:'classification.html#beyond-half',lines:['Without loss of generality, consider the smaller graph. Much smaller.']},
+  general:{ref:'EPPA · partial automorphisms',href:'eppa.html',lines:['Every partial automorphism extends. Except the deadline.','The extension was not coherent with Sofia’s schedule.']}
+};
+export function proofQuip(e,serial){
+  const q=(e.kind==='paired'||e.kind==='sub')?OTHER_QUIPS[e.kind]:
+    (e.insight&&OTHER_QUIPS[e.insight])||CASE_QUIPS[e.family]||OTHER_QUIPS.general;
+  return {ref:q.ref,href:q.href,text:q.lines[Math.abs(serial)%q.lines.length]};
+}
 export const POS={dbw:{x:52,y:53},honza:{x:428,y:53},reh:{x:165,y:36},little:{x:315,y:36},peter:{x:240,y:61},chris:{x:60,y:238}};
 export const UPGRADES=[
   {id:'axe',name:'Axiom of choice',description:'Wider axe sweep, +10% reach.'},
@@ -94,6 +121,7 @@ function chooseUpgradeOptions(s){
 export function createGame(seed=1,{practice=false}={}){
   return {seed:seed>>>0,practice:!!practice,phase:'ready',wave:0,time:0,waveTime:0,score:0,cleared:0,serial:0,
     integrity:5,maxIntegrity:5,combo:0,bestCombo:0,comboTime:0,dbwAwake:0,dbwAssist:0,nap:0,bonkCooldown:0,
+    hangover:0,overtime:0,beers:[],beerCountdown:4.7,beerSerial:0,beerStopped:0,beerDelivered:0,splits:0,pairings:0,
     idea:null,ideaTime:0,ideaIndex:0,peterCooldown:0,ideasFound:0,recital:0,recitalCountdown:12,recitals:0,
     spawnTimer:0,remaining:0,producer:0,enemies:[],pickups:[],events:[],upgradeOptions:[],
     player:{x:WIDTH/2,y:HEIGHT-54,vx:0,vy:-1,facingX:0,facingY:-1,attackCooldown:0,attackFlash:0,dashCooldown:0,dashTime:0,invulnerable:0,
@@ -107,14 +135,14 @@ function beginWave(s){
   s.wave++;s.waveTime=0;s.phase='playing';s.remaining=4+2*s.wave;s.spawnTimer=.8;s.enemies=[];s.pickups=[];s.comboTime=0;s.combo=0;
   s.integrity=Math.min(s.maxIntegrity,s.integrity+(s.wave>1?1:0));
   s.player.x=WIDTH/2;s.player.y=HEIGHT-54;s.player.invulnerable=1.5;s.player.dashTime=0;
-  s.nap=0;s.bonkCooldown=0;s.dbwAssist=1;
+  s.nap=0;s.bonkCooldown=0;s.overtime=0;s.dbwAssist=1;
   // Peter's cooldown and Chris's recital clock persist across waves.
   s.idea=null;s.ideaTime=0;
   const first=Math.min(2+s.wave,5);
   for(let i=0;i<first;i++){const x=105+rand(s)*(WIDTH-210),y=112+rand(s)*43;
     if(s.wave%5===0&&i===0){
       const hp=Math.min(8,3+Math.floor(s.wave/5));
-      newEnemy(s,GRAPHS.schlafli,'primary',x,y,{boss:true,hp,maxHp:hp,radius:25,speed:30+Math.min(14,s.wave),splitAfter:19});
+      newEnemy(s,GRAPHS.schlafli,'primary',x,y,{family:'schlafli',boss:true,hp,maxHp:hp,radius:25,speed:30+Math.min(14,s.wave),splitAfter:9});
       say(s,'REFEREE 2 HAS ARRIVED',WIDTH/2,104,'#ffd092');
     }else spawnPrimary(s,x,y);
     s.remaining--;
@@ -128,7 +156,7 @@ function newEnemy(s,g,kind,x,y,extra={}){
     age:0,hp,maxHp:hp,flash:0,spin:rand(s)*TAU,knockX:0,knockY:0,
     radius:kind==='paired'?23:kind==='sub'?12:g.n>=20?20:17,
     speed:(kind==='paired'?28:kind==='sub'?42:22)+Math.min(16,s.wave*1.6),
-    splitAfter:(kind==='primary'?Math.max(7,12-s.wave*.43):kind==='sub'?9:Infinity)+(rand(s)-.5)*2,
+    splitAfter:(kind==='primary'?Math.max(2.5,5.5-s.wave*.32):kind==='sub'?Math.max(2.7,5.0-s.wave*.24):Infinity)+(rand(s)-.5)*.8,
     ...extra};
   s.enemies.push(e);return e;
 }
@@ -136,8 +164,8 @@ function spawnPrimary(s,x,y){
   const keys=['wagner','prism','cover','anticover'];
   if(s.wave>=2)keys.push('clebsch','rook','triple');
   if(s.wave>=3)keys.push('johnson','schlafli');
-  const g=GRAPHS[keys[Math.floor(rand(s)*keys.length)]];
-  return newEnemy(s,g,'primary',x,y);
+  const family=keys[Math.floor(rand(s)*keys.length)],g=GRAPHS[family];
+  return newEnemy(s,g,'primary',x,y,{family});
 }
 function supply(s,x,y,type){if(s.pickups.length<12)s.pickups.push({id:nextId(s),x,y,type,age:0});}
 function kill(s,e,assist=false){
@@ -146,7 +174,7 @@ function kill(s,e,assist=false){
   s.combo=s.comboTime>0?s.combo+1:1;s.comboTime=2.8;s.bestCombo=Math.max(s.bestCombo,s.combo);
   const base=e.boss?650:e.kind==='paired'?250:e.kind==='sub'?45:100;
   const points=Math.round(base*(1+Math.min(s.combo-1,12)*.12)*(assist?.75:1));
-  award(s,points);event(s,'kill',{x:e.x,y:e.y,kind:e.kind,graph:e.graph.name});
+  award(s,points);event(s,'kill',{x:e.x,y:e.y,kind:e.kind,graph:e.graph.name,...proofQuip(e,s.cleared)});
   say(s,'+'+points+(s.combo>=3?' · ×'+s.combo:''),e.x,e.y-16,'#a9ffbb');
   if(rand(s)<.14)supply(s,e.x,e.y,s.integrity<=2?'heart':rand(s)<.45?'coffee':'page');
 }
@@ -156,18 +184,21 @@ function hit(s,e,damage,assist=false){
   e.knockX=dx/d*84;e.knockY=dy/d*84;
   if(e.hp<=0)kill(s,e,assist);else event(s,'hit',{x:e.x,y:e.y});
 }
-export function wakeDBW(s){
-  if(s.phase!=='playing'||distance(s.player,POS.dbw)>38)return false;
-  if(s.dbwAwake>3){say(s,'I AM awake!',POS.dbw.x,POS.dbw.y+26);return false;}
-  s.dbwAwake=s.player.coffee;s.dbwAssist=.4;
-  award(s,75);event(s,'wake',{x:POS.dbw.x,y:POS.dbw.y});say(s,'DBW: trivial!',POS.dbw.x,POS.dbw.y+26,'#a9ffbb');return true;
+export function wakeDBW(s,{music=false}={}){
+  if(s.phase!=='playing'||(!music&&distance(s.player,POS.dbw)>38))return false;
+  if(!music&&s.hangover>0){say(s,'DBW: NOT BEFORE COFFEE…',POS.dbw.x,POS.dbw.y+26,'#c7c0e8');return false;}
+  if(!music&&s.dbwAwake>3){say(s,'I AM awake!',POS.dbw.x,POS.dbw.y+26);return false;}
+  if(music)s.hangover=0;
+  s.dbwAwake=music?Math.max(s.dbwAwake,s.player.coffee+12):s.player.coffee;s.dbwAssist=.4;
+  if(!music)award(s,75);
+  event(s,'wake',{x:POS.dbw.x,y:POS.dbw.y,music});say(s,music?'DBW: BEAUTIFUL!':'DBW: trivial!',POS.dbw.x,POS.dbw.y+26,'#a9ffbb');return true;
 }
-export function wakePeter(s){
-  if(s.phase!=='playing'||distance(s.player,POS.peter)>38)return false;
-  if(s.peterCooldown>0){say(s,'PETER: … Zzz',POS.peter.x,POS.peter.y+27,'#c7c0e8');return false;}
+export function wakePeter(s,{music=false}={}){
+  if(s.phase!=='playing'||(!music&&distance(s.player,POS.peter)>38))return false;
+  if(!music&&s.peterCooldown>0){say(s,'PETER: … Zzz',POS.peter.x,POS.peter.y+27,'#c7c0e8');return false;}
   const idea=IDEAS[s.ideaIndex++%IDEAS.length];
-  s.idea=idea.id;s.ideaTime=8;s.peterCooldown=36;s.ideasFound++;
-  award(s,150);
+  s.idea=idea.id;s.ideaTime=music?12:8;s.peterCooldown=36;s.ideasFound++;
+  if(!music)award(s,150);
   for(const e of s.enemies){
     if(idea.id==='switch'){
       e.graph=switchAtVertex(e.graph);
@@ -184,7 +215,7 @@ export function wakePeter(s){
     }
     e.flash=.25;
   }
-  event(s,'idea',{id:idea.id,name:idea.name,x:POS.peter.x,y:POS.peter.y});
+  event(s,'idea',{id:idea.id,name:idea.name,x:POS.peter.x,y:POS.peter.y,music});
   say(s,idea.line,WIDTH/2,104,'#ffe6a1');
   return true;
 }
@@ -195,19 +226,66 @@ function interactWithResearcher(s){
 function tickRecital(s,dt){
   if(s.recital>0){
     s.recital=Math.max(0,s.recital-dt);
-    if(!s.recital){s.recitalCountdown=45+rand(s)*12;event(s,'recitalEnd');}
+    if(!s.recital){s.recitalCountdown=45+rand(s)*12;s.player.invulnerable=Math.max(s.player.invulnerable,.8);event(s,'recitalEnd');}
   }else{
     s.recitalCountdown=Math.max(0,s.recitalCountdown-dt);
     if(!s.recitalCountdown){
       s.recital=12;s.recitals++;event(s,'recital',{x:POS.chris.x,y:POS.chris.y});
-      say(s,'CHRIS: A LITTLE CHAMBER MUSIC',WIDTH/2,HEIGHT-66,'#f8dda4');
+      // One awakening per recital, no automatic wake-score farming.
+      wakeDBW(s,{music:true});wakePeter(s,{music:true});
+      say(s,'CHRIS: EVEN THE GRAPHS MUST LISTEN',WIDTH/2,HEIGHT-66,'#f8dda4');
     }
   }
 }
 function bonkHonza(s){
   if(s.nap>0||s.bonkCooldown>0)return false;
-  s.nap=s.player.napLength;s.bonkCooldown=s.nap+2;award(s,120);
+  s.overtime=0;s.nap=s.player.napLength;s.bonkCooldown=s.nap+2;award(s,120);
   event(s,'bonk',{x:POS.honza.x,y:POS.honza.y});say(s,'HONZA: just one lemma… zzz',POS.honza.x-65,POS.honza.y+28,'#ffd187');return true;
+}
+// Moving beer is a hazard, never a player drink/pickup. It approaches
+// a labelled destination and can be intercepted with an axe.
+export function spawnBeer(s,target){
+  if(s.beers.length||!['dbw','honza'].includes(target))return null;
+  const b={id:nextId(s),target,x:WIDTH/2+(target==='dbw'?64:-64),y:HEIGHT-36,radius:10,speed:51};
+  s.beers.push(b);s.beerSerial++;
+  event(s,'beerSpawn',{target,x:b.x,y:b.y});
+  say(s,'INCOMING BEER → '+target.toUpperCase(),WIDTH/2,HEIGHT-48,'#ffd187');return b;
+}
+function stopBeer(s,b){
+  const i=s.beers.indexOf(b);if(i<0)return;
+  s.beers.splice(i,1);s.beerStopped++;award(s,140);
+  event(s,'beerStop',{x:b.x,y:b.y,target:b.target});
+  say(s,'+140 · REFRESHMENTS REFEREED!',b.x,b.y-18,'#ffe197');
+}
+function deliverBeer(s,b){
+  s.beers.splice(s.beers.indexOf(b),1);s.beerDelivered++;
+  const to=POS[b.target];
+  if(b.target==='honza'){
+    s.nap=0;s.bonkCooldown=0;s.overtime=12;
+    s.remaining=Math.min(s.remaining+3,4+2*s.wave+6);
+    s.spawnTimer=Math.min(s.spawnTimer,.08);
+    event(s,'overtime',{x:to.x,y:to.y});
+    say(s,'HONZA: ONE MORE COUNTEREXAMPLE!',to.x-90,to.y+34,'#ffa06e');
+  }else{
+    s.dbwAwake=0;s.dbwAssist=0;s.hangover=18;
+    event(s,'hangover',{x:to.x,y:to.y});
+    say(s,'DBW: PROOF BY HIBERNATION',to.x+54,to.y+34,'#c7c0e8');
+  }
+}
+function tickBeer(s,dt){
+  if(s.recital>0)return;
+  if(!s.beers.length){
+    s.beerCountdown=Math.max(0,s.beerCountdown-dt);
+    if(!s.beerCountdown){
+      spawnBeer(s,s.beerSerial%2===0?'honza':'dbw');
+      s.beerCountdown=10+rand(s)*5;
+    }
+  }
+  for(const b of [...s.beers]){
+    const to=POS[b.target],dx=to.x-b.x,dy=to.y-b.y,d=Math.hypot(dx,dy);
+    if(d<=b.speed*dt+8){deliverBeer(s,b);continue;}
+    b.x+=dx/d*b.speed*dt;b.y+=dy/d*b.speed*dt;
+  }
 }
 function attack(s){
   const p=s.player;if(p.attackCooldown>0)return;
@@ -215,7 +293,7 @@ function attack(s){
   const reach=p.reach+(s.ideaTime>0&&s.idea==='complement'?12:0);
   // Snap the axe toward the nearest in-range target. Movement still
   // controls facing when nothing is in reach; touch and keyboard play alike.
-  const targets=[...s.enemies];
+  const targets=[...s.enemies,...s.beers];
   if(s.nap<=0&&s.bonkCooldown<=0)targets.push({...POS.honza,radius:14,honza:true});
   const nearest=targets.filter(e=>distance(p,e)<=reach+(e.radius||12)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
   if(nearest){const dx=nearest.x-p.x,dy=nearest.y-p.y,d=Math.hypot(dx,dy)||1;p.facingX=dx/d;p.facingY=dy/d;}
@@ -225,6 +303,7 @@ function attack(s){
     return d<=reach+(e.radius||12)&&(d<16||(dx*p.facingX+dy*p.facingY)/Math.max(1,d)>Math.cos(p.arc));
   }
   for(const e of [...s.enemies])if(inArc(e))hit(s,e,p.damage);
+  for(const b of [...s.beers])if(inArc(b))stopBeer(s,b);
   if(inArc({...POS.honza,radius:14}))bonkHonza(s);
 }
 function evolve(s,e){
@@ -232,16 +311,16 @@ function evolve(s,e){
     const children=subconstituents(e.graph);
     if(s.enemies.length-1+children.length>MAX_ENEMIES){e.age=e.splitAfter-.8;return;}
     s.enemies.splice(s.enemies.indexOf(e),1);
-    children.forEach((g,i)=>newEnemy(s,g,'sub',e.x+(i?18:-18),e.y+(i?-9:9),{parent:e.graph.name}));
-    event(s,'split',{x:e.x,y:e.y});say(s,'SUBCONSTITUENTS!',e.x,e.y-20,'#ffc06a');
+    children.forEach((g,i)=>newEnemy(s,g,'sub',e.x+(i?18:-18),e.y+(i?-9:9),{parent:e.graph.name,family:e.family}));
+    s.splits++;event(s,'split',{x:e.x,y:e.y});say(s,'SUBCONSTITUENTS!',e.x,e.y-20,'#ffc06a');
   }else if(e.kind==='sub'){
     const partner=[GRAPHS.petersen,GRAPHS.clebsch,GRAPHS.rook3][Math.floor(rand(s)*3)];
     e.kind='paired';e.partner=partner;e.hp=e.maxHp=3;e.radius=24;e.speed=27+Math.min(14,s.wave*1.5);e.age=0;e.splitAfter=Infinity;
-    event(s,'pair',{x:e.x,y:e.y});say(s,'PAIRED WITH '+partner.name.toUpperCase(),e.x,e.y-22,'#ffb3cb');
+    s.pairings++;event(s,'pair',{x:e.x,y:e.y});say(s,'PAIRED WITH '+partner.name.toUpperCase(),e.x,e.y-22,'#ffb3cb');
   }
 }
 function damage(s,e){
-  const p=s.player;if(p.invulnerable>0||p.dashTime>0||s.practice)return;
+  const p=s.player;if(p.invulnerable>0||p.dashTime>0||s.practice||s.recital>0)return;
   s.integrity--;s.combo=0;s.comboTime=0;p.invulnerable=1.4;
   const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
   p.x=clamp(p.x+dx/d*20,13,WIDTH-13);p.y=clamp(p.y+dy/d*20,26,HEIGHT-14);
@@ -268,7 +347,7 @@ export function step(s,dt,input={}){
   if(s.phase!=='playing')return;
   dt=clamp(Number.isFinite(dt)?dt:0,0,.05);
   s.time+=dt;s.waveTime+=dt;
-  for(const k of ['dbwAwake','dbwAssist','nap','bonkCooldown','comboTime','ideaTime','peterCooldown'])s[k]=Math.max(0,s[k]-dt);
+  for(const k of ['dbwAwake','dbwAssist','nap','bonkCooldown','comboTime','ideaTime','peterCooldown','hangover','overtime'])s[k]=Math.max(0,s[k]-dt);
   if(!s.ideaTime)s.idea=null;
   tickRecital(s,dt);
   if(!s.comboTime)s.combo=0;
@@ -290,31 +369,41 @@ export function step(s,dt,input={}){
   p.x=clamp(p.x+mx*speed*dt,13,WIDTH-13);p.y=clamp(p.y+my*speed*dt,25,HEIGHT-13);
   if(input.interact)interactWithResearcher(s);
   if(input.attack)attack(s);
-  if(s.dbwAwake>0&&s.dbwAssist===0&&s.enemies.length){
+  tickBeer(s,dt);
+  if(s.dbwAwake>0&&s.hangover===0&&s.recital===0&&s.dbwAssist===0&&s.enemies.length){
     const e=[...s.enemies].sort((a,b)=>distance(POS.dbw,a)-distance(POS.dbw,b))[0];
     s.dbwAssist=3.1;event(s,'assist',{x:POS.dbw.x,y:POS.dbw.y,tx:e.x,ty:e.y});hit(s,e,1,true);
   }
-  if(s.remaining>0&&s.nap<=0){
-    s.spawnTimer-=dt*(s.recital>0?.6:1);
+  if(s.remaining>0&&s.nap<=0&&s.recital===0){
+    s.spawnTimer-=dt*(s.overtime>0?2.45:1);
     if(s.spawnTimer<=0&&s.enemies.length<MAX_ENEMIES){
       const source=s.producer++%2?POS.little:POS.reh;
       const e=spawnPrimary(s,source.x+(rand(s)-.5)*28,source.y+30);
-      if(e){s.remaining--;s.spawnTimer=Math.max(.85,2.7-s.wave*.12);event(s,'spawn',{x:source.x,y:source.y,graph:e.graph.name});}
+      if(e){s.remaining--;s.spawnTimer=Math.max(.72,2.05-s.wave*.10);event(s,'spawn',{x:source.x,y:source.y,graph:e.graph.name});}
     }
   }
   for(const e of [...s.enemies]){
     if(s.phase!=='playing')break;
     if(!s.enemies.includes(e))continue;
-    // Classical interludes slow the multiplication clock; switching
-    // temporarily stops it altogether. Timers resume normally afterwards.
-    e.age+=dt*(s.idea==='switch'&&s.ideaTime>0?0:s.recital>0?.35:1);e.flash=Math.max(0,e.flash-dt);e.spin+=dt*(s.recital>0?.16:.32);
-    if(e.age>=e.splitAfter){evolve(s,e);if(!s.enemies.includes(e))continue;}
-    const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
-    const slow=(s.dbwAwake>0?.83:1)*(s.recital>0?.58:1)*(s.ideaTime>0?.72:1);
-    e.x=clamp(e.x+(dx/d*e.speed*slow+e.knockX)*dt,17,WIDTH-17);
-    e.y=clamp(e.y+(dy/d*e.speed*slow+e.knockY)*dt,28,HEIGHT-15);
+    // A real ceasefire: no chasing, evolution, releases or contact damage.
+    // The graphs drift toward a rotating geometric arrangement independent
+    // of Sofia's position, so the concert cannot become a disguised chase.
+    e.age+=dt*(s.recital>0||s.idea==='switch'&&s.ideaTime>0?0:1);
+    e.flash=Math.max(0,e.flash-dt);e.spin+=dt*(s.recital>0?.16:.32);
+    if(s.recital===0&&e.age>=e.splitAfter){evolve(s,e);if(!s.enemies.includes(e))continue;}
+    let tx=p.x,ty=p.y,speed=e.speed*(s.dbwAwake>0?.83:1)*(s.ideaTime>0?.72:1);
+    if(s.recital>0){
+      const orbit=s.enemies.length>10&&s.enemies.indexOf(e)%2?1:0;
+      const i=s.enemies.indexOf(e),theta=TAU*i/Math.max(1,s.enemies.length)+s.time*.16;
+      tx=WIDTH/2+(orbit?94:153)*Math.cos(theta);
+      ty=HEIGHT/2+20+(orbit?43:91)*Math.sin(theta);
+      speed=Math.min(48,Math.hypot(tx-e.x,ty-e.y)*1.3);
+    }
+    const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1;
+    e.x=clamp(e.x+(dx/d*speed+e.knockX)*dt,17,WIDTH-17);
+    e.y=clamp(e.y+(dy/d*speed+e.knockY)*dt,28,HEIGHT-15);
     e.knockX*=Math.exp(-8*dt);e.knockY*=Math.exp(-8*dt);
-    if(distance(p,e)<e.radius+9)damage(s,e);
+    if(!s.recital&&distance(p,e)<e.radius+9)damage(s,e);
   }
   // Light separation prevents all monsters from sitting directly on top of
   // each other. This also keeps graph silhouettes legible.
@@ -326,7 +415,7 @@ export function step(s,dt,input={}){
     q.age+=dt;if(q.age>13||distance(q,p)<17){
       s.pickups.splice(s.pickups.indexOf(q),1);if(q.age>13)continue;
       if(q.type==='heart')s.integrity=Math.min(s.maxIntegrity,s.integrity+1);
-      else if(q.type==='coffee'){s.dbwAwake=Math.min(40,Math.max(s.dbwAwake,9)+7);award(s,40);}
+      else if(q.type==='coffee'){if(s.hangover>0){s.hangover=Math.max(0,s.hangover-6);}else{s.dbwAwake=Math.min(40,Math.max(s.dbwAwake,9)+7);}award(s,40);}
       else award(s,90);
       event(s,'pickup',{x:q.x,y:q.y,kind:q.type});
     }
