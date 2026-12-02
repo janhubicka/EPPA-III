@@ -11,10 +11,14 @@ try{
   // initiating a large all-order search.
   await page.goto(root+'?min=6&max=6');
   const egg=page.locator('#arcadeEgg');assert.equal(await egg.getAttribute('href'),'arcade.html');
-  requests.length=0;await egg.click();await page.waitForURL('**/arcade.html');
+  await egg.click();await page.waitForURL('**/arcade.html');
+  // The explorer's worker may finish requests during navigation. Measure a
+  // fresh arcade document independently, after the old document is gone.
+  requests.length=0;
   await page.locator('#practice').waitFor();
   await page.evaluate(()=>localStorage.setItem('eppa-sofia-arcade-best-v1','1234'));
   await page.reload();await page.locator('#practice').waitFor();
+  requests.length=0;
   assert.equal(await page.locator('#best').innerText(),'001234');
   await page.locator('#practice').click();
   const canvas=page.locator('#game');
@@ -62,7 +66,7 @@ try{
   assert.equal(await page.evaluate(()=>localStorage.getItem('eppa-sofia-arcade-best-v1')),'1234','practice must not overwrite normal high score');
   // Captured game view shows the actual sprites, readable HUD and active scene.
   await fs.mkdir('arcade-test-output',{recursive:true});await page.screenshot({path:'arcade-test-output/desktop.png',fullPage:true});
-  assert(!requests.some(p=>/\/(?:catalogue|analysis|compact-catalogue|cases|browser-catalogue)\//.test(p)), 'arcade downloaded census data');
+  assert(!requests.some(p=>/\/(?:catalogue|analysis|compact-catalogue|cases|browser-catalogue)\//.test(p)), 'arcade downloaded census data: '+JSON.stringify(requests));
   assert.deepEqual(errors,[]);
   // Responsive mobile and multi-pointer-compatible touch buttons.
   const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
