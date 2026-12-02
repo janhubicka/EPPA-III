@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#141326">
 <title>Sofia and the Counterexample Apocalypse · EPPA secret arcade</title>
 <link rel="icon" href="favicon.png">
-<link rel="stylesheet" href="arcade.css?v=1">
+<link rel="stylesheet" href="arcade.css?v=2">
 </head>
 <body>
 <main class="cabinet">
@@ -27,12 +27,12 @@
     <div class="combo-stat"><small>COMBO</small><strong id="combo">×1</strong><span class="meter"><i id="comboBar"></i></span></div>
   </section>
   <div class="arena" id="arena">
-    <canvas id="game" width="480" height="300" tabindex="0" aria-label="Pixel-art graph counterexample arena. Move with WASD or arrows, attack with Space, dash with Shift, wake DBW with E."></canvas>
+    <canvas id="game" width="480" height="300" tabindex="0" aria-label="Pixel-art graph counterexample arena. Move with WASD or arrows, attack with Space, dash with Shift, wake DBW or Peter with E."></canvas>
     <div class="arena-overlay" id="overlay">
       <div class="overlay-card" id="overlayCard">
         <p class="eyebrow">★ SECRET LEVEL UNLOCKED ★</p>
         <h2>One more counterexample.</h2>
-        <p>It was supposed to be a short meeting. Řehoř and Řehořek have other plans.</p>
+        <p>It was supposed to be a short meeting. Řehoř and Řehořek have other plans. Peter has an idea (probably), and Chris is on his way.</p>
         <div class="intro-pixels" aria-hidden="true"><span>🪓</span><span>◇─◇</span><span>Z Z z</span></div>
         <button id="start" type="button" class="primary">▶ START THE SEMINAR</button>
         <button id="practice" type="button" class="secondary">Practice · unlimited proof integrity</button>
@@ -43,7 +43,9 @@
   <div class="statusline" aria-label="Seminar status">
     <div><span class="status-dot" id="dbwDot"></span><b>DBW</b> <span id="dbwState">asleep</span><span class="meter"><i id="dbwBar"></i></span></div>
     <div><span class="status-dot" id="rehDot"></span><b>THE TWO ŘEHs</b> <span id="rehState">plotting</span><span class="meter"><i id="rehBar"></i></span></div>
-    <div><b>DASH</b> <span id="dashState">ready</span><span class="meter"><i id="dashBar"></i></span></div>
+    <div><span class="status-dot" id="peterDot"></span><b>PETER</b> <span id="peterState">wake for idea</span><span class="meter"><i id="peterBar"></i></span></div>
+    <div><span class="status-dot" id="chrisDot"></span><b>CHRIS</b> <span id="chrisState">on tour</span><span class="meter"><i id="chrisBar"></i></span></div>
+    <div class="dash-stat"><b>DASH</b> <span id="dashState">ready</span><span class="meter"><i id="dashBar"></i></span></div>
     <button id="pause" type="button" class="secondary" disabled>Ⅱ Pause</button>
   </div>
   <div class="touch-controls" aria-label="Touch controls">
@@ -64,12 +66,14 @@
     <article><span class="num">01</span><h2>Slash the graphs</h2><p>Clear sporadic graphs and generalized clique covers with Sofia's axe. Don't let them split into subconstituents and pair up with strongly regular graphs. A quick combo earns more points. Every fifth wave brings the dreaded Referee 2.</p></article>
     <article><span class="num">02</span><h2>Wake the expert</h2><p>Go to DBW's desk and press <kbd>E</kbd> or WAKE. An awake DBW slows the swarm and periodically disposes of a counterexample with a single “trivial!”</p></article>
     <article><span class="num">03</span><h2>Interrupt the supply</h2><p>Honza keeps Řehoř and Řehořek supplied with ideas. Give his cartoon avatar a harmless axe-bonk: all three take a nap. Use the breathing room to clear the arena.</p></article>
+    <article><span class="num">04</span><h2>Peter's radical ideas</h2><p>Wake Peter Cameron with <kbd>E</kbd> or WAKE. Seidel switching, complements and local substructures transform the graphs and give Sofia eight golden seconds. Peter then needs a long nap.</p></article>
+    <article><span class="num">05</span><h2>A recital by Chris</h2><p>From time to time Chris arrives at the grand piano. An original classical-style miniature replaces the chiptune for a brief recital. The graphs slow down and multiply less quickly.</p></article>
   </section>
   <p class="keyboard-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows move <span>·</span> <kbd>Space</kbd> axe <span>·</span> <kbd>Shift</kbd> dash <span>·</span> <kbd>E</kbd> wake <span>·</span> <kbd>P</kbd> pause <span>·</span> <kbd>M</kbd> music</p>
-  <details class="math-note"><summary>Are those really mathematical graphs?</summary><p>Yes. The sprites use explicit graph constructions (including the Clebsch and Schläfli graphs, rook graphs, the pentagonal prism and matching/antimatching clique covers). The two subconstituents of a graph at a vertex are the induced graphs on its neighbours and on the remaining non-neighbours. Pairing is a fictional game mechanic, not a new EPPA construction. All alleged “counterexamples” in this game are imaginary.</p><p>Music, pixel art and game logic are original, created for the EPPA III research companion. High scores are saved on your own browser; there is no server or leaderboard.</p></details>
+  <details class="math-note"><summary>Are those really mathematical graphs?</summary><p>Yes. The sprites use explicit graph constructions (including the Clebsch and Schläfli graphs, rook graphs, the pentagonal prism and matching/antimatching clique covers). The two subconstituents of a graph at a vertex are the induced graphs on its neighbours and on the remaining non-neighbours. Peter's Seidel switching, complementation and induced-subgraph operations are also exact graph constructions. Their game effects and the pairing mechanic are fictional, not claims about EPPA occupancy. All alleged “counterexamples” in this game are imaginary.</p><p>The chiptune, Chris's classical-style piano miniature, pixel art and game logic are original, created for the EPPA III research companion. High scores are saved on your own browser; there is no server or leaderboard.</p></details>
   <footer>THE AXE IS MIGHTIER THAN THE REFEREE'S REPORT. <a href="index.html">Return to the catalogue</a></footer>
   <p id="announcement" class="sr-only" aria-live="polite"></p>
 </main>
-<script type="module" src="arcade.mjs?v=1"></script>
+<script type="module" src="arcade.mjs?v=2"></script>
 </body>
 </html>

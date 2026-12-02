@@ -443,3 +443,5 @@ Run `node webapp/test-arcade.mjs` for exact graph parameters, evolution,
 producer naps, DBW's assistance, movement, wave progression and deterministic
 simulation. `arcade-browser-test.mjs` exercises the actual secret link,
 keyboard/touch play, audio, pause, persistence and responsive layout.
+
+Peter Cameron is an occasional breakthrough character, with an eight-second idea and a 36-second cooldown. His three ideas use exact graph complementation, Seidel switching at a vertex, and induced subconstituents; the arena's gold orbit patterns and game benefits are fictional. Chris's guest recitals use a separate original eight-bar classical-style piano melody with decaying additive synthesis. The first is scheduled after twelve seconds of active play, with later recitals spaced by a longer cooldown. During a recital, the swarm and evolution clock slow and the chiptune gives way to piano; the ordinary mute and pause controls apply to both sound modes. Short key and pointer presses are latched until the next simulation frame so that a quick dash is never lost between frames.

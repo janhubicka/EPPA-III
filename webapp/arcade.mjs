@@ -1,5 +1,5 @@
-import {WIDTH,HEIGHT,POS,UPGRADES,createGame,startGame,step,applyUpgrade,setPaused,drainEvents,clamp} from './arcade-model.mjs?v=1';
-import {ArcadeMusic} from './arcade-music.mjs?v=1';
+import {WIDTH,HEIGHT,POS,UPGRADES,IDEAS,createGame,startGame,step,applyUpgrade,setPaused,drainEvents,clamp} from './arcade-model.mjs?v=2';
+import {ArcadeMusic} from './arcade-music.mjs?v=2';
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
@@ -7,7 +7,7 @@ const sound=new ArcadeMusic(),keys=new Set(),held=new Map();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const storageKey='eppa-sofia-arcade-best-v1';
 function readBest(){try{const n=Number(localStorage.getItem(storageKey));return Number.isFinite(n)&&n>=0?Math.floor(n):0;}catch{return 0;}}
-let best=readBest(),state=createGame(1),displayPhase='',lastTime=performance.now(),aim=null,interact=false,pointerAttack=false;
+let best=readBest(),state=createGame(1),displayPhase='',lastTime=performance.now(),aim=null,interact=false,pointerAttack=false,attackPressed=false,dashPressed=false;
 let particles=[],texts=[],beams=[],shake=0,frame=0,lastHUD='',lastAnnouncement='';
 const colours={primary:'#ffa3a7',sub:'#ffc46c',paired:'#d5b1ff'};
 const scoreFormat=n=>String(Math.floor(n)).padStart(6,'0');
@@ -82,9 +82,10 @@ const honzaSprite=[
 ];
 const honzaP={K:'#221c2f',H:'#55495d',S:'#ffd1a0',O:'#302a42',R:'#ad655c',N:'#6f7994'};
 function drawRoom(){
-  rect(0,0,WIDTH,HEIGHT,'#181d31');
+  const golden=state.ideaTime>0,recital=state.recital>0;
+  rect(0,0,WIDTH,HEIGHT,golden?'#142e34':recital?'#262536':'#181d31');
   for(let y=24;y<HEIGHT;y+=24)for(let x=0;x<WIDTH;x+=24){
-    rect(x+1,y+1,22,22,((x+y)/24)%2?'#20283d':'#242c42');
+    rect(x+1,y+1,22,22,golden?((x+y)/24)%2?'#224144':'#284a4a':recital?((x+y)/24)%2?'#302d40':'#363145':((x+y)/24)%2?'#20283d':'#242c42');
     rect(x+1,y+1,22,1,'#2b3349');
     if(((x*13+y*7)%97)<5)rect(x+5,y+7,2,2,'#303a50');
   }
@@ -99,6 +100,21 @@ function drawRoom(){
   line(215,160,265,160,'#78869c');line(240,136,240,184,'#78869c');
   ctx.strokeStyle='#68768f';ctx.lineWidth=1;ctx.beginPath();ctx.arc(240,160,31,0,Math.PI*2);ctx.stroke();
   ctx.globalAlpha=1;
+  if(golden){
+    // A golden arrangement of circles and orbit chords, rather than a flash.
+    ctx.save();ctx.globalAlpha=.46;
+    for(const rad of [42,73,104]){
+      ctx.strokeStyle='#c9ac70';ctx.lineWidth=1;ctx.beginPath();ctx.arc(240,166,rad,0,Math.PI*2);ctx.stroke();
+      for(let j=0;j<6;j++){const v=j*Math.PI/3;star(240+rad*Math.cos(v),166+rad*Math.sin(v),'#edce8f',2);}
+    }
+    ctx.restore();
+    const idea=IDEAS.find(x=>x.id===state.idea);
+    if(idea)label('PETER’S IDEA · '+idea.name.toUpperCase(),240,97,'#ffe4a2');
+  }
+  if(recital){
+    ctx.save();ctx.globalAlpha=.18;ctx.fillStyle='#ffdc96';ctx.beginPath();ctx.moveTo(20,HEIGHT-7);ctx.lineTo(117,HEIGHT-7);ctx.lineTo(95,HEIGHT-104);ctx.lineTo(38,HEIGHT-104);ctx.closePath();ctx.fill();ctx.restore();
+    label('CHRIS · IN CONCERT',WIDTH/2,HEIGHT-36,'#ffdea4');
+  }
 }
 function drawMascot(x,y,little,nap){
   const k=little?1.5:2,rows=robotSprite,w=10*k,h=13*k;
@@ -126,6 +142,38 @@ function drawDBW(){
   label(awake?'DBW: TRIVIAL!':'DBW · Zzz',x,y+29,awake?'#93f1c8':'#c0aedc');
   if(!awake&&Math.hypot(state.player.x-x,state.player.y-y)<48)label('E / WAKE',x,y-27,'#ffe29a');
 }
+function drawPeter(){
+  const {x,y}=POS.peter,awake=state.ideaTime>0,ready=state.peterCooldown===0;
+  ellipse(x,y+21,24,4,'#101626');
+  rect(x-20,y+8,40,11,'#443a4a');rect(x-21,y+7,42,3,'#b09a76');rect(x-17,y+18,4,7,'#332c42');rect(x+13,y+18,4,7,'#332c42');
+  // Grey-haired, bookish pixel avatar, sitting behind a notebook.
+  rect(x-11,y-13,22,19,'#222438');rect(x-10,y-15,20,7,'#d7d2cb');rect(x-8,y-8,16,14,'#f4cfac');
+  rect(x-8,y-6,7,5,'#4e4b58');rect(x+1,y-6,7,5,'#4e4b58');rect(x-7,y-5,5,3,'#eee9d9');rect(x+2,y-5,5,3,'#eee9d9');
+  if(awake){rect(x-5,y-4,2,2,'#262a37');rect(x+3,y-4,2,2,'#262a37');rect(x-3,y+1,6,1,'#83655d');}
+  else{rect(x-6,y-4,3,1,'#4e4b58');rect(x+3,y-4,3,1,'#4e4b58');txt('Z z z',x+23,y-13,'#c7b9dd',9,'center',true);}
+  rect(x-13,y+10,25,5,'#eee4c4');rect(x-1,y+10,1,5,'#917e77');line(x-9,y+12,x-4,y+12,'#8e8290');line(x+3,y+12,x+8,y+12,'#8e8290');
+  if(awake){star(x+19,y-17,'#ffe5a0',5);star(x-20,y-12,'#a8e7db',3);}
+  label(awake?'PETER · EUREKA!':ready?'PETER · Zzz ✦':'PETER · Zzz',x,y+27,awake||ready?'#ffe4a1':'#c6b7dc');
+  if(ready&&Math.hypot(state.player.x-x,state.player.y-y)<48)label('E / WAKE',x,y-26,'#ffe29a');
+}
+function drawChris(){
+  if(state.recital<=0)return;
+  const {x,y}=POS.chris;
+  ellipse(x+8,y+22,40,6,'#161626');
+  // A small grand piano, raised lid, keyboard, stool and a tuxedoed pianist.
+  rect(x-25,y-14,59,25,'#141423');rect(x-25,y-15,58,4,'#58516b');
+  ctx.fillStyle='#2d2b3d';ctx.beginPath();ctx.moveTo(x-25,y-15);ctx.lineTo(x+21,y-38);ctx.lineTo(x+35,y-30);ctx.lineTo(x+34,y-12);ctx.closePath();ctx.fill();
+  line(x-25,y-15,x+21,y-38,'#b4a2a3',2);line(x+23,y-35,x+24,y-13,'#8b7b85');
+  rect(x-25,y-1,36,9,'#eae5d1');for(let i=0;i<9;i++){rect(x-25+i*4,y-1,1,9,'#6c6476');if(i%3!==2)rect(x-23+i*4,y-2,2,5,'#191a27');}
+  rect(x-21,y+11,4,15,'#252537');rect(x+26,y+11,4,15,'#252537');
+  rect(x-11,y+20,14,4,'#725b70');rect(x-8,y+24,3,6,'#34283c');rect(x,y+24,3,6,'#34283c');
+  rect(x-11,y+2,14,17,'#202437');rect(x-7,y+3,6,9,'#eae6d5');rect(x-5,y+5,3,3,'#4a3e57');
+  rect(x-11,y-10,13,13,'#f0c49f');rect(x-11,y-13,13,6,'#c5b7a5');
+  rect(x-4,y-5,2,2,'#2f3445');
+  line(x-10,y+6,x-16,y+1,'#f0c49f',2);line(x+1,y+6,x+6,y+(Math.floor(state.time*7)%3)-1,'#f0c49f',2);
+  for(let i=0;i<4;i++){const t=(state.time*.7+i/4)%1;ctx.globalAlpha=1-t;txt(i%2?'♫':'♪',x+23+i*10+Math.sin(t*5)*3,y-32-t*34,'#ffe0a2',11,'center',true);}
+  ctx.globalAlpha=1;label('CHRIS',x-3,y+32,'#ffe4a2');
+}
 function drawHonza(){
   const {x,y}=POS.honza;
   ellipse(x,y+19,19,4,'#111526');
@@ -148,24 +196,24 @@ function drawGraph(g,x,y,r,color,angle=0,fade=1){
   ctx.globalAlpha=1;
 }
 function drawEnemy(e){
-  const {x,y}=e,rad=e.radius,c=e.flash>0?'#fff5cd':colours[e.kind],bob=Math.sin(state.time*4+e.id)*1.5;
+  const {x,y}=e,rad=e.radius,c=e.flash>0?'#fff5cd':state.ideaTime>0&&e.insight?'#f8dc91':colours[e.kind],bob=Math.sin(state.time*4+e.id)*1.5;
   ellipse(x,y+rad*.7,rad*.85,4,'#151727');
   ctx.strokeStyle=e.kind==='paired'?'#946bb4':e.kind==='sub'?'#997450':'#72495d';ctx.lineWidth=1;
   ctx.beginPath();ctx.arc(x,y+bob,rad+2,0,Math.PI*2);ctx.stroke();
   if(e.kind==='paired'){
     drawGraph(e.graph,x-8,y+bob,rad*.55,c,e.spin);drawGraph(e.partner,x+9,y+bob,rad*.55,'#a7d7fd',-e.spin,.95);
     line(x-5,y+bob,x+5,y+bob,'#fff0b2',2);
-  }else drawGraph(e.graph,x,y+bob,rad*.82,c,e.spin*.25);
+  }else drawGraph(e.graph,x,y+bob,rad*.82,c,state.ideaTime>0?0:e.spin*.25);
   if(e.kind!=='paired'){
     const left=clamp(1-e.age/e.splitAfter,0,1);
     rect(x-rad*.7,y-rad-6,rad*1.4,2,'#57435c');rect(x-rad*.7,y-rad-6,rad*1.4*left,2,left<.3?'#ffc36d':c);
   }
   if(e.maxHp>1)for(let i=0;i<e.maxHp;i++)rect(x-(e.maxHp*5)/2+i*5,y+rad+3,3,2,i<e.hp?c:'#57475e');
   // Labels remain short and legible, with a more detailed hover in the UI text.
-  if(e.kind==='primary'||state.enemies.length<12)label(e.boss?'REFEREE 2':e.kind==='paired'?'SRG PAIR':e.kind==='sub'?'SUB':e.graph.name,x,y+rad+11,c);
+  if(e.kind==='primary'||state.enemies.length<12)label(e.boss?'REFEREE 2':e.kind==='paired'?'SRG PAIR':e.insight==='switch'?'SWITCHED':e.insight==='complement'?'COMPLEMENT':e.insight==='local'?'SUBSTRUCTURE':e.kind==='sub'?'SUB':e.graph.name,x,y+rad+11,c);
 }
 function drawPlayer(){
-  const p=state.player;
+  const p=state.player,reach=p.reach+(state.ideaTime>0&&state.idea==='complement'?12:0);
   ellipse(p.x,p.y+12,13,4,'#0e1326');
   if(p.dashTime>0&&!reduced){for(let i=1;i<=3;i++){ctx.globalAlpha=.32/i;pixelSprite(heroSprite,heroPalette,p.x-12-p.vx*8*i,p.y-17-p.vy*8*i,2,p.facingX<0);}ctx.globalAlpha=1;}
   if(p.invulnerable>0&&Math.floor(p.invulnerable*12)%2&&!reduced)ctx.globalAlpha=.5;
@@ -173,8 +221,8 @@ function drawPlayer(){
   let angle=Math.atan2(p.facingY,p.facingX);
   if(p.attackFlash>0){
     const t=1-p.attackFlash/.20;angle+=(-1+2*t)*1.30;
-    ctx.fillStyle='#ffde9235';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,p.reach,Math.atan2(p.facingY,p.facingX)-p.arc,Math.atan2(p.facingY,p.facingX)+p.arc);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='#fff0bb';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,p.reach-3,angle-.48,angle+.48);ctx.stroke();
+    ctx.fillStyle='#ffde9235';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.arc(p.x,p.y,reach,Math.atan2(p.facingY,p.facingX)-p.arc,Math.atan2(p.facingY,p.facingX)+p.arc);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#fff0bb';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,reach-3,angle-.48,angle+.48);ctx.stroke();
   }
   ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));ctx.rotate(angle);
   rect(6,-1,19,3,'#865d48');rect(6,-1,19,1,'#e6ac73');rect(22,-6,9,12,'#323851');rect(24,-7,7,14,'#aebccc');rect(29,-7,3,14,'#eef2dc');rect(23,-2,3,4,'#ffe3a3');ctx.restore();
@@ -202,6 +250,12 @@ function effects(events){
     }
     if(e.type==='assist'){beams.push({...e,life:.22});addParticles(e.tx,e.ty,'#e1ffad',6);}
     if(e.type==='hurt'&&!reduced)shake=.18;
+    if(e.type==='idea'){
+      addParticles(e.x,e.y,'#ffe6a1',24);
+      announce('Peter has a radical idea: '+e.name+'.');
+    }
+    if(e.type==='recital'){addParticles(e.x,e.y,'#ffdda0',8);announce('Guest appearance: Chris is playing a piano recital. The swarm is calming down.');}
+    if(e.type==='recitalEnd')announce('Chris has finished the recital. Back to the seminar.');
     if(e.type==='wake')announce('DBW awake. He is helping Sofia.');
     if(e.type==='bonk')announce('Honza and both producers are sleeping.');
     if(e.type==='split')announce('A counterexample has split into subconstituents.');
@@ -219,7 +273,7 @@ function updateVisual(dt){
 }
 function draw(){
   ctx.save();if(shake>0)ctx.translate(Math.round(Math.sin(frame*4)*2),Math.round(Math.cos(frame*3)*2));
-  drawRoom();drawDBW();drawMascot(POS.reh.x,POS.reh.y,false,state.nap>0);drawMascot(POS.little.x,POS.little.y,true,state.nap>0);drawHonza();
+  drawRoom();drawDBW();drawMascot(POS.reh.x,POS.reh.y,false,state.nap>0);drawMascot(POS.little.x,POS.little.y,true,state.nap>0);drawPeter();drawHonza();drawChris();
   for(const q of state.pickups)drawPickup(q);
   for(const e of state.enemies)drawEnemy(e);
   for(const b of beams){ctx.globalAlpha=Math.min(1,b.life*5);line(b.x,b.y,b.tx,b.ty,'#a7f8c5',2);ctx.globalAlpha=1;}
@@ -234,7 +288,7 @@ function draw(){
   ctx.restore();
 }
 function updateHUD(force=false){
-  const p=state.player,k=[state.wave,state.integrity,state.score,best,state.combo,Math.ceil(state.dbwAwake),Math.ceil(state.nap),Math.round(p.dashCooldown*10),Math.round(state.comboTime*10)].join('/');
+  const p=state.player,k=[state.wave,state.integrity,state.score,best,state.combo,Math.ceil(state.dbwAwake),Math.ceil(state.nap),Math.ceil(state.ideaTime),Math.ceil(state.peterCooldown),Math.ceil(state.recital),Math.round(p.dashCooldown*10),Math.round(state.comboTime*10)].join('/');
   if(!force&&lastHUD===k)return;lastHUD=k;
   $('wave').textContent=String(Math.max(1,state.wave)).padStart(2,'0');
   $('score').textContent=scoreFormat(state.score);$('best').textContent=scoreFormat(best);
@@ -246,6 +300,12 @@ function updateHUD(force=false){
   $('rehState').textContent=state.nap>0?'napping '+Math.ceil(state.nap)+'s':state.remaining>0?'plotting':'out of ideas';
   $('rehDot').className='status-dot'+(state.nap<=0&&state.remaining>0?' danger':'');
   $('rehBar').style.width=state.nap>0?100*state.nap/p.napLength+'%':'0%';
+  $('peterState').textContent=state.ideaTime>0?'idea '+Math.ceil(state.ideaTime)+'s':state.peterCooldown>0?'zzz '+Math.ceil(state.peterCooldown)+'s':'wake for idea';
+  $('peterDot').className='status-dot'+(state.ideaTime>0?' golden':state.peterCooldown===0?' ready':'');
+  $('peterBar').style.width=(state.ideaTime>0?100*state.ideaTime/8:100*(1-state.peterCooldown/36))+'%';
+  $('chrisState').textContent=state.recital>0?'recital '+Math.ceil(state.recital)+'s':'on tour';
+  $('chrisDot').className='status-dot'+(state.recital>0?' golden':'');
+  $('chrisBar').style.width=100*state.recital/12+'%';
   $('dashState').textContent=p.dashCooldown>0?p.dashCooldown.toFixed(1)+'s':'ready';
   $('dashBar').style.width=100*(1-p.dashCooldown/1.55)+'%';
 }
@@ -253,7 +313,7 @@ function button(text,fn,cls='primary'){
   const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.addEventListener('click',fn);return b;
 }
 function element(tag,text,cls=''){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;}
-function resetInput(){keys.clear();held.clear();pointerAttack=false;interact=false;document.querySelectorAll('[data-hold].held').forEach(e=>e.classList.remove('held'));}
+function resetInput(){keys.clear();held.clear();pointerAttack=false;interact=false;attackPressed=false;dashPressed=false;document.querySelectorAll('[data-hold].held').forEach(e=>e.classList.remove('held'));}
 function showPhase(){
   if(displayPhase===state.phase)return;displayPhase=state.phase;canvas.dataset.phase=state.phase;canvas.dataset.mode=state.practice?'practice':'normal';
   const phase=state.phase,overlay=$('overlay'),card=$('overlayCard');
@@ -298,36 +358,39 @@ const movement={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'l
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   // Buttons keep their ordinary keyboard activation while in an overlay.
-  if(state.phase==='playing'&&movement[e.code]){e.preventDefault();keys.add(movement[e.code]);}
+  if(state.phase==='playing'&&movement[e.code]){
+    if(e.target instanceof HTMLButtonElement&&e.code==='Space')return;
+    e.preventDefault();keys.add(e.code);if(!e.repeat){if(movement[e.code]==='dash')dashPressed=true;if(movement[e.code]==='attack')attackPressed=true;}
+  }
   if(state.phase==='playing'&&e.code==='KeyE'&&!e.repeat){e.preventDefault();interact=true;}
   if(['KeyP','Escape'].includes(e.code)&&!e.repeat&&['playing','paused'].includes(state.phase)){e.preventDefault();togglePause();}
   if(e.code==='KeyM'&&!e.repeat){e.preventDefault();soundChoice=true;void toggleSound();}
 });
-window.addEventListener('keyup',e=>{if(movement[e.code])keys.delete(movement[e.code]);});
+window.addEventListener('keyup',e=>{if(movement[e.code])keys.delete(e.code);});
 window.addEventListener('blur',()=>{resetInput();if(state.phase==='playing')togglePause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.phase==='playing')togglePause();});
 for(const b of document.querySelectorAll('[data-hold]')){
   function release(e){held.delete(e.pointerId);if(![...held.values()].includes(b.dataset.hold))b.classList.remove('held');}
-  b.addEventListener('pointerdown',e=>{e.preventDefault();if(state.phase!=='playing')return;b.setPointerCapture(e.pointerId);held.set(e.pointerId,b.dataset.hold);b.classList.add('held');});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(state.phase!=='playing')return;b.setPointerCapture(e.pointerId);held.set(e.pointerId,b.dataset.hold);b.classList.add('held');if(b.dataset.hold==='dash')dashPressed=true;if(b.dataset.hold==='attack')attackPressed=true;});
   for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,release);
-  b.addEventListener('keydown',e=>{if(['Space','Enter'].includes(e.code)){e.preventDefault();held.set('keyboard-'+b.dataset.hold,b.dataset.hold);b.classList.add('held');}});
+  b.addEventListener('keydown',e=>{if(['Space','Enter'].includes(e.code)){e.preventDefault();held.set('keyboard-'+b.dataset.hold,b.dataset.hold);b.classList.add('held');if(!e.repeat){if(b.dataset.hold==='dash')dashPressed=true;if(b.dataset.hold==='attack')attackPressed=true;}}});
   b.addEventListener('keyup',e=>{if(['Space','Enter'].includes(e.code)){e.preventDefault();held.delete('keyboard-'+b.dataset.hold);b.classList.remove('held');}});
 }
 document.querySelector('[data-action="interact"]').addEventListener('click',()=>{interact=true;});
 function cursor(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*WIDTH/r.width,y:(e.clientY-r.top)*HEIGHT/r.height};}
 canvas.addEventListener('pointermove',e=>{aim=cursor(e);});
-canvas.addEventListener('pointerdown',e=>{if(state.phase!=='playing')return;e.preventDefault();canvas.setPointerCapture(e.pointerId);aim=cursor(e);pointerAttack=true;});
+canvas.addEventListener('pointerdown',e=>{if(state.phase!=='playing')return;e.preventDefault();canvas.setPointerCapture(e.pointerId);aim=cursor(e);pointerAttack=true;attackPressed=true;});
 for(const n of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(n,()=>{pointerAttack=false;});
 function loop(now){
   const dt=clamp((now-lastTime)/1000,0,.05);lastTime=now;frame++;
-  const active=x=>keys.has(x)||[...held.values()].includes(x);
+  const active=x=>[...keys].some(k=>movement[k]===x)||[...held.values()].includes(x);
   if(state.phase==='playing'){
     const x=Number(active('right'))-Number(active('left')),y=Number(active('down'))-Number(active('up'));
-    step(state,dt,{x,y,attack:active('attack')||pointerAttack,dash:active('dash'),interact,aim:pointerAttack?aim:null});interact=false;
+    step(state,dt,{x,y,attack:active('attack')||pointerAttack||attackPressed,dash:active('dash')||dashPressed,interact,aim:pointerAttack||attackPressed?aim:null});interact=false;attackPressed=false;dashPressed=false;
   }
-  effects(drainEvents(state));updateVisual(dt);showPhase();updateHUD();sound.tick();draw();
+  sound.setRecital(state.recital>0);effects(drainEvents(state));updateVisual(dt);showPhase();updateHUD();sound.tick();draw();
   // Read-only geometry attributes support accessibility and browser regressions.
-  canvas.dataset.x=state.player.x.toFixed(2);canvas.dataset.y=state.player.y.toFixed(2);canvas.dataset.enemies=String(state.enemies.length);requestAnimationFrame(loop);
+  canvas.dataset.x=state.player.x.toFixed(2);canvas.dataset.y=state.player.y.toFixed(2);canvas.dataset.enemies=String(state.enemies.length);canvas.dataset.idea=state.idea||'';canvas.dataset.recital=String(state.recital>0);canvas.dataset.music=state.recital>0?'piano':'chiptune';requestAnimationFrame(loop);
 }
 window.addEventListener('pagehide',saveBest);
 updateHUD(true);showPhase();draw();requestAnimationFrame(loop);

@@ -57,7 +57,21 @@ export function subconstituents(g,pivot=0){
   const N=g.neighbours[pivot],D=Array.from({length:g.n},(_,i)=>i).filter(i=>i!==pivot&&!N.includes(i));
   return [inducedGraph(g,N,'1st subconstituent'),inducedGraph(g,D,'2nd subconstituent')].filter(g=>g.n>0);
 }
-export const POS={dbw:{x:52,y:53},honza:{x:428,y:53},reh:{x:165,y:36},little:{x:315,y:36}};
+// Genuine graph operations. They illustrate Peter's fictional breakthroughs,
+// not the assertion that these operations preserve EPPA occupancy.
+export function complementGraph(g){
+  return graph('Complement of '+g.name,g.n,(a,b)=>!g.neighbours[a].includes(b),g.points);
+}
+export function switchAtVertex(g,pivot=0){
+  const N=new Set(g.neighbours[pivot]);
+  return graph('Switched '+g.name,g.n,(a,b)=>g.neighbours[a].includes(b)!==(N.has(a)!==N.has(b)),g.points);
+}
+export const IDEAS=[
+  {id:'switch',name:'Seidel switching',line:'PETER: SWITCH THE POINT OF VIEW!',description:'Switch at a vertex. The graph changes, and its evolution freezes.'},
+  {id:'complement',name:'Look at the complement',line:'PETER: WHAT ABOUT THE COMPLEMENT?',description:'Turn edges into nonedges. Weaker graphs and a longer axe reach.'},
+  {id:'local',name:'A beautiful local structure',line:'PETER: LOOK AT THE SUBCONSTITUENTS!',description:'Focus on an actual induced subconstituent; dissolve SRG partnerships.'}
+];
+export const POS={dbw:{x:52,y:53},honza:{x:428,y:53},reh:{x:165,y:36},little:{x:315,y:36},peter:{x:240,y:61},chris:{x:60,y:238}};
 export const UPGRADES=[
   {id:'axe',name:'Axiom of choice',description:'Wider axe sweep, +10% reach.'},
   {id:'power',name:'Stronger induction',description:'+1 axe damage (up to 3).'},
@@ -80,6 +94,7 @@ function chooseUpgradeOptions(s){
 export function createGame(seed=1,{practice=false}={}){
   return {seed:seed>>>0,practice:!!practice,phase:'ready',wave:0,time:0,waveTime:0,score:0,cleared:0,serial:0,
     integrity:5,maxIntegrity:5,combo:0,bestCombo:0,comboTime:0,dbwAwake:0,dbwAssist:0,nap:0,bonkCooldown:0,
+    idea:null,ideaTime:0,ideaIndex:0,peterCooldown:0,ideasFound:0,recital:0,recitalCountdown:12,recitals:0,
     spawnTimer:0,remaining:0,producer:0,enemies:[],pickups:[],events:[],upgradeOptions:[],
     player:{x:WIDTH/2,y:HEIGHT-54,vx:0,vy:-1,facingX:0,facingY:-1,attackCooldown:0,attackFlash:0,dashCooldown:0,dashTime:0,invulnerable:0,
       speed:112,reach:43,arc:1.55,damage:1,coffee:16,napLength:8}};
@@ -93,6 +108,8 @@ function beginWave(s){
   s.integrity=Math.min(s.maxIntegrity,s.integrity+(s.wave>1?1:0));
   s.player.x=WIDTH/2;s.player.y=HEIGHT-54;s.player.invulnerable=1.5;s.player.dashTime=0;
   s.nap=0;s.bonkCooldown=0;s.dbwAssist=1;
+  // Peter's cooldown and Chris's recital clock persist across waves.
+  s.idea=null;s.ideaTime=0;
   const first=Math.min(2+s.wave,5);
   for(let i=0;i<first;i++){const x=105+rand(s)*(WIDTH-210),y=112+rand(s)*43;
     if(s.wave%5===0&&i===0){
@@ -145,6 +162,48 @@ export function wakeDBW(s){
   s.dbwAwake=s.player.coffee;s.dbwAssist=.4;
   award(s,75);event(s,'wake',{x:POS.dbw.x,y:POS.dbw.y});say(s,'DBW: trivial!',POS.dbw.x,POS.dbw.y+26,'#a9ffbb');return true;
 }
+export function wakePeter(s){
+  if(s.phase!=='playing'||distance(s.player,POS.peter)>38)return false;
+  if(s.peterCooldown>0){say(s,'PETER: … Zzz',POS.peter.x,POS.peter.y+27,'#c7c0e8');return false;}
+  const idea=IDEAS[s.ideaIndex++%IDEAS.length];
+  s.idea=idea.id;s.ideaTime=8;s.peterCooldown=36;s.ideasFound++;
+  award(s,150);
+  for(const e of s.enemies){
+    if(idea.id==='switch'){
+      e.graph=switchAtVertex(e.graph);
+      e.age*=.40;
+      e.insight='switch';
+    }else if(idea.id==='complement'){
+      e.graph=complementGraph(e.graph);e.hp=Math.max(1,e.hp-1);e.insight='complement';
+    }else{
+      const children=subconstituents(e.graph);
+      if(children.length)e.graph=children.reduce((a,b)=>a.n>=b.n?a:b);
+      if(e.kind==='paired'){delete e.partner;e.kind='sub';e.maxHp=1;e.hp=1;e.radius=12;e.speed=34;e.splitAfter=9;}
+      if(!e.boss){e.hp=Math.min(e.hp,1);e.radius=Math.min(e.radius,16);}
+      e.age=0;e.insight='local';
+    }
+    e.flash=.25;
+  }
+  event(s,'idea',{id:idea.id,name:idea.name,x:POS.peter.x,y:POS.peter.y});
+  say(s,idea.line,WIDTH/2,104,'#ffe6a1');
+  return true;
+}
+function interactWithResearcher(s){
+  const target=[['dbw',wakeDBW],['peter',wakePeter]].sort((a,b)=>distance(s.player,POS[a[0]])-distance(s.player,POS[b[0]]))[0];
+  return target[1](s);
+}
+function tickRecital(s,dt){
+  if(s.recital>0){
+    s.recital=Math.max(0,s.recital-dt);
+    if(!s.recital){s.recitalCountdown=45+rand(s)*12;event(s,'recitalEnd');}
+  }else{
+    s.recitalCountdown=Math.max(0,s.recitalCountdown-dt);
+    if(!s.recitalCountdown){
+      s.recital=12;s.recitals++;event(s,'recital',{x:POS.chris.x,y:POS.chris.y});
+      say(s,'CHRIS: A LITTLE CHAMBER MUSIC',WIDTH/2,HEIGHT-66,'#f8dda4');
+    }
+  }
+}
 function bonkHonza(s){
   if(s.nap>0||s.bonkCooldown>0)return false;
   s.nap=s.player.napLength;s.bonkCooldown=s.nap+2;award(s,120);
@@ -153,16 +212,17 @@ function bonkHonza(s){
 function attack(s){
   const p=s.player;if(p.attackCooldown>0)return;
   p.attackCooldown=.34;p.attackFlash=.20;
+  const reach=p.reach+(s.ideaTime>0&&s.idea==='complement'?12:0);
   // Snap the axe toward the nearest in-range target. Movement still
   // controls facing when nothing is in reach; touch and keyboard play alike.
   const targets=[...s.enemies];
   if(s.nap<=0&&s.bonkCooldown<=0)targets.push({...POS.honza,radius:14,honza:true});
-  const nearest=targets.filter(e=>distance(p,e)<=p.reach+(e.radius||12)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
+  const nearest=targets.filter(e=>distance(p,e)<=reach+(e.radius||12)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
   if(nearest){const dx=nearest.x-p.x,dy=nearest.y-p.y,d=Math.hypot(dx,dy)||1;p.facingX=dx/d;p.facingY=dy/d;}
   event(s,'swing',{x:p.x,y:p.y});
   function inArc(e){
     const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
-    return d<=p.reach+(e.radius||12)&&(d<16||(dx*p.facingX+dy*p.facingY)/Math.max(1,d)>Math.cos(p.arc));
+    return d<=reach+(e.radius||12)&&(d<16||(dx*p.facingX+dy*p.facingY)/Math.max(1,d)>Math.cos(p.arc));
   }
   for(const e of [...s.enemies])if(inArc(e))hit(s,e,p.damage);
   if(inArc({...POS.honza,radius:14}))bonkHonza(s);
@@ -208,7 +268,9 @@ export function step(s,dt,input={}){
   if(s.phase!=='playing')return;
   dt=clamp(Number.isFinite(dt)?dt:0,0,.05);
   s.time+=dt;s.waveTime+=dt;
-  for(const k of ['dbwAwake','dbwAssist','nap','bonkCooldown','comboTime'])s[k]=Math.max(0,s[k]-dt);
+  for(const k of ['dbwAwake','dbwAssist','nap','bonkCooldown','comboTime','ideaTime','peterCooldown'])s[k]=Math.max(0,s[k]-dt);
+  if(!s.ideaTime)s.idea=null;
+  tickRecital(s,dt);
   if(!s.comboTime)s.combo=0;
   const p=s.player;
   for(const k of ['attackCooldown','attackFlash','dashCooldown','dashTime','invulnerable'])p[k]=Math.max(0,p[k]-dt);
@@ -226,14 +288,14 @@ export function step(s,dt,input={}){
   if(p.dashTime>0){mx=p.vx;my=p.vy;}
   const speed=p.dashTime>0?310:p.speed;
   p.x=clamp(p.x+mx*speed*dt,13,WIDTH-13);p.y=clamp(p.y+my*speed*dt,25,HEIGHT-13);
-  if(input.interact)wakeDBW(s);
+  if(input.interact)interactWithResearcher(s);
   if(input.attack)attack(s);
   if(s.dbwAwake>0&&s.dbwAssist===0&&s.enemies.length){
     const e=[...s.enemies].sort((a,b)=>distance(POS.dbw,a)-distance(POS.dbw,b))[0];
     s.dbwAssist=3.1;event(s,'assist',{x:POS.dbw.x,y:POS.dbw.y,tx:e.x,ty:e.y});hit(s,e,1,true);
   }
   if(s.remaining>0&&s.nap<=0){
-    s.spawnTimer-=dt;
+    s.spawnTimer-=dt*(s.recital>0?.6:1);
     if(s.spawnTimer<=0&&s.enemies.length<MAX_ENEMIES){
       const source=s.producer++%2?POS.little:POS.reh;
       const e=spawnPrimary(s,source.x+(rand(s)-.5)*28,source.y+30);
@@ -243,10 +305,12 @@ export function step(s,dt,input={}){
   for(const e of [...s.enemies]){
     if(s.phase!=='playing')break;
     if(!s.enemies.includes(e))continue;
-    e.age+=dt;e.flash=Math.max(0,e.flash-dt);e.spin+=dt*.32;
+    // Classical interludes slow the multiplication clock; switching
+    // temporarily stops it altogether. Timers resume normally afterwards.
+    e.age+=dt*(s.idea==='switch'&&s.ideaTime>0?0:s.recital>0?.35:1);e.flash=Math.max(0,e.flash-dt);e.spin+=dt*(s.recital>0?.16:.32);
     if(e.age>=e.splitAfter){evolve(s,e);if(!s.enemies.includes(e))continue;}
     const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;
-    const slow=s.dbwAwake>0?.83:1;
+    const slow=(s.dbwAwake>0?.83:1)*(s.recital>0?.58:1)*(s.ideaTime>0?.72:1);
     e.x=clamp(e.x+(dx/d*e.speed*slow+e.knockX)*dt,17,WIDTH-17);
     e.y=clamp(e.y+(dy/d*e.speed*slow+e.knockY)*dt,28,HEIGHT-15);
     e.knockX*=Math.exp(-8*dt);e.knockY*=Math.exp(-8*dt);

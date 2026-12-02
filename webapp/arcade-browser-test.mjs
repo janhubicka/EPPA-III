@@ -34,6 +34,11 @@ try{
   await page.keyboard.press('e');
   await page.waitForFunction(()=>document.querySelector('#dbwState').textContent.startsWith('awake'));
   assert(Number(await page.locator('#score').innerText())>=75);
+  // Peter's central desk is reachable with the same interaction key.
+  await move('ArrowRight','x',['gt',226],6000);
+  await page.keyboard.press('e');
+  await page.waitForFunction(()=>document.querySelector('#game').dataset.idea==='switch');
+  assert((await page.locator('#peterState').innerText()).startsWith('idea'));
   await move('ArrowRight','x',['gt',400],6000);
   await page.keyboard.down('Space');
   try{await page.waitForFunction(()=>document.querySelector('#rehState').textContent.startsWith('napping'),{},{timeout:5000});}finally{await page.keyboard.up('Space');}
@@ -42,7 +47,17 @@ try{
   const position=await canvas.getAttribute('data-x');await page.keyboard.down('ArrowLeft');await page.waitForTimeout(200);await page.keyboard.up('ArrowLeft');
   assert.equal(await canvas.getAttribute('data-x'),position,'paused game moved');
   await page.keyboard.press('Escape');await page.waitForFunction(()=>document.querySelector('#game').dataset.phase==='playing');
-  await page.keyboard.press('Shift');await page.waitForFunction(()=>document.querySelector('#dashState').textContent!=='ready');
+  await page.keyboard.press('Shift');await page.waitForFunction(()=>document.querySelector('#dashState').textContent!=='ready',null,{timeout:4000});
+  // First guest appearance after 12 seconds of active game time.
+  // Restart is not necessary: the recital clock pauses in overlays and
+  // resumes as Sofia continues. Keep playing without attacks if possible.
+  if(await canvas.getAttribute('data-recital')!=='true'){
+    // A wave may already be finished; start a fresh practice run if so.
+    if(await canvas.getAttribute('data-phase')==='upgrade')await page.locator('[data-upgrade]').first().click();
+    await page.waitForFunction(()=>document.querySelector('#game').dataset.recital==='true',null,{timeout:18000});
+  }
+  assert.equal(await canvas.getAttribute('data-music'),'piano');
+  assert((await page.locator('#chrisState').innerText()).startsWith('recital'));
   assert.equal(await page.locator('#hearts').getAttribute('aria-label'),'5 of 5 hearts');
   assert.equal(await page.evaluate(()=>localStorage.getItem('eppa-sofia-arcade-best-v1')),'1234','practice must not overwrite normal high score');
   // Captured game view shows the actual sprites, readable HUD and active scene.
@@ -66,5 +81,5 @@ try{
   await mobile.screenshot({path:'arcade-test-output/mobile.png',fullPage:true});
   assert.deepEqual(mobileErrors,[]);
   await mobile.close();
-  console.log('ARCADE_CHROMIUM: secret entrance, local best, actual canvas, synthesized audio toggle, keyboard wake/bonk/dash, pause, practice isolation, mobile controls, no census fetches passed');
+  console.log('ARCADE_CHROMIUM: secret entrance, local best, actual canvas, synthesized audio toggle, keyboard DBW/Peter wake, Chris recital, bonk, short dash, pause, practice isolation, mobile controls, no census fetches passed');
 }finally{await browser.close();}
