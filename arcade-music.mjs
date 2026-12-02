@@ -82,6 +82,8 @@ export class ArcadeMusic{
   }
   sfx(e){
     if(!this.ctx||this.muted||!this.active||this.ctx.state!=='running')return;
+    // Preserve the character of Chris's piano concert.
+    if(this.recital&&['swing','hit','kill','dash','wake','idea'].includes(e.type))return;
     const t=this.ctx.currentTime;
     const note=(m,d=.10,end=null,delay=0,v=.14)=>this.tone(m,t+delay,d,'square',v,this.effects,end);
     switch(e.type){
@@ -94,6 +96,10 @@ export class ArcadeMusic{
       case 'pair':note(40,.18,29);note(47,.15,null,.09);break;
       case 'wake':case 'pickup': [60,64,67,72].forEach((m,i)=>note(m,.09,null,i*.055,.13));break;
       case 'idea':[72,79,84,91].forEach((m,i)=>note(m,.18,null,i*.07,.10));break;
+      case 'beerStop':[67,72,76].forEach((m,i)=>note(m,.09,null,i*.045,.1));break;
+      case 'beerSpawn':note(55,.15,67);break;
+      case 'overtime':note(48,.15,72);note(76,.12,null,.12);break;
+      case 'hangover':note(57,.23,33);break;
       case 'recital':case 'recitalEnd':break;
       case 'bonk':note(46,.13,28);note(38,.14,24,.09);break;
       case 'clear':[72,76,79,84,88].forEach((m,i)=>note(m,.15,null,i*.085,.15));break;

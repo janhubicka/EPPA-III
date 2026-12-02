@@ -1,5 +1,5 @@
-import {WIDTH,HEIGHT,POS,UPGRADES,IDEAS,createGame,startGame,step,applyUpgrade,setPaused,drainEvents,clamp} from './arcade-model.mjs?v=2';
-import {ArcadeMusic} from './arcade-music.mjs?v=2';
+import {WIDTH,HEIGHT,POS,UPGRADES,IDEAS,createGame,startGame,step,applyUpgrade,setPaused,drainEvents,clamp} from './arcade-model.mjs?v=3';
+import {ArcadeMusic} from './arcade-music.mjs?v=3';
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
@@ -139,8 +139,8 @@ function drawDBW(){
   if(awake){rect(x-6,y-3,2,2,'#1e2133');rect(x+4,y-3,2,2,'#1e2133');rect(x-3,y+3,6,1,'#a26561');}
   else{rect(x-6,y-3,4,1,'#32283e');rect(x+3,y-3,4,1,'#32283e');txt('Z z z',x+22,y-16-Math.sin(state.time*3)*3,'#b3a5db',10,'center',true);}
   rect(x-14,y+9,13,5,'#b6b68e');rect(x-13,y+8,12,2,'#f3e7ae');rect(x+6,y+5,9,10,'#d5a26b');rect(x+8,y+6,5,2,'#68464b');rect(x+15,y+7,3,5,'#dfba8a');
-  label(awake?'DBW: TRIVIAL!':'DBW · Zzz',x,y+29,awake?'#93f1c8':'#c0aedc');
-  if(!awake&&Math.hypot(state.player.x-x,state.player.y-y)<48)label('E / WAKE',x,y-27,'#ffe29a');
+  label(awake?'DBW: TRIVIAL!':state.hangover>0?'DBW · HANGOVER':'DBW · Zzz',x,y+29,awake?'#93f1c8':state.hangover>0?'#ffc18a':'#c0aedc');
+  if(!awake&&Math.hypot(state.player.x-x,state.player.y-y)<48)label(state.hangover>0?'NEEDS COFFEE':'E / WAKE',x,y-27,'#ffe29a');
 }
 function drawPeter(){
   const {x,y}=POS.peter,awake=state.ideaTime>0,ready=state.peterCooldown===0;
@@ -184,7 +184,8 @@ function drawHonza(){
     pixelSprite(honzaSprite,honzaP,x-12,y-15,2);
     rect(x-23,y,13,17,'#e1d6b1');rect(x-21,y+3,9,1,'#766781');rect(x-21,y+6,8,1,'#766781');rect(x-21,y+9,7,1,'#766781');
   }
-  label(state.nap>0?'HONZA · NAP':'HONZA · “ONE MORE”',x,y+28,state.nap>0?'#c2afdc':'#ffe19b');
+  label(state.nap>0?'HONZA · NAP':state.overtime>0?'HONZA · OVERTIME!':'HONZA · “ONE MORE”',x,y+28,state.nap>0?'#c2afdc':state.overtime>0?'#ffa06e':'#ffe19b');
+  if(state.overtime>0)for(let i=0;i<3;i++)star(x-15+i*15,y-24,'#ffd187',2);
 }
 function drawGraph(g,x,y,r,color,angle=0,fade=1){
   const cs=Math.cos(angle),sn=Math.sin(angle);
@@ -196,7 +197,7 @@ function drawGraph(g,x,y,r,color,angle=0,fade=1){
   ctx.globalAlpha=1;
 }
 function drawEnemy(e){
-  const {x,y}=e,rad=e.radius,c=e.flash>0?'#fff5cd':state.ideaTime>0&&e.insight?'#f8dc91':colours[e.kind],bob=Math.sin(state.time*4+e.id)*1.5;
+  const {x,y}=e,rad=e.radius,c=e.flash>0?'#fff5cd':state.recital>0?'#b9ecd9':state.ideaTime>0&&e.insight?'#f8dc91':colours[e.kind],bob=Math.sin(state.time*4+e.id)*1.5;
   ellipse(x,y+rad*.7,rad*.85,4,'#151727');
   ctx.strokeStyle=e.kind==='paired'?'#946bb4':e.kind==='sub'?'#997450':'#72495d';ctx.lineWidth=1;
   ctx.beginPath();ctx.arc(x,y+bob,rad+2,0,Math.PI*2);ctx.stroke();
@@ -228,6 +229,15 @@ function drawPlayer(){
   rect(6,-1,19,3,'#865d48');rect(6,-1,19,1,'#e6ac73');rect(22,-6,9,12,'#323851');rect(24,-7,7,14,'#aebccc');rect(29,-7,3,14,'#eef2dc');rect(23,-2,3,4,'#ffe3a3');ctx.restore();
   label('SOFIA',p.x,p.y+21,'#b0f4dc');
 }
+function drawBeer(b){
+  const x=b.x,y=b.y+Math.sin(state.time*7)*1.6,to=POS[b.target],dx=to.x-x,dy=to.y-y,d=Math.hypot(dx,dy)||1;
+  ctx.globalAlpha=.6;line(x+dx/d*13,y+dy/d*13,x+dx/d*27,y+dy/d*27,'#ffc86a',1);ctx.globalAlpha=1;
+  const ax=x+dx/d*27,ay=y+dy/d*27;line(ax,ay,ax-dx/d*6-dy/d*4,ay-dy/d*6+dx/d*4,'#ffd187');line(ax,ay,ax-dx/d*6+dy/d*4,ay-dy/d*6-dx/d*4,'#ffd187');
+  ellipse(x,y+9,10,3,'#151727');rect(x-9,y-9,15,17,'#503947');rect(x-7,y-7,11,13,'#dc9d38');rect(x-6,y-6,3,11,'#ffce64');
+  rect(x+5,y-6,5,10,'#b3a08d');rect(x+6,y-4,2,6,'#283044');
+  rect(x-9,y-10,15,5,'#fff0c8');rect(x-7,y-12,5,3,'#fff5df');rect(x+1,y-11,4,3,'#fff5df');
+  label('BEER → '+b.target.toUpperCase(),x,y+17,'#ffd187');
+}
 function drawPickup(q){
   const y=q.y+Math.sin(state.time*5+q.id)*2;
   rect(q.x-6,y-5,12,10,'#1a1b30');
@@ -243,6 +253,18 @@ function addParticles(x,y,c,n=8){
 function effects(events){
   for(const e of events){
     sound.sfx(e);
+    if(e.type==='kill'&&e.ref&&e.text){
+      $('proofRef').textContent=e.ref;$('proofRef').href=e.href;
+      $('proofQuip').textContent=e.text;
+      $('proofLog').dataset.count=String(state.cleared);
+    }
+    if(['beerStop','overtime','hangover','beerSpawn'].includes(e.type)){
+      addParticles(e.x,e.y,e.type==='beerStop'?'#ffde8a':'#d99d63',9);
+      if(e.type==='beerStop')announce('Beer intercepted! Both researchers remain safe.');
+      if(e.type==='overtime')announce('Honza got a beer. The two producers are working overtime.');
+      if(e.type==='hangover')announce('DBW has a hangover and cannot be woken normally.');
+      if(e.type==='beerSpawn')announce('Incoming beer for '+e.target+'. Intercept it with the axe.');
+    }
     if(e.type==='text'){texts.push({...e,life:1.8});if(texts.length>30)texts.shift();}
     if(['kill','split','pair','bonk','wake','hit','pickup','hurt','dash'].includes(e.type)){
       const c=e.type==='kill'?'#96f1c3':e.type==='split'?'#ffbf6a':e.type==='pair'?'#d8aaff':e.type==='hurt'?'#ff769e':e.type==='dash'?'#8bdfcd':'#ffe197';
@@ -254,7 +276,7 @@ function effects(events){
       addParticles(e.x,e.y,'#ffe6a1',24);
       announce('Peter has a radical idea: '+e.name+'.');
     }
-    if(e.type==='recital'){addParticles(e.x,e.y,'#ffdda0',8);announce('Guest appearance: Chris is playing a piano recital. The swarm is calming down.');}
+    if(e.type==='recital'){addParticles(e.x,e.y,'#ffdda0',8);announce('Chris is playing a piano recital. The graphs are peaceful; DBW and Peter wake up.');}
     if(e.type==='recitalEnd')announce('Chris has finished the recital. Back to the seminar.');
     if(e.type==='wake')announce('DBW awake. He is helping Sofia.');
     if(e.type==='bonk')announce('Honza and both producers are sleeping.');
@@ -275,6 +297,7 @@ function draw(){
   ctx.save();if(shake>0)ctx.translate(Math.round(Math.sin(frame*4)*2),Math.round(Math.cos(frame*3)*2));
   drawRoom();drawDBW();drawMascot(POS.reh.x,POS.reh.y,false,state.nap>0);drawMascot(POS.little.x,POS.little.y,true,state.nap>0);drawPeter();drawHonza();drawChris();
   for(const q of state.pickups)drawPickup(q);
+  for(const b of state.beers)drawBeer(b);
   for(const e of state.enemies)drawEnemy(e);
   for(const b of beams){ctx.globalAlpha=Math.min(1,b.life*5);line(b.x,b.y,b.tx,b.ty,'#a7f8c5',2);ctx.globalAlpha=1;}
   drawPlayer();
@@ -288,21 +311,23 @@ function draw(){
   ctx.restore();
 }
 function updateHUD(force=false){
-  const p=state.player,k=[state.wave,state.integrity,state.score,best,state.combo,Math.ceil(state.dbwAwake),Math.ceil(state.nap),Math.ceil(state.ideaTime),Math.ceil(state.peterCooldown),Math.ceil(state.recital),Math.round(p.dashCooldown*10),Math.round(state.comboTime*10)].join('/');
+  const p=state.player,k=[state.wave,state.integrity,state.score,best,state.combo,Math.ceil(state.dbwAwake),Math.ceil(state.nap),Math.ceil(state.hangover),Math.ceil(state.overtime),state.beers.map(b=>b.target).join(','),state.beerStopped,state.beerDelivered,Math.ceil(state.ideaTime),Math.ceil(state.peterCooldown),Math.ceil(state.recital),Math.round(p.dashCooldown*10),Math.round(state.comboTime*10)].join('/');
   if(!force&&lastHUD===k)return;lastHUD=k;
   $('wave').textContent=String(Math.max(1,state.wave)).padStart(2,'0');
   $('score').textContent=scoreFormat(state.score);$('best').textContent=scoreFormat(best);
   $('hearts').textContent='♥'.repeat(state.integrity)+'♡'.repeat(state.maxIntegrity-state.integrity);$('hearts').setAttribute('aria-label',state.integrity+' of '+state.maxIntegrity+' hearts');
   $('combo').textContent='×'+Math.max(1,state.combo);
   $('comboBar').style.width=100*state.comboTime/2.8+'%';
-  $('dbwState').textContent=state.dbwAwake>0?'awake '+Math.ceil(state.dbwAwake)+'s':'asleep';
-  $('dbwDot').className='status-dot'+(state.dbwAwake>0?' awake':'');$('dbwBar').style.width=clamp(100*state.dbwAwake/p.coffee,0,100)+'%';
-  $('rehState').textContent=state.nap>0?'napping '+Math.ceil(state.nap)+'s':state.remaining>0?'plotting':'out of ideas';
+  $('dbwState').textContent=state.hangover>0?'hangover '+Math.ceil(state.hangover)+'s':state.dbwAwake>0?'awake '+Math.ceil(state.dbwAwake)+'s':'asleep';
+  $('dbwDot').className='status-dot'+(state.hangover>0?' danger':state.dbwAwake>0?' awake':'');$('dbwBar').style.width=clamp(100*(state.hangover>0?state.hangover/18:state.dbwAwake/p.coffee),0,100)+'%';
+  $('rehState').textContent=state.nap>0?'napping '+Math.ceil(state.nap)+'s':state.overtime>0?'overtime '+Math.ceil(state.overtime)+'s':state.remaining>0?'plotting':'out of ideas';
   $('rehDot').className='status-dot'+(state.nap<=0&&state.remaining>0?' danger':'');
-  $('rehBar').style.width=state.nap>0?100*state.nap/p.napLength+'%':'0%';
+  $('rehBar').style.width=state.nap>0?100*state.nap/p.napLength+'%':state.overtime>0?100*state.overtime/12+'%':'0%';
+  $('beerState').textContent=state.beers.length?'Incoming → '+state.beers[0].target.toUpperCase():state.beerStopped+' intercepted';
+  $('beerState').classList.toggle('incoming',state.beers.length>0);
   $('peterState').textContent=state.ideaTime>0?'idea '+Math.ceil(state.ideaTime)+'s':state.peterCooldown>0?'zzz '+Math.ceil(state.peterCooldown)+'s':'wake for idea';
   $('peterDot').className='status-dot'+(state.ideaTime>0?' golden':state.peterCooldown===0?' ready':'');
-  $('peterBar').style.width=(state.ideaTime>0?100*state.ideaTime/8:100*(1-state.peterCooldown/36))+'%';
+  $('peterBar').style.width=(state.ideaTime>0?100*state.ideaTime/(state.recital>0?12:8):100*(1-state.peterCooldown/36))+'%';
   $('chrisState').textContent=state.recital>0?'recital '+Math.ceil(state.recital)+'s':'on tour';
   $('chrisDot').className='status-dot'+(state.recital>0?' golden':'');
   $('chrisBar').style.width=100*state.recital/12+'%';
@@ -346,6 +371,7 @@ async function toggleSound(){
 let soundChoice=false;
 function newGame(practice){
   resetInput();saveBest();state=createGame((Date.now()^Math.floor(Math.random()*4294967296))>>>0,{practice});particles=[];texts=[];beams=[];shake=0;lastHUD='';lastAnnouncement='';
+  $('proofRef').textContent='Theorem 1.2';$('proofRef').href='classification.html';$('proofQuip').textContent='The referee is sharpening her axe.';$('proofLog').dataset.count='0';
   startGame(state);if(!soundChoice){soundChoice=true;void toggleSound();}
   showPhase();updateHUD(true);
 }
@@ -390,7 +416,8 @@ function loop(now){
   }
   sound.setRecital(state.recital>0);effects(drainEvents(state));updateVisual(dt);showPhase();updateHUD();sound.tick();draw();
   // Read-only geometry attributes support accessibility and browser regressions.
-  canvas.dataset.x=state.player.x.toFixed(2);canvas.dataset.y=state.player.y.toFixed(2);canvas.dataset.enemies=String(state.enemies.length);canvas.dataset.idea=state.idea||'';canvas.dataset.recital=String(state.recital>0);canvas.dataset.music=state.recital>0?'piano':'chiptune';requestAnimationFrame(loop);
+  canvas.dataset.x=state.player.x.toFixed(2);canvas.dataset.y=state.player.y.toFixed(2);canvas.dataset.enemies=String(state.enemies.length);canvas.dataset.idea=state.idea||'';canvas.dataset.recital=String(state.recital>0);canvas.dataset.music=state.recital>0?'piano':'chiptune';
+  canvas.dataset.splits=String(state.splits);canvas.dataset.pairings=String(state.pairings);canvas.dataset.beers=String(state.beers.length);canvas.dataset.beerStopped=String(state.beerStopped);canvas.dataset.beerDelivered=String(state.beerDelivered);canvas.dataset.hangover=state.hangover.toFixed(2);canvas.dataset.overtime=state.overtime.toFixed(2);canvas.dataset.peaceful=String(state.recital>0);canvas.dataset.dbwAwake=state.dbwAwake.toFixed(2);canvas.dataset.ideas=String(state.ideasFound);requestAnimationFrame(loop);
 }
 window.addEventListener('pagehide',saveBest);
 updateHUD(true);showPhase();draw();requestAnimationFrame(loop);
