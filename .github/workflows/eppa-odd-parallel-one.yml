@@ -1,0 +1,160 @@
+name: One bounded, independently merged parallel odd-order census
+on:
+  workflow_call:
+    inputs:
+      order:
+        required: true
+        type: number
+      preflight_run:
+        required: true
+        type: number
+      preflight_head:
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-odd-order-${{ inputs.order }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait only for this order's independent source preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORDER: ${{ inputs.order }}
+          PREFLIGHT_RUN: ${{ inputs.preflight_run }}
+          PREFLIGHT_HEAD: ${{ inputs.preflight_head }}
+        run: |
+          python - <<'PY'
+          import json,os,subprocess,time
+          repo=os.environ['GITHUB_REPOSITORY'];n=int(os.environ['ORDER']);run=os.environ['PREFLIGHT_RUN']
+          def api(path):return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}{path}']))
+          assert api('')['head_sha']==os.environ['PREFLIGHT_HEAD']
+          until=time.monotonic()+25*60
+          while time.monotonic()<until:
+              jobs=api('/jobs')['jobs'];j=next((x for x in jobs if x['name']==f'preflight ({n})'),None)
+              if j and j['status']=='completed':
+                  assert j['conclusion']=='success',j
+                  print('Verified preflight for order',n);break
+              time.sleep(15)
+          else:raise TimeoutError('Source preflight did not complete')
+          PY
+  compute:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        part: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover preflight certificate, original solver and immutable checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORDER: ${{ inputs.order }}
+          PREFLIGHT_RUN: ${{ inputs.preflight_run }}
+        run: |
+          set -euo pipefail
+          gh run download "$PREFLIGHT_RUN" --name "odd-preflight-$ORDER" --dir preflight
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-odd-frozen
+          python scripts/prepare-odd-parallel-solver.py --frozen /tmp/eppa-odd-frozen --preflight preflight/odd-preflight.json --order "$ORDER"
+          python - <<'PY'
+          import json,os
+          r=json.load(open('eppa-tester/odd-parallel-census-request.json'))['requests'][os.environ['ORDER']]
+          assert r['order']==int(os.environ['ORDER']) and r['runners']==4 and r['seconds']<=300 and r['host_timeout']<=90 and r['pairs_per_runner']<=32768
+          open('request.json','w').write(json.dumps(r)+'\n')
+          PY
+          mkdir -p "order$ORDER"
+          ref="refs/heads/eppa-order$ORDER-data"
+          if git ls-remote --exit-code --heads origin "$ref" >/dev/null; then
+            git fetch --depth=1 origin "$ref"
+            git rev-parse FETCH_HEAD > base.txt
+            git archive FETCH_HEAD "order$ORDER" | tar -x
+          else
+            rc=$?;test "$rc" = 2;echo initial > base.txt
+          fi
+      - name: Build certified solver and test generalized partitioning
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C "$FROZEN_EPPA/eppa-tester" NAUTY=1 NATIVE=1 eppa graph-index -j2
+          python "$FROZEN_EPPA/eppa-tester/tests/test_odd_checkpoint.py"
+          python scripts/test-odd-parallel-partitions.py "$FROZEN_EPPA/eppa-tester"
+      - name: Bounded disjoint census shard
+        env:
+          ORDER: ${{ inputs.order }}
+        run: |
+          python "$FROZEN_EPPA/eppa-tester/odd_census.py" worker --request request.json --archive "source$ORDER/alltrans$ORDER.tar" --root "order$ORDER" --results result --base "$(cat base.txt)" --part ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order${{ inputs.order }}-part-${{ matrix.part }}
+          path: result/
+          retention-days: 7
+  merge:
+    needs: compute
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: order${{ inputs.order }}-part-*
+          path: downloaded
+      - name: Independently rebuild exact source index and merge all four disjoint shards
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORDER: ${{ inputs.order }}
+          PREFLIGHT_RUN: ${{ inputs.preflight_run }}
+        run: |
+          set -euo pipefail
+          gh run download "$PREFLIGHT_RUN" --name "odd-preflight-$ORDER" --dir preflight
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-odd-frozen
+          export FROZEN_EPPA=/tmp/eppa-odd-frozen
+          python scripts/prepare-odd-parallel-solver.py --frozen "$FROZEN_EPPA" --preflight preflight/odd-preflight.json --order "$ORDER"
+          python - <<'PY'
+          import json,os
+          r=json.load(open('eppa-tester/odd-parallel-census-request.json'))['requests'][os.environ['ORDER']]
+          assert r['runners']==4 and r['order']==int(os.environ['ORDER'])
+          open('request.json','w').write(json.dumps(r)+'\n')
+          PY
+          mkdir results
+          for i in 0 1 2 3; do mv "downloaded/order$ORDER-part-$i" "results/part-$i"; done
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C "$FROZEN_EPPA/eppa-tester" NAUTY=1 NATIVE=1 graph-index -j2
+          ref="refs/heads/eppa-order$ORDER-data"
+          if git ls-remote --exit-code --heads origin "$ref" >/dev/null; then
+            git fetch --depth=1 origin "$ref"; BASE=$(git rev-parse FETCH_HEAD)
+            git worktree add --detach /tmp/eppa-odd-data "$BASE"
+          else
+            rc=$?;test "$rc" = 2;BASE=initial
+            git worktree add --detach /tmp/eppa-odd-data HEAD
+            git -C /tmp/eppa-odd-data switch --orphan eppa-odd-initial
+          fi
+          mkdir -p "/tmp/eppa-odd-data/order$ORDER"
+          python "$FROZEN_EPPA/eppa-tester/odd_census.py" merge --request request.json --archive "source$ORDER/alltrans$ORDER.tar" --root "/tmp/eppa-odd-data/order$ORDER" --results results --base "$BASE"
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C /tmp/eppa-odd-data add -A "order$ORDER/"
+          git -C /tmp/eppa-odd-data commit -m "Verified bounded four-shard order-$ORDER census pass from $GITHUB_SHA"
+          if [ "$BASE" = initial ]; then git -C /tmp/eppa-odd-data push --force-with-lease="$ref:" origin "HEAD:$ref"
+          else git -C /tmp/eppa-odd-data push --force-with-lease="$ref:$BASE" origin "HEAD:$ref"; fi
+          cat "/tmp/eppa-odd-data/order$ORDER/summary.json" >> "$GITHUB_STEP_SUMMARY"

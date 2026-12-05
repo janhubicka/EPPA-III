@@ -1,0 +1,20 @@
+name: EPPA parallel odd-order census (43, 45, 47)
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/odd-parallel-census-request.json']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  order:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        n: [43,45,47]
+    uses: ./.github/workflows/eppa-odd-parallel-one.yml
+    with:
+      order: ${{ matrix.n }}
+      preflight_run: 47539882043
+      preflight_head: 17fc598a8fad1d7737e8e12452e0323a7800fe60
