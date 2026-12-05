@@ -1,0 +1,74 @@
+name: Simplify EPPA landing page and publish illustrated compression explanation
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/landing-refresh-request.json']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage presentation changes on newest verified public snapshot
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
+          SITE_BASE=$(git rev-parse FETCH_HEAD)
+          echo "SITE_BASE=$SITE_BASE" >> "$GITHUB_ENV"
+          git worktree add --detach site "$SITE_BASE"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('site/whole-orbital-report.json').read_text())
+          assert r['records']==3921411 and r['orders']==41
+          s=json.loads(Path('site/site-meta.json').read_text())
+          assert 'whole_orbital_commit' in s
+          PY
+          cp site/index.html /tmp/eppa-original-index.html
+          python scripts/stage-landing-refresh.py site
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from collections import Counter
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.ids=[]
+              def handle_starttag(self,t,a):self.ids.extend(v for k,v in a if k=='id')
+          a,b=P(),P()
+          a.feed(Path('/tmp/eppa-original-index.html').read_text());b.feed(Path('site/index.html').read_text())
+          assert set(a.ids)==set(b.ids) and all(n==1 for n in Counter(b.ids).values())
+          PY
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+          node --check site/compression.mjs
+      - name: Test search, saved query links, mobile layout, compression figures and interactive demo
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-landing-http.log 2>&1 &
+          node webapp/landing-browser-test.mjs
+      - name: Publish tested presentation-only changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git -C site add -A
+          python - <<'PY'
+          import subprocess
+          f=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
+          assert set(f)=={'index.html','landing.css','compression.html','compression.mjs','coverage.html'},f
+          PY
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$SITE_BASE"
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C site commit -m "Simplify catalogue landing and explain verified orbital compression"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main

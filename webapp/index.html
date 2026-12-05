@@ -6,41 +6,28 @@
 <title>EPPA witness database · Graphs with small EPPA witnesses</title>
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <link rel="stylesheet" href="style.css?v=coverage-1">
+<link rel="stylesheet" href="landing.css?v=20261205-1">
 </head>
-<body data-notation="GH">
-<header><div class="header-copy"><p class="eyebrow">EPPA III · Research companion</p><h1>EPPA witness database</h1><p class="lede">Explore pairs (G, H), where H is a vertex-transitive EPPA witness for the graph G. Browse all published witnesses, or narrow the search to a mathematical question.</p><nav class="reference-links" aria-label="Mathematical background"><a href="eppa.html">What is EPPA?</a><a href="classification.html">Theorem 1.2</a><a href="half-size.html">Why one half?</a><a href="obstacles.html">EPPA obstacles</a><a href="tours.html">Guided tours</a><a href="coverage.html">Census coverage</a><a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a></nav><p class="small muted">Companion to <em>Graphs with small EPPA witnesses</em> (forthcoming), by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička.</p></div><figure class="mascot"><img src="rehorek.png" alt="Řehořek, the group's AI research mascot"><figcaption>Web interface by Řehořek<br><span>AI-assisted research companion</span></figcaption></figure></header>
+<body class="catalogue-home" data-notation="GH">
+<header class="catalogue-header">
+  <div class="header-copy">
+    <p class="eyebrow">EPPA III · Research companion</p>
+    <h1>EPPA witness catalogue</h1>
+    <p class="lede">Explore vertex-transitive EPPA witnesses H and the induced subgraphs G they extend.</p>
+    <nav class="catalogue-nav" aria-label="Main navigation">
+      <a class="nav-primary" id="jumpToCatalogue" href="#catalogueSearch">Search catalogue ↓</a>
+      <a href="eppa.html">Learn EPPA</a><a href="classification.html">Classification</a><a href="tours.html">Guided tours</a>
+      <a class="compression-link" href="compression.html">How we compress millions of graphs →</a>
+    </nav>
+  </div>
+  <figure class="catalogue-mascot"><img src="rehorek.png" alt="Řehořek, the group's AI research mascot" width="110" height="110"><figcaption>Řehořek, on duty.</figcaption></figure>
+</header>
 <main id="mainContent">
-<section class="landing-explore" id="landingExplore" aria-labelledby="landingExploreTitle">
-  <div class="landing-section-head">
-    <div><p class="eyebrow">Learn and explore</p><h2 id="landingExploreTitle">The mathematics behind the catalogue</h2></div>
-    <a class="landing-jump" id="jumpToCatalogue" href="#catalogueSearch">Go straight to catalogue search <span aria-hidden="true">↓</span></a>
-  </div>
-  <div class="landing-paths">
-    <article class="landing-path">
-      <p class="eyebrow">01 · First steps</p>
-      <h3><a href="eppa.html">What is EPPA? <span aria-hidden="true">→</span></a></h3>
-      <p>Try two small graph experiments. Learn what a partial automorphism is and why it might not extend.</p>
-      <div class="landing-secondary"><a href="obstacles.html">EPPA obstacles</a><a href="half-size.html">Why one half?</a></div>
-    </article>
-    <article class="landing-path">
-      <p class="eyebrow">02 · Main result</p>
-      <h3><a href="classification.html" id="classificationGuideLink">Theorem 1.2 <span aria-hidden="true">→</span></a></h3>
-      <p>Explore the half-size classification, its infinite families and eleven sporadic cases with manuscript drawings.</p>
-      <div class="landing-secondary"><a href="classification.html#case-4">Sporadic cases</a></div>
-    </article>
-    <article class="landing-path">
-      <p class="eyebrow">03 · Research playground</p>
-      <h3><a href="tours.html" id="guidedToursLink">Guided catalogue tours <span aria-hidden="true">→</span></a></h3>
-      <p>Follow exact examples and ready-made searches, including the frontier at size ratios 1/3 and 1/4.</p>
-      <div class="landing-secondary"><a href="tours.html#third">Beyond one half</a><a href="tours.html#obstacles">Coherence and obstacles</a></div>
-    </article>
-  </div>
-</section>
 <section class="panel search-panel" id="catalogueSearch" tabindex="-1" aria-label="Catalogue search">
-  <div class="section-head catalogue-heading"><h2>Catalogue search</h2><div class="catalogue-coverage"><span id="coverage" class="muted">Loading coverage…</span><a id="coverageLink" href="coverage.html">Coverage &amp; reproducibility →</a></div></div>
-  <div class="catalogue-intro"><p>Browse all published EPPA witnesses, search for an induced subgraph G, or look up a particular graph H.</p><a id="jumpToResults" href="#catalogueResults">Jump to results <span aria-hidden="true">↓</span></a></div>
+  <div class="section-head catalogue-heading"><h2>Find a witness</h2><div class="catalogue-coverage"><span id="coverage" class="muted">Loading coverage…</span><a id="coverageLink" href="coverage.html">Coverage &amp; reproducibility →</a></div></div>
+  <div class="catalogue-intro"><p>Choose a search mode, then add limits only if you need them.</p><a id="jumpToResults" href="#catalogueResults">Jump to results <span aria-hidden="true">↓</span></a></div>
   <details id="userGuide" class="user-guide">
-    <summary>Search help — how to use the catalogue and read the results</summary>
+    <summary>Search help</summary>
     <div class="guide-content">
       <p><strong>What is in the database?</strong> Each result is a vertex-transitive graph H which is an EPPA witness for at least one nonempty induced subgraph G. We store all inclusion-maximal such G up to automorphisms of H. Every induced subgraph of G also has H as an EPPA witness. Both complement orientations are included. The coverage above tells you which orders are available.</p>
       <div class="guide-grid">
@@ -105,10 +92,10 @@
       <div class="classification-actions"><button type="button" id="classAll">All classes</button><button type="button" id="classOtherOnly">Only unlisted</button><span class="small muted">Select forms of H (overlaps allowed). The size ratio filter applies separately to G. Unlisted means no listed form, not a counterexample for a size ratio below 1/2.</span></div>
     </fieldset>
     </details>
-    <div class="search-footer"><p id="filterSummary" class="small muted" aria-live="polite">All published orders · no size ratio restriction · all graph types</p><div><button type="button" id="copySearchLink" disabled title="Copy a link to the last submitted search">Copy search link</button> <button type="button" id="resetSearch">Reset filters</button> <button type="button" id="stop" disabled>Stop</button> <button class="primary" type="submit">Search catalogue</button></div></div>
+    <div class="search-footer"><p id="filterSummary" class="small muted" aria-live="polite">All published orders · no size ratio restriction · all graph types</p><div><button class="primary" type="submit">Search catalogue</button> <button type="button" id="copySearchLink" disabled title="Copy a link to the last submitted search">Copy search link</button> <button type="button" id="resetSearch">Reset filters</button> <button type="button" id="stop" disabled>Stop</button></div></div>
     <p class="small muted" id="searchLinkNote">Submit a search to share its settings through the address bar.</p>
-    <div class="example-queries landing-quick-searches" aria-label="Quick searches">
-      <div class="section-head"><h3>Quick searches</h3><span class="muted small">One click replaces the filters and runs a search.</span></div>
+    <details class="example-queries landing-quick-searches" aria-label="Quick searches"><summary>Try an example <span class="small muted">· one click runs a search</span></summary>
+      
       <div class="example-buttons"><span class="muted small">Theorem 1.2 and beyond:</span>
         <button type="button" id="exampleSporadic" title="Case 4; size ratio at least one half; all published orders">Sporadic witnesses</button>
         <button type="button" id="examplePrimitive" title="Primitive EPPA witnesses of listed forms; size ratio at least one half">Primitive classified witnesses</button>
@@ -116,7 +103,7 @@
         <button type="button" id="exampleBeyondHalf" title="Unlisted forms of H with size ratio at least one third">Beyond the half-size theorem</button>
       </div>
       <div class="example-buttons individual-examples"><span class="muted small">Individual graphs:</span><button type="button" id="exampleNoncoherent">Non-coherent C₄</button><button type="button" id="examplePentagon">C₅</button><button type="button" id="exampleCrown">22-vertex crown</button></div>
-    </div>
+    </details>
   </form>
 </section>
 <div class="workspace">
@@ -173,7 +160,17 @@
   </div>
 </section>
 </div>
-<footer>Data: <a href="https://doi.org/10.5281/zenodo.4010122">Holt–Royle, vertex-transitive graph census (CC BY 4.0)</a>. EPPA lists are up to ambient automorphism. Paper cases refer to Theorem 1.2 and require size ratio at least one half. <span id="snapshot"></span> · <a href="coverage.html">Census coverage and reproducibility</a> · <a id="arcadeEgg" href="arcade.html" title="After-hours seminar" aria-label="Secret arcade: Sofia and the Counterexample Apocalypse">🪓</a></footer>
+<section class="landing-explore landing-below" id="landingExplore" aria-labelledby="landingExploreTitle">
+  <div class="landing-section-head"><div><p class="eyebrow">A little mathematical tourism</p><h2 id="landingExploreTitle">Beyond the search box</h2></div><a href="coverage.html">Census coverage &amp; reproducibility →</a></div>
+  <div class="landing-paths">
+    <article class="landing-path"><a class="landing-image" href="eppa.html" tabindex="-1" aria-hidden="true"><img src="rehorek-eppa-lesson.webp" alt="" loading="lazy"></a><div><h3><a href="eppa.html">What is EPPA?</a></h3><p>Try the extension game on tiny graphs.</p><div class="landing-secondary"><a href="obstacles.html">Obstacles</a><a href="half-size.html">Why one half?</a></div></div></article>
+    <article class="landing-path"><a class="landing-image" href="classification.html" tabindex="-1" aria-hidden="true"><img src="rehorek-classification-wide.webp" alt="" loading="lazy"></a><div><h3><a href="classification.html" id="classificationGuideLink">Theorem 1.2</a></h3><p>Meet the families and the eleven sporadic characters.</p><div class="landing-secondary"><a href="classification.html#case-4">Sporadic cases</a></div></div></article>
+    <article class="landing-path"><a class="landing-image" href="tours.html" tabindex="-1" aria-hidden="true"><img src="rehorek-tours.webp" alt="" loading="lazy"></a><div><h3><a href="tours.html" id="guidedToursLink">Guided catalogue tours</a></h3><p>Explore the frontier beyond one half.</p><div class="landing-secondary"><a href="tours.html#third">Size ratio 1/3</a><a href="tours.html#obstacles">Coherence</a></div></div></article>
+    <article class="landing-path"><a class="landing-image" href="compression.html" tabindex="-1" aria-hidden="true"><img src="rehorek-census.webp" alt="" loading="lazy"></a><div><h3><a href="compression.html">The great graph squeeze</a></h3><p>Millions of graphs, a very small suitcase.</p><div class="landing-secondary"><a href="compression.html#verification">How we verify it</a></div></div></article>
+  </div>
+</section>
+
+<footer><p>Companion to <em>Graphs with small EPPA witnesses</em>, by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička. AI-assisted interface by Řehořek. <a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a>.</p>Data: <a href="https://doi.org/10.5281/zenodo.4010122">Holt–Royle, vertex-transitive graph census (CC BY 4.0)</a>. EPPA lists are up to ambient automorphism. Paper cases refer to Theorem 1.2 and require size ratio at least one half. <span id="snapshot"></span> · <a href="coverage.html">Census coverage and reproducibility</a> · <a id="arcadeEgg" href="arcade.html" title="After-hours seminar" aria-label="Secret arcade: Sofia and the Counterexample Apocalypse">🪓</a></footer>
 </main>
 <script type="module" src="app.mjs?v=edge-routing-2"></script>
 </body>

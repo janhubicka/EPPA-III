@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1280,height:1000}});
 const errors=[];
+async function clickExample(selector){const d=page.locator('details.landing-quick-searches');if(await d.count()&&!await d.evaluate(el=>el.open))await d.locator('summary').click();await page.click(selector);}
 page.on('pageerror',e=>errors.push(e.message));
 try{
   // This test exercises the preserved legacy fallback. compact-browser-test.mjs tests indexed browsing independently.
@@ -112,7 +113,7 @@ try{
   assert.notEqual(await page.locator('#resultCount').textContent(),'0 witnesses');
   await page.locator('#results button').first().click();
   await page.waitForFunction(()=>document.querySelector('#subCode').textContent==='A_',{}, {timeout:30000});
-  await page.click('#exampleNoncoherent');
+  await clickExample('#exampleNoncoherent');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='Ms_??@eTPeHWJOF_?'&&document.querySelector('#coherence').textContent==='No',{},{timeout:30000});
   assert.equal(await page.locator('#ordinary').textContent(),'Yes');
   assert.equal(await page.locator('#selectedVertices').textContent(),'Vertices: 0, 1, 2, 8');
@@ -120,7 +121,7 @@ try{
   await page.goto(link.href);
   await page.waitForFunction(()=>document.querySelector('#coherence').textContent==='No',{},{timeout:30000});
   assert.equal(await page.locator('#selectedVertices').textContent(),'Vertices: 0, 1, 2, 8');
-  await page.click('#exampleCrown');
+  await clickExample('#exampleCrown');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent.startsWith('UsaCCA?')&&document.querySelector('#coherence').textContent==='Yes',{},{timeout:30000});
   assert.equal(await page.locator('#ordinary').textContent(),'Yes');
   // Draw a three-vertex path without typing graph6; search for its
@@ -180,7 +181,7 @@ try{
     const result={width:bitmap.width,height:bitmap.height,hash};bitmap.close();return result;
   });
   assert.deepEqual(favicon,{width:64,height:64,hash:'9b5012ba6b167bb2597ffd5c3968ad32b5886e674a8817f459fcd55ed536b0c7'});
-  await page.click('#exampleCrown');
+  await clickExample('#exampleCrown');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent.startsWith('UsaCCA?')&&document.querySelector('#hostFacts').textContent.includes('imprimitive'),{},{timeout:30000});
   assert(await page.locator('#obstaclesPanel').evaluate(e=>e.open));
   await page.click('#jumpObstacles');
@@ -247,7 +248,7 @@ try{
   if(manifest.method==='native-bfs')assert((await page.locator('#obstacleDescription').textContent()).includes('Nonextendible partial automorphism:'));
   await page.check('#obstaclePositive');
   assert(await page.locator('#obstacleDrawing circle[fill="#18806e"]').count()>0);
-  await page.click('#examplePentagon');
+  await clickExample('#examplePentagon');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='DUW'&&document.querySelector('#obstaclesStatus').textContent.includes('No EPPA obstacles'),{},{timeout:30000});
   await page.check('#showBlocks');
   assert((await page.locator('#blockStatus').textContent()).includes('Primitive'));
@@ -279,7 +280,7 @@ try{
     ['exampleBeyondHalf',['other'],'1/3',true]
   ];
   for(const [id,classes,ratio,imprimitive] of presets){
-    await page.click('#'+id);
+    await clickExample('#'+id);
     const s=await page.evaluate(()=>window.lastSearch);
     assert.equal(s.mode,'occupancy');assert.equal(s.min,1);assert.equal(s.max,published.max);assert.equal(s.ratio,ratio);
     assert.deepEqual(s.classification,classes);assert(s.primitive&&s.imprimitive===imprimitive&&!s.connected&&!s.coconnected);
@@ -333,7 +334,7 @@ try{
   await page.locator('#advancedFilters').evaluate(e=>e.open=true);
   await page.click('#classAll');
   for(const k of ['1','2','3a','3b','3c','4','other','unknown'])assert(await page.locator('#class-'+k).isChecked());
-  await page.click('#examplePentagon');
+  await clickExample('#examplePentagon');
   await page.waitForFunction(()=>document.querySelector('#hostCode').textContent==='DUW',{},{timeout:30000});
   assert((await page.locator('#results .result-class').first().textContent()).includes('Case 1'));
   const registry=await page.evaluate(async()=>{
@@ -352,7 +353,7 @@ try{
   assert.equal(await page.locator('#drawing circle[data-v]').count(),10);
   assert(await page.locator('#subHog').isVisible());
   // A highlighted selection must be above all pale edges and vertices.
-  await page.click('#exampleNoncoherent');
+  await clickExample('#exampleNoncoherent');
   await page.waitForFunction(()=>document.querySelector('#coherence').textContent==='No');
   const layers=await page.evaluate(()=>{
     const svg=document.querySelector('#drawing'),read=tag=>[...svg.querySelectorAll(tag+'[data-highlighted]')].map(e=>e.dataset.highlighted==='true'?1:0);
@@ -378,14 +379,14 @@ try{
   await page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='complete',{},{timeout:30000});
   assert.deepEqual(await page.evaluate(()=>window.lastSearch),complex);
   assert(await page.locator('#noncoherentOnly').isChecked());assert.equal(await page.inputValue('#query'),'A_');
-  await page.click('#examplePentagon');
+  await clickExample('#examplePentagon');
   const hostURL=page.url();assert.equal(new URL(hostURL).searchParams.get('host'),'DUW');
   await page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='complete',{},{timeout:30000});
   await page.goBack();await page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='complete'&&window.lastSearch?.mode==='extension',{},{timeout:30000});
   assert.equal(page.url(),complexURL);assert.deepEqual(await page.evaluate(()=>window.lastSearch),complex);
   await page.goForward();await page.waitForFunction(()=>document.querySelector('#searchProgressBox').dataset.phase==='complete'&&window.lastSearch?.mode==='host',{},{timeout:30000});
   assert.equal(page.url(),hostURL);assert.equal(await page.locator('#hostCode').textContent(),'DUW');
-  await page.click('#exampleNoncoherent');
+  await clickExample('#exampleNoncoherent');
   const selection=new URL(page.url()).searchParams;
   assert.equal(selection.get('host'),'Ms_??@eTPeHWJOF_?');assert.equal(selection.get('vertices'),'0,1,2,8');
   await page.goto('http://127.0.0.1:8765/?occupancy=2');
