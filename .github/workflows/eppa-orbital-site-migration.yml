@@ -12,7 +12,7 @@ concurrency:
 jobs:
   migrate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +26,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # A bounded wait allows this request to be queued behind the
+          # independent comparison without an unsafe early publication.
+          audit=$(python -c 'import json;print(json.load(open("eppa-tester/orbital-site-request.json"))["audit_run"])')
+          timeout 20m gh run watch "$audit" --exit-status --interval 20
           python - <<'PY'
           import json,os,subprocess
           r=json.load(open('eppa-tester/orbital-site-request.json'));repo=os.environ['GITHUB_REPOSITORY']
