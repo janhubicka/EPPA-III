@@ -1,0 +1,61 @@
+name: Prepare exact order-41 mixed archive and verify restoration
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order41-archive-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-bounded-expansion
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require completed and independently merged census
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=$(python -c 'import json;print(json.load(open("eppa-tester/order41-archive-request.json"))["census_run"])')
+          timeout 15m gh run watch "$run" --interval 20 --exit-status
+          git fetch --depth=1 --filter=blob:none origin refs/heads/eppa-order41-data
+          sha=$(git rev-parse FETCH_HEAD)
+          echo "SOURCE_SHA=$sha" >> "$GITHUB_ENV"
+          mkdir source
+          git archive "$sha" order41 | tar -x -C source
+          python - <<'PY'
+          import json
+          r=json.load(open('source/order41/summary.json'))
+          assert r['complete'] is True and r['complete_graphs']==r['source_graphs']==52488
+          assert r['self_complementary']==56 and r['complete_groups']==r['source_groups']==26272
+          assert r['statuses']=={'complete':52488} and r['failed_groups']==[]
+          PY
+      - name: Build exact native graph index
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+      - name: Encode all mixed complement groups and independently restore every byte
+        run: |
+          node --max-old-space-size=4096 scripts/build_pair_archive.mjs build source/order41 packed41 "$PWD/eppa-tester/graph-index" "$SOURCE_SHA" full
+          node scripts/build_pair_archive.mjs restore packed41 restored41
+          node webapp/test-mixed-archive.mjs source/order41 packed41 restored41
+          python - <<'PY'
+          import json
+          m=json.load(open('packed41/manifest.json'));r=json.load(open('packed41/report.json'))
+          assert m['schema']=='eppa-compact-groups-v3' and m['records']==52488 and m['singletons']==56
+          assert r['sample'] is False
+          print('ORDER41_ARCHIVE_READY',json.dumps(r))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order41-exact-mixed-archive
+          path: packed41/
+          retention-days: 7

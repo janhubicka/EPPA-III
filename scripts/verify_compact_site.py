@@ -4,6 +4,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 from pathlib import Path
 
 def require(ok, msg):
@@ -46,6 +47,50 @@ def verify(site, complete=False):
             m = read(root / s["file"])
             count = legacy[n]["hosts"]
             paired = n in extra
+            if s.get("format") == "orbital-v1":
+                require(paired and m["schema"] == "eppa-orbital-recipes-v1" and m["scope"] == "complete-semantic" and
+                        m["order"] == int(n) and count == m["records"] == s["records"] == 2*m["groups"] and
+                        m["source_sha256"] == s["source_sha256"] == legacy[n]["sha256"] and
+                        m["source_commit"] == s["source_commit"] == extra[n]["source_commit"] and
+                        s["scope"] == extra[n]["scope"] == "ordinary-eppa-complete" and
+                        re.fullmatch(r"[0-9a-f]{40}",s["legacyPages"]), "orbital source/coverage")
+                require(m["browse"]["file"] == "search.bin.gz" and m["browse"]["bytes"] == 5*count and
+                        m["dictionary"]["file"] == "actions.bin.gz" and m["sourceOrdinals"]["file"] == "source-ordinals.bin.gz",
+                        "orbital payload names and browse size")
+                report = read(root/folder/"report.json")
+                require(report["full"] is True and report["graphs"] == count and report["actions"] == m["actions"], "orbital report identity")
+                inventory.add(folder+"/report.json")
+                specs = [m["browse"],m["dictionary"],m["sourceOrdinals"]]
+                first = 0
+                action = -1
+                last_hi = -1
+                actions = set()
+                local = 0
+                for c in m["chunks"]:
+                    require(type(c["action"]) is int and 0 <= c["action"] < m["actions"] and c["action"] >= action and
+                            c["first"] == first and 1 <= c["groups"] <= 4096, "orbital chunk ordering")
+                    lo, hi = int(c["firstMask"],16), int(c["lastMask"],16)
+                    require(0 <= lo <= hi < 2**(int(n)-1), "orbital mask range")
+                    if c["action"] != action:
+                        local = 0
+                        last_hi = -1
+                    require(lo > last_hi and c["file"] == f'blocks/{c["action"]:05d}/{local:05d}.bin.gz', "orbital chunk path/range")
+                    actions.add(c["action"])
+                    action, last_hi = c["action"], hi
+                    local += 1
+                    first += c["groups"]
+                    specs.append(c)
+                require(first == m["groups"] and len(actions) == m["actions"], "orbital chunk coverage")
+                for x in specs:
+                    name = folder + "/" + x["file"]
+                    require(name not in inventory, "duplicate orbital payload")
+                    inventory.add(name)
+                    p = root / name
+                    require(p.is_file() and not p.is_symlink() and p.stat().st_size == x["packedBytes"], "orbital packed size " + name)
+                    raw = gzip.decompress(p.read_bytes())
+                    require(len(raw) == x["bytes"] and hashlib.sha256(raw).hexdigest() == x["sha256"], "orbital checksum " + name)
+                graphs += count
+                continue
             mixed = m["schema"] == "eppa-compact-groups-v3"
             require(m["schema"] in (("eppa-compact-pairs-v2","eppa-compact-groups-v3") if paired else ("eppa-compact-pilot-v1",)) and m["order"] == int(n), "manifest schema")
             if paired:
