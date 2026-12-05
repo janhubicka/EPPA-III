@@ -13,9 +13,9 @@ import {intrinsicTemplates,IntrinsicBudget} from '../webapp/orbital-intrinsic.mj
 import {graphMask,graphFromMask,witnesses,prepareTemplates,canonicalSelection,lex,identity} from '../webapp/orbital-recipes.mjs';
 import {decode,mask,imageMask,validGenerator} from '../webapp/core.mjs';
 import {relabel} from '../webapp/compact-pairs.mjs';
-const [root,graphIndex,actionIndex,out,frozen]=process.argv.slice(2);assert(root&&graphIndex&&actionIndex&&out);
+const [root,graphIndex,actionIndex,out,frozen,setIndex,orderArg]=process.argv.slice(2);assert(root&&graphIndex&&actionIndex&&out);
 const result=[];
-for(const n of [32,36,38]){
+for(const n of orderArg?[Number(orderArg)]:[32,36,38]){
   const reader=await openOrbital(pathToFileURL(resolve(root,'full'+n,'manifest.json')),async u=>new Response(await fs.readFile(u)));
   const input=[],ids=new Set(),seen=new Set();
   for(let i=0;i<4096;i++)ids.add(2*Math.floor(i*(reader.manifest.groups-1)/4095));
@@ -57,53 +57,42 @@ for(const n of [32,36,38]){
     const transported=ref.witnesses.map(w=>canonicalSelection(a,imageMask(mask(w.selected_vertices),pInv.map(v=>back[v])))).sort(lex);
     assert.deepEqual(ws,transported,'Direct intrinsic EPPA table differs from certified source at '+n+'/'+input[i].id);verified++;orbits+=ws.length;
   }
-  // Bounded fallback test: at most 24 unresolved groups per order, preferring
-  // distinct full actions. Only graph6 enters the frozen solver; comparison is
-  // independent, by exact set orbit (bounded for large actions).
-  const fallback={attempted:0,verified:0,timeouts:0,errors:0,orbitBudget:0,elapsedMs:0};
+  // All unresolved groups in the deterministic sample. A separate, exact
+  // coloured-graph certificate decides set orbit equality without orbit enumeration.
+  const fallback={attempted:0,verified:0,timeouts:0,errors:0,unattempted:0,elapsedMs:0};
   if(frozen){
-    const todo=[],seenActions=new Set();
-    for(const [i,q] of computed.entries())if(q.status==='unresolved'&&!seenActions.has(q.a.key)&&todo.length<24){
-      seenActions.add(q.a.key);todo.push(i);
-    }
-    for(const [i,q] of computed.entries())if(q.status==='unresolved'&&!todo.includes(i)&&todo.length<24)todo.push(i);
+    assert(setIndex);
+    const todo=computed.flatMap((q,i)=>q.status==='unresolved'?[i]:[]);
     const queries=todo.map(i=>{
       const h=input[i].graph6,{a,m}=computed[i];
-      // Complementation preserves the entire maximal EPPA orbit list.
       const edges=a.pairs.reduce((s,P,j)=>s+((m>>BigInt(j))&1n?P.length:0),0);
       return {id:i,graph6:edges>n*(n-1)/4?relabel(h,identity(n),true):h};
     });
-    // Use the original query labelling, even for the complement.
-    const start=performance.now(),p=spawnSync('python3',['scripts/direct-orbital-fallback.py',frozen],{input:JSON.stringify(queries),encoding:'utf8',timeout:240000,maxBuffer:64*1024*1024});
+    const start=performance.now(),p=spawnSync('python3',['scripts/direct-orbital-fallback.py',frozen],{input:JSON.stringify(queries),encoding:'utf8',timeout:420000,maxBuffer:64*1024*1024});
     assert.equal(p.status,0,p.stderr);fallback.elapsedMs=performance.now()-start;
     const rows=p.stdout.trim().split('\n').filter(Boolean).map(JSON.parse);
     assert.equal(rows.length,todo.length);
     for(const [j,r] of rows.entries()){
-      assert.equal(r.id,todo[j]);fallback.attempted++;
+      assert.equal(r.id,todo[j]);
+      if(r.status==='budget'){fallback.unattempted++;continue;}
+      fallback.attempted++;
       if(r.status==='timeout'){fallback.timeouts++;continue;}
       if(r.status!=='complete'){fallback.errors++;continue;}
-      const {a,back}=computed[r.id],{ref,p}=input[r.id],pInv=[];p.forEach((v,j)=>pInv[v]=j);
-      const expected=ref.witnesses.map(w=>canonicalSelection(a,imageMask(mask(w.selected_vertices),pInv.map(v=>back[v])))).sort(lex);
-      const actual=r.selections.map(S=>canonicalSelection(a,imageMask(mask(S),back))).sort(lex);
+      const {a,m,back}=computed[r.id],{ref,p}=input[r.id],pInv=[];p.forEach((v,j)=>pInv[v]=j);
+      const expected=ref.witnesses.map(w=>imageMask(mask(w.selected_vertices),pInv.map(v=>back[v])));
+      const actual=r.selections.map(S=>imageMask(mask(S),back));
       assert.equal(actual.length,expected.length,'Fallback maximal orbit count differs');
-      if(a.all){assert.deepEqual(actual,expected);fallback.verified++;continue;}
-      const remaining=new Set(actual);assert.equal(remaining.size,actual.length);
-      let budgetExhausted=false;
-      for(const S of expected){
-        let hit=null;
-        const todo=[S],seen=new Set(todo);
-        for(const x of todo){
-          if(remaining.has(x)){hit=x;break;}
-          for(const g of a.gs){const y=imageMask(x,g);if(!seen.has(y)){seen.add(y);todo.push(y);}}
-          if(todo.length>100000){budgetExhausted=true;break;}
-        }
-        if(budgetExhausted)break;
-        assert(hit!==null,'Fallback witness orbit differs');remaining.delete(hit);
-      }
-      if(budgetExhausted){fallback.orbitBudget++;continue;}
-      assert.equal(remaining.size,0);fallback.verified++;
+      const h=graphFromMask(a,m);
+      const cert=spawnSync(setIndex,[],{input:[...expected,...actual].map(S=>h+' '+S.toString(16)).join('\n')+'\n',encoding:'utf8',timeout:30000,maxBuffer:64*1024*1024});
+      assert.equal(cert.status,0,cert.stderr);
+      const keys=cert.stdout.trim().split('\n'),k=expected.length;
+      assert.equal(keys.length,2*k);
+      assert.equal(new Set(keys.slice(0,k)).size,k,'Duplicate source witness orbit');
+      assert.deepEqual(keys.slice(0,k).sort(),keys.slice(k).sort(),'Fallback maximal witness orbit differs');
+      fallback.verified++;
     }
-    console.log('DIRECT_FALLBACK_PILOT',JSON.stringify({order:n,...fallback}));
+    assert.equal(fallback.attempted+fallback.unattempted,unresolved);
+    console.log('DIRECT_FALLBACK_ALL_SAMPLE',JSON.stringify({order:n,...fallback}));
   }
   assert.equal(verified+unresolved,input.length);
   const r={order:n,groups:input.length,actions:tables.size,regular,small,unresolved,verified,witnessOrbits:orbits,solveMs,indexMs,tableMs,normalizer:normalizer.stats(),graph6Only:true,fallback};result.push(r);console.log('DIRECT_ORBITAL_PILOT_VERIFIED',JSON.stringify(r));

@@ -3,13 +3,17 @@ import json
 from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
-import sys
+import sys, time
 sys.path.insert(0, str(Path(sys.argv[1]).resolve()))
 import build_eppa_catalogue as C
 
 args = SimpleNamespace(threshold=Fraction(0), timeout=8, solver="eppa",
                        skip_disconnected=False, family_shortcuts=True)
+deadline = time.monotonic() + 360
 for q in json.load(sys.stdin):
+    if time.monotonic() >= deadline:
+        print(json.dumps({"id": q["id"], "status": "budget"}), flush=True)
+        continue
     code = q["graph6"]
     row = C.safe_group(C.index([code]), args)[0]
     status = row["status"]

@@ -13,6 +13,10 @@ jobs:
   pilot:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        order: [32,36,38]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,8 +27,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir result
-          for n in 32 36; do gh run download 47531174640 --name "orbital-full$n-experimental" --dir "result/full$n"; done
-          gh run download 47530694157 --name orbital-full38-experimental --dir result/full38
+          n=${{ matrix.order }}
+          run=47531174640
+          if [ "$n" = 38 ]; then run=47530694157; fi
+          gh run download "$run" --name "orbital-full$n-experimental" --dir "result/full$n"
       - name: Build exact native graph and action index
         run: |
           sudo apt-get update -qq
@@ -32,11 +38,13 @@ jobs:
           make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index -j2
           bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-direct-frozen
           python3 -m pip install networkx
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/graph-set-index $(pkg-config --libs nauty)
+          python3 scripts/test-graph-set-index.py /tmp/graph-set-index
           make -C /tmp/eppa-direct-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
       - name: Direct intrinsic computation from graph6 only; compare every resolved orbit
-        run: node --max-old-space-size=6144 scripts/direct-orbital-pilot.mjs result "$PWD/eppa-tester/graph-index" "$PWD/eppa-tester/action-index" direct-report.json /tmp/eppa-direct-frozen/eppa-tester
+        run: node --max-old-space-size=6144 scripts/direct-orbital-pilot.mjs result "$PWD/eppa-tester/graph-index" "$PWD/eppa-tester/action-index" direct-report.json /tmp/eppa-direct-frozen/eppa-tester /tmp/graph-set-index ${{ matrix.order }}
       - uses: actions/upload-artifact@v4
         with:
-          name: direct-orbital-pilot-report
+          name: direct-orbital-pilot-report-${{ matrix.order }}
           path: direct-report.json
           retention-days: 7
