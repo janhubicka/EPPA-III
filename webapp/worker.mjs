@@ -12,6 +12,12 @@ async function* indexedParts(d,n,Q){
   const classMask=CLASSIFICATION_GROUPS.reduce((m,k,i)=>m|((d.classification||CLASSIFICATION_GROUPS).includes(k)?1<<i:0),0);
   const q={...d,required:occupancyMinimum(d.ratio,n),querySize:Q?.length??null,classMask};
   if(d.mode==='host'){
+    if(reader.orbital){
+      const item=await reader.lookupWithFacts(encode(Q));
+      if(item){yield {items:[item],part:1,total:1,exact:true};return;}
+      const count=reader.manifest.records;
+      yield {items:[],part:1,total:1,skipped:count,counts:{negative:count,excluded:0,unknown:0}};return;
+    }
     const id=await reader.exactId(encode(Q));
     if(id!==null){
       yield {items:[await reader.detailWithFacts(id)],part:1,total:1,exact:true};return;
@@ -28,7 +34,7 @@ async function* indexedParts(d,n,Q){
     while(i<ids.length&&Math.floor(ids[i]/chunkSize)===chunk)i++;
     const batch=ids.slice(first,i);
     const items=await Promise.all(batch.map(id=>reader.detailWithFacts(id)));
-    yield {items,part:chunk+1,total:reader.manifest.chunks.length};
+    yield {items,part:chunk+1,total:Math.ceil(reader.manifest.records/chunkSize)};
   }
 }
 async function* legacyParts(d,n,Q){
