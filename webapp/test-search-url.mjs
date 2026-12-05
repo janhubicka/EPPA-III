@@ -16,7 +16,7 @@ let comparisons=0;
 const special='UsaCCA?_C???^|^zNzb|w^^@z{BnwB^w@^{?N~??';
 assert.equal(encode(decode(special)),special);
 for(const mode of ['occupancy','extension','host'])
-for(const order of [null,[1,37],[38,38],[8,12]])
+for(const order of [null,[1,37],[38,38],[39,39],[47,47],[8,12]])
 for(const occupancy of [null,'0','1/2','1/3','.25'])
 for(const group of ['all','primitive','imprimitive'])
 for(const coherence of ['all','yes','no'])
@@ -34,7 +34,7 @@ for(const flags of [0,1,2,4,7]){
 assert.deepEqual(parse('?host=DUW&vertices=4,0,2').vertices,[0,2,4]);
 assert.equal(parse('?query=A_').mode,'extension');
 for(const invalid of [
-  '?min=3','?max=3','?min=5&max=2','?min=1&max=39','?min=0&max=5',
+  '?min=3','?max=3','?min=5&max=2','?min=1&max=48','?min=0&max=5',
   '?occupancy=2','?occupancy=1%2F0','?occupancy=','?classes=','?classes=4,4','?classes=5',
   '?group=none','?coherence=maybe','?connected=true','?connected=1&connected=0',
   '?host=DUW&query=A_','?host=DUW&min=1&max=5','?host=DUW&occupancy=0',
