@@ -1,0 +1,52 @@
+name: EPPA dejavu versus nauty benchmark
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/dejavu-benchmark-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-dejavu-benchmark
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Load the audited complete archives without modifying them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          for n in 32 34 36 39; do
+            gh run download 47531174640 --name "orbital-full$n-experimental" --dir "result/full$n"
+          done
+          gh run download 47530694157 --name orbital-full38-experimental --dir result/full38
+          node scripts/sample-dejavu-benchmark.mjs result benchmark-input.txt
+      - name: Install nauty and independently pinned dejavu 2.1
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install sympy
+          git clone --depth 1 --branch v2.1 https://github.com/markusa4/dejavu.git /tmp/dejavu
+          test "$(git -C /tmp/dejavu rev-parse HEAD)" = 89365be6a1c080f5795a4d8e7bfd5b8133cdaaef
+          g++ -O3 -std=c++17 -march=native -I/tmp/dejavu $(pkg-config --cflags nauty) eppa-tester/benchmark_dejavu.cpp -o /tmp/eppa-dejavu $(pkg-config --libs nauty)
+          pkg-config --modversion nauty
+      - name: Timed same-input runs and independent exact permutation group equality
+        run: |
+          /tmp/eppa-dejavu < benchmark-input.txt > benchmark-results.jsonl
+          python scripts/summarize-dejavu-benchmark.py benchmark-results.jsonl dejavu-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eppa-dejavu-benchmark
+          path: dejavu-report.json
+          retention-days: 7
