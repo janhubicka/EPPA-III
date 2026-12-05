@@ -1,0 +1,586 @@
+{
+  "schema": "eppa-dejavu-benchmark-v1",
+  "dejavu": "2.1 (89365be6a1c080f5795a4d8e7bfd5b8133cdaaef)",
+  "repeats": 3,
+  "errorBound": 40,
+  "source": "independently verified complete semantic archives, deterministic population and action sample",
+  "results": [
+    {
+      "kind": "graph",
+      "order": 0,
+      "cases": 982,
+      "runs": 2946,
+      "methods": {
+        "nauty": {
+          "medianUs": 13.3255,
+          "p95Us": 60.141,
+          "totalMedianUs": 19612.457,
+          "speedupVsNauty": 1,
+          "deterministicRuns": 2946,
+          "equalRuns": 2946,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1
+        },
+        "nautyCanon": {
+          "medianUs": 11.446,
+          "p95Us": 62.754,
+          "totalMedianUs": 18537.684,
+          "speedupVsNauty": 1.057977738750968,
+          "deterministicRuns": 2946,
+          "equalRuns": 2946,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1.057977738750968
+        },
+        "dejavu": {
+          "medianUs": 30.752,
+          "p95Us": 67.124,
+          "totalMedianUs": 36504.668,
+          "speedupVsNauty": 0.5372588787822971,
+          "deterministicRuns": 2925,
+          "equalRuns": 2946,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.5343919762636528
+        },
+        "dejavuStrong": {
+          "medianUs": 30.0925,
+          "p95Us": 64.986,
+          "totalMedianUs": 35709.309,
+          "speedupVsNauty": 0.5492253294512083,
+          "deterministicRuns": 2925,
+          "equalRuns": 2946,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.5462003518805139
+        }
+      }
+    },
+    {
+      "kind": "graph",
+      "order": 32,
+      "cases": 254,
+      "runs": 762,
+      "methods": {
+        "nauty": {
+          "medianUs": 15.086500000000001,
+          "p95Us": 33.754,
+          "totalMedianUs": 4340.625,
+          "speedupVsNauty": 1,
+          "deterministicRuns": 762,
+          "equalRuns": 762,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1
+        },
+        "nautyCanon": {
+          "medianUs": 12.2315,
+          "p95Us": 29.442,
+          "totalMedianUs": 3701.504,
+          "speedupVsNauty": 1.1726652193270628,
+          "deterministicRuns": 762,
+          "equalRuns": 762,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1.1726652193270628
+        },
+        "dejavu": {
+          "medianUs": 35.756,
+          "p95Us": 63.208,
+          "totalMedianUs": 10409.923,
+          "speedupVsNauty": 0.41696994300534207,
+          "deterministicRuns": 753,
+          "equalRuns": 762,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.41265742301363295
+        },
+        "dejavuStrong": {
+          "medianUs": 34.786500000000004,
+          "p95Us": 60.037,
+          "totalMedianUs": 10172.79,
+          "speedupVsNauty": 0.4266897281866626,
+          "deterministicRuns": 753,
+          "equalRuns": 762,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.42210572225844617
+        }
+      }
+    },
+    {
+      "kind": "graph",
+      "order": 34,
+      "cases": 160,
+      "runs": 480,
+      "methods": {
+        "nauty": {
+          "medianUs": 8.759,
+          "p95Us": 45.904,
+          "totalMedianUs": 2346.706,
+          "speedupVsNauty": 1,
+          "deterministicRuns": 480,
+          "equalRuns": 480,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1
+        },
+        "nautyCanon": {
+          "medianUs": 6.997,
+          "p95Us": 50.607,
+          "totalMedianUs": 2195.488,
+          "speedupVsNauty": 1.0688767144252214,
+          "deterministicRuns": 480,
+          "equalRuns": 480,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1.0688767144252214
+        },
+        "dejavu": {
+          "medianUs": 23.9625,
+          "p95Us": 50.085,
+          "totalMedianUs": 4386.876,
+          "speedupVsNauty": 0.5349378464310366,
+          "deterministicRuns": 480,
+          "equalRuns": 480,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.5349378464310366
+        },
+        "dejavuStrong": {
+          "medianUs": 23.059,
+          "p95Us": 48.197,
+          "totalMedianUs": 4222.509,
+          "speedupVsNauty": 0.5557610415987272,
+          "deterministicRuns": 480,
+          "equalRuns": 480,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.5557610415987272
+        }
+      }
+    },
+    {
+      "kind": "graph",
+      "order": 36,
+      "cases": 254,
+      "runs": 762,
+      "methods": {
+        "nauty": {
+          "medianUs": 15.902000000000001,
+          "p95Us": 72.077,
+          "totalMedianUs": 6379.002,
+          "speedupVsNauty": 1,
+          "deterministicRuns": 762,
+          "equalRuns": 762,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1
+        },
+        "nautyCanon": {
+          "medianUs": 13.473,
+          "p95Us": 84.589,
+          "totalMedianUs": 6096.91,
+          "speedupVsNauty": 1.046268027574624,
+          "deterministicRuns": 762,
+          "equalRuns": 762,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1.046268027574624
+        },
+        "dejavu": {
+          "medianUs": 35.611000000000004,
+          "p95Us": 76.196,
+          "totalMedianUs": 10940.658,
+          "speedupVsNauty": 0.5830546937853281,
+          "deterministicRuns": 756,
+          "equalRuns": 762,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.5812047252230016
+        },
+        "dejavuStrong": {
+          "medianUs": 35.5175,
+          "p95Us": 72.675,
+          "totalMedianUs": 10721.507,
+          "speedupVsNauty": 0.594972516456875,
+          "deterministicRuns": 756,
+          "equalRuns": 762,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.5930462720048314
+        }
+      }
+    },
+    {
+      "kind": "graph",
+      "order": 38,
+      "cases": 152,
+      "runs": 456,
+      "methods": {
+        "nauty": {
+          "medianUs": 9.9265,
+          "p95Us": 55.334,
+          "totalMedianUs": 2593.713,
+          "speedupVsNauty": 1,
+          "deterministicRuns": 456,
+          "equalRuns": 456,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1
+        },
+        "nautyCanon": {
+          "medianUs": 8.440999999999999,
+          "p95Us": 69.679,
+          "totalMedianUs": 2541.638,
+          "speedupVsNauty": 1.0204887556764575,
+          "deterministicRuns": 456,
+          "equalRuns": 456,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1.0204887556764575
+        },
+        "dejavu": {
+          "medianUs": 25.201999999999998,
+          "p95Us": 53.563,
+          "totalMedianUs": 4565.062,
+          "speedupVsNauty": 0.5681659964311547,
+          "deterministicRuns": 450,
+          "equalRuns": 456,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.561739488634887
+        },
+        "dejavuStrong": {
+          "medianUs": 24.881999999999998,
+          "p95Us": 51.413,
+          "totalMedianUs": 4499.237,
+          "speedupVsNauty": 0.5764784117840426,
+          "deterministicRuns": 450,
+          "equalRuns": 456,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.5698334074447724
+        }
+      }
+    },
+    {
+      "kind": "graph",
+      "order": 39,
+      "cases": 162,
+      "runs": 486,
+      "methods": {
+        "nauty": {
+          "medianUs": 16.317500000000003,
+          "p95Us": 99.885,
+          "totalMedianUs": 3952.411,
+          "speedupVsNauty": 1,
+          "deterministicRuns": 486,
+          "equalRuns": 486,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1
+        },
+        "nautyCanon": {
+          "medianUs": 14.923,
+          "p95Us": 124.218,
+          "totalMedianUs": 4002.1440000000002,
+          "speedupVsNauty": 0.9875734106518905,
+          "deterministicRuns": 486,
+          "equalRuns": 486,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.9875734106518905
+        },
+        "dejavu": {
+          "medianUs": 34.661,
+          "p95Us": 62.396,
+          "totalMedianUs": 6202.149,
+          "speedupVsNauty": 0.6372647609723662,
+          "deterministicRuns": 486,
+          "equalRuns": 486,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.6372647609723662
+        },
+        "dejavuStrong": {
+          "medianUs": 33.9725,
+          "p95Us": 60.575,
+          "totalMedianUs": 6093.266,
+          "speedupVsNauty": 0.6486522991118393,
+          "deterministicRuns": 486,
+          "equalRuns": 486,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.6486522991118393
+        }
+      }
+    },
+    {
+      "kind": "incidence",
+      "order": 0,
+      "cases": 173,
+      "runs": 519,
+      "methods": {
+        "nauty": {
+          "medianUs": 8289.07,
+          "p95Us": 28392,
+          "totalMedianUs": 1813981.6199999999,
+          "speedupVsNauty": 1,
+          "deterministicRuns": 519,
+          "equalRuns": 519,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1
+        },
+        "nautyCanon": {
+          "medianUs": 9860.15,
+          "p95Us": 48330.5,
+          "totalMedianUs": 2573444.39,
+          "speedupVsNauty": 0.7048847167822421,
+          "deterministicRuns": 519,
+          "equalRuns": 519,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.7048847167822421
+        },
+        "dejavu": {
+          "medianUs": 1087.92,
+          "p95Us": 4351.24,
+          "totalMedianUs": 357802.401,
+          "speedupVsNauty": 5.069786046516775,
+          "deterministicRuns": 276,
+          "equalRuns": 519,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1.5078294659613487
+        },
+        "dejavuStrong": {
+          "medianUs": 1118.44,
+          "p95Us": 4640.9,
+          "totalMedianUs": 374194.846,
+          "speedupVsNauty": 4.847692691096017,
+          "deterministicRuns": 276,
+          "equalRuns": 519,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1.48731567282166
+        }
+      }
+    },
+    {
+      "kind": "incidence",
+      "order": 32,
+      "cases": 64,
+      "runs": 192,
+      "methods": {
+        "nauty": {
+          "medianUs": 7100.32,
+          "p95Us": 10780.1,
+          "totalMedianUs": 483018.55,
+          "speedupVsNauty": 1,
+          "deterministicRuns": 192,
+          "equalRuns": 192,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1
+        },
+        "nautyCanon": {
+          "medianUs": 8403.970000000001,
+          "p95Us": 13878,
+          "totalMedianUs": 572012.98,
+          "speedupVsNauty": 0.8444188626628717,
+          "deterministicRuns": 192,
+          "equalRuns": 192,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.8444188626628717
+        },
+        "dejavu": {
+          "medianUs": 2904.3050000000003,
+          "p95Us": 4238.98,
+          "totalMedianUs": 158591.218,
+          "speedupVsNauty": 3.0456828321981866,
+          "deterministicRuns": 65,
+          "equalRuns": 192,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.9788947890806748
+        },
+        "dejavuStrong": {
+          "medianUs": 3140.71,
+          "p95Us": 4431.66,
+          "totalMedianUs": 166796.351,
+          "speedupVsNauty": 2.895858015502989,
+          "deterministicRuns": 65,
+          "equalRuns": 192,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.9631362472732901
+        }
+      }
+    },
+    {
+      "kind": "incidence",
+      "order": 34,
+      "cases": 16,
+      "runs": 48,
+      "methods": {
+        "nauty": {
+          "medianUs": 3961.14,
+          "p95Us": 11583.6,
+          "totalMedianUs": 81417.78,
+          "speedupVsNauty": 1,
+          "deterministicRuns": 48,
+          "equalRuns": 48,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1
+        },
+        "nautyCanon": {
+          "medianUs": 4257.105,
+          "p95Us": 19166.3,
+          "totalMedianUs": 119595.98,
+          "speedupVsNauty": 0.6807735510842421,
+          "deterministicRuns": 48,
+          "equalRuns": 48,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.6807735510842421
+        },
+        "dejavu": {
+          "medianUs": 618.6144999999999,
+          "p95Us": 2640.09,
+          "totalMedianUs": 14265.022,
+          "speedupVsNauty": 5.707511702400459,
+          "deterministicRuns": 42,
+          "equalRuns": 48,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 3.6171224371131325
+        },
+        "dejavuStrong": {
+          "medianUs": 610.6215,
+          "p95Us": 2895.23,
+          "totalMedianUs": 14648.02,
+          "speedupVsNauty": 5.558278866358729,
+          "deterministicRuns": 42,
+          "equalRuns": 48,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 3.5484196855060843
+        }
+      }
+    },
+    {
+      "kind": "incidence",
+      "order": 36,
+      "cases": 64,
+      "runs": 192,
+      "methods": {
+        "nauty": {
+          "medianUs": 11026.900000000001,
+          "p95Us": 28392,
+          "totalMedianUs": 872145.14,
+          "speedupVsNauty": 1,
+          "deterministicRuns": 192,
+          "equalRuns": 192,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1
+        },
+        "nautyCanon": {
+          "medianUs": 14174.05,
+          "p95Us": 53903.4,
+          "totalMedianUs": 1244773.94,
+          "speedupVsNauty": 0.700645403935754,
+          "deterministicRuns": 192,
+          "equalRuns": 192,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.700645403935754
+        },
+        "dejavu": {
+          "medianUs": 2350.505,
+          "p95Us": 4651.04,
+          "totalMedianUs": 151772.005,
+          "speedupVsNauty": 5.746416409271262,
+          "deterministicRuns": 94,
+          "equalRuns": 192,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1.3912729744871275
+        },
+        "dejavuStrong": {
+          "medianUs": 2360.185,
+          "p95Us": 4867.31,
+          "totalMedianUs": 158688.02599999998,
+          "speedupVsNauty": 5.495973212244761,
+          "deterministicRuns": 94,
+          "equalRuns": 192,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1.3754148847034444
+        }
+      }
+    },
+    {
+      "kind": "incidence",
+      "order": 38,
+      "cases": 12,
+      "runs": 36,
+      "methods": {
+        "nauty": {
+          "medianUs": 6605.264999999999,
+          "p95Us": 19029.8,
+          "totalMedianUs": 105826.72,
+          "speedupVsNauty": 1,
+          "deterministicRuns": 36,
+          "equalRuns": 36,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1
+        },
+        "nautyCanon": {
+          "medianUs": 7110.275,
+          "p95Us": 38737.9,
+          "totalMedianUs": 167014.63,
+          "speedupVsNauty": 0.6336374244579651,
+          "deterministicRuns": 36,
+          "equalRuns": 36,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.6336374244579651
+        },
+        "dejavu": {
+          "medianUs": 732.9915,
+          "p95Us": 3133.42,
+          "totalMedianUs": 13897.377,
+          "speedupVsNauty": 7.614870057853363,
+          "deterministicRuns": 30,
+          "equalRuns": 36,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 3.857647625209479
+        },
+        "dejavuStrong": {
+          "medianUs": 729.631,
+          "p95Us": 3419.01,
+          "totalMedianUs": 14474.073,
+          "speedupVsNauty": 7.311467891587945,
+          "deterministicRuns": 30,
+          "equalRuns": 36,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 3.7825621660645226
+        }
+      }
+    },
+    {
+      "kind": "incidence",
+      "order": 39,
+      "cases": 17,
+      "runs": 51,
+      "methods": {
+        "nauty": {
+          "medianUs": 10707.8,
+          "p95Us": 34998.2,
+          "totalMedianUs": 271573.43,
+          "speedupVsNauty": 1,
+          "deterministicRuns": 51,
+          "equalRuns": 51,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 1
+        },
+        "nautyCanon": {
+          "medianUs": 13117.6,
+          "p95Us": 83995.8,
+          "totalMedianUs": 470046.86,
+          "speedupVsNauty": 0.5777582047883482,
+          "deterministicRuns": 51,
+          "equalRuns": 51,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 0.5777582047883482
+        },
+        "dejavu": {
+          "medianUs": 805.956,
+          "p95Us": 1864.29,
+          "totalMedianUs": 19276.779,
+          "speedupVsNauty": 14.088112438286501,
+          "deterministicRuns": 45,
+          "equalRuns": 51,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 8.280013740801493
+        },
+        "dejavuStrong": {
+          "medianUs": 788.069,
+          "p95Us": 2057.96,
+          "totalMedianUs": 19588.376,
+          "speedupVsNauty": 13.864009451319497,
+          "deterministicRuns": 45,
+          "equalRuns": 51,
+          "limitedRuns": 0,
+          "hybridSpeedupVsNauty": 8.20209146009277
+        }
+      }
+    }
+  ],
+  "run": 47535223231
+}
