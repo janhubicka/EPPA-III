@@ -1,8 +1,15 @@
 {
   "schema": "eppa-direct-orbital-pilot-request-v1",
-  "orders": [32,36,38],
+  "orders": [
+    32,
+    36,
+    38
+  ],
   "population_sample_pairs_per_order": 4096,
   "include_every_action": true,
   "mode": "read-only-exact-graph6-only-generation",
-  "no_large_even_order_started": true
+  "no_large_even_order_started": true,
+  "fallback_max_per_order": 24,
+  "fallback_timeout_seconds": 8,
+  "attempt": 2
 }

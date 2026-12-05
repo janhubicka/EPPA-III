@@ -12,7 +12,7 @@ concurrency:
 jobs:
   pilot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,8 +30,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y libnauty-dev pkg-config
           make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index -j2
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-direct-frozen
+          python3 -m pip install networkx
+          make -C /tmp/eppa-direct-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
       - name: Direct intrinsic computation from graph6 only; compare every resolved orbit
-        run: node --max-old-space-size=6144 scripts/direct-orbital-pilot.mjs result "$PWD/eppa-tester/graph-index" "$PWD/eppa-tester/action-index" direct-report.json
+        run: node --max-old-space-size=6144 scripts/direct-orbital-pilot.mjs result "$PWD/eppa-tester/graph-index" "$PWD/eppa-tester/action-index" direct-report.json /tmp/eppa-direct-frozen/eppa-tester
       - uses: actions/upload-artifact@v4
         with:
           name: direct-orbital-pilot-report
