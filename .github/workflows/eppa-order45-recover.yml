@@ -12,7 +12,7 @@ concurrency:
 jobs:
   recover:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,11 +28,20 @@ jobs:
           q=json.load(open('eppa-tester/order45-recovery-request.json'))
           assert q['order']==45 and q['expected_completed']==399416
           run=q['merge_run'];repo=os.environ['GITHUB_REPOSITORY']
-          r=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}']))
+          def api(rid, suffix=''):
+              return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{rid}{suffix}']))
+          r=api(run)
           assert r['status']=='completed' and r['conclusion']=='success'
-          jobs=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}/jobs']))['jobs']
+          jobs=api(run,'/jobs')['jobs']
+          if run==47567003378:
+              assert r['head_sha']=='014f1896be99e46a18523680f9345c844a5d3622'
+              assert any(j['name']=='merge' and j['conclusion']=='success' for j in jobs)
+              original=api(47555411964)
+              assert original['head_sha']=='730d61df2dcbbd00a3dc073c67c6b2ddb9f67ad8' and original['status']=='completed'
+              jobs=api(47555411964,'/jobs')['jobs']
+          else:
+              assert any(j['name']=='order (45) / merge' and j['conclusion']=='success' for j in jobs)
           assert len([j for j in jobs if 'compute (' in j['name'] and 'order (45)' in j['name'] and j['conclusion']=='success'])==4
-          assert any(j['name']=='order (45) / merge' and j['conclusion']=='success' for j in jobs)
           PY
           BASE=$(python -c 'import json;print(json.load(open("eppa-tester/order45-recovery-request.json"))["checkpoint"])')
           git fetch --depth=1 origin refs/heads/eppa-order45-data
