@@ -1,0 +1,20 @@
+{
+  "order": 42,
+  "mode": "small-strata",
+  "runners": 2,
+  "seconds": 300,
+  "host_timeout": 90,
+  "checkpoint": "initial",
+  "minimum_checkpoint_graphs": 0,
+  "pass": 1,
+  "degrees": [
+    [
+      0,
+      1
+    ],
+    [
+      2,
+      3
+    ]
+  ]
+}

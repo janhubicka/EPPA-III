@@ -1,0 +1,155 @@
+name: Bounded parallel order-42 exact census
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order42-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-order42-census
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: source42/alltrans42.tar
+          key: alltrans42-29d55f2cb65895f68561e5b8889a34dd
+      - name: Pin source archive and count all degree strata with bounded streaming
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/order42-request.json"))["checkpoint"])')
+          ACTUAL=$(git ls-remote --heads origin refs/heads/eppa-order42-data | cut -f1)
+          if [ "$BASE" = initial ]; then
+            test -z "$ACTUAL"
+            python scripts/order42_source.py source42/alltrans42.tar certificate.json
+          else
+            test "$ACTUAL" = "$BASE"
+            git fetch --depth=1 origin "$BASE"
+            git show "$BASE:order42/summary.json" > previous-summary.json
+            python - <<'PY'
+          import json
+          s=json.load(open('previous-summary.json'));q=json.load(open('eppa-tester/order42-request.json'))
+          assert s['complete_graphs']==q['minimum_checkpoint_graphs'] and s['pass']+1==q['pass'] and not s['complete']
+          open('previous-certificate.json','w').write(json.dumps(s['source_certificate']))
+          PY
+            python scripts/order42_source.py source42/alltrans42.tar certificate.json --previous previous-certificate.json
+          fi
+          cat certificate.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order42-source-certificate
+          path: certificate.json
+          retention-days: 30
+  compute:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        part: [0,1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: source42/alltrans42.tar
+          key: alltrans42-29d55f2cb65895f68561e5b8889a34dd
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: order42-source-certificate
+          path: certified
+      - name: Restore the exact predecessor and build the frozen solver
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/order42-request.json"))["checkpoint"])')
+          ACTUAL=$(git ls-remote --heads origin refs/heads/eppa-order42-data | cut -f1)
+          if [ "$BASE" = initial ]; then test -z "$ACTUAL";mkdir order42
+          else
+            test "$ACTUAL" = "$BASE";git fetch --depth=1 origin "$BASE"
+            git archive "$BASE" order42 | tar -x
+          fi
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa42-frozen
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa42-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          python /tmp/eppa42-frozen/eppa-tester/tests/test_odd_checkpoint.py
+      - name: Solve disjoint small-degree strata for at most 300 seconds
+        run: |
+          set -euo pipefail
+          PYTHONPATH=/tmp/eppa42-frozen/eppa-tester python scripts/order42_small_census.py worker --request eppa-tester/order42-request.json --archive source42/alltrans42.tar --certificate certified/certificate.json --root order42 --results result --base "$BASE" --part ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order42-part-${{ matrix.part }}
+          path: result/
+          retention-days: 14
+  merge:
+    needs: compute
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: source42/alltrans42.tar
+          key: alltrans42-29d55f2cb65895f68561e5b8889a34dd
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: order42-source-certificate
+          path: certified
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: order42-part-*
+          path: results
+      - name: Pin predecessor and rebuild independent source verifier
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/order42-request.json"))["checkpoint"])')
+          ACTUAL=$(git ls-remote --heads origin refs/heads/eppa-order42-data | cut -f1)
+          if [ "$BASE" = initial ]; then
+            test -z "$ACTUAL"
+            git worktree add --detach /tmp/eppa42-data HEAD
+            git -C /tmp/eppa42-data switch --orphan eppa-order42-initial
+          else
+            test "$ACTUAL" = "$BASE";git fetch --depth=1 origin "$BASE"
+            git worktree add --detach /tmp/eppa42-data "$BASE"
+          fi
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+          mkdir -p /tmp/eppa42-data/order42
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa42-frozen
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa42-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+      - name: Independently verify exact complement pairs and merge only disjoint artifacts
+        run: |
+          set -euo pipefail
+          PYTHONPATH=/tmp/eppa42-frozen/eppa-tester python scripts/order42_small_census.py merge --request eppa-tester/order42-request.json --archive source42/alltrans42.tar --certificate certified/certificate.json --root /tmp/eppa42-data/order42 --results results --base "$BASE"
+          cat /tmp/eppa42-data/order42/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the verified data checkpoint by ordinary fast-forward
+        run: |
+          set -euo pipefail
+          ACTUAL=$(git ls-remote --heads origin refs/heads/eppa-order42-data | cut -f1)
+          if [ "$BASE" = initial ]; then test -z "$ACTUAL";else test "$ACTUAL" = "$BASE";fi
+          git -C /tmp/eppa42-data add order42/
+          git -C /tmp/eppa42-data -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Verified bounded order-42 census pass from $GITHUB_SHA"
+          git -C /tmp/eppa42-data push origin HEAD:refs/heads/eppa-order42-data
