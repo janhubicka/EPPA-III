@@ -7,6 +7,7 @@
   "pairs_per_runner": 32768,
   "minimum_checkpoint_graphs": 0,
   "pass": 1,
-  "attempt": 2,
-  "previous_failed_run": 47517803980
+  "attempt": 3,
+  "previous_failed_run": 47517803980,
+  "reason": "Use isolated certified solver snapshot; preserve all original gate checks and budget."
 }
