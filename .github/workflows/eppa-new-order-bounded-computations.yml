@@ -1,0 +1,78 @@
+name: Bounded order-42 pilot and new-order occupancy analysis
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['.github/workflows/eppa-new-order-bounded-computations.yml']
+permissions:
+  contents: write
+concurrency:
+  group: eppa-new-order-bounded-pilot
+  cancel-in-progress: false
+jobs:
+  occupancy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Scan exact published indexes and reconstruct high-occupancy candidates
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 0f45288d7cc821b3aa006ab2117b41cf13d94892
+          mkdir public
+          git archive FETCH_HEAD compact-catalogue | tar -x -C public
+          node scripts/new-order-occupancy.mjs public occupancy
+          cat occupancy/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-new-order-occupancy
+          path: occupancy/
+          retention-days: 90
+      - name: Preserve immutable research report
+        run: |
+          set -euo pipefail
+          B=research-results/new-order-occupancy-0f45288
+          mkdir -p "$B"
+          cp -a occupancy/. "$B/"
+          git add "$B"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Exact occupancy report for newly published orders"
+          git push origin HEAD:refs/heads/eppa-new-order-occupancy-data
+  order42-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and test the unchanged exact solver
+        run: |
+          set -euo pipefail
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa42-frozen
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa42-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          python /tmp/eppa42-frozen/eppa-tester/tests/test_odd_checkpoint.py
+      - name: Compute at most 48 generated complementary pairs, strictly bounded to 300 seconds
+        run: |
+          set -euo pipefail
+          PYTHONPATH=/tmp/eppa42-frozen/eppa-tester python scripts/order42-circulant-pilot.py
+          cat pilot42/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order42-circulant-partial-pilot
+          path: pilot42/
+          retention-days: 90
+      - name: Preserve the pilot separately from the public census
+        run: |
+          set -euo pipefail
+          B=research-results/order42-circulant-pilot
+          mkdir -p "$B"
+          cp -a pilot42/. "$B/"
+          git add "$B"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Bounded partial order-42 circulant pilot; not full census"
+          git push origin HEAD:refs/heads/eppa-order42-circulant-pilot-data
