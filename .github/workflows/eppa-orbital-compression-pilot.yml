@@ -1,0 +1,40 @@
+name: EPPA orbital compression research pilot
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/orbital-pilot-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-orbital-compression-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch pinned archive and selected compressed chunks only
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/orbital-pilot-request.json"))["archive"])')
+          git fetch --depth=1 --filter=blob:none origin "$BASE"
+          python scripts/select_orbital_pilot.py "$BASE" sample --chunks 24
+      - name: Verify original labels and shared orbital witness tables
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=4096 scripts/pilot_orbital_compression.mjs sample report
+          cp eppa-tester/orbital-pilot-request.json report/request.json
+          for n in 32 36 38 39; do cp "sample/order$n/sample-manifest.json" "report/order$n-sample.json"; done
+          cat report/report.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orbital-compression-report
+          path: report/
+          retention-days: 7
