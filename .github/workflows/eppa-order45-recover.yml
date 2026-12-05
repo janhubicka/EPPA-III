@@ -1,0 +1,92 @@
+name: Recover the final order-45 timeout pairs exactly
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order45-recovery-request.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-odd-order-45
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require finished workers and merge and pin the exact latest checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,subprocess,os
+          q=json.load(open('eppa-tester/order45-recovery-request.json'))
+          assert q['order']==45 and q['expected_completed']==399416
+          run=q['merge_run'];repo=os.environ['GITHUB_REPOSITORY']
+          r=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}']))
+          assert r['status']=='completed' and r['conclusion']=='success'
+          jobs=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}/jobs']))['jobs']
+          assert len([j for j in jobs if 'compute (' in j['name'] and 'order (45)' in j['name'] and j['conclusion']=='success'])==4
+          assert any(j['name']=='order (45) / merge' and j['conclusion']=='success' for j in jobs)
+          PY
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/order45-recovery-request.json"))["checkpoint"])')
+          git fetch --depth=1 origin refs/heads/eppa-order45-data
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          git worktree add --detach /tmp/eppa45-exact "$BASE"
+          python - <<'PY'
+          import json
+          q=json.load(open('eppa-tester/order45-recovery-request.json'))
+          s=json.load(open('/tmp/eppa45-exact/order45/summary.json'))
+          assert s['order']==45 and s['complete_graphs']==399416 and s['source_graphs']==399420 and s['pass']==q['pass'] and not s['complete']
+          assert s['failed_groups']==[{'host':h,'status':'timeout'} for h in q['failed_hosts']]
+          PY
+      - name: Build the frozen exact solver and source-index verifier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 47539882043 --name odd-preflight-45 --dir preflight
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-odd-frozen
+          python scripts/prepare-odd-parallel-solver.py --frozen /tmp/eppa-odd-frozen --preflight preflight/odd-preflight.json --order 45
+          test "$(git hash-object eppa-tester/exact_rectangular_rook.py)" = bb5972325a889658d5b4d23e8a010e8ae962f6f029
+          test "$(git hash-object eppa-tester/tests/test_exact_rectangular_rook.py)" = cceb12721ebed04a77e0bb05ec9a65dcf19a06
+          cp eppa-tester/exact_rectangular_rook.py /tmp/eppa-odd-frozen/eppa-tester/
+          cp eppa-tester/tests/test_exact_rectangular_rook.py /tmp/eppa-odd-frozen/eppa-tester/tests/
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev nauty pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa-odd-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          python /tmp/eppa-odd-frozen/eppa-tester/tests/test_odd_checkpoint.py
+          python scripts/test-odd-parallel-partitions.py /tmp/eppa-odd-frozen/eppa-tester
+          python /tmp/eppa-odd-frozen/eppa-tester/tests/test_exact_rectangular_rook.py
+          python /tmp/eppa-odd-frozen/eppa-tester/tests/test_exact_triangular.py
+          # Only enlarge the root-order bound of the proved triangular algorithm.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('/tmp/eppa-odd-frozen/eppa-tester/exact_triangular.py')
+          s=p.read_text()
+          for a,b in [('range(5,10)','range(5,11)'),('1<=m<=9','1<=m<=10')]:
+              assert s.count(a)==1
+              s=s.replace(a,b)
+          compile(s,str(p),'exec')
+          p.write_text(s)
+          PY
+      - name: Independently enumerate triangular root types and recover just the two pinned pairs
+        run: |
+          set -euo pipefail
+          export RECOVERY_REQUEST="$PWD/eppa-tester/order45-recovery-request.json"
+          PYTHONPATH=/tmp/eppa-odd-frozen/eppa-tester python scripts/recover-order45-exact.py
+      - name: Advance checkpoint only by ordinary fast-forward after all exact checks
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/order45-recovery-request.json"))["checkpoint"])')
+          test "$(git ls-remote --heads origin eppa-order45-data | cut -f1)" = "$BASE"
+          git -C /tmp/eppa45-exact add -A order45/
+          git -C /tmp/eppa45-exact -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Complete order 45 by independently checked rectangular-rook and triangular reductions"
+          git -C /tmp/eppa45-exact push origin HEAD:refs/heads/eppa-order45-data
+          cat /tmp/eppa45-exact/order45/summary.json >> "$GITHUB_STEP_SUMMARY"
