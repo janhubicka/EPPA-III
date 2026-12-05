@@ -195,3 +195,40 @@ test on every nonempty subset. Large groups and exhausted budgets
 are not declared solved; an exact graph-level list fallback remains
 available. This is a separate research improvement, not yet a new
 production solver.
+
+## Canonical action archive: successful complete conversion (47528654498)
+
+The exact canonicalizer and binary reader passed the four earlier samples and the entire order-38 archive, covering 814,216 graphs in 407,108 complement groups. This time the files were actually encoded, read back and decoded. The decoded graph6 in action coordinates, every maximal orbit representative and browse facts matched their independent source-derived certificates. The 7,634,839 representative witness orbits are counted once per complementary group. The original source pair archive remains authoritative for exact historical labels. The following measurements include actual gzip file sizes; the Brotli column is an estimate on those same payloads, not an already deployed browser format.
+
+| Order | Scope | Graphs | Actions | Original gzip details (bytes/graph) | Gzip recipes (bytes/graph) | Gzip with ordinal, browse and manifest (bytes/graph) |
+|---:|---|---:|---:|---:|---:|---:|
+| 32 | sample | 12,288 | 224 | 125.370 | 3.438 | 9.280 |
+| 36 | sample | 12,288 | 72 | 138.454 | 2.458 | 5.467 |
+| 38 | sample | 12,288 | 3 | 121.476 | 1.693 | 3.418 |
+| 39 | sample | 12,288 | 8 | 113.987 | 1.315 | 2.843 |
+| 38 | complete | 814,216 | 13 | 123.565 | 1.476 | 3.184 |
+
+
+Order 38 uses only 13 exact canonical full actions, and 755,776
+of its graphs have regular full actions. The measured gzip archive
+uses 1,201,725 bytes for the dictionary and recipes and 2,592,066
+bytes including source-group ordinals, browse index and manifest.
+The corresponding Brotli estimates are 625,476 and 2,055,992 bytes.
+The 240 graphs outside the explicitly closed small-group path use
+exact lists; no mathematical information is replaced by a heuristic.
+The read-only native relabelled lookup test passed 128 queries in
+each of the five runs (640 total), checking the actual returned
+isomorphisms. This lookup uses the original certified full group
+generators transported to the query labels; a standalone browser
+still needs to obtain those generators from the input graph.
+The source ordinal stream is not a decoder for exact historical
+labellings. Neither old data deletion nor a production site switch
+was attempted.
+
+The intrinsic solver passed 70 exhaustive comparisons of all
+orbital colourings for eleven independent small action examples.
+This is group-relative EPPA, including actions which may not be the
+full group of a particular colouring. Next verify independently
+computed intrinsic tables against all closed actions in the complete
+archives, and implement actual browser automorphism extraction and
+normalizer lookup before any archive migration.
