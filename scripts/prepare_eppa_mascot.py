@@ -23,6 +23,26 @@ hd_search_art=assets/"rehorek-search-hd-d0da3b7de9c9.webp"
 assert hashlib.sha256(hd_search_art.read_bytes()).hexdigest()=="d0da3b7de9c97ceeedcc856a2a9a8c9d0e4ee290ff8b86c638d716d7c5076f75"
 page=site/"index.html"
 html=page.read_text(encoding="utf-8")
+# The refreshed catalogue header is already part of the tested snapshot.
+# Do not replace it with the legacy mascot header (or inject legacy layout
+# assets). Verify the distinctive markup and local assets, and leave the
+# tested presentation byte-for-byte intact.
+if '<header class="catalogue-header">' in html:
+    matches=re.findall(r'<header\b[^>]*>[\s\S]*?</header>',html)
+    if len(matches)!=1 or not matches[0].startswith('<header class="catalogue-header">'):
+        raise ValueError("expected exactly one refreshed catalogue header")
+    for marker in ('id="jumpToCatalogue"', 'href="#catalogueSearch"', 'class="catalogue-nav"', 'href="compression.html"', 'src="rehorek.png"'):
+        if marker not in matches[0]:
+            raise ValueError("missing refreshed header marker: "+marker)
+    for marker in ('id="catalogueSearch"', 'id="catalogueResults"', 'id="landingExplore"', '<h2>Find a witness</h2>', 'href="landing.css?'):
+        if marker not in html:
+            raise ValueError("missing refreshed landing marker: "+marker)
+    for filename in ('landing.css','compression.html','compression.mjs','rehorek.png'):
+        if not (site/filename).is_file():
+            raise ValueError("missing refreshed landing asset: "+filename)
+    print("Preserved the already-tested refreshed catalogue presentation unchanged.")
+    sys.exit(0)
+
 figure="""<figure class="mascot">
   <a href="rehorek.webp" target="_blank" rel="noopener" aria-label="See Řehořek's EPPA cataloguing lab at full size">
     <img src="rehorek.webp" width="800" height="800" alt="Řehořek the robot catalogues EPPA witnesses: green successes, red obstacles, a broken extension cord and a BANANA paperweight.">
