@@ -24,7 +24,8 @@ try{
  await page.locator('#jumpToResults').click();assert.equal(new URL(page.url()).hash,'#catalogueResults');
  assert.equal(new URL(page.url()).searchParams.get('host'),'DUW');assert.equal(await page.evaluate(()=>window.searchCount),count);
  assert.equal(await page.locator('#hostCode').textContent(),'DUW');
- assert(await page.locator('#orderLimitInputs').isHidden());await page.locator('#limitOrder').check();assert(await page.locator('#orderLimitInputs').isVisible());await page.locator('#limitOrder').uncheck();
+ assert(await page.locator('#orderLimitInputs').isHidden());assert(await page.locator('#limitOrder').isDisabled(),'host lookup must not enable order filtering');
+ await page.locator('#mode').selectOption('occupancy');assert(await page.locator('#limitOrder').isEnabled());assert(await page.locator('#orderLimitInputs').isHidden());await page.locator('#limitOrder').check();assert(await page.locator('#orderLimitInputs').isVisible());await page.locator('#limitOrder').uncheck();
  const examples=page.locator('details.landing-quick-searches');assert(await examples.count());assert(!await examples.evaluate(e=>e.open));await examples.locator('summary').click();
  assert(await page.locator('#examplePentagon').isVisible());await examples.locator('summary').click();
  for(const width of [390,320]){
