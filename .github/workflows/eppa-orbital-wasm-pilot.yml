@@ -26,14 +26,15 @@ jobs:
         run: |
           sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
           sudo apt-get update -qq
-          sudo apt-get install -y emscripten libnauty-dev
+          sudo apt-get install -y emscripten libnauty-dev autoconf automake libtool libcliquer-dev
           mkdir -p /tmp/eppa-nauty-src
           cd /tmp/eppa-nauty-src
           apt-get source nauty
           src=$(find . -maxdepth 2 -name nauty.c -printf '%h\n' | head -1)
           test -n "$src"
           cd "$src"
-          emconfigure ./configure --host=wasm32-unknown-emscripten
+          autoreconf -fi
+          emconfigure ./configure --host=wasm32-unknown-emscripten --disable-shared
           echo "NAUTY_SOURCE=$PWD" >> "$GITHUB_ENV"
       - name: Build browser full-action canonicalizer
         run: bash scripts/build-orbital-wasm.sh "$NAUTY_SOURCE" webapp/orbital-nauty.mjs
