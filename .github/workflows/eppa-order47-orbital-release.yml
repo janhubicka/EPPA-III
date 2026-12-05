@@ -1,0 +1,102 @@
+name: Publish independently verified order 47 orbital archive
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order47-orbital-release-request.json']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require the successful exact audit and restore its certified artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          q=json.load(open('eppa-tester/order47-orbital-release-request.json'))
+          repo=os.environ['GITHUB_REPOSITORY'];run=q['audit_run']
+          r=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}']))
+          assert r['head_sha']==q['audit_head'] and r['name']=='Independently audit complete order 47 in orbital format' and r['status']=='completed' and r['conclusion']=='success'
+          assert q['source']=='860b2d30972bba534978908e4a0622969a8bcdba'
+          subprocess.run(['gh','run','download',str(run),'--name','order47-direct-orbital-verified','--dir','certified'],check=True)
+          a=json.load(open('certified/audit47.json'));m=json.load(open('certified/direct47/manifest.json'))
+          assert a['graphs']==364724 and a['verifiedBothOrientations'] and a['allFiveIndexBytesEqual'] and a['allSourceOrdinalsUnique']
+          assert m['source_commit']==q['source'] and m['source_sha256']==a['source']
+          PY
+      - name: Prepare immutable paired fallback without modifying any data branch
+        run: |
+          set -euo pipefail
+          ref=refs/heads/eppa-order47-pair-fallback
+          existing=$(git ls-remote origin "$ref" | cut -f1)
+          if [ -n "$existing" ]; then
+            git fetch --depth=1 origin "$existing"
+            mkdir fallback-check
+            git archive "$existing" compact-catalogue/order47 | tar -x -C fallback-check
+            diff -qr certified/packed47 fallback-check/compact-catalogue/order47
+            FALLBACK_SHA="$existing"
+          else
+            git fetch --depth=1 origin 860b2d30972bba534978908e4a0622969a8bcdba
+            git worktree add --detach fallback FETCH_HEAD
+            mkdir -p fallback/compact-catalogue
+            cp -a certified/packed47 fallback/compact-catalogue/order47
+            git -C fallback add compact-catalogue/order47
+            git -C fallback -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Preserve verified exact order-47 paired fallback beside immutable census"
+            FALLBACK_SHA=$(git -C fallback rev-parse HEAD)
+          fi
+          echo "FALLBACK_SHA=$FALLBACK_SHA" >> "$GITHUB_ENV"
+      - name: Stage only the audited addition on the latest tested public site
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
+          SITE_BASE=$(git rev-parse FETCH_HEAD)
+          echo "SITE_BASE=$SITE_BASE" >> "$GITHUB_ENV"
+          git worktree add --detach site "$SITE_BASE"
+          node scripts/stage_pair_site.mjs site certified/packed47
+          python scripts/stage-order47-orbital.py site certified/packed47 certified/direct47 old certified/audit47.json "$FALLBACK_SHA"
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+          node webapp/test-search-url.mjs
+      - name: Verify search, exact labelled lookup, complement and immutable fallback in browser
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-order47-orbital-http.log 2>&1 &
+          node webapp/orbital-site-browser-test.mjs site old 47
+      - name: Publish only verified additive files and deploy the tested snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git -C site add -A
+          python - <<'PY'
+          import subprocess,json
+          from pathlib import Path
+          files=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
+          allowed={'large-ordinary.json','compact-catalogue/index.json','compact-catalogue/report.json','site-meta.json','whole-orbital-report.json'}
+          assert files and all(p in allowed or p.startswith('compact-catalogue/order47/') for p in files),files
+          r=json.load(open('site/whole-orbital-report.json'));assert r['records']>=4286135 and r['orders']>=42
+          PY
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$SITE_BASE"
+          ref=refs/heads/eppa-order47-pair-fallback
+          existing=$(git ls-remote origin "$ref" | cut -f1)
+          if [ -z "$existing" ]; then
+            git push origin "$FALLBACK_SHA:$ref"
+          else
+            test "$existing" = "$FALLBACK_SHA"
+          fi
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish independently verified 364,724 order-47 orbital records"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
