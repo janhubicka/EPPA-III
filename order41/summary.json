@@ -1,0 +1,81 @@
+{
+  "schema": "eppa-odd-sharded-v1",
+  "order": 41,
+  "archive_md5": "ab836474c8918f8ece5d0ce1a4d0fd63",
+  "source_archive_sha256": "794e6d747f3ceb2c576fc99cb8c79084957c1e21e2773382c8a1c8c7a2e326c0",
+  "source_graphs": 52488,
+  "source_groups": 26272,
+  "self_complementary": 56,
+  "complete_graphs": 52488,
+  "complete_groups": 26272,
+  "statuses": {
+    "complete": 52488
+  },
+  "complete": true,
+  "base_commit": "initial",
+  "parallel_workers": [
+    {
+      "schema": "eppa-odd-sharded-v1",
+      "order": 41,
+      "archive_md5": "ab836474c8918f8ece5d0ce1a4d0fd63",
+      "source_archive_sha256": "794e6d747f3ceb2c576fc99cb8c79084957c1e21e2773382c8a1c8c7a2e326c0",
+      "source_graphs": 52488,
+      "source_groups": 26272,
+      "self_complementary": 56,
+      "base": "initial",
+      "part": 0,
+      "request": {
+        "order": 41,
+        "mode": "census",
+        "runners": 2,
+        "seconds": 300,
+        "host_timeout": 90,
+        "pairs_per_runner": 32768,
+        "minimum_checkpoint_graphs": 0,
+        "pass": 1,
+        "attempt": 3,
+        "previous_failed_run": 47517803980,
+        "reason": "Use isolated certified solver snapshot; preserve all original gate checks and budget."
+      },
+      "attempted": 13136,
+      "statuses": {
+        "complete": 26243
+      },
+      "elapsed_seconds": 187.867,
+      "solver_sha256": "0b985c3a4e05ab9070613fdf658f450bc54944466bd1f48fa0d7e0dab4473a67"
+    },
+    {
+      "schema": "eppa-odd-sharded-v1",
+      "order": 41,
+      "archive_md5": "ab836474c8918f8ece5d0ce1a4d0fd63",
+      "source_archive_sha256": "794e6d747f3ceb2c576fc99cb8c79084957c1e21e2773382c8a1c8c7a2e326c0",
+      "source_graphs": 52488,
+      "source_groups": 26272,
+      "self_complementary": 56,
+      "base": "initial",
+      "part": 1,
+      "request": {
+        "order": 41,
+        "mode": "census",
+        "runners": 2,
+        "seconds": 300,
+        "host_timeout": 90,
+        "pairs_per_runner": 32768,
+        "minimum_checkpoint_graphs": 0,
+        "pass": 1,
+        "attempt": 3,
+        "previous_failed_run": 47517803980,
+        "reason": "Use isolated certified solver snapshot; preserve all original gate checks and budget."
+      },
+      "attempted": 13136,
+      "statuses": {
+        "complete": 26245
+      },
+      "elapsed_seconds": 179.052,
+      "solver_sha256": "0b985c3a4e05ab9070613fdf658f450bc54944466bd1f48fa0d7e0dab4473a67"
+    }
+  ],
+  "shard_groups": 512,
+  "failed_groups": [],
+  "pass": 1
+}
