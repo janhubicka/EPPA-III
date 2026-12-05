@@ -162,3 +162,36 @@ orders 40–46. No larger census was started by this experiment.
 ## Implementation of exact action coordinates
 
 `action-index` canonicalizes the three-coloured orbital-incidence graph with nauty. A canonical partition of the unordered pairs, with orbital names reassigned by first occurrence, identifies full graph automorphism actions exactly up to conjugacy. The experiment deliberately avoids this assertion for a merely chosen transitive subgroup. `orbital-recipes.mjs` defines a versioned binary action dictionary and sorted-mask blocks, with a browser-compatible decoder and reconstruction of graph6, group generators, maximal selection orbits and browse facts. A large-group fallback stores exact transported selection lists rather than enumerating an enormous full group. No public archive is changed.
+
+
+## Computing tables independently of the graphs
+
+For a fixed full action, define an intrinsic selection to have all
+partial orbital-colour-preserving bijections extend to the action.
+Restrict to selections with at most two unordered pair orbitals.
+The intrinsic property and this restriction are hereditary, and the
+action preserves both. Enumerate their orbits by growing positive
+sets one vertex at a time and checking exact extendibility. It is
+enough to retain the maximal sets within each one-orbital or
+two-orbital class, and the singleton only if no successful pair
+exists. Every intrinsic set lies in one of these retained sets using
+the same orbital colours (or a pair if it starts as a singleton).
+
+Given any graph whose full group is the action, filter the table by
+colour compatibility and remove contained sets, up to the action.
+This recovers all maximal EPPA orbits: a maximal EPPA selection is
+intrinsic and has at most two orbitals. If it is not maximal within
+its own class, a strictly larger compatible intrinsic set contradicts
+maximality. Conversely every retained compatible set is successful.
+This is a way to compute a group-level table without collecting any
+graph-level results first.
+
+The new bounded oracle uses explicitly closed small groups. It
+carries the exact subset of group elements extending each partial
+map. Its breadth-first orbit search has a fail-closed operation
+budget. The test compares every colouring in a range of small
+actions against an independent brute-force graph-relative EPPA
+test on every nonempty subset. Large groups and exhausted budgets
+are not declared solved; an exact graph-level list fallback remains
+available. This is a separate research improvement, not yet a new
+production solver.
