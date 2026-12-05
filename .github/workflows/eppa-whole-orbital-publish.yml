@@ -1,0 +1,124 @@
+name: Publish complete verified whole-catalogue orbital conversion
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/whole-orbital-publish-request.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require every conversion shard to be independently successful
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PYCODE'
+          import json,os,subprocess,time
+          q=json.load(open('eppa-tester/whole-orbital-publish-request.json'));repo=os.environ['GITHUB_REPOSITORY']
+          def api(path):return json.loads(subprocess.check_output(['gh','api',f"repos/{repo}/actions/runs/{q['conversion_run']}{path}"]))
+          assert api('')['head_sha']==q['conversion_head']
+          deadline=time.monotonic()+40*60
+          while time.monotonic()<deadline:
+              jobs=[j for j in api('/jobs')['jobs'] if j['name'].startswith('convert (')]
+              assert len(jobs)<=8
+              if any(j['status']=='completed' and j['conclusion']!='success' for j in jobs):
+                  raise RuntimeError('Conversion shard failed; no publication')
+              if len(jobs)==8 and all(j['conclusion']=='success' for j in jobs):
+                  print('ALL_EIGHT_CONVERSION_SHARDS_VERIFIED');break
+              time.sleep(20)
+          else:raise TimeoutError('Conversion shards not yet complete')
+          PYCODE
+  publish:
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      actions: write
+    concurrency:
+      group: eppa-web
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: labelled-orbital-shard-*
+          path: converted
+          merge-multiple: true
+          run-id: 47550543089
+          github-token: ${{ github.token }}
+      - name: Require direct order-43 audit and read latest Pages snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          r=json.load(open('eppa-tester/whole-orbital-request.json'))
+          q=json.loads(subprocess.check_output(['gh','api',f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{r['audit43_run']}"]))
+          assert q['conclusion']=='success' and q['head_sha']==r['audit43_head']
+          PY
+          gh run download 47548799408 --name order43-direct-orbital-verified --dir certified43
+          mv certified43/direct43 converted/order43
+          mv certified43/audit43.json converted/audit43.json
+          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
+          SITE_BASE=$(git rev-parse FETCH_HEAD);echo "SITE_BASE=$SITE_BASE" >> "$GITHUB_ENV"
+          git worktree add --detach site "$SITE_BASE"
+      - name: Convert order 47 too if it has just entered the live catalogue
+        run: |
+          set -euo pipefail
+          if [ -f site/compact-catalogue/order47/manifest.json ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y libnauty-dev pkg-config
+            make -C eppa-tester NAUTY=1 NATIVE=1 action-index -j2
+            g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/graph-set-index $(pkg-config --libs nauty)
+            python3 -m pip install networkx
+            python3 scripts/test-graph-set-index.py /tmp/graph-set-index
+            node --max-old-space-size=6144 scripts/build_orbital_archive.mjs site/compact-catalogue/order47 converted/order47 "$PWD/eppa-tester/action-index" full
+            node --max-old-space-size=6144 scripts/audit-orbital-migration.mjs site/compact-catalogue/order47 converted/order47 "$PWD/eppa-tester/action-index" converted/audit47.json /tmp/graph-set-index
+          fi
+      - name: Stage all verified conversions and check complete site inventory
+        run: |
+          set -euo pipefail
+          node scripts/stage-whole-orbital.mjs site converted old "$SITE_BASE"
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+          for f in site/*.mjs; do node --check "$f"; done
+          node webapp/test-search-url.mjs
+      - name: Exercise labelled annotations, singleton lookups, semantic search and historical URLs
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/whole-orbital-http.log 2>&1 &
+          node webapp/labelled-orbital-browser-test.mjs site old
+          orders=43; if [ -d old/order47 ]; then orders="43 47"; fi
+          node webapp/orbital-site-browser-test.mjs site old $orders
+      - name: Publish verified snapshot and deploy from default branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git -C site add -A
+          python - <<'PY'
+          import subprocess,json
+          from pathlib import Path
+          r=json.loads(Path('site/whole-orbital-report.json').read_text());assert r['records']>=3921411 and r['siteBytes']<800_000_000
+          files=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
+          allowed={'index.html','app.mjs','worker.mjs','compact-browse.mjs','compact-catalogue-reader.mjs','orbital-labelled.mjs','site-meta.json','whole-orbital-report.json'}
+          assert files and all(p in allowed or p.startswith('compact-catalogue/') for p in files)
+          PY
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$SITE_BASE"
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C site commit -m "Publish verified orbital conversion of all current catalogue orders"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
