@@ -158,3 +158,7 @@ then run a complete order-38 semantic round trip with group table,
 sorted masks, every witness orbit, source provenance and real browser
 lookup. Measure the data plus search structure before committing to
 orders 40–46. No larger census was started by this experiment.
+
+## Implementation of exact action coordinates
+
+`action-index` canonicalizes the three-coloured orbital-incidence graph with nauty. A canonical partition of the unordered pairs, with orbital names reassigned by first occurrence, identifies full graph automorphism actions exactly up to conjugacy. The experiment deliberately avoids this assertion for a merely chosen transitive subgroup. `orbital-recipes.mjs` defines a versioned binary action dictionary and sorted-mask blocks, with a browser-compatible decoder and reconstruction of graph6, group generators, maximal selection orbits and browse facts. A large-group fallback stores exact transported selection lists rather than enumerating an enormous full group. No public archive is changed.

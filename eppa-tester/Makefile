@@ -59,6 +59,9 @@ pgo-benchmark:
 	@test "$(SANITY)$(SANITIZE)" = 00 || { echo 'PGO and diagnostic builds are separate'; exit 1; }
 	python3 train_pgo.py --cxx "$(CXX)" --cxxflags "$(CXXFLAGS)" $(if $(filter 1,$(NATIVE)),--native,) --benchmark
 
+action-index: action_index.cpp $(BACKEND_STAMP)
+	$(CXX) $(CXXFLAGS) $(ARCH_FLAGS) $(DIAGNOSTIC_FLAGS) $(NAUTY_CFLAGS) action_index.cpp -o $@ $(NAUTY_LIBS)
+
 obstacle-index: obstacle_index.cpp nauty_backend.cpp $(BACKEND_STAMP)
 	$(CXX) $(CXXFLAGS) $(ARCH_FLAGS) $(DIAGNOSTIC_FLAGS) $(NAUTY_CFLAGS) obstacle_index.cpp nauty_backend.cpp -o $@ $(NAUTY_LIBS)
 
@@ -85,7 +88,7 @@ figures: all
 	./cp-all.sh
 
 clean:
-	rm -f $(BINARIES) eppa-pgo graph-index obstacle-index .backend-*
+	rm -f $(BINARIES) eppa-pgo graph-index obstacle-index action-index .backend-*
 	rm -f *_parsed.txt *_gens.txt *_time.err
 	rm -f *_subgraph_*.svg *_subgraph_*.txt *_failure_*.svg *_failure_*.txt
 	rm -f *_subgraphs.pdf *_failures.pdf
