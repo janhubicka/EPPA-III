@@ -39,6 +39,7 @@ jobs:
           assert type(r['publish']) is bool and r['orders']==[32,34,36,38,39]
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write('SITE_BASE='+r['pages']+'\nAUDIT_RUN='+str(r['audit_run'])+'\nPUBLISH='+str(r['publish']).lower()+'\n')
           PY
+          SITE_BASE=$(python -c 'import json;print(json.load(open("eppa-tester/orbital-site-request.json"))["pages"])')
           git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
           test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
           git worktree add --detach site "$SITE_BASE"
@@ -57,6 +58,7 @@ jobs:
           node webapp/test-orbital-lookup.mjs
           node scripts/stage_orbital_site.mjs site result audits old "$SITE_BASE"
           python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
           for f in site/*.mjs; do node --check "$f"; done
           node webapp/test-search-url.mjs
           sudo apt-get update -qq

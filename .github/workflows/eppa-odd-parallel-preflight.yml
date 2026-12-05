@@ -1,0 +1,55 @@
+name: EPPA parallel odd-order source preflights
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/odd-parallel-preflight-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-odd-parallel-preflight
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        order: [43, 45, 47]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require exact verified predecessor and materialize audited solver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          r=json.load(open('eppa-tester/odd-parallel-preflight-request.json'));repo=os.environ['GITHUB_REPOSITORY']
+          assert r['orders']==[43,45,47] and r['mode']=='preflight-only'
+          run=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{r["order41_archive_run"]}']))
+          assert run['conclusion']=='success'
+          s=json.loads(subprocess.check_output(['gh','api','-H','Accept: application/vnd.github.raw+json',f'repos/{repo}/contents/order41/summary.json?ref=eppa-order41-data']))
+          assert s['complete'] is True and s['complete_graphs']==52488 and s['self_complementary']==56
+          PY
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-odd-frozen
+      - name: Build unchanged exact solver and verify graph6 encoding
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C "$FROZEN_EPPA/eppa-tester" NAUTY=1 NATIVE=1 eppa graph-index -j2
+          python "$FROZEN_EPPA/eppa-tester/tests/test_graph6_selection.py"
+      - name: Verify entire source, exact complement grouping and independent regressions
+        run: |
+          python "$FROZEN_EPPA/eppa-tester/odd_preflight.py" --order ${{ matrix.order }} --archive "/tmp/alltrans${{ matrix.order }}.tar" --report odd-preflight.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: odd-preflight-${{ matrix.order }}
+          path: odd-preflight.json
+          retention-days: 7

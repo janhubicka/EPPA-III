@@ -4,7 +4,15 @@
   "audit_run": 47537042756,
   "audit_head": "64e2ce21077319bdf1d0c2974aeefdaada02ce55",
   "wasm_run": 47531611271,
-  "orders": [32, 34, 36, 38, 39],
+  "orders": [
+    32,
+    34,
+    36,
+    38,
+    39
+  ],
   "publish": true,
-  "condition": "All source comparisons and staged browser regression tests pass; site shrinks by at least fivefold for these archives. Preserve existing history."
+  "condition": "All source comparisons and staged browser regression tests pass; site shrinks by at least fivefold for these archives. Preserve existing history.",
+  "attempt": 2,
+  "previous_failed_run": 47537559408
 }

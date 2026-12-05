@@ -1,0 +1,7 @@
+{
+  "schema": "eppa-runner-benchmark-v1",
+  "order": 41,
+  "runners": ["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15"],
+  "sample_groups": 1024,
+  "mode": "read-only-exact-orbit-comparison"
+}

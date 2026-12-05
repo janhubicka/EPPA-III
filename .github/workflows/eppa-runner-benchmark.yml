@@ -1,0 +1,64 @@
+name: Compare Linux and macOS EPPA census throughput
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/runner-benchmark-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-runner-benchmark
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            threads: '2 4'
+          - runner: ubuntu-24.04-arm
+            threads: '2 4'
+          - runner: macos-15
+            threads: '2 3'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Materialize audited solver and exact reference data
+        run: |
+          set -euo pipefail
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-odd-frozen
+          git fetch --depth=1 origin refs/heads/eppa-order41-data
+          mkdir reference
+          git archive FETCH_HEAD order41 | tar -x -C reference
+      - name: Install Linux native dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+      - name: Install macOS native dependencies
+        if: runner.os == 'macOS'
+        run: |
+          brew install nauty pkg-config || brew install nauty
+          prefix=$(brew --prefix nauty)
+          echo "NAUTY_CFLAGS=-I$prefix/include" >> "$GITHUB_ENV"
+          echo "NAUTY_LIBS=-L$prefix/lib -lnauty" >> "$GITHUB_ENV"
+      - name: Build and benchmark exact solver; check every maximal orbit
+        run: |
+          python -m pip install networkx
+          if [ "$RUNNER_OS" = macOS ]; then
+            make -C "$FROZEN_EPPA/eppa-tester" NAUTY=1 NATIVE=0 CXXFLAGS='-O3 -std=c++17 -mcpu=apple-m1' eppa graph-index -j2
+          else
+            make -C "$FROZEN_EPPA/eppa-tester" NAUTY=1 NATIVE=1 eppa graph-index -j2
+          fi
+          python "$FROZEN_EPPA/eppa-tester/tests/test_graph6_selection.py"
+          python scripts/benchmark-odd-runners.py --solver "$FROZEN_EPPA/eppa-tester" --source reference/order41 --sample 1024 --threads ${{ matrix.threads }} --out runner-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runner-benchmark-${{ matrix.runner }}
+          path: runner-report.json
+          retention-days: 7
