@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The great graph squeeze · EPPA III</title>
+<link rel="icon" href="favicon.png"><link rel="stylesheet" href="style.css?v=coverage-1"><link rel="stylesheet" href="landing.css?v=20261205-1">
+</head>
+<body class="compression-page">
+<main class="compression-main">
+<nav class="compression-nav" aria-label="Page navigation"><a href="index.html#catalogueSearch">← Search catalogue</a><a href="coverage.html">Census coverage</a><a href="tours.html">Guided tours</a><a href="https://github.com/janhubicka/EPPA-III">Source code</a></nav>
+<div class="compression-hero">
+  <div><p class="eyebrow">EPPA III · Inside the database</p><h1>The great graph squeeze</h1><p class="lede">How do we fit millions of vertex-transitive graphs and their EPPA witnesses into a tiny digital suitcase? We stop writing down the same mathematics over and over again.</p><p class="small muted">No graphs were harmed in the squeezing of this catalogue.</p></div>
+  <figure class="compression-art"><img src="rehorek-census.webp" alt="Řehořek at work on the graph census"><figcaption>Řehořek insists this is compression, not a missing-data incident.</figcaption></figure>
+</div>
+<div class="compression-metrics" aria-label="Measured compression statistics">
+  <div><strong id="graphCount">3,921,411</strong><span>graphs in the audited conversion</span></div>
+  <div><strong id="compressionFactor">42.1×</strong><span>reduction for the first five large orbital archives</span></div>
+  <div><strong id="siteBytes">104.6 MB</strong><span>entire staged website after the full conversion</span></div>
+</div>
+<p id="compressionSnapshot" class="small muted">Measured publication snapshots, 5 December 2026. These are archive sizes, not an estimate of the working memory needed for computation.</p>
+
+<section class="panel compression-section" aria-labelledby="sizes">
+<p class="eyebrow">The measurements</p><h2 id="sizes">From a suitcase to a matchbox</h2>
+<p>The initial migration replaced the archives for orders 32, 34, 36, 38 and 39. A second migration converted the remaining published orders, including the ones with exact labelled annotations.</p>
+<div class="squeeze-bar" id="firstMigration"><div class="bar-label"><strong>First five large orders</strong><span id="firstRatio">42.1× smaller</span></div><div class="bar-label"><span>Before</span><span id="firstBefore">506.02 MB</span></div><div class="track"><div class="before" style="width:100%"></div></div><div class="bar-label"><span>After</span><span id="firstAfter">12.01 MB</span></div><div class="track"><div class="after" id="firstBar" style="width:2.374%"></div></div></div>
+<div class="squeeze-bar" id="order43"><div class="bar-label"><strong>Order 43, 99,880 graphs</strong><span id="order43Ratio">48.5× smaller</span></div><div class="bar-label"><span>Before</span><span id="order43Before">12.48 MB</span></div><div class="track"><div class="before" style="width:100%"></div></div><div class="bar-label"><span>After</span><span id="order43After">0.257 MB</span></div><div class="track"><div class="after" id="order43Bar" style="width:2.063%"></div></div></div>
+<p class="small muted">Each bar uses its own before-size as the reference. MB means 1,000,000 bytes. The figures include the archive components needed for indexed browsing and reconstruction.</p>
+</section>
+
+<section class="panel compression-section" aria-labelledby="complement">
+<p class="eyebrow">Trick 1 · Twice the fun, half the records</p><h2 id="complement">The graph and its complement share the work</h2>
+<p>For a graph H, its automorphism group is also the automorphism group of its complement. A partial isomorphism of an induced subgraph G is exactly a partial isomorphism of its complement. Consequently, the vertex sets for which H is an EPPA witness are the very same sets for its complement, including the inclusion-maximal ones.</p>
+<p>We can share a recipe between two complementary isomorphism classes. A self-complementary graph is counted only once.</p>
+<div class="recipe-demo">
+  <svg id="recipeDrawing" viewBox="0 0 300 230" role="img" aria-label="Six-cycle C6, vertices numbered 0 to 5">
+    <g id="recipeEdges" stroke="#176b61" stroke-width="3.2" fill="none"><path d="M150 29L226 73L226 161L150 205L74 161L74 73Z"/></g>
+    <g fill="#edf8f3" stroke="#176b61" stroke-width="2"><circle cx="150" cy="29" r="12"/><circle cx="226" cy="73" r="12"/><circle cx="226" cy="161" r="12"/><circle cx="150" cy="205" r="12"/><circle cx="74" cy="161" r="12"/><circle cx="74" cy="73" r="12"/></g>
+    <g font-size="13" font-weight="650" fill="#172b35" text-anchor="middle" dominant-baseline="central"><text x="150" y="29">0</text><text x="226" y="73">1</text><text x="226" y="161">2</text><text x="150" y="205">3</text><text x="74" y="161">4</text><text x="74" y="73">5</text></g>
+  </svg>
+  <div><h3>One action, two recipes</h3><p>The dihedral group of a hexagon has three orbits on unordered pairs: cyclic distance 1, 2 or 3. Give each orbit a bit: 1 means all its pairs are edges, 0 means none are.</p>
+  <div class="demo-controls" aria-label="Choose complementary graph"><button type="button" id="cycleRecipe" aria-pressed="true">Six-cycle C₆</button><button type="button" id="complementRecipe" aria-pressed="false">Complement</button></div>
+  <div class="recipe-mask" aria-label="Orbital edge bits"><span>Distance 1 <b id="bit1">1</b></span><span>Distance 2 <b id="bit2">0</b></span><span>Distance 3 <b id="bit3">0</b></span></div>
+  <p id="recipeCaption" class="small muted" aria-live="polite">Recipe 100 · 6 edges. Click Complement to flip every bit.</p></div>
+</div>
+<p class="small muted">This example illustrates the encoding, not a claim that every arbitrary orbital colouring has exactly the original full automorphism group.</p>
+</section>
+
+<section class="panel compression-section" aria-labelledby="actions">
+<p class="eyebrow">Trick 2 · Let symmetry do the heavy lifting</p><h2 id="actions">Store the action once; store the graph as bits</h2>
+<p>Let A = Aut(H) act on the vertices of H. Its orbits on unordered pairs of distinct vertices are called orbitals here. An A-invariant graph is completely specified by declaring which orbitals are edges. Many catalogue graphs have permutation-isomorphic full actions, so their encodings reuse the same canonical orbital partition.</p>
+<p>We compute the full automorphism group, canonicalise its orbital partition and encode the edge mask. The browser reconstructs adjacency from this mask; we need not store a separate dense adjacency description for each graph.</p>
+<h3>Can we also reuse the EPPA computation?</h3>
+<p>Yes, for many actions. If H is an EPPA witness for G, all edges of G must belong to one orbital of A, and all its nonedges to one orbital (when these types are present). Every partial map that preserves those orbital types must extend to an element of A. We can enumerate intrinsically extendible vertex sets once per action, filter them by the edge mask and recover the inclusion-maximal EPPA selections. Regular actions have an additional direct rule; for large or difficult actions we fall back to an exact solver and store the resulting lists.</p>
+<div class="compression-note"><strong>Order 43:</strong> just four canonical full actions cover the 49,940 complementary groups. The direct calculation used shared intrinsic templates for 49,938 groups and exact fallback lists for two. Its independent audit matched 1,572,864 maximal witness orbits across both complementary orientations.</div>
+<p>For older annotated orders, we use a labelled orbital variant: the graph encoding can be shared, but we preserve exact vertex numbering, original witness representatives, classification and obstacle annotations. This is less radical compression, deliberately.</p>
+</section>
+<section class="panel compression-section" id="verification" aria-labelledby="verificationTitle">
+<p class="eyebrow">Trust, but verify</p><h2 id="verificationTitle">What survives the squeeze?</h2>
+<div class="compression-checks">
+ <article><h3>Every graph</h3><p>Reconstructed adjacency is compared through an explicit isomorphism. The catalogue count and source ordinals are checked for completeness.</p></article>
+ <article><h3>Every witness orbit</h3><p>We compare maximal EPPA selections up to the full automorphism group, including both orientations. Difficult orbit comparisons use canonical forms of vertex-coloured graphs.</p></article>
+ <article><h3>Every search field</h3><p>The five per-graph index bytes are checked against the original; search results, counts, pagination and graph lookups are exercised in a real browser.</p></article>
+ <article><h3>Every labelled annotation</h3><p>The labelled variant is tested for exact record equality. Semantic archives may use different representatives; historical labelled URLs retain a compatibility path. Where classification or obstacle data are unavailable, they remain explicitly unavailable.</p></article>
+</div>
+<p>All reconstructed payloads are checksum-verified. Prior public snapshots are retained in the repository history. A time-out is reported as unresolved — not silently treated as a negative result or a complete census.</p>
+<table class="compression-table"><thead><tr><th>Archive conversion</th><th>Before</th><th>After</th><th>Reduction</th></tr></thead><tbody>
+<tr><td>Five initial large orders</td><td id="tableFirstBefore">506.02 MB</td><td id="tableFirstAfter">12.01 MB</td><td id="tableFirstRatio">42.1×</td></tr>
+<tr><td>Remaining published orders</td><td id="tableWholeBefore">42.37 MB</td><td id="tableWholeAfter">19.05 MB</td><td id="tableWholeRatio">2.22×</td></tr>
+</tbody></table>
+<p class="small muted">Audit data: <a href="orbital-migration-report.json">first migration report</a> · <a href="whole-orbital-report.json">whole-catalogue conversion report</a> · <a href="https://github.com/janhubicka/EPPA-III/actions/runs/47548799408">full graph6-only order-43 verification</a>.</p>
+</section>
+<section class="panel compression-section"><p class="eyebrow">Why it matters</p><h2>More mathematics, less luggage</h2><p>Computing millions of graphs is still real work. The compact archive is what makes those results practical to publish and explore. The browser loads small search indexes first, then only the graph recipes and records needed for a result page.</p><p><a href="index.html#catalogueSearch"><strong>Back to the catalogue →</strong></a> · <a href="coverage.html">See which orders are complete</a></p></section>
+<footer>EPPA III · AI-assisted research companion. Calculations and verification reports are linked above.</footer>
+</main>
+<script type="module" src="compression.mjs?v=1"></script>
+</body></html>
