@@ -119,6 +119,15 @@ def verify(site, complete=False):
             require(lookup["buckets"] == len(lookup["files"]) > 0, "lookup dimensions")
             require(sum(x["rows"] for x in chunks) == count == sum(x["rows"] for x in lookup["files"]), "detail coverage")
             specs = [m["index"]]
+            if s.get("format") == "orbital-labelled-v2":
+                label = m["orbitalLabels"]
+                require(label["schema"] == "eppa-labelled-orbits-v1" and label["dictionary"]["file"] == "labelled-actions.json.gz", "labelled orbital schema")
+                audit = read(root/folder/"labelled-report.json")
+                require(audit["graphs"] == count and audit["exactRows"] and audit["exactAnnotations"] and audit["allFiveIndexBytesEqual"] and audit["source_sha256"] == m["source_sha256"], "labelled orbital audit")
+                inventory.add(folder+"/labelled-report.json")
+                specs.append(label["dictionary"])
+            else:
+                require("orbitalLabels" not in m, "unregistered labelled orbital format")
             if "packedManifest" in s:
                 require(paired, "packed manifest only for paired orders")
                 pm = s["packedManifest"]

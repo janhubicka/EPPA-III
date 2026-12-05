@@ -1,0 +1,161 @@
+name: Convert entire published EPPA catalogue to orbital formats
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/whole-orbital-request.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  convert:
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - shard: 0
+            orders: '1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23'
+          - shard: 1
+            orders: '24'
+          - shard: 2
+            orders: '25 26 27'
+          - shard: 3
+            orders: '28'
+          - shard: 4
+            orders: '29 30'
+          - shard: 5
+            orders: '31 33 35'
+          - shard: 6
+            orders: '37'
+          - shard: 7
+            orders: '41'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch immutable original and build exact canonicalisers
+        run: |
+          set -euo pipefail
+          PAGES=$(python -c 'import json;print(json.load(open("eppa-tester/whole-orbital-request.json"))["pages"])')
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          mkdir reference converted
+          for n in ${{ matrix.orders }}; do
+            d=$(printf 'order%02d' "$n")
+            git archive "$PAGES" "compact-catalogue/$d" | tar -x -C reference
+          done
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index -j2
+      - name: Convert and independently check every record, annotation and original index
+        run: |
+          set -euo pipefail
+          for n in ${{ matrix.orders }}; do
+            d=$(printf 'order%02d' "$n")
+            node --max-old-space-size=6144 scripts/convert-labelled-orbital.mjs "reference/compact-catalogue/$d" "converted/$d" "$PWD/eppa-tester/graph-index" "$PWD/eppa-tester/action-index"
+          done
+          if [ "${{ matrix.shard }}" = 7 ]; then
+            node scripts/build_pair_archive.mjs restore converted/order41 restored41
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: labelled-orbital-shard-${{ matrix.shard }}
+          path: converted/
+          retention-days: 7
+  wait-for-47:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Allow already running order 47 publication to finish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: timeout 25m gh run watch 47547989903 --repo "$GITHUB_REPOSITORY" --exit-status --interval 20
+  publish:
+    needs: [convert,wait-for-47]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      actions: write
+    concurrency:
+      group: eppa-web
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: labelled-orbital-shard-*
+          path: converted
+          merge-multiple: true
+      - name: Require direct order-43 audit and read latest Pages snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          r=json.load(open('eppa-tester/whole-orbital-request.json'))
+          q=json.loads(subprocess.check_output(['gh','api',f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{r['audit43_run']}"]))
+          assert q['conclusion']=='success' and q['head_sha']==r['audit43_head']
+          PY
+          gh run download 47548799408 --name order43-direct-orbital-verified --dir certified43
+          mv certified43/direct43 converted/order43
+          mv certified43/audit43.json converted/audit43.json
+          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
+          SITE_BASE=$(git rev-parse FETCH_HEAD);echo "SITE_BASE=$SITE_BASE" >> "$GITHUB_ENV"
+          git worktree add --detach site "$SITE_BASE"
+      - name: Convert order 47 too if it has just entered the live catalogue
+        run: |
+          set -euo pipefail
+          if [ -f site/compact-catalogue/order47/manifest.json ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y libnauty-dev pkg-config
+            make -C eppa-tester NAUTY=1 NATIVE=1 action-index -j2
+            g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/graph-set-index $(pkg-config --libs nauty)
+            python3 -m pip install networkx
+            python3 scripts/test-graph-set-index.py /tmp/graph-set-index
+            node --max-old-space-size=6144 scripts/build_orbital_archive.mjs site/compact-catalogue/order47 converted/order47 "$PWD/eppa-tester/action-index" full
+            node --max-old-space-size=6144 scripts/audit-orbital-migration.mjs site/compact-catalogue/order47 converted/order47 "$PWD/eppa-tester/action-index" converted/audit47.json /tmp/graph-set-index
+          fi
+      - name: Stage all verified conversions and check complete site inventory
+        run: |
+          set -euo pipefail
+          node scripts/stage-whole-orbital.mjs site converted old "$SITE_BASE"
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+          for f in site/*.mjs; do node --check "$f"; done
+          node webapp/test-search-url.mjs
+      - name: Exercise labelled annotations, singleton lookups, semantic search and historical URLs
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/whole-orbital-http.log 2>&1 &
+          node webapp/labelled-orbital-browser-test.mjs site old
+          orders=43; if [ -d old/order47 ]; then orders="43 47"; fi
+          node webapp/orbital-site-browser-test.mjs site old $orders
+      - name: Publish verified snapshot and deploy from default branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git -C site add -A
+          python - <<'PY'
+          import subprocess,json
+          from pathlib import Path
+          r=json.loads(Path('site/whole-orbital-report.json').read_text());assert r['records']>=3921411 and r['siteBytes']<800_000_000
+          files=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
+          allowed={'index.html','app.mjs','worker.mjs','compact-browse.mjs','compact-catalogue-reader.mjs','orbital-labelled.mjs','site-meta.json','whole-orbital-report.json'}
+          assert files and all(p in allowed or p.startswith('compact-catalogue/') for p in files)
+          PY
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$SITE_BASE"
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C site commit -m "Publish verified orbital conversion of all current catalogue orders"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main

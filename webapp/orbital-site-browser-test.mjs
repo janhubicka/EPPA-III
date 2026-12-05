@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {openCompact} from './compact-catalogue-reader.mjs';
 import {decode,encode,induced} from './core.mjs';
-const [site,old]=process.argv.slice(2),orders=[32,34,36,38,39],base='http://127.0.0.1:8765/';
+const [site,old,...selected]=process.argv.slice(2),orders=selected.length?selected.map(Number):[32,34,36,38,39],base='http://127.0.0.1:8765/';
 const registry=JSON.parse(await fs.readFile(path.join(site,'compact-catalogue/index.json'),'utf8'));
 const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1280,height:1000}}),errors=[],requests=[];
 page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
@@ -42,7 +42,7 @@ try{
   // the URL itself is part of the test (no production data are duplicated).
   await page.context().route('**/orbital-nauty.mjs',route=>route.abort());
   const beforeFallback=fallbacks;
-  const r=await openCompact(pathToFileURL(path.resolve(old,'order39','manifest.json')),async u=>new Response(await fs.readFile(u))),row=await r.detail(42),link=new URL(base);link.searchParams.set('host',row.host_graph6);link.searchParams.set('vertices',row.witnesses[0].selected_vertices.join(','));
+  const r=await openCompact(pathToFileURL(path.resolve(old,'order'+orders.at(-1),'manifest.json')),async u=>new Response(await fs.readFile(u))),row=await r.detail(42),link=new URL(base);link.searchParams.set('host',row.host_graph6);link.searchParams.set('vertices',row.witnesses[0].selected_vertices.join(','));
   await page.goto(link.href);await checkDone();assert.equal(await page.locator('#hostCode').textContent(),row.host_graph6);assert(fallbacks>beforeFallback);
   assert.deepEqual(errors,[]);console.log('ORBITAL_STAGED_EXPLORER_VERIFIED',JSON.stringify({summaries,fallbackRequests:fallbacks}));
 }finally{await browser.close();}

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {dictionary,decodeLabelledGraph,transformLabelledRow} from '../webapp/orbital-labelled.mjs';
 // Build a lossless, searchable archive from immutable complementary census shards.
 // Pair sorting uses disk buckets, never a whole-order array of decoded records.
 // restore independently reconstructs the exact original JSONL bytes and summaries.
@@ -229,6 +230,7 @@ async function readSpec(root,spec){
 async function restore(root,target){
   const m=json(await fs.readFile(path.join(root,'manifest.json'))),a=json(await fs.readFile(path.join(root,'archive.json')));
   const mixed=m.schema==='eppa-compact-groups-v3';
+  const labelled=m.orbitalLabels?dictionary(m.order,JSON.parse((await readSpec(root,m.orbitalLabels.dictionary)).toString('utf8'))):null;
   assert.equal(a.schema,mixed?'eppa-group-archive-v3':'eppa-pair-archive-v2');assert.equal(m.source_sha256,a.source_sha256);
   assert.equal(m.source_commit,a.source_commit);
   const groupsIn=s=>mixed?s.groups:s.pairs,recordsIn=s=>mixed?s.records:2*s.pairs;
@@ -238,7 +240,7 @@ async function restore(root,target){
   for(const c of m.chunks){
     const raw=await readSpec(root,c),buckets=new Map();
     const lines=raw.toString('utf8').trimEnd().split('\n');assert.equal(lines.reduce((sum,l)=>sum+groupSize(JSON.parse(l)[1]),0),c.rows);
-    for(const l of lines){const [id]=JSON.parse(l);assert(Number.isSafeInteger(id)&&id>=0);const j=location(id);if(!buckets.has(j))buckets.set(j,[]);buckets.get(j).push(l+'\n');}
+    for(let l of lines){if(labelled)l=JSON.stringify(transformLabelledRow(JSON.parse(l),true,h=>decodeLabelledGraph(h,labelled)));const [id]=JSON.parse(l);assert(Number.isSafeInteger(id)&&id>=0);const j=location(id);if(!buckets.has(j))buckets.set(j,[]);buckets.get(j).push(l+'\n');}
     for(const [j,ls] of buckets)await fs.appendFile(path.join(spool,String(j)),ls.join(''));
   }
   const digest=createHash('sha256');let done=0,restoredRecords=0;
