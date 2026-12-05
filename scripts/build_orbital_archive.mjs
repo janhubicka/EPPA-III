@@ -11,6 +11,7 @@ import {unpackGroup,relabel} from '../webapp/compact-pairs.mjs';
 import {mask,count,fromMask,imageMask,decode,encode,validGenerator} from '../webapp/core.mjs';
 import {graphMask,graphFromMask,canonicalSelection,regularMaxima,usedOrbitals,eligible,prepareTemplates,witnesses,factsFor,record,encodeActions,decodeActions,encodeBlock,decodeBlock,Writer,Reader,sortedUnique,lex,inverse,identity,permutation} from '../webapp/orbital-recipes.mjs';
 import {makeNormalizer,locateMask} from './orbital-normalizer.mjs';
+import {intrinsicTemplates,IntrinsicBudget} from '../webapp/orbital-intrinsic.mjs';
 const [source,out,binary,mode='full']=process.argv.slice(2);
 assert(['full','sample'].includes(mode));
 const full=mode==='full',sha=b=>createHash('sha256').update(b).digest('hex');
@@ -138,9 +139,24 @@ const dict=await emit('actions.bin.gz',encodeActions(actions)),decoded=decodeAct
 assert.equal(decoded.length,actions.length);
 const chunks=[],browse=new Uint8Array(10*groups),ordinals=new Writer();
 let checked=0,decodedOrbits=0,decodedFacts=0,recipeBytes=0,recipeBr=0;
+const intrinsicAudit={actions:0,regularActions:0,groups:0,budgetExhausted:0,largeActions:0,steps:0,candidates:0,templates:0};
 const verifyDigest=createHash('sha256');
 for(const [id,a] of actions.entries()){
   const b=decoded[id];assert.equal(b.key,a.key);assert.equal(b.n,n);assert.equal(b.mode,a.mode);
+  // Independently derive a full intrinsic table without using any original
+  // graph-level witness list. Keep the decoded original-list table separate.
+  let independent=null;
+  if(b.mode===0){intrinsicAudit.regularActions++;intrinsicAudit.groups+=a.records.length;}
+  else if(b.mode===1){
+    try{
+      const t=intrinsicTemplates(b,{maxSteps:3_000_000,maxCandidates:200_000});
+      if(t.masks.length>12000)throw new IntrinsicBudget('Intrinsic template dictionary too large for this pilot');
+      independent={...b,templates:t.masks,prepared:prepareTemplates(b,t.masks)};
+      intrinsicAudit.actions++;intrinsicAudit.steps+=t.steps;intrinsicAudit.candidates+=t.candidates;intrinsicAudit.templates+=t.masks.length;
+      intrinsicAudit.groups+=a.records.length;
+    }catch(e){if(!(e instanceof IntrinsicBudget))throw e;intrinsicAudit.budgetExhausted++;}
+  }else intrinsicAudit.largeActions++;
+  if(independent)console.log('INTRINSIC_REAL_ACTION',n,id,b.all.length,independent.templates.length,a.records.length);
   // One block per <=4096 complementary pairs. The format is random
   // access, with per-block checksums and no whole-order JSON decoding.
   for(let offset=0;offset<a.records.length;offset+=4096){
@@ -153,6 +169,7 @@ for(const [id,a] of actions.entries()){
     for(const [i,x] of ds.entries()){
       const r=rows[i];assert.equal(x.m,r.m);
       const ws=witnesses(b,x.m,x.wsId),facts=factsFor(b,x.m,ws);
+      if(independent)assert.deepEqual(witnesses(independent,x.m),ws,'Independently computed intrinsic table disagrees');
       assert.deepEqual(facts,r.f,'Decoded browse facts differ');
       if(r.ws)assert.deepEqual(ws,r.ws,'Decoded maximal witness orbits differ');
       const h=graphFromMask(b,x.m);
@@ -193,6 +210,6 @@ const report={schema:'eppa-orbital-archive-audit-v1',order:n,full,graphs:checked
   semanticGzipBytes:dict.packedBytes+recipeBytes,semanticBrotliBytes:dict.brotliBytes+recipeBr,
   fullGzipBytes:dict.packedBytes+recipeBytes+browseSpec.packedBytes+ordinalSpec.packedBytes+manifestBytes,
   fullBrotliEstimate:dict.brotliBytes+recipeBr+browseSpec.brotliBytes+ordinalSpec.brotliBytes+manifestBytes,
-  exactLookupTests:lookupChecked,maxLookupStates:lookupMax};
+  exactLookupTests:lookupChecked,maxLookupStates:lookupMax,intrinsicAudit};
 await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
 console.log('ORBITAL_ARCHIVE_VERIFIED',JSON.stringify(report));
