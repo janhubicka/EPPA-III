@@ -1,4 +1,4 @@
-name: EPPA parallel odd-order census (45, 47)
+name: EPPA parallel odd-order census (45)
 on:
   push:
     branches: [eppa-order-expansion]
@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        n: [45,47]
+        n: [45]
     uses: ./.github/workflows/eppa-odd-parallel-one.yml
     with:
       order: ${{ matrix.n }}
