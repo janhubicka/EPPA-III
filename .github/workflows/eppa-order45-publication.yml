@@ -1,0 +1,165 @@
+name: Audit and publish complete order 45 in labelled orbital format
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order45-publication-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-order45-publication
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require successful exact recovery and pin the completed immutable source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, subprocess
+          q=json.load(open('eppa-tester/order45-publication-request.json'))
+          assert q['order']==45 and q['source']=='353fe427d626a2f96ce241896e272332365412ff'
+          assert q['expected_graphs']==399420 and q['self_complementary']==130 and q['pass']==5
+          repo=os.environ['GITHUB_REPOSITORY']; run=q['recovery_run']
+          def api(s): return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}{s}']))
+          r=api('');assert r['head_sha']==q['recovery_head'] and r['status']=='completed' and r['conclusion']=='success'
+          jobs=api('/jobs')['jobs'];assert len(jobs)==1 and jobs[0]['name']=='recover' and jobs[0]['conclusion']=='success'
+          assert all(s['conclusion']=='success' for s in jobs[0]['steps'])
+          sha=q['source']
+          subprocess.run(['git','fetch','--depth=1','origin','refs/heads/eppa-order45-data'],check=True)
+          assert subprocess.check_output(['git','rev-parse','FETCH_HEAD'],text=True).strip()==sha
+          s=json.loads(subprocess.check_output(['git','show',sha+':order45/summary.json']))
+          assert s['pass']==5 and s['source_graphs']==s['complete_graphs']==399420 and s['self_complementary']==130
+          assert s['complete'] and s['statuses']=={'complete':399420} and not s['failed_groups']
+          assert s['base_commit']=='25129557e837c87669fb41b0da5c4ae4b5f5d906'
+          assert s['source_archive_sha256']=='c6c639c535a34610bd4b30ef7dc5624e6c05c0d440922374a9bc6462ad538d51'
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write('SOURCE_SHA='+sha+'\n')
+          PY
+          mkdir source
+          git archive FETCH_HEAD order45 | tar -x -C source
+      - name: Build exact native canonicalizers and complete mixed complement archive
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index -j2
+          node --max-old-space-size=4096 scripts/build_pair_archive.mjs build source/order45 packed45 "$PWD/eppa-tester/graph-index" "$SOURCE_SHA" full
+      - name: Convert to lossless labelled orbits and audit every record and index
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=6144 scripts/convert-labelled-orbital.mjs packed45 orbital45 "$PWD/eppa-tester/graph-index" "$PWD/eppa-tester/action-index"
+          node --max-old-space-size=4096 scripts/build_pair_archive.mjs restore orbital45 restored45
+          python - <<'PY'
+          import gzip, json, os
+          from pathlib import Path
+          a,b=Path('source/order45'),Path('restored45')
+          files=lambda p:{x.relative_to(p) for x in p.rglob('*') if x.is_file()}
+          assert files(a)==files(b)
+          for p in files(a):
+              read=gzip.open if p.suffix=='.gz' else open
+              with read(a/p,'rb') as x,read(b/p,'rb') as y:assert x.read()==y.read(),p
+          m=json.load(open('orbital45/manifest.json')); old=json.load(open('packed45/manifest.json'))
+          audit=json.load(open('orbital45/labelled-report.json'))
+          assert m['schema']=='eppa-compact-groups-v3' and m['scope']=='ordinary-eppa-complete'
+          assert m['records']==399420 and m['singletons']==130 and m['pairRecords']==399290
+          assert m['source_commit']==os.environ['SOURCE_SHA'] and m['source_sha256']==old['source_sha256']==audit['source_sha256']
+          assert m['orbitalLabels']['schema']=='eppa-labelled-orbits-v1'
+          assert audit['order']==45 and audit['graphs']==399420 and audit['exactRows'] and audit['exactAnnotations'] and audit['allFiveIndexBytesEqual']
+          assert m['index']==old['index'] and m['lookup']==old['lookup']
+          for p in ['search.bin.gz']+[str(x.relative_to('packed45')) for x in Path('packed45/lookup').glob('*.bin.gz')]:
+              assert Path('packed45',p).read_bytes()==Path('orbital45',p).read_bytes(),p
+          size=lambda p:sum(x.stat().st_size for x in Path(p).rglob('*') if x.is_file())
+          cert=dict(source=os.environ['SOURCE_SHA'],graphs=399420,singletons=130,source_sha256=m['source_sha256'],exactRestore=True,exactIndices=True,oldBytes=size('packed45'),newBytes=size('orbital45'))
+          Path('audit45.json').write_text(json.dumps(cert,indent=2)+'\n')
+          print('ORDER45_VERIFIED_ORBITAL',cert,flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order45-labelled-orbital-verified
+          path: |
+            orbital45/
+            audit45.json
+          retention-days: 14
+  publish:
+    needs: audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      actions: write
+    concurrency:
+      group: eppa-web
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: order45-labelled-orbital-verified
+          path: certified
+      - name: Stage the audited addition on the latest public snapshot
+        run: |
+          set -euo pipefail
+          SOURCE_SHA=$(python -c 'import json;print(json.load(open("eppa-tester/order45-publication-request.json"))["source"])')
+          git fetch --depth=1 origin refs/heads/eppa-order45-data
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE_SHA"
+          mkdir source
+          git archive FETCH_HEAD order45 | tar -x -C source
+          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
+          SITE_BASE=$(git rev-parse FETCH_HEAD)
+          echo "SITE_BASE=$SITE_BASE" >> "$GITHUB_ENV"
+          git worktree add --detach site "$SITE_BASE"
+          node scripts/stage_pair_site.mjs site certified/orbital45
+          python scripts/stage-order45-labelled-orbital.py site certified/orbital45 certified/audit45.json
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+          node webapp/test-search-url.mjs
+      - name: Test browse, URL lookup, complement and self-complementary records in browser
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-order45-http.log 2>&1 &
+          node webapp/pair-browser-test.mjs site source/order45 45
+          python - <<'PY'
+          import gzip,json
+          from pathlib import Path
+          singletons=[];hard=[]
+          for p in sorted(Path('source/order45').glob('shard*.jsonl.gz')):
+              with gzip.open(p,'rt') as f:
+                  for l in f:
+                      r=json.loads(l)
+                      if r['host_graph6']==r['complement_graph6']:singletons.append(r)
+                      if r['method'] in ('exact-rectangular-rook','exact-triangular-line-graph'):hard.append(r)
+          assert len(singletons)==130 and len(hard)==4
+          Path('browser45.json').write_text(json.dumps([singletons[0],singletons[-1],*hard]))
+          PY
+          node webapp/order45-exact-browser-test.mjs browser45.json
+      - name: Publish only the verified additive snapshot and request deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git -C site add -A
+          python - <<'PY'
+          import json,subprocess
+          files=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
+          allowed={'large-ordinary.json','compact-catalogue/index.json','compact-catalogue/report.json','site-meta.json','whole-orbital-report.json'}
+          assert files and all(p in allowed or p.startswith('compact-catalogue/order45/') for p in files),files
+          r=json.load(open('site/whole-orbital-report.json'))
+          assert r['records']>=4685555 and r['orders']>=43 and r['siteBytes']<800_000_000
+          PY
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$SITE_BASE"
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish verified 399,420 order-45 graphs in lossless labelled orbital format"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
