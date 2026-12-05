@@ -91,3 +91,70 @@ uncomputed huge even order is started. Any future replacement needs
 a complete independently decoded audit and a stable identifier/legacy
 link strategy. In particular do not present graph-level size
 compression as retaining original JSONL bytes if labels were normalized.
+
+## First successful measurement (47524956026)
+
+49,152 graphs, in 24,576 complementary groups, from 96 deterministic complete detail chunks. Every original pair payload reconstructed exactly in the dictionary test. Every normalized graph reconstructed from its orbital mask, and every maximal orbit list from a small closed-action template (or the large-group exact-list fallback). The recipe binary stream was measured but is not yet a production file format with a separately implemented decoder. The results are in [orbital-compression-pilot.json](orbital-compression-pilot.json). All figures below are bytes per graph, including both complementary orientations.
+
+| Order | Current gzip details | Exact dictionary Brotli | Semantic recipe Brotli | Recipe + source ordinals + browse Brotli | Normalized action entries | Regular full action |
+|---:|---:|---:|---:|---:|---:|---:|
+| 32 | 125.37 | 83.39 | 15.82 | 17.31 | 2735 | 86.9% |
+| 36 | 138.45 | 87.20 | 10.49 | 12.16 | 1460 | 91.3% |
+| 38 | 121.48 | 68.34 | 1.91 | 3.46 | 72 | 79.1% |
+| 39 | 113.99 | 55.13 | 2.77 | 4.09 | 208 | 4.2% |
+
+The sample intentionally covers whole chunks and therefore has clustered
+occupancy distributions. The rare exceptional maximal selections are not
+fully represented. Do not extrapolate the 38/39 ratios blindly to 40–47.
+The exact variant retains original payloads but is not competitive with
+semantic normalization for the 8-byte target. The remaining major
+obstacle is arbitrary historical vertex labellings and generator lists.
+
+## Canonical action dictionaries, rather than BFS normalization
+
+Holt–Royle Table 1 (https://arxiv.org/abs/1811.09015) gives only 56
+transitive group conjugacy classes of degree 46, 2,113 of degree 44,
+9,491 of degree 42, and 315,842 of degree 40. These are upper bounds
+for the number of distinct full graph automorphism actions. The large
+even orders thus have very different action/graph ratios. The existing
+BFS normalization is intentionally not a group-conjugacy normal form.
+
+For P=Aut(H), P is the exact colour-preserving automorphism group of
+its partition of unordered vertex pairs into orbitals: preserving the
+orbitals preserves the graph, and P itself preserves all orbitals.
+Hence conjugacy of such full actions can be checked by the isomorphism
+of a three-coloured incidence graph, with one class of original
+vertices, one class of unordered pair vertices, and one class of
+orbital vertices. Each pair vertex is incident to its two endpoints
+and its orbital vertex. Orbital vertices may be permuted. A canonical
+labelling of this incidence graph yields common action coordinates,
+and its automorphisms induce the normalizer of the full action.
+Use exact group-conjugacy identification or this incidence
+canonicalizer, with a fast path for common regular groups. Compare
+every new key against the original action; do not merge on a group
+order, orbit lengths or abstract group isomorphism alone.
+
+For graphs whose full action is fixed to P, two orbital masks
+represent isomorphic graphs iff they are equivalent under the
+normalizer of P. Thus a sorted list of canonical masks is an exact
+isomorphism-class catalogue. A succinct sorted-set encoding (e.g.
+Elias–Fano) can be cheaper than fixed-width masks; measure its actual
+bytes. One can also test graph generation via orbital masks and
+normalizer reduction, then certify the full automorphism action,
+potentially avoiding many repeated generic solver computations.
+
+Stable identity and lookup are separate problems. A recipe URL can
+use action ID + orbital mask; an arbitrary original graph6 URL needs
+canonicalization and an action/mask mapping or an independently
+verified bridge. Source ordinals point into the exact old checkpoint
+and are not by themselves a complete historical label decoder.
+Keep existing exact archives and links until a fully decoded
+migration audit succeeds. A source-dependent archive can instead
+refer to the original immutable Holt–Royle corpus, but then it is
+not a standalone catalogue and would require that external input.
+
+Next test: canonicalize the actual full actions (especially 32 and 36),
+then run a complete order-38 semantic round trip with group table,
+sorted masks, every witness orbit, source provenance and real browser
+lookup. Measure the data plus search structure before committing to
+orders 40–46. No larger census was started by this experiment.

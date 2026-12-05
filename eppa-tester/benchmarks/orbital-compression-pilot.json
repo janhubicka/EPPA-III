@@ -1,0 +1,310 @@
+{
+  "schema": "eppa-orbital-compression-pilot-v1",
+  "run": 47524956026,
+  "head": "bb36e959ba449b4a55374069895dbb1638b8b148",
+  "archive": "7553e7b9ed0d80aa4226278446f97787b21074d9",
+  "results": [
+    {
+      "order": 32,
+      "sampleGroups": 6144,
+      "sampleGraphs": 12288,
+      "totalSourceGraphs": 677402,
+      "originalPackedBytes": 1540541,
+      "exactDictionary": {
+        "raw": 3180764,
+        "gzip": 1056364,
+        "brotli": 1024704
+      },
+      "exactChecks": 6144,
+      "semanticRecipes": {
+        "raw": 405356,
+        "gzip": 222803,
+        "brotli": 194364
+      },
+      "semanticWithSourceOrdinals": {
+        "raw": 423276,
+        "gzip": 239081,
+        "brotli": 209258
+      },
+      "semanticWithSourceOrdinalsAndBrowse": {
+        "raw": 484716,
+        "gzip": 242482,
+        "brotli": 212766
+      },
+      "sourceOrdinalStream": {
+        "raw": 17920,
+        "gzip": 15014,
+        "brotli": 14668
+      },
+      "browseIndex": {
+        "raw": 61440,
+        "gzip": 2744,
+        "brotli": 2949
+      },
+      "perGraphWitnessLists": {
+        "raw": 391179,
+        "gzip": 40131,
+        "brotli": 40853
+      },
+      "sourceDependentWitnessOnly": {
+        "raw": 44152,
+        "gzip": 10358,
+        "brotli": 10335
+      },
+      "actions": 2735,
+      "actionsWithSharing": 770,
+      "regularRecords": 10674,
+      "smallRecords": 1546,
+      "largeRecords": 68,
+      "templates": 7575,
+      "checkedGroups": 6144,
+      "muAtMost2": 10752,
+      "maximumHistogram": {
+        "2": 10752,
+        "3": 512,
+        "4": 1024
+      },
+      "maximalOrbits": 95574,
+      "dictionaryItems": [
+        6144,
+        6084,
+        1,
+        6140,
+        1,
+        6144
+      ],
+      "distinctRawActions": 6144,
+      "notes": [
+        "Semantic codec retains graph and full group up to relabelling; old exact graph6 lookup and exact source-label restoration require additional machinery.",
+        "Source-dependent stream assumes the source graph and full automorphism computation are available; it is not a self-contained browser archive.",
+        "No isomorphism enumeration of the whole graph census or compression claim for uncomputed orders."
+      ]
+    },
+    {
+      "order": 36,
+      "sampleGroups": 6144,
+      "sampleGraphs": 12288,
+      "totalSourceGraphs": 1963202,
+      "originalPackedBytes": 1701317,
+      "exactDictionary": {
+        "raw": 3264158,
+        "gzip": 1107041,
+        "brotli": 1071492
+      },
+      "exactChecks": 6144,
+      "semanticRecipes": {
+        "raw": 249202,
+        "gzip": 141231,
+        "brotli": 128881
+      },
+      "semanticWithSourceOrdinals": {
+        "raw": 267634,
+        "gzip": 157459,
+        "brotli": 145422
+      },
+      "semanticWithSourceOrdinalsAndBrowse": {
+        "raw": 329074,
+        "gzip": 160841,
+        "brotli": 149455
+      },
+      "sourceOrdinalStream": {
+        "raw": 18432,
+        "gzip": 15843,
+        "brotli": 15783
+      },
+      "browseIndex": {
+        "raw": 61440,
+        "gzip": 3134,
+        "brotli": 3505
+      },
+      "perGraphWitnessLists": {
+        "raw": 534549,
+        "gzip": 27254,
+        "brotli": 26300
+      },
+      "sourceDependentWitnessOnly": {
+        "raw": 41404,
+        "gzip": 8936,
+        "brotli": 9040
+      },
+      "actions": 1460,
+      "actionsWithSharing": 503,
+      "regularRecords": 11224,
+      "smallRecords": 1044,
+      "largeRecords": 20,
+      "templates": 5352,
+      "checkedGroups": 6144,
+      "muAtMost2": 11264,
+      "maximumHistogram": {
+        "2": 11264,
+        "3": 512,
+        "4": 512
+      },
+      "maximalOrbits": 105388,
+      "dictionaryItems": [
+        6144,
+        6073,
+        1,
+        6144,
+        1,
+        6144
+      ],
+      "distinctRawActions": 6144,
+      "notes": [
+        "Semantic codec retains graph and full group up to relabelling; old exact graph6 lookup and exact source-label restoration require additional machinery.",
+        "Source-dependent stream assumes the source graph and full automorphism computation are available; it is not a self-contained browser archive.",
+        "No isomorphism enumeration of the whole graph census or compression claim for uncomputed orders."
+      ]
+    },
+    {
+      "order": 38,
+      "sampleGroups": 6144,
+      "sampleGraphs": 12288,
+      "totalSourceGraphs": 814216,
+      "originalPackedBytes": 1492699,
+      "exactDictionary": {
+        "raw": 3083926,
+        "gzip": 870623,
+        "brotli": 839787
+      },
+      "exactChecks": 6144,
+      "semanticRecipes": {
+        "raw": 40878,
+        "gzip": 27423,
+        "brotli": 23490
+      },
+      "semanticWithSourceOrdinals": {
+        "raw": 59054,
+        "gzip": 43265,
+        "brotli": 38527
+      },
+      "semanticWithSourceOrdinalsAndBrowse": {
+        "raw": 120494,
+        "gzip": 47623,
+        "brotli": 42562
+      },
+      "sourceOrdinalStream": {
+        "raw": 18176,
+        "gzip": 15070,
+        "brotli": 14862
+      },
+      "browseIndex": {
+        "raw": 61440,
+        "gzip": 3543,
+        "brotli": 3919
+      },
+      "perGraphWitnessLists": {
+        "raw": 568166,
+        "gzip": 16483,
+        "brotli": 14208
+      },
+      "sourceDependentWitnessOnly": {
+        "raw": 106189,
+        "gzip": 19510,
+        "brotli": 20581
+      },
+      "actions": 72,
+      "actionsWithSharing": 58,
+      "regularRecords": 9722,
+      "smallRecords": 2566,
+      "largeRecords": 0,
+      "templates": 1841,
+      "checkedGroups": 6144,
+      "muAtMost2": 9728,
+      "maximumHistogram": {
+        "2": 9728,
+        "3": 2560
+      },
+      "maximalOrbits": 112389,
+      "dictionaryItems": [
+        6144,
+        5945,
+        1,
+        6137,
+        1,
+        6144
+      ],
+      "distinctRawActions": 6144,
+      "notes": [
+        "Semantic codec retains graph and full group up to relabelling; old exact graph6 lookup and exact source-label restoration require additional machinery.",
+        "Source-dependent stream assumes the source graph and full automorphism computation are available; it is not a self-contained browser archive.",
+        "No isomorphism enumeration of the whole graph census or compression claim for uncomputed orders."
+      ]
+    },
+    {
+      "order": 39,
+      "sampleGroups": 6144,
+      "sampleGraphs": 12288,
+      "totalSourceGraphs": 48462,
+      "originalPackedBytes": 1400667,
+      "exactDictionary": {
+        "raw": 2991353,
+        "gzip": 722176,
+        "brotli": 677493
+      },
+      "exactChecks": 6144,
+      "semanticRecipes": {
+        "raw": 64120,
+        "gzip": 36324,
+        "brotli": 34062
+      },
+      "semanticWithSourceOrdinals": {
+        "raw": 79224,
+        "gzip": 50102,
+        "brotli": 46766
+      },
+      "semanticWithSourceOrdinalsAndBrowse": {
+        "raw": 140664,
+        "gzip": 53094,
+        "brotli": 50216
+      },
+      "sourceOrdinalStream": {
+        "raw": 15104,
+        "gzip": 12483,
+        "brotli": 12097
+      },
+      "browseIndex": {
+        "raw": 61440,
+        "gzip": 2614,
+        "brotli": 3024
+      },
+      "perGraphWitnessLists": {
+        "raw": 424180,
+        "gzip": 48178,
+        "brotli": 50315
+      },
+      "sourceDependentWitnessOnly": {
+        "raw": 422689,
+        "gzip": 79321,
+        "brotli": 85322
+      },
+      "actions": 208,
+      "actionsWithSharing": 122,
+      "regularRecords": 512,
+      "smallRecords": 11774,
+      "largeRecords": 2,
+      "templates": 3661,
+      "checkedGroups": 6144,
+      "muAtMost2": 512,
+      "maximumHistogram": {
+        "1": 512,
+        "3": 11776
+      },
+      "maximalOrbits": 83565,
+      "dictionaryItems": [
+        6144,
+        5887,
+        1,
+        6139,
+        1,
+        6144
+      ],
+      "distinctRawActions": 6144,
+      "notes": [
+        "Semantic codec retains graph and full group up to relabelling; old exact graph6 lookup and exact source-label restoration require additional machinery.",
+        "Source-dependent stream assumes the source graph and full automorphism computation are available; it is not a self-contained browser archive.",
+        "No isomorphism enumeration of the whole graph census or compression claim for uncomputed orders."
+      ]
+    }
+  ]
+}
