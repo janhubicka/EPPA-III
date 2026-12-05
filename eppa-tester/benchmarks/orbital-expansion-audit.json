@@ -1,0 +1,144 @@
+{
+  "schema": "eppa-orbital-expansion-audit-v1",
+  "run": 47531174640,
+  "source": "7553e7b9ed0d80aa4226278446f97787b21074d9",
+  "reports": [
+    {
+      "schema": "eppa-orbital-archive-audit-v1",
+      "order": 34,
+      "full": true,
+      "graphs": 132580,
+      "complementGroups": 66290,
+      "originalDetailBytes": 13884594,
+      "canonicalizations": 198,
+      "cachedBFSKeys": 206,
+      "bfsHits": 66084,
+      "actions": 17,
+      "regularGraphs": 115200,
+      "smallGroupGraphs": 17236,
+      "largeGroupGraphs": 144,
+      "templates": 84,
+      "exactLists": 72,
+      "modeFallback": 0,
+      "witnessOrbits": 1096714,
+      "maximumHistogram": {
+        "2": 115202,
+        "3": 17234,
+        "4": 136,
+        "17": 2,
+        "34": 6
+      },
+      "verifiedSemanticSha256": "cf43be90ad22d92b2a67a4496ad9ead74eb4aa18226aea2cf39c035b51ab70b8",
+      "sourceSampleSha256": "879719ff79f28d14960190f2b108f61f3137e75ade9c8650b255a0d77c878c02",
+      "dictionary": {
+        "file": "actions.bin.gz",
+        "bytes": 10425,
+        "packedBytes": 2587,
+        "sha256": "1cb0e3c56e163fb5ca0f63846686545b39189a36cc7ac3ece44a292b159aa8c6",
+        "brotliBytes": 2496
+      },
+      "recipeBytes": 192071,
+      "recipeBr": 103947,
+      "browse": {
+        "file": "search.bin.gz",
+        "bytes": 662900,
+        "packedBytes": 37725,
+        "sha256": "e37690189704160ec1e729eea5644bb494f18a1e27c5479426ccbaf7da797625",
+        "brotliBytes": 44508
+      },
+      "sourceOrdinals": {
+        "file": "source-ordinals.bin.gz",
+        "bytes": 190614,
+        "packedBytes": 162150,
+        "sha256": "fee190cc8ecb8eaed29d050a54251bcba3d6757cfcf84d7c17d23f7327574529",
+        "brotliBytes": 161357
+      },
+      "manifestBytes": 8605,
+      "semanticGzipBytes": 194658,
+      "semanticBrotliBytes": 106443,
+      "fullGzipBytes": 403138,
+      "fullBrotliEstimate": 320913,
+      "exactLookupTests": 128,
+      "maxLookupStates": 272,
+      "intrinsicAudit": {
+        "actions": 6,
+        "regularActions": 1,
+        "groups": 66218,
+        "budgetExhausted": 0,
+        "largeActions": 10,
+        "steps": 7151,
+        "candidates": 171,
+        "templates": 86
+      }
+    },
+    {
+      "schema": "eppa-orbital-archive-audit-v1",
+      "order": 39,
+      "full": true,
+      "graphs": 48462,
+      "complementGroups": 24231,
+      "originalDetailBytes": 5510200,
+      "canonicalizations": 440,
+      "cachedBFSKeys": 453,
+      "bfsHits": 23778,
+      "actions": 18,
+      "regularGraphs": 2680,
+      "smallGroupGraphs": 45718,
+      "largeGroupGraphs": 64,
+      "templates": 118,
+      "exactLists": 32,
+      "modeFallback": 0,
+      "witnessOrbits": 325710,
+      "maximumHistogram": {
+        "1": 2680,
+        "2": 44,
+        "3": 45682,
+        "6": 48,
+        "13": 2,
+        "39": 6
+      },
+      "verifiedSemanticSha256": "f0ec8971cf3458ffc03b16cfa553e28f3015ed28976af41805ac6ce932f1ecb7",
+      "sourceSampleSha256": "811a538e81daff168b2eb5fcabee91e160fad9103be95bb8a8ef4c9af2dc82a3",
+      "dictionary": {
+        "file": "actions.bin.gz",
+        "bytes": 11632,
+        "packedBytes": 2641,
+        "sha256": "511230959cab6883d9f8d9f2f8a96f73a6c80b62eb842d5c8c589d89887cc2cd",
+        "brotliBytes": 2544
+      },
+      "recipeBytes": 54737,
+      "recipeBr": 47353,
+      "browse": {
+        "file": "search.bin.gz",
+        "bytes": 242310,
+        "packedBytes": 9592,
+        "sha256": "fe6553c748f85bd386c093c3163bcf33b33887c3f7818d4d358f7c9e456e9666",
+        "brotliBytes": 11317
+      },
+      "sourceOrdinals": {
+        "file": "source-ordinals.bin.gz",
+        "bytes": 64437,
+        "packedBytes": 53542,
+        "sha256": "02bc4b489847e0942d8516f52434e47e4318b2f7a973a6d53ce7a7db66a20ec3",
+        "brotliBytes": 53322
+      },
+      "manifestBytes": 6354,
+      "semanticGzipBytes": 57378,
+      "semanticBrotliBytes": 49897,
+      "fullGzipBytes": 126866,
+      "fullBrotliEstimate": 120890,
+      "exactLookupTests": 128,
+      "maxLookupStates": 156,
+      "intrinsicAudit": {
+        "actions": 6,
+        "regularActions": 1,
+        "groups": 24199,
+        "budgetExhausted": 0,
+        "largeActions": 11,
+        "steps": 10531,
+        "candidates": 201,
+        "templates": 124
+      }
+    }
+  ]
+}

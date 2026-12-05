@@ -33,8 +33,13 @@ jobs:
           src=$(find . -maxdepth 2 -name nauty.c -printf '%h\n' | head -1)
           test -n "$src"
           cd "$src"
+          # Debian's CPU instruction probe has no cross-compilation branch.
+          # Make the cross answer conservative; disable architecture-specific
+          # popcount and clz paths. No nauty algorithm source is modified.
+          grep -Fq 'popsup=1,popsup=0)' configure.ac
+          sed -i 's/popsup=1,popsup=0)/popsup=1,popsup=0,popsup=0)/' configure.ac
           autoreconf -fi
-          emconfigure ./configure --host=wasm32-unknown-emscripten --disable-shared
+          emconfigure ./configure --host=wasm32-unknown-emscripten --disable-shared --enable-generic --disable-popcnt --disable-clz
           echo "NAUTY_SOURCE=$PWD" >> "$GITHUB_ENV"
       - name: Build browser full-action canonicalizer
         run: bash scripts/build-orbital-wasm.sh "$NAUTY_SOURCE" webapp/orbital-nauty.mjs
