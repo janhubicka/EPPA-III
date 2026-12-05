@@ -1,0 +1,296 @@
+{
+  "schema": "eppa-new-order-occupancy-v1",
+  "pages": "0f45288d7cc821b3aa006ab2117b41cf13d94892",
+  "orders": [
+    {
+      "order": 38,
+      "records": 814216,
+      "source_commit": "f9099706318ff4c58d9ee900ff7e78ffa4162b93",
+      "maximum_histogram": {
+        "2": 755928,
+        "3": 58048,
+        "4": 232,
+        "19": 2,
+        "38": 6
+      },
+      "ratio_counts": {
+        "below": 814208,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 8
+      },
+      "both_connected": {
+        "below": 814092,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 2
+      },
+      "primitive_both_connected": {
+        "below": 0,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 0
+      },
+      "degree_histogram": {
+        "0": 1,
+        "1": 1,
+        "2": 2,
+        "3": 5,
+        "4": 27,
+        "5": 70,
+        "6": 252,
+        "7": 608,
+        "8": 1562,
+        "9": 3240,
+        "10": 6618,
+        "11": 11652,
+        "12": 19734,
+        "13": 29854,
+        "14": 42884,
+        "15": 56236,
+        "16": 69555,
+        "17": 79510,
+        "18": 85297,
+        "19": 85297,
+        "20": 79510,
+        "21": 69555,
+        "22": 56236,
+        "23": 42884,
+        "24": 29854,
+        "25": 19734,
+        "26": 11652,
+        "27": 6618,
+        "28": 3240,
+        "29": 1562,
+        "30": 608,
+        "31": 252,
+        "32": 70,
+        "33": 27,
+        "34": 5,
+        "35": 2,
+        "36": 1,
+        "37": 1
+      },
+      "high_occupancy_candidates": 8,
+      "independently_reconstructed": 8
+    },
+    {
+      "order": 39,
+      "records": 48462,
+      "source_commit": "75f854f348486c67cfb03719658224036ce95f1a",
+      "maximum_histogram": {
+        "1": 2680,
+        "2": 44,
+        "3": 45682,
+        "6": 48,
+        "13": 2,
+        "39": 6
+      },
+      "ratio_counts": {
+        "below": 48454,
+        "exactThird": 2,
+        "strictThird": 0,
+        "halfOrMore": 6
+      },
+      "both_connected": {
+        "below": 48430,
+        "exactThird": 2,
+        "strictThird": 0,
+        "halfOrMore": 0
+      },
+      "primitive_both_connected": {
+        "below": 0,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 0
+      },
+      "degree_histogram": {
+        "0": 1,
+        "2": 3,
+        "4": 19,
+        "6": 100,
+        "8": 378,
+        "10": 1101,
+        "12": 2532,
+        "14": 4659,
+        "16": 6954,
+        "18": 8484,
+        "20": 8484,
+        "22": 6954,
+        "24": 4659,
+        "26": 2532,
+        "28": 1101,
+        "30": 378,
+        "32": 100,
+        "34": 19,
+        "36": 3,
+        "38": 1
+      },
+      "high_occupancy_candidates": 8,
+      "independently_reconstructed": 8
+    },
+    {
+      "order": 41,
+      "records": 52488,
+      "source_commit": "37cf1ebd4b18185a5fb9c92afa52c23a4e87dfc2",
+      "maximum_histogram": {
+        "2": 1,
+        "3": 52485,
+        "41": 2
+      },
+      "ratio_counts": {
+        "below": 52486,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 2
+      },
+      "both_connected": {
+        "below": 52486,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 0
+      },
+      "primitive_both_connected": {
+        "below": 52486,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 0
+      },
+      "degree_histogram": {
+        "0": 1,
+        "2": 1,
+        "4": 10,
+        "6": 57,
+        "8": 245,
+        "10": 776,
+        "12": 1944,
+        "14": 3876,
+        "16": 6310,
+        "18": 8398,
+        "20": 9252,
+        "22": 8398,
+        "24": 6310,
+        "26": 3876,
+        "28": 1944,
+        "30": 776,
+        "32": 245,
+        "34": 57,
+        "36": 10,
+        "38": 1,
+        "40": 1
+      },
+      "high_occupancy_candidates": 2,
+      "independently_reconstructed": 2
+    },
+    {
+      "order": 43,
+      "records": 99880,
+      "source_commit": "af1297a0e4731ac12c33d7fdcec3f4bb3f5eaa16",
+      "maximum_histogram": {
+        "2": 2,
+        "3": 99876,
+        "43": 2
+      },
+      "ratio_counts": {
+        "below": 99878,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 2
+      },
+      "both_connected": {
+        "below": 99878,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 0
+      },
+      "primitive_both_connected": {
+        "below": 99878,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 0
+      },
+      "degree_histogram": {
+        "0": 1,
+        "2": 1,
+        "4": 10,
+        "6": 64,
+        "8": 285,
+        "10": 969,
+        "12": 2586,
+        "14": 5538,
+        "16": 9690,
+        "18": 14000,
+        "20": 16796,
+        "22": 16796,
+        "24": 14000,
+        "26": 9690,
+        "28": 5538,
+        "30": 2586,
+        "32": 969,
+        "34": 285,
+        "36": 64,
+        "38": 10,
+        "40": 1,
+        "42": 1
+      },
+      "high_occupancy_candidates": 2,
+      "independently_reconstructed": 2
+    },
+    {
+      "order": 47,
+      "records": 364724,
+      "source_commit": "860b2d30972bba534978908e4a0622969a8bcdba",
+      "maximum_histogram": {
+        "3": 364722,
+        "47": 2
+      },
+      "ratio_counts": {
+        "below": 364722,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 2
+      },
+      "both_connected": {
+        "below": 364722,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 0
+      },
+      "primitive_both_connected": {
+        "below": 364722,
+        "exactThird": 0,
+        "strictThird": 0,
+        "halfOrMore": 0
+      },
+      "degree_histogram": {
+        "0": 1,
+        "2": 1,
+        "4": 11,
+        "6": 77,
+        "8": 385,
+        "10": 1463,
+        "12": 4389,
+        "14": 10659,
+        "16": 21318,
+        "18": 35530,
+        "20": 49742,
+        "22": 58786,
+        "24": 58786,
+        "26": 49742,
+        "28": 35530,
+        "30": 21318,
+        "32": 10659,
+        "34": 4389,
+        "36": 1463,
+        "38": 385,
+        "40": 77,
+        "42": 11,
+        "44": 1,
+        "46": 1
+      },
+      "high_occupancy_candidates": 2,
+      "independently_reconstructed": 2
+    }
+  ],
+  "graphs": 1379770
+}
