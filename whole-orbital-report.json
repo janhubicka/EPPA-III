@@ -1,0 +1,737 @@
+{
+  "schema": "eppa-whole-orbital-publication-v1",
+  "previousPages": "4f78f9a93aeb210a90f91c23cdd17e7d25a92877",
+  "records": 3921411,
+  "orders": 41,
+  "oldArchiveBytes": 42371013,
+  "newArchiveBytes": 19052148,
+  "changes": [
+    {
+      "order": 1,
+      "format": "orbital-labelled-v2",
+      "before": 1302,
+      "after": 1784,
+      "graphs": 1,
+      "audit": {
+        "order": 1,
+        "graphs": 1,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 0,
+        "literal": 2,
+        "actions": 0,
+        "oldDetailBytes": 86,
+        "newDetailBytes": 109,
+        "source_sha256": "2ac5e4a65a4d6f9a4ece08dddcf8388ae52afa68fea7797646155cd572141c9c"
+      }
+    },
+    {
+      "order": 2,
+      "format": "orbital-labelled-v2",
+      "before": 1553,
+      "after": 2036,
+      "graphs": 2,
+      "audit": {
+        "order": 2,
+        "graphs": 2,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 0,
+        "literal": 4,
+        "actions": 0,
+        "oldDetailBytes": 120,
+        "newDetailBytes": 143,
+        "source_sha256": "bf666c417ab67d29563dfab0943c31fbfe8a37e0e02912cc857d9b9fc7f768f6"
+      }
+    },
+    {
+      "order": 3,
+      "format": "orbital-labelled-v2",
+      "before": 1414,
+      "after": 1897,
+      "graphs": 2,
+      "audit": {
+        "order": 3,
+        "graphs": 2,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 0,
+        "literal": 4,
+        "actions": 0,
+        "oldDetailBytes": 126,
+        "newDetailBytes": 149,
+        "source_sha256": "54bf76df4979e01f707eacde001c2a7226c5488950bed74735dc306a8e0f0e42"
+      }
+    },
+    {
+      "order": 4,
+      "format": "orbital-labelled-v2",
+      "before": 1773,
+      "after": 2257,
+      "graphs": 4,
+      "audit": {
+        "order": 4,
+        "graphs": 4,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 0,
+        "literal": 10,
+        "actions": 0,
+        "oldDetailBytes": 170,
+        "newDetailBytes": 193,
+        "source_sha256": "885fb371ee6a6d7eb06145991a0b45bafdd1500a40a3eba8bf75a0be547f0d4e"
+      }
+    },
+    {
+      "order": 5,
+      "format": "orbital-labelled-v2",
+      "before": 1506,
+      "after": 1989,
+      "graphs": 3,
+      "audit": {
+        "order": 5,
+        "graphs": 3,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 0,
+        "literal": 7,
+        "actions": 0,
+        "oldDetailBytes": 174,
+        "newDetailBytes": 197,
+        "source_sha256": "ddd6b03d2b865b40aa0ad27213b167017722183a2145ca40b39fe0eeef544927"
+      }
+    },
+    {
+      "order": 6,
+      "format": "orbital-labelled-v2",
+      "before": 2298,
+      "after": 2782,
+      "graphs": 8,
+      "audit": {
+        "order": 6,
+        "graphs": 8,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 0,
+        "literal": 22,
+        "actions": 0,
+        "oldDetailBytes": 346,
+        "newDetailBytes": 369,
+        "source_sha256": "73b205590fd0c72dd89073f9a31d89ebe84db10be1a63f50e31f100aab08f8f3"
+      }
+    },
+    {
+      "order": 7,
+      "format": "orbital-labelled-v2",
+      "before": 1582,
+      "after": 2066,
+      "graphs": 4,
+      "audit": {
+        "order": 7,
+        "graphs": 4,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 0,
+        "literal": 10,
+        "actions": 0,
+        "oldDetailBytes": 238,
+        "newDetailBytes": 261,
+        "source_sha256": "47ef79b07787e3ca3d0e08afb1e0479d2249c8d10260ad5e0df5bf36b126de73"
+      }
+    },
+    {
+      "order": 8,
+      "format": "orbital-labelled-v2",
+      "before": 2964,
+      "after": 3446,
+      "graphs": 14,
+      "audit": {
+        "order": 8,
+        "graphs": 14,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 0,
+        "literal": 40,
+        "actions": 0,
+        "oldDetailBytes": 613,
+        "newDetailBytes": 633,
+        "source_sha256": "8ddcc5484998c3eb03ef2cef12c8a1a265e6b78d52007197a614585009afb73a"
+      }
+    },
+    {
+      "order": 9,
+      "format": "orbital-labelled-v2",
+      "before": 1952,
+      "after": 2436,
+      "graphs": 9,
+      "audit": {
+        "order": 9,
+        "graphs": 9,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 0,
+        "literal": 25,
+        "actions": 0,
+        "oldDetailBytes": 458,
+        "newDetailBytes": 481,
+        "source_sha256": "13d3ef0da9461263c3e74a1e0c07e244434b00cde7ec17cee8c0f821268a0bd9"
+      }
+    },
+    {
+      "order": 10,
+      "format": "orbital-labelled-v2",
+      "before": 3441,
+      "after": 3925,
+      "graphs": 22,
+      "audit": {
+        "order": 10,
+        "graphs": 22,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 0,
+        "literal": 44,
+        "actions": 0,
+        "oldDetailBytes": 927,
+        "newDetailBytes": 948,
+        "source_sha256": "91c7ba6be85f4379a416223a14b9e3431282ec8fb5e81388b1848432bc2b4202"
+      }
+    },
+    {
+      "order": 11,
+      "format": "orbital-labelled-v2",
+      "before": 1809,
+      "after": 2294,
+      "graphs": 8,
+      "audit": {
+        "order": 11,
+        "graphs": 8,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 0,
+        "literal": 16,
+        "actions": 0,
+        "oldDetailBytes": 404,
+        "newDetailBytes": 427,
+        "source_sha256": "f41123af1956cd3ea401f76c6787f91ef8cf24fdc209f6cf38ca902fccc783ea"
+      }
+    },
+    {
+      "order": 12,
+      "format": "orbital-labelled-v2",
+      "before": 6801,
+      "after": 7733,
+      "graphs": 74,
+      "audit": {
+        "order": 12,
+        "graphs": 74,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 10,
+        "literal": 138,
+        "actions": 22,
+        "oldDetailBytes": 3176,
+        "newDetailBytes": 3636,
+        "source_sha256": "58bbfb9791133f129ff45b9db2585aad68204ee2e44bbcdf1d307823f98ece01"
+      }
+    },
+    {
+      "order": 13,
+      "format": "orbital-labelled-v2",
+      "before": 2162,
+      "after": 2767,
+      "graphs": 14,
+      "audit": {
+        "order": 13,
+        "graphs": 14,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 4,
+        "literal": 24,
+        "actions": 4,
+        "oldDetailBytes": 682,
+        "newDetailBytes": 821,
+        "source_sha256": "4830f7afc3c73c9a60bdb3a939d00d31627344aa93f1b334523a4669efd7d980"
+      }
+    },
+    {
+      "order": 14,
+      "format": "orbital-labelled-v2",
+      "before": 5356,
+      "after": 6091,
+      "graphs": 56,
+      "audit": {
+        "order": 14,
+        "graphs": 56,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 6,
+        "literal": 106,
+        "actions": 9,
+        "oldDetailBytes": 2751,
+        "newDetailBytes": 3017,
+        "source_sha256": "ffb8f5f9df767b1d0d329c0c03207bb7d63dc63c43863fc204d5a288e804c929"
+      }
+    },
+    {
+      "order": 15,
+      "format": "orbital-labelled-v2",
+      "before": 4700,
+      "after": 5452,
+      "graphs": 48,
+      "audit": {
+        "order": 15,
+        "graphs": 48,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 8,
+        "literal": 88,
+        "actions": 10,
+        "oldDetailBytes": 2603,
+        "newDetailBytes": 2885,
+        "source_sha256": "cd7f0956274b6a21ce60b5337fdeb11bba57ed4127e20674012b61b4b1b8c0ba"
+      }
+    },
+    {
+      "order": 16,
+      "format": "orbital-labelled-v2",
+      "before": 22039,
+      "after": 23976,
+      "graphs": 286,
+      "audit": {
+        "order": 16,
+        "graphs": 286,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 8,
+        "literal": 564,
+        "actions": 44,
+        "oldDetailBytes": 16316,
+        "newDetailBytes": 17778,
+        "source_sha256": "1e3cbab49bb77f7330e9702441625472a0f09c06de9efa41cfa1d534ccd3aa4e"
+      }
+    },
+    {
+      "order": 17,
+      "format": "orbital-labelled-v2",
+      "before": 3598,
+      "after": 4274,
+      "graphs": 36,
+      "audit": {
+        "order": 17,
+        "graphs": 36,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 6,
+        "literal": 66,
+        "actions": 4,
+        "oldDetailBytes": 1905,
+        "newDetailBytes": 2113,
+        "source_sha256": "704af1930b502d5accda9e3d642891728618eddab4e7b463d3a3adbe8994146d"
+      }
+    },
+    {
+      "order": 18,
+      "format": "orbital-labelled-v2",
+      "before": 30930,
+      "after": 32752,
+      "graphs": 380,
+      "audit": {
+        "order": 18,
+        "graphs": 380,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 88,
+        "literal": 672,
+        "actions": 34,
+        "oldDetailBytes": 24302,
+        "newDetailBytes": 25648,
+        "source_sha256": "c76ad027f0791466b9edc2795efe93f32b4c4e11d6f68919b994229953f9388a"
+      }
+    },
+    {
+      "order": 19,
+      "format": "orbital-labelled-v2",
+      "before": 5288,
+      "after": 5271,
+      "graphs": 60,
+      "audit": {
+        "order": 19,
+        "graphs": 60,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 120,
+        "literal": 0,
+        "actions": 3,
+        "oldDetailBytes": 3391,
+        "newDetailBytes": 2905,
+        "source_sha256": "c22ed6a3ee8b83db981d7f7cd41337cc96b2eef7d8c6b85c6b0b90e87202cb85"
+      }
+    },
+    {
+      "order": 20,
+      "format": "orbital-labelled-v2",
+      "before": 118041,
+      "after": 102113,
+      "graphs": 1214,
+      "audit": {
+        "order": 20,
+        "graphs": 1214,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 2428,
+        "literal": 0,
+        "actions": 48,
+        "oldDetailBytes": 100414,
+        "newDetailBytes": 84008,
+        "source_sha256": "ca5c5f6141e38750598779f70c3885921ff0074973250a83a1283743a7641e00"
+      }
+    },
+    {
+      "order": 21,
+      "format": "orbital-labelled-v2",
+      "before": 22460,
+      "after": 19286,
+      "graphs": 240,
+      "audit": {
+        "order": 21,
+        "graphs": 240,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 480,
+        "literal": 0,
+        "actions": 13,
+        "oldDetailBytes": 18676,
+        "newDetailBytes": 15028,
+        "source_sha256": "a2f11614f46f3e2617e7876f48113d0a08445b9920f16a92d8a38b0b252ff17f"
+      }
+    },
+    {
+      "order": 22,
+      "format": "orbital-labelled-v2",
+      "before": 81706,
+      "after": 61701,
+      "graphs": 816,
+      "audit": {
+        "order": 22,
+        "graphs": 816,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 1632,
+        "literal": 0,
+        "actions": 9,
+        "oldDetailBytes": 72717,
+        "newDetailBytes": 52238,
+        "source_sha256": "917e2228598eebd18228fe3d13da3a00e579f36158624e209375a32859f53b80"
+      }
+    },
+    {
+      "order": 23,
+      "format": "orbital-labelled-v2",
+      "before": 17081,
+      "after": 13029,
+      "graphs": 188,
+      "audit": {
+        "order": 23,
+        "graphs": 188,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 376,
+        "literal": 0,
+        "actions": 2,
+        "oldDetailBytes": 14195,
+        "newDetailBytes": 9673,
+        "source_sha256": "e62b3a5fc9bb376a256141e685b2e49e42b075bcda83943d18748641722f3767"
+      }
+    },
+    {
+      "order": 24,
+      "format": "orbital-labelled-v2",
+      "before": 2092293,
+      "after": 1617492,
+      "graphs": 15506,
+      "audit": {
+        "order": 24,
+        "graphs": 15506,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 31012,
+        "literal": 0,
+        "actions": 199,
+        "oldDetailBytes": 1911270,
+        "newDetailBytes": 1435983,
+        "source_sha256": "2a50f805678cd6bc6a8e8aa350691b312e6bc4967c7ef2bda5ffb858dee4b8e0"
+      }
+    },
+    {
+      "order": 25,
+      "format": "orbital-labelled-v2",
+      "before": 51174,
+      "after": 37461,
+      "graphs": 464,
+      "audit": {
+        "order": 25,
+        "graphs": 464,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 928,
+        "literal": 0,
+        "actions": 15,
+        "oldDetailBytes": 45795,
+        "newDetailBytes": 31607,
+        "source_sha256": "df59e73117217b8a18d368a12acbba132cb74861e6699fe291924cbb82792865"
+      }
+    },
+    {
+      "order": 26,
+      "format": "orbital-labelled-v2",
+      "before": 589593,
+      "after": 390565,
+      "graphs": 4236,
+      "audit": {
+        "order": 26,
+        "graphs": 4236,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 8472,
+        "literal": 0,
+        "actions": 18,
+        "oldDetailBytes": 541272,
+        "newDetailBytes": 341765,
+        "source_sha256": "3236fb9334a10eea60c73d2e83df870efcfbebd613ad1d6f32293c720b953884"
+      }
+    },
+    {
+      "order": 27,
+      "format": "orbital-labelled-v2",
+      "before": 207340,
+      "after": 141249,
+      "graphs": 1434,
+      "audit": {
+        "order": 27,
+        "graphs": 1434,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 2868,
+        "literal": 0,
+        "actions": 33,
+        "oldDetailBytes": 188920,
+        "newDetailBytes": 122349,
+        "source_sha256": "3d9cb1d155334bad3192e8b6d576df34869313aaf8600de3e6f1d5f07024dada"
+      }
+    },
+    {
+      "order": 28,
+      "format": "orbital-labelled-v2",
+      "before": 4197854,
+      "after": 2835686,
+      "graphs": 25850,
+      "audit": {
+        "order": 28,
+        "graphs": 25850,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 51700,
+        "literal": 0,
+        "actions": 54,
+        "oldDetailBytes": 3918016,
+        "newDetailBytes": 2555364,
+        "source_sha256": "64a47a02653d250e587591530aa5fba947e2cbdabe65aab60742654168fb0603"
+      }
+    },
+    {
+      "order": 29,
+      "format": "orbital-labelled-v2",
+      "before": 175607,
+      "after": 99251,
+      "graphs": 1182,
+      "audit": {
+        "order": 29,
+        "graphs": 1182,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 2364,
+        "literal": 0,
+        "actions": 4,
+        "oldDetailBytes": 161106,
+        "newDetailBytes": 84274,
+        "source_sha256": "96001cdf717ddef4b4433732f5bb4f72ae6310cf7329ef86bf1bc15d8410a9b9"
+      }
+    },
+    {
+      "order": 30,
+      "format": "orbital-labelled-v2",
+      "before": 8623044,
+      "after": 5561098,
+      "graphs": 46308,
+      "audit": {
+        "order": 30,
+        "graphs": 46308,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 92616,
+        "literal": 0,
+        "actions": 99,
+        "oldDetailBytes": 8106862,
+        "newDetailBytes": 5044431,
+        "source_sha256": "5464eaf85be094593304e29f62cea193bf4eeee3dd551314a8ce1e0e00a3b714"
+      }
+    },
+    {
+      "order": 31,
+      "format": "orbital-labelled-v2",
+      "before": 374907,
+      "after": 199218,
+      "graphs": 2192,
+      "audit": {
+        "order": 31,
+        "graphs": 2192,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 4384,
+        "literal": 0,
+        "actions": 4,
+        "oldDetailBytes": 349171,
+        "newDetailBytes": 173005,
+        "source_sha256": "579ba426dfe33514b4788016794044a8dcae71f013c7c09492f5b33bf5d4685f"
+      }
+    },
+    {
+      "order": 33,
+      "format": "orbital-labelled-v2",
+      "before": 1338167,
+      "after": 755176,
+      "graphs": 6768,
+      "audit": {
+        "order": 33,
+        "graphs": 6768,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 13536,
+        "literal": 0,
+        "actions": 9,
+        "oldDetailBytes": 1260082,
+        "newDetailBytes": 676611,
+        "source_sha256": "fb100f4ca3fcf98a2dadd1fa2cdd4c44e756181cf1b41819b6634b06838acc23"
+      }
+    },
+    {
+      "order": 35,
+      "format": "orbital-labelled-v2",
+      "before": 2429335,
+      "after": 1281065,
+      "graphs": 11150,
+      "audit": {
+        "order": 35,
+        "graphs": 11150,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 22300,
+        "literal": 0,
+        "actions": 17,
+        "oldDetailBytes": 2301777,
+        "newDetailBytes": 1153043,
+        "source_sha256": "f11eea205560d62b3bb6c6c12c40031772c20bb7f63bc9505e2d3d3dd955b107"
+      }
+    },
+    {
+      "order": 37,
+      "format": "orbital-labelled-v2",
+      "before": 3374996,
+      "after": 1574184,
+      "graphs": 14602,
+      "audit": {
+        "order": 37,
+        "graphs": 14602,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 29204,
+        "literal": 0,
+        "actions": 6,
+        "oldDetailBytes": 3210062,
+        "newDetailBytes": 1408796,
+        "source_sha256": "5377010d119ddfbed3fbb749c85f0f020d1d76ba31723bc95dea0e86e357bdc6"
+      }
+    },
+    {
+      "order": 41,
+      "format": "orbital-labelled-v2",
+      "before": 6095719,
+      "after": 3990872,
+      "graphs": 52488,
+      "audit": {
+        "order": 41,
+        "graphs": 52488,
+        "exactRows": true,
+        "exactAnnotations": true,
+        "allFiveIndexBytesEqual": true,
+        "encoded": 26328,
+        "literal": 0,
+        "actions": 6,
+        "oldDetailBytes": 5704825,
+        "newDetailBytes": 3599496,
+        "source_sha256": "31aca5a5b7adf5779909767cb3bb023e7cdf109201d47654196cf10950e71053"
+      }
+    },
+    {
+      "order": 43,
+      "format": "orbital-v1",
+      "before": 12479228,
+      "after": 257474,
+      "graphs": 99880,
+      "audit": {
+        "order": 43,
+        "graphs": 99880,
+        "witnessOrbits": 1572864,
+        "source": "e951e1e2752d8a51be9a36f35e4a4619d0d97c8eb047e7569f28cc22ff31e177",
+        "actions": 4,
+        "allFiveIndexBytesEqual": true,
+        "allSourceOrdinalsUnique": true,
+        "verifiedBothOrientations": true,
+        "maximumHistogram": {
+          "2": 2,
+          "3": 99876,
+          "43": 2
+        },
+        "witnessCounts": {
+          "sparse": 49940,
+          "other": 0
+        }
+      }
+    }
+  ],
+  "siteBytes": 104573892
+}

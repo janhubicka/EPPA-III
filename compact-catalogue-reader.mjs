@@ -1,6 +1,7 @@
 // Read-only experimental browser reader. The deployed explorer still uses v1.
 import {unpackRecord,scanIndex,scanIndexRuns} from './compact-catalogue.mjs';
 import {unpackPair,unpackGroup,groupSize} from './compact-pairs.mjs?v=mixed-2';
+import {dictionary,decodeLabelledGraph,transformLabelledRow} from './orbital-labelled.mjs?v=whole-1';
 function require(ok,message){if(!ok)throw Error(message);}
 export function hash32(code){
   let h=2166136261;
@@ -37,6 +38,11 @@ export async function openCompact(manifestURL,fetcher=fetch,packedManifest=null)
   require((m.schema==='eppa-compact-pilot-v1'||paired)&&Number.isSafeInteger(m.records)&&m.records>=0&&Number.isInteger(m.order)&&m.order>=1&&m.order<=62&&Number.isInteger(m.chunkSize)&&m.chunkSize>0&&m.chunks.length===Math.ceil(m.records/m.chunkSize)&&m.lookup.buckets===m.lookup.files.length&&m.lookup.buckets>0,'Invalid compact manifest');
   if(paired)require(m.chunkSize%2===0&&m.scope==='ordinary-eppa-complete'&&(mixed?Number.isSafeInteger(m.singletons)&&m.singletons>0&&m.singletons<=m.records&&m.pairRecords===m.records-m.singletons&&m.pairRecords%2===0:m.records%2===0),'Invalid pair manifest');
   const index=await readPacked(base,m.index,fetcher);require(index.length===5*m.records,'Index coverage mismatch');
+  let labelled=null;
+  if(m.orbitalLabels){
+    require(m.orbitalLabels.schema==='eppa-labelled-orbits-v1'&&m.orbitalLabels.dictionary.file==='labelled-actions.json.gz','Invalid labelled orbit schema');
+    labelled=dictionary(m.order,JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await readPacked(base,m.orbitalLabels.dictionary,fetcher))));
+  }
   const cache=new Map(),factsCache=new Map();
   async function chunk(j){
     if(cache.has(j)){const data=cache.get(j);cache.delete(j);cache.set(j,data);return data;}
@@ -44,6 +50,7 @@ export async function openCompact(manifestURL,fetcher=fetch,packedManifest=null)
     const task=(async()=>{
       const text=new TextDecoder('utf-8',{fatal:true}).decode(await readPacked(base,spec,fetcher));
       const rows=text.trimEnd().split('\n').filter(Boolean).map(JSON.parse);
+      if(labelled)for(const row of rows)transformLabelledRow(row,paired,h=>decodeLabelledGraph(h,labelled));
       if(mixed){
         const pairCount=Math.max(0,Math.min(spec.rows,m.pairRecords-j*m.chunkSize))/2;
         require(Number.isInteger(pairCount)&&rows.length===spec.rows-pairCount&&rows.every((r,i)=>groupSize(r[1])===(i<pairCount?2:1)),'Invalid group chunk');
