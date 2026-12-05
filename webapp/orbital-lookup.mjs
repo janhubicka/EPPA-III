@@ -28,6 +28,10 @@ export async function lookupGraph6(reader,graph6,backend,{cap=100000}={}){
   const a=reader.actions[action],m=graphMask(a,code,c.vertices),all=(1n<<BigInt(a.pairs.length))-1n;
   // Traverse each induced mask once. A vertex permutation is retained so
   // returned selections can be transported back to the original query.
+  for(const complement of [false,true]){
+    const id=await reader.recipeId(action,(complement?all^m:m).toString(16),complement);
+    if(id!==null){const record=await reader.detail(id);require(relabel(code,c.vertices)===record.host_graph6,'Returned direct graph6 isomorphism failed');return {status:'found',id,archiveToQuery:c.vertices,queryToArchive:inverse(c.vertices),examined:1};}
+  }
   const todo=[{m,p:identity(n)}],seen=new Set([m]);
   let truncated=false;
   for(const u of todo)for(const [p,q] of c.normalizer){

@@ -16,14 +16,23 @@ export function transportRecord(record,code,archiveToQuery,queryToArchive){
   const witnesses=record.witnesses.map(w=>{const selected_vertices=w.selected_vertices.map(i=>archiveToQuery[i]).sort((a,b)=>a-b);return {selected_vertices,subgraph_graph6:encode(induced(A,selected_vertices))};});
   return {...record,host_graph6:code,complement_graph6:encode(complement(A)),generators,witnesses};
 }
-export async function openOrbitalCompact(url,fetcher=fetch,backendProvider=backend){
+export async function openOrbitalCompact(url,fetcher=fetch,backendProvider=backend,fallback=null){
   const r=await openOrbital(url,fetcher);
   async function lookupWithFacts(code){
-    const hit=await lookupGraph6(r,code,await backendProvider());
+    let hit;
+    try{hit=await lookupGraph6(r,code,await backendProvider());
+      if(hit.status==='found'){
+        const item=await r.detailWithFacts(hit.id);
+        return {...item,record:transportRecord(item.record,code,hit.archiveToQuery,hit.queryToArchive)};
+      }
+      if(hit.status==='not-found'&&['Different order','Not regular','Not vertex-transitive'].includes(hit.reason))return null;
+    }catch(e){hit={status:'unresolved',reason:e.message};}
+    // Historical exact-labelled URLs remain recoverable from the immutable
+    // old public archive even if a browser has no Wasm or the orbit budget
+    // is exhausted. Do not claim nonexistence on an unresolved search.
+    if(fallback){const item=await fallback(code);if(item)return item;}
     if(hit.status==='unresolved')throw Error('Exact graph6 lookup unresolved: '+hit.reason);
-    if(hit.status!=='found')return null;
-    const item=await r.detailWithFacts(hit.id);
-    return {...item,record:transportRecord(item.record,code,hit.archiveToQuery,hit.queryToArchive)};
+    return null;
   }
   return {...r,manifest:{...r.manifest,chunkSize:128},orbital:true,lookupWithFacts};
 }

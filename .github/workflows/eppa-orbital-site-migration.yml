@@ -1,0 +1,98 @@
+name: Stage and conditionally publish semantic EPPA database
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/orbital-site-request.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  migrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require exact successful independent audit and unchanged public snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          r=json.load(open('eppa-tester/orbital-site-request.json'));repo=os.environ['GITHUB_REPOSITORY']
+          for key,head in [('audit_run',r['audit_head']),('wasm_run','57ad83fa6da96c2ac4ff6e1a257d27e2e7ce1753')]:
+              run=json.loads(subprocess.check_output(['gh','api',f"repos/{repo}/actions/runs/{r[key]}"]))
+              assert run['status']=='completed' and run['conclusion']=='success' and run['head_sha']==head
+          assert type(r['publish']) is bool and r['orders']==[32,34,36,38,39]
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write('SITE_BASE='+r['pages']+'\nAUDIT_RUN='+str(r['audit_run'])+'\nPUBLISH='+str(r['publish']).lower()+'\n')
+          PY
+          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
+          test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
+          git worktree add --detach site "$SITE_BASE"
+      - name: Fetch only verified artifacts and stage disposable site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p result audits wasm
+          for n in 32 34 36 38 39; do
+            run=47531174640; if [ "$n" = 38 ]; then run=47530694157; fi
+            gh run download "$run" --name "orbital-full$n-experimental" --dir "result/full$n"
+            gh run download "$AUDIT_RUN" --name "orbital-migration-audit-$n" --dir audits
+          done
+          gh run download 47531611271 --name orbital-nauty-wasm-experimental --dir wasm
+          node webapp/test-orbital-lookup.mjs
+          node scripts/stage_orbital_site.mjs site result audits old "$SITE_BASE"
+          python scripts/eppa_site_storage.py verify site
+          for f in site/*.mjs; do node --check "$f"; done
+          node webapp/test-search-url.mjs
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+          node webapp/test.mjs "$PWD/eppa-tester/graph-index"
+          curl --fail --silent --show-error --max-time 30 "https://raw.githubusercontent.com/janhubicka/EPPA-III/$SITE_BASE/compact-catalogue/order39/manifest.json" -o /tmp/old-manifest.json
+          cmp old/order39/manifest.json /tmp/old-manifest.json
+      - name: Exercise the actual migrated explorer in Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/orbital-site-http.log 2>&1 &
+          node webapp/orbital-site-browser-test.mjs site old
+      - name: Confirm scope of staged change and actual storage reduction
+        run: |
+          set -euo pipefail
+          git -C site add -A
+          python - <<'PY'
+          import json,re,subprocess
+          from pathlib import Path
+          r=json.loads(Path('site/orbital-migration-report.json').read_text());assert r['graphs']==3635862 and r['newArchiveBytes']*5<r['oldArchiveBytes'] and r['siteBytes']<800_000_000
+          files=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
+          allow={'index.html','app.mjs','worker.mjs','compact-browse.mjs','site-meta.json','orbital-migration-report.json','compact-catalogue/index.json','compact-catalogue/report.json','orbital-compact-adapter.mjs','orbital-reader.mjs','orbital-recipes.mjs','orbital-lookup.mjs','orbital-wasm-backend.mjs','orbital-nauty.mjs','orbital-nauty.wasm'}
+          assert files and all(p in allow or re.match(r'^compact-catalogue/order(32|34|36|38|39)/',p) for p in files)
+          print('ORBITAL_MIGRATION_USEFUL',json.dumps({k:r[k] for k in ('graphs','oldArchiveBytes','newArchiveBytes','siteBytes')}))
+          PY
+      - name: Publish verified migration only under the original branch lease
+        if: env.PUBLISH == 'true'
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$SITE_BASE"
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C site commit -m "Publish independently verified orbital EPPA database from $GITHUB_SHA"
+          # Fast-forward only. The previous site is the parent, not erased.
+          git -C site push origin HEAD:refs/heads/gh-pages
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orbital-site-migration-report
+          path: site/orbital-migration-report.json
+          retention-days: 7

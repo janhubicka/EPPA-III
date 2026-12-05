@@ -39,3 +39,14 @@ const irregular=decode(graphFromMask(a,m));irregular[0][1]=irregular[1][0]=!irre
 assert.equal((await lookupGraph6(reader,encode(irregular),{generators:()=>{throw Error('should not call backend');}})).status,'not-found');
 assert.equal(requests.filter(x=>x==='/block.bin.gz').length,1);assert(!requests.includes('/source.bin.gz'));
 console.log('ORBITAL_LOOKUP_FIXTURE_VERIFIED');
+// Migration-facing API: rebuild the original query's exact numbering,
+// retaining the edge structure, generators and induced selection labels.
+const {openOrbitalCompact}=await import('./orbital-compact-adapter.mjs');
+const adapted=await openOrbitalCompact('https://fixture.invalid/manifest.json',fetcher,async()=>backend);
+const query=relabel(graphFromMask(a,other),shuffled),item=await adapted.lookupWithFacts(query);
+assert.equal(item.record.host_graph6,query);
+for(const w of item.record.witnesses)assert.equal(w.subgraph_graph6,encode(w.selected_vertices.map(i=>w.selected_vertices.map(j=>decode(query)[i][j]))));
+let fallbackCalls=0;
+const fallback=await openOrbitalCompact('https://fixture.invalid/manifest.json',fetcher,async()=>{throw Error('Wasm unavailable');},async code=>{fallbackCalls++;assert.equal(code,query);return item;});
+assert.equal((await fallback.lookupWithFacts(query)).record.host_graph6,query);assert.equal(fallbackCalls,1);
+console.log('ORBITAL_QUERY_LABEL_TRANSPORT_VERIFIED');
