@@ -26,10 +26,17 @@ jobs:
           import json,os,subprocess
           from pathlib import Path
           r=json.loads(Path("eppa-tester/odd-preflight-request.json").read_text())
-          assert r["order"]==39 and r["mode"]=="preflight-only"
+          assert r["order"] in (39,41,43,45,47) and r["mode"]=="preflight-only"
+          assert type(r["order"]) is int
+          with open(os.environ["GITHUB_ENV"],"a") as f:f.write("ODD_ORDER="+str(r["order"])+"\n")
           repo=os.environ["GITHUB_REPOSITORY"]
           report=json.loads(subprocess.check_output(["gh","api","-H","Accept: application/vnd.github.raw+json",f"repos/{repo}/contents/provenance/retired-order38-checkpoint.json?ref=eppa-paired-data"]))
           assert report["orders"][0]["graphs"]==814216 and report["deployment_run"]==46562525171
+          if r["order"]==41:
+              run=json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/actions/runs/47513167545"]))
+              assert run["conclusion"]=="success" and run["head_sha"]=="a798eebea0348ad9faa193434a1329a4be8863eb"
+              checkpoint=json.loads(subprocess.check_output(["gh","api","-H","Accept: application/vnd.github.raw+json",f"repos/{repo}/contents/order39/summary.json?ref=75f854f348486c67cfb03719658224036ce95f1a"]))
+              assert checkpoint["complete"] is True and checkpoint["complete_graphs"]==48462
           PY
       - name: Build unchanged solver
         run: |
@@ -40,10 +47,10 @@ jobs:
           python eppa-tester/tests/test_graph6_selection.py
       - name: Verify pinned source, complement groups and independent regressions
         run: |
-          python eppa-tester/odd_preflight.py --order 39 --archive /tmp/alltrans39.tar --report odd-preflight.json
+          python eppa-tester/odd_preflight.py --order "$ODD_ORDER" --archive "/tmp/alltrans$ODD_ORDER.tar" --report odd-preflight.json
           cat odd-preflight.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: odd39-preflight
+          name: odd-preflight
           path: odd-preflight.json
           retention-days: 7

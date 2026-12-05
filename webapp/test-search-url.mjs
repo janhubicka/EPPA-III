@@ -60,11 +60,15 @@ console.log('Rendering preferences roundtrip checks passed');
 // Regression: the newly published boundary must be supported by all readers.
 import {MAX_CATALOGUE_ORDER,mask,fromMask,imageMask} from './core.mjs';
 import {presetGraph,addVertex,MAX_QUERY_VERTICES} from './graph-editor.mjs';
-assert.equal(MAX_CATALOGUE_ORDER,38);assert.equal(MAX_QUERY_VERTICES,38);
+assert.equal(MAX_CATALOGUE_ORDER,47);assert.equal(MAX_QUERY_VERTICES,47);
 const C38=presetGraph('cycle',38),g38=encode(C38);
 assert.deepEqual(decode(g38),C38);
 assert.equal(parse('?host='+encodeURIComponent(g38)).query,g38);
 assert.deepEqual(parse('?min=38&max=38').order,[38,38]);
 assert.deepEqual(fromMask(imageMask(mask([0,31,32,37]),Array.from({length:38},(_,i)=>(i+1)%38)),38),[0,1,32,33]);
 assert.equal(addVertex(presetGraph('empty',37)).length,38);
-assert.throws(()=>addVertex(C38));
+const C47=presetGraph('cycle',47),g47=encode(C47);
+assert.deepEqual(decode(g47),C47);assert.equal(parse('?host='+encodeURIComponent(g47)).query,g47);
+assert.deepEqual(parse('?min=47&max=47').order,[47,47]);
+assert.deepEqual(fromMask(imageMask(mask([0,31,32,46]),Array.from({length:47},(_,i)=>(i+1)%47)),47),[0,1,32,33]);
+assert.throws(()=>addVertex(C47));

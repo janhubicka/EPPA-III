@@ -1,9 +1,15 @@
 {
-  "through": 38,
-  "presentation": "sofia-proof-jokes-beer-and-peaceful-recital",
+  "through": 39,
   "presentation_only": true,
-  "arcade_only": true,
-  "expected_pages": "b3689410fb2ff1b2c01c8c21f2e66b9d4089f390",
-  "attempt": 4,
-  "retry_reason": "Increase evolution difficulty, add interceptable beer hazards, peaceful piano recitals and proof-based victory commentary."
+  "paired_only": true,
+  "orders": [
+    39
+  ],
+  "sources": {
+    "39": "75f854f348486c67cfb03719658224036ce95f1a"
+  },
+  "verified_run": 47513167545,
+  "verified_pilot": "a798eebea0348ad9faa193434a1329a4be8863eb",
+  "expected_archive": "d527c0b872abcc4472c66c9164a71d36fbd5478b",
+  "expected_pages": "cc03ba5a522e3f08827f2ec128ce038788f7f444"
 }

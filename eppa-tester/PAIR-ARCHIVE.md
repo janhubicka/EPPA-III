@@ -113,3 +113,7 @@ across orders 1–38, with order 38 explicitly ordinary-only. Both new refs
 are advanced by one atomic leased push only after all checks. The raw
 checkpoint remains untouched pending a separately verified deployment and
 retirement receipt.
+
+## Order 39 and odd source checkpoints
+
+Order 39 is complete, with 48,462 graphs in 24,231 complementary pairs and no self-complementary graphs. The final timeout was resolved exactly as K3 square K13 (23 maximal orbits). The paired v2 converter now accepts the verified flat odd-order checkpoint when its source summary proves zero singleton groups; it retains the exact original shard inventory and summary and restores each original JSONL byte. The format is unchanged for the existing even orders. A source containing a singleton is deliberately rejected by this v2 path; support for mixed singleton/pair groups will be implemented and regression-tested before such an order is published. The website decoder/editor accepts orders up to 47, with the browse range still determined by actual published coverage. Every publication is gated by actual measured website bytes, with warning at 700 MB and stop at 800 MB.

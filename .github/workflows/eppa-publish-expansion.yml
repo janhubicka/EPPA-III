@@ -115,8 +115,8 @@ jobs:
           import json,os,subprocess
           r=json.load(open('eppa-tester/publication-request.json'))
           assert r['expected_pages']==os.environ['SITE_BASE']
-          known={'32':'8746b94d1d6e32cea16b17c0915deecf442a6066','34':'c13a78cc9df994858f4d31ac2ce81e3ea03ed347','36':'d21f4a633dd8fb5f8fcae1b6419b02c5101195d4','38':'f9099706318ff4c58d9ee900ff7e78ffa4162b93'}
-          assert r['orders'] in ([32,34],[36],[38])
+          known={'32':'8746b94d1d6e32cea16b17c0915deecf442a6066','34':'c13a78cc9df994858f4d31ac2ce81e3ea03ed347','36':'d21f4a633dd8fb5f8fcae1b6419b02c5101195d4','38':'f9099706318ff4c58d9ee900ff7e78ffa4162b93','39':'75f854f348486c67cfb03719658224036ce95f1a'}
+          assert r['orders'] in ([32,34],[36],[38],[39])
           assert r['sources']=={str(n):known[str(n)] for n in r['orders']}
           run=json.loads(subprocess.check_output(['gh','api',f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{r['verified_run']}"]))
           assert run['conclusion']=='success' and run['head_sha']==r['verified_pilot']
@@ -131,6 +131,11 @@ jobs:
               assert r['verified_run']==46538201670 and r['verified_pilot']=='1ee104b05356482010b741a7e7868b6b86804518'
               assert r['expected_archive']=='a861cb1be64c1eacfc7d3fdef1532b5e88c6a8f4'
               assert r['expected_pages']=='1a7bfeaeaddbf0115054a4f9945318dd8e7e4b82'
+          elif r['orders']==[39]:
+              assert run['name']=='Recover final order-39 EPPA pair exactly'
+              assert r['verified_run']==47513167545 and r['verified_pilot']=='a798eebea0348ad9faa193434a1329a4be8863eb'
+              assert r['expected_archive']=='d527c0b872abcc4472c66c9164a71d36fbd5478b'
+              assert r['expected_pages']=='cc03ba5a522e3f08827f2ec128ce038788f7f444'
           else:
               assert run['name']=='EPPA paired archive and browser pilot'
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write('PAIRED_ORDERS='+' '.join(map(str,r['orders']))+'\n')
@@ -160,13 +165,25 @@ jobs:
               assert x["degree"]==i and x["complete"] is True and x["complete_pairs"]==counts[i] and x["statuses"]=={"complete":2*counts[i]}
           PY
             fi
+            if [ "$n" = 39 ]; then
+              python - <<'PY'
+          import json
+          s=json.load(open("paired-source/order39/summary.json"))
+          assert s["schema"]=="eppa-odd-sharded-v1" and s["order"]==39 and s["pass"]==3 and s["complete"] is True
+          assert s["complete_graphs"]==s["source_graphs"]==48462 and s["complete_groups"]==s["source_groups"]==24231
+          assert s["self_complementary"]==0 and s["statuses"]=={"complete":48462} and not s["failed_groups"]
+          assert s["archive_md5"]=="d5a5ec7f713f3655e8def4f2c51d7d3d"
+          assert s["source_archive_sha256"]=="cf310576e168afbe8db8e12d51dc3bea0e7e18eca41c98772b54fae2e745554f"
+          PY
+            fi
             node --max-old-space-size=4096 scripts/build_pair_archive.mjs build "paired-source/order$n" "paired-output/order$n" "$PWD/eppa-tester/graph-index" "$SOURCE" full
             node --max-old-space-size=4096 scripts/build_pair_archive.mjs restore "paired-output/order$n" "paired-restore-$n"
-            if [ "$n" = 38 ]; then
-              python - <<'PY'
-          import gzip
+            if [ "$n" = 38 ] || [ "$n" = 39 ]; then
+              ORDER="$n" python - <<'PY'
+          import gzip,os
           from pathlib import Path
-          a=Path("paired-source/order38"); b=Path("paired-restore-38")
+          n=os.environ["ORDER"]
+          a=Path("paired-source/order"+n); b=Path("paired-restore-"+n)
           names={p.relative_to(a) for p in a.rglob("*") if p.is_file()}
           assert names=={p.relative_to(b) for p in b.rglob("*") if p.is_file()}
           for p in sorted(names):
@@ -174,7 +191,7 @@ jobs:
                   assert gzip.decompress((a/p).read_bytes())==gzip.decompress((b/p).read_bytes()),p
               else:
                   assert (a/p).read_bytes()==(b/p).read_bytes(),p
-          print("ORDER38_INDEPENDENT_BYTE_EXACT_RESTORE",len(names))
+          print("ORDER"+n+"_INDEPENDENT_BYTE_EXACT_RESTORE",len(names))
           PY
             fi
             rm -rf "paired-restore-$n"
@@ -373,6 +390,22 @@ jobs:
           total=sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
           added=sum(f.stat().st_size for f in (p/"compact-catalogue/order38").rglob("*") if f.is_file())
           print(json.dumps({"order38_bytes":added,"actual_site_bytes":total,"old_tree_bytes":489954660,"warning":total>=700000000}))
+          assert total<800000000
+          PY
+          fi
+          if [ "$PAIRED_ORDERS" = 39 ]; then
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("site");r=json.loads((p/"compact-catalogue/report.json").read_text())
+          assert sorted(o["order"] for o in r["orders"])==list(range(1,40))
+          assert sum(o["graphs"] for o in r["orders"])==3769043
+          e=json.loads((p/"large-ordinary.json").read_text())
+          x=next(o for o in e["orders"] if o["order"]==39)
+          assert x["hosts"]==48462 and x["classification"]==x["obstacles"]=="unavailable" and x["complete"] is True
+          total=sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
+          added=sum(f.stat().st_size for f in (p/"compact-catalogue/order39").rglob("*") if f.is_file())
+          print(json.dumps({"order39_bytes":added,"actual_site_bytes":total,"warning":total>=700000000}))
           assert total<800000000
           PY
           fi

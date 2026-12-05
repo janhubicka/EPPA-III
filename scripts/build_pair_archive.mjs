@@ -44,6 +44,15 @@ function nativeIndex(rows,index){
 }
 function verifySummary(s,n){
   assert.equal(s.order,n);assert.equal(s.complete,true);assert.equal(s.complete_graphs,s.source_graphs);
+  if(s.schema==='eppa-odd-sharded-v1'){
+    // v2 remains strictly a pair codec. Odd sources with singleton groups
+    // are rejected; a separate group codec will cover them in the future.
+    assert.equal(n%2,1);assert.equal(s.self_complementary,0);
+    assert.equal(s.complete_groups,s.source_groups);
+    assert.equal(2*s.source_groups,s.source_graphs);
+    assert.deepEqual(s.statuses,{complete:s.source_graphs});assert.deepEqual(s.failed_groups,[]);
+    return;
+  }
   assert.equal(s.complete_pairs*2,s.source_graphs);
   assert.equal(s.strata.length,n/2);
   // The older order-32 verified summary records counts in its strata.
@@ -65,25 +74,30 @@ function bucketKey(e){
 async function build(source,out,index,commit,sample){
   assert(/^[0-9a-f]{40}$/.test(commit));await fs.mkdir(out,{recursive:true});
   const spool=path.join(out,'.spool');await fs.mkdir(spool);
-  const sourceFiles=await files(source),shards=sourceFiles.filter(x=>/^degree\d\d\/shard\d{4}\.jsonl\.gz$/.test(x));
+  const sourceFiles=await files(source);
   const meta={};for(const p of sourceFiles.filter(x=>/(^|\/)summary\.json$/.test(x)))meta[p]=await fs.readFile(path.join(source,p),'utf8');
   const s=JSON.parse(meta['summary.json']),n=s.order;verifySummary(s,n);
-  assert(shards.length>0);
-  const sourceDigest=createHash('sha256'),sourceShards=[],seen=new Set(),degreeCounts=Array(n/2).fill(0);
-  const originalPairHashes=Buffer.alloc(32*(sample?shards.length*s.shard_pairs:s.source_pairs));
+  const odd=s.schema==='eppa-odd-sharded-v1';
+  const sourcePairs=odd?s.source_groups:s.source_pairs,shardPairs=odd?s.shard_groups:s.shard_pairs;
+  const shards=sourceFiles.filter(x=>odd?/^shard\d{4}\.jsonl\.gz$/.test(x):/^degree\d\d\/shard\d{4}\.jsonl\.gz$/.test(x));
+  assert(shards.length>0);assert.equal(sourceFiles.length,shards.length+Object.keys(meta).length);
+  if(odd){assert(!sample,'odd sample not supported');assert.equal(shards.length,Math.ceil(sourcePairs/shardPairs));assert(shards.every((p,i)=>p==='shard'+pad(i,4)+'.jsonl.gz'));}
+  const sourceDigest=createHash('sha256'),sourceShards=[],seen=new Set(),degreeCounts=Array(Math.ceil(n/2)).fill(0);
+  const originalPairHashes=Buffer.alloc(32*(sample?shards.length*shardPairs:sourcePairs));
   let pairs=0,oldPacked=0,oldRaw=0,individualPacked=0,sharedPackedOriginalOrder=0,paired=0,fallback=0,rawFallback=0,both=0;
   let individualRaw=0,pairedRaw=0,codecBrotli=0;
   for(const [k,p] of shards.entries()){
     const packed=await fs.readFile(path.join(source,p)),raw=gunzipSync(packed);
     const text=raw.toString('utf8');assert(text.endsWith('\n'));
     const lines=text.slice(0,-1).split('\n'),rows=lines.map(JSON.parse);
-    assert(rows.length%2===0&&rows.length>0&&rows.length<=2*s.shard_pairs);
-    const d=Number(p.slice(6,8));assert(Number.isInteger(d)&&d>=0&&d<n/2);
+    assert(rows.length%2===0&&rows.length>0&&rows.length<=2*shardPairs);
+    const d=odd?null:Number(p.slice(6,8));if(!odd)assert(Number.isInteger(d)&&d>=0&&d<n/2);
+    if(odd)assert.equal(rows.length,2*Math.min(shardPairs,sourcePairs-k*shardPairs));
     const indexed=nativeIndex(rows,index),groups=new Map(),pairLines=[],compactLines=[];
     const first=pairs;
     for(let i=0;i<rows.length;i+=2){
       const pair=rows.slice(i,i+2),info=indexed.slice(i,i+2),a=pair.find(r=>r.host_graph6===r.computed_from);
-      assert.equal(checkPair(pair),n);assert(a&&a.edges===n*d/2);
+      assert.equal(checkPair(pair),n);assert(a&&(odd?pair[0]===a&&a.edges<=n*(n-1)/4:a.edges===n*d/2));
       assert(info[0].canonical===info[1].complement_canonical&&info[1].canonical===info[0].complement_canonical,'native complement pairing mismatch');
       for(const r of pair){
         assert.equal(r.status,'complete');assert.equal(r.minimum_vertices,1);assert(r.witnesses.length>0);
@@ -103,7 +117,7 @@ async function build(source,out,index,commit,sample){
       compactLines.push(...pair.map(r=>JSON.stringify(packRecord(r))+'\n'));
       assert((pairs+1)*32<=originalPairHashes.length,'Too many source pairs');
       createHash('sha256').update(old).digest().copy(originalPairHashes,pairs*32);
-      pairs++;degreeCounts[d]++;
+      pairs++;if(!odd)degreeCounts[d]++;
       if(q[0]===1)paired++;else if(q[0]===0)fallback++;else rawFallback++;
     }
     for(const [key,lines] of groups)await fs.appendFile(path.join(spool,key+'.jsonl'),lines.join(''));
@@ -116,8 +130,8 @@ async function build(source,out,index,commit,sample){
     sourceShards.push({path:p,start:first,pairs:pairs-first,sha256:sha(raw),bytes:raw.length,packedBytes:packed.length});
     if((k+1)%20===0||k+1===shards.length)console.log('SOURCE_PAIRS',n,k+1,shards.length,pairs);
   }
-  if(!sample){assert.equal(pairs,s.source_pairs);assert.deepEqual(degreeCounts,s.source_degree_counts??s.strata.map(x=>x.source_pairs));}
-  else assert(pairs<s.source_pairs,'Sample must not be reported as full coverage');
+  if(!sample){assert.equal(pairs,sourcePairs);if(!odd)assert.deepEqual(degreeCounts,s.source_degree_counts??s.strata.map(x=>x.source_pairs));}
+  else assert(pairs<sourcePairs,'Sample must not be reported as full coverage');
   assert.equal(seen.size,2*pairs);seen.clear();
   const records=2*pairs,source_sha256=sourceDigest.digest('hex'),indexData=Buffer.alloc(5*records);
   const bucketCount=Math.max(1,Math.min(1024,Math.ceil(records/8192))),lookup=Array.from({length:bucketCount},()=>[]);

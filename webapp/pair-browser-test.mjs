@@ -5,7 +5,8 @@ import {chromium} from 'playwright';
 const [site,source,order='34']=process.argv.slice(2),n=Number(order);
 const expected=new Set();let total=0,both=0;
 const meta=JSON.parse(fs.readFileSync(source+'/summary.json','utf8'));
-for(const d of fs.readdirSync(source).filter(x=>/^degree\d\d$/.test(x)))for(const p of fs.readdirSync(source+'/'+d).filter(x=>x.endsWith('.jsonl.gz'))){
+const directories=meta.schema==='eppa-odd-sharded-v1'?['']:fs.readdirSync(source).filter(x=>/^degree\d\d$/.test(x));
+for(const d of directories)for(const p of fs.readdirSync(source+'/'+d).filter(x=>x.endsWith('.jsonl.gz'))){
   const rows=gunzipSync(fs.readFileSync(source+'/'+d+'/'+p)).toString('utf8').trim().split('\n').map(JSON.parse);
   total+=rows.length;
   for(let i=0;i<rows.length;i+=2){

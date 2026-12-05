@@ -8,7 +8,7 @@ import {openCompact} from './compact-catalogue-reader.mjs';
 import {scanIndex,scanIndexRuns,indexAt} from './compact-catalogue.mjs';
 // Compare independent block-system enumeration and published metadata on
 // complete small orders, then exercise the production reader for order 34.
-const [site,archive,order='34']=process.argv.slice(2),n=Number(order),expectedGraphs={32:677402,34:132580,36:1963202,38:814216}[n];
+const [site,archive,order='34']=process.argv.slice(2),n=Number(order),expectedGraphs={32:677402,34:132580,36:1963202,38:814216,39:48462}[n];
 assert(expectedGraphs);
 let checks=0;
 for(const n of [6,8,12,18]){
