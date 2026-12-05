@@ -46,19 +46,9 @@ jobs:
               prev=json.loads(subprocess.check_output(["gh","api","-H","Accept: application/vnd.github.raw+json",f"repos/{repo}/contents/order39/summary.json?ref=75f854f348486c67cfb03719658224036ce95f1a"]))
               assert prev["complete"] is True and prev["complete_graphs"]==48462
           PY
-          # Freeze the native solver and its helpers at the tested revision.
-          # The only worker-script change permitted here is adding the
-          # preflight's exact SHA-256 to PINNED_SHA.
-          gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
-          git fetch --depth=1 origin "$gate"
-          git diff --exit-code "$gate" HEAD -- eppa-tester ':!eppa-tester/odd-census-request.json' ':!eppa-tester/odd-preflight-request.json' ':!eppa-tester/publication-request.json' ':!eppa-tester/mixed-archive-test-request.json' ':!eppa-tester/odd_census.py' ':!eppa-tester/order39-recovery-request.json' ':!eppa-tester/exact_rectangular_rook.py' ':!eppa-tester/tests/test_exact_rectangular_rook.py' ':!eppa-tester/benchmarks/exact-rectangular-rook.md' ':!eppa-tester/PAIR-ARCHIVE.md' ':!eppa-tester/ORDER-EXPANSION.md'
-          python - <<'PY'
-          import subprocess
-          from pathlib import Path
-          old=subprocess.check_output(["git","show","1d2b46c74aae8343dac3fc66bebd38a9e78d2cba:eppa-tester/odd_census.py"],text=True)
-          new=Path("eppa-tester/odd_census.py").read_text()
-          assert old.replace('PINNED_SHA={39:"cf310576e168afbe8db8e12d51dc3bea0e7e18eca41c98772b54fae2e745554f"}','PINNED_SHA={39:"cf310576e168afbe8db8e12d51dc3bea0e7e18eca41c98772b54fae2e745554f",41:"794e6d747f3ceb2c576fc99cb8c79084957c1e21e2773382c8a1c8c7a2e326c0"}')==new
-          PY
+          # Materialize and use the original certified native solver itself.
+          # Unrelated archive/website development cannot affect it.
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-odd-frozen
       - name: Restore immutable predecessor or empty initial checkpoint
         run: |
           set -euo pipefail
@@ -78,13 +68,13 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y libnauty-dev pkg-config
           python -m pip install networkx
-          make -C eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j 2
-          python eppa-tester/tests/test_graph6_selection.py
-          if [ "$ODD_ORDER" = 41 ]; then python eppa-tester/tests/test_odd_checkpoint.py; fi
+          make -C "$FROZEN_EPPA/eppa-tester" NAUTY=1 NATIVE=1 eppa graph-index -j 2
+          python "$FROZEN_EPPA/eppa-tester/tests/test_graph6_selection.py"
+          if [ "$ODD_ORDER" = 41 ]; then python "$FROZEN_EPPA/eppa-tester/tests/test_odd_checkpoint.py"; fi
       - name: Compute disjoint bounded complement groups
         run: |
           set -euo pipefail
-          python eppa-tester/odd_census.py worker --request eppa-tester/odd-census-request.json --archive "source$ODD_ORDER/alltrans$ODD_ORDER.tar" --root "order$ODD_ORDER" --results result --base "$(cat base.txt)" --part ${{ matrix.part }}
+          python "$FROZEN_EPPA/eppa-tester/odd_census.py" worker --request eppa-tester/odd-census-request.json --archive "source$ODD_ORDER/alltrans$ODD_ORDER.tar" --root "order$ODD_ORDER" --results result --base "$(cat base.txt)" --part ${{ matrix.part }}
           cat result/report.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
@@ -106,12 +96,14 @@ jobs:
         with:
           pattern: part-*
           path: results
-      - name: Rebuild independent source index
+      - name: Rebuild independent source index from the same certified solver
         run: |
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-odd-frozen
+          export FROZEN_EPPA=/tmp/eppa-odd-frozen
           sudo apt-get update -qq
           sudo apt-get install -y libnauty-dev pkg-config
           python -m pip install networkx
-          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j 2
+          make -C "$FROZEN_EPPA/eppa-tester" NAUTY=1 NATIVE=1 graph-index -j 2
       - name: Independently verify checkpoint and both deltas
         run: |
           set -euo pipefail
@@ -131,7 +123,7 @@ jobs:
             git -C /tmp/eppa-odd-data switch --orphan eppa-odd-initial
           fi
           mkdir -p "/tmp/eppa-odd-data/order$ODD_ORDER"
-          python eppa-tester/odd_census.py merge --request eppa-tester/odd-census-request.json --archive "source$ODD_ORDER/alltrans$ODD_ORDER.tar" --root "/tmp/eppa-odd-data/order$ODD_ORDER" --results results --base "$BASE"
+          python "$FROZEN_EPPA/eppa-tester/odd_census.py" merge --request eppa-tester/odd-census-request.json --archive "source$ODD_ORDER/alltrans$ODD_ORDER.tar" --root "/tmp/eppa-odd-data/order$ODD_ORDER" --results results --base "$BASE"
           cat "/tmp/eppa-odd-data/order$ODD_ORDER/summary.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Commit only independently verified checkpoint under lease
         run: |
