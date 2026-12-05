@@ -32,26 +32,42 @@ jobs:
           import json,os,subprocess
           from pathlib import Path
           r=json.loads(Path("eppa-tester/odd-census-request.json").read_text())
-          assert r["order"]==39 and r["mode"]=="census"
+          assert type(r["order"]) is int and r["order"] in (39,41) and r["mode"]=="census"
+          with open(os.environ["GITHUB_ENV"],"a") as f:f.write("ODD_ORDER="+str(r["order"])+"\n")
           repo=os.environ["GITHUB_REPOSITORY"]
           for run_id,head in [(46580091983,"026d3c55f58daa1ed60b7b87c140f6abda3676ef"),(46583652938,"1d2b46c74aae8343dac3fc66bebd38a9e78d2cba")]:
               run=json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/actions/runs/{run_id}"]))
               assert run["status"]=="completed" and run["conclusion"]=="success" and run["head_sha"]==head
           receipt=json.loads(subprocess.check_output(["gh","api","-H","Accept: application/vnd.github.raw+json",f"repos/{repo}/contents/provenance/retired-order38-checkpoint.json?ref=eppa-paired-data"]))
           assert receipt["orders"][0]["graphs"]==814216 and receipt["deployment_run"]==46562525171
+          if r["order"]==41:
+              run=json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/actions/runs/47517552168"]))
+              assert run["conclusion"]=="success" and run["head_sha"]=="a4e24dd1a63dd9d3587bdb843b8d8e8e815a8e1b"
+              prev=json.loads(subprocess.check_output(["gh","api","-H","Accept: application/vnd.github.raw+json",f"repos/{repo}/contents/order39/summary.json?ref=75f854f348486c67cfb03719658224036ce95f1a"]))
+              assert prev["complete"] is True and prev["complete_graphs"]==48462
           PY
+          # Freeze the native solver and its helpers at the tested revision.
+          # The only worker-script change permitted here is adding the
+          # preflight's exact SHA-256 to PINNED_SHA.
           gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
           git fetch --depth=1 origin "$gate"
-          git diff --exit-code "$gate" HEAD -- eppa-tester ':!eppa-tester/odd-census-request.json'
+          git diff --exit-code "$gate" HEAD -- eppa-tester ':!eppa-tester/odd-census-request.json' ':!eppa-tester/odd-preflight-request.json' ':!eppa-tester/odd_census.py' ':!eppa-tester/order39-recovery-request.json' ':!eppa-tester/exact_rectangular_rook.py' ':!eppa-tester/tests/test_exact_rectangular_rook.py' ':!eppa-tester/benchmarks/exact-rectangular-rook.md' ':!eppa-tester/PAIR-ARCHIVE.md' ':!eppa-tester/ORDER-EXPANSION.md'
+          python - <<'PY'
+          import subprocess
+          from pathlib import Path
+          old=subprocess.check_output(["git","show","1d2b46c74aae8343dac3fc66bebd38a9e78d2cba:eppa-tester/odd_census.py"],text=True)
+          new=Path("eppa-tester/odd_census.py").read_text()
+          assert old.replace('PINNED_SHA={39:"cf310576e168afbe8db8e12d51dc3bea0e7e18eca41c98772b54fae2e745554f"}','PINNED_SHA={39:"cf310576e168afbe8db8e12d51dc3bea0e7e18eca41c98772b54fae2e745554f",41:"794e6d747f3ceb2c576fc99cb8c79084957c1e21e2773382c8a1c8c7a2e326c0"}')==new
+          PY
       - name: Restore immutable predecessor or empty initial checkpoint
         run: |
           set -euo pipefail
-          mkdir -p order39
-          ref=refs/heads/eppa-order39-data
+          mkdir -p "order$ODD_ORDER"
+          ref="refs/heads/eppa-order$ODD_ORDER-data"
           if git ls-remote --exit-code --heads origin "$ref" >/dev/null; then
             git fetch --depth=1 origin "$ref"
             git rev-parse FETCH_HEAD > base.txt
-            git archive FETCH_HEAD order39 | tar -x
+            git archive FETCH_HEAD "order$ODD_ORDER" | tar -x
           else
             rc=$?
             test "$rc" = 2
@@ -64,10 +80,11 @@ jobs:
           python -m pip install networkx
           make -C eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j 2
           python eppa-tester/tests/test_graph6_selection.py
+          if [ "$ODD_ORDER" = 41 ]; then python eppa-tester/tests/test_odd_checkpoint.py; fi
       - name: Compute disjoint bounded complement groups
         run: |
           set -euo pipefail
-          python eppa-tester/odd_census.py worker --request eppa-tester/odd-census-request.json --archive source39/alltrans39.tar --root order39 --results result --base "$(cat base.txt)" --part ${{ matrix.part }}
+          python eppa-tester/odd_census.py worker --request eppa-tester/odd-census-request.json --archive "source$ODD_ORDER/alltrans$ODD_ORDER.tar" --root "order$ODD_ORDER" --results result --base "$(cat base.txt)" --part ${{ matrix.part }}
           cat result/report.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
@@ -98,31 +115,35 @@ jobs:
       - name: Independently verify checkpoint and both deltas
         run: |
           set -euo pipefail
-          ref=refs/heads/eppa-order39-data
+          ODD_ORDER=$(python -c 'import json;print(json.load(open("eppa-tester/odd-census-request.json"))["order"])')
+          test "$ODD_ORDER" = 39 || test "$ODD_ORDER" = 41
+          echo "ODD_ORDER=$ODD_ORDER" >> "$GITHUB_ENV"
+          ref="refs/heads/eppa-order$ODD_ORDER-data"
           if git ls-remote --exit-code --heads origin "$ref" >/dev/null; then
             git fetch --depth=1 origin "$ref"
             BASE=$(git rev-parse FETCH_HEAD)
-            git worktree add --detach /tmp/eppa39-data "$BASE"
+            git worktree add --detach /tmp/eppa-odd-data "$BASE"
           else
             rc=$?
             test "$rc" = 2
             BASE=initial
-            git worktree add --detach /tmp/eppa39-data HEAD
-            git -C /tmp/eppa39-data switch --orphan eppa-order39-initial
+            git worktree add --detach /tmp/eppa-odd-data HEAD
+            git -C /tmp/eppa-odd-data switch --orphan eppa-odd-initial
           fi
-          mkdir -p /tmp/eppa39-data/order39
-          python eppa-tester/odd_census.py merge --request eppa-tester/odd-census-request.json --archive source39/alltrans39.tar --root /tmp/eppa39-data/order39 --results results --base "$BASE"
-          cat /tmp/eppa39-data/order39/summary.json >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p "/tmp/eppa-odd-data/order$ODD_ORDER"
+          python eppa-tester/odd_census.py merge --request eppa-tester/odd-census-request.json --archive "source$ODD_ORDER/alltrans$ODD_ORDER.tar" --root "/tmp/eppa-odd-data/order$ODD_ORDER" --results results --base "$BASE"
+          cat "/tmp/eppa-odd-data/order$ODD_ORDER/summary.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Commit only independently verified checkpoint under lease
         run: |
           set -euo pipefail
           export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
           export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-          BASE=$(python -c 'import json;print(json.load(open("/tmp/eppa39-data/order39/summary.json"))["base_commit"])')
-          git -C /tmp/eppa39-data add -A order39/
-          git -C /tmp/eppa39-data commit -m "Verified bounded order-39 census pass from $GITHUB_SHA"
+          BASE=$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["base_commit"])' "/tmp/eppa-odd-data/order$ODD_ORDER/summary.json")
+          git -C /tmp/eppa-odd-data add -A "order$ODD_ORDER/"
+          git -C /tmp/eppa-odd-data commit -m "Verified bounded order-$ODD_ORDER census pass from $GITHUB_SHA"
+          ref="refs/heads/eppa-order$ODD_ORDER-data"
           if [ "$BASE" = initial ]; then
-            git -C /tmp/eppa39-data push --force-with-lease=refs/heads/eppa-order39-data: origin HEAD:refs/heads/eppa-order39-data
+            git -C /tmp/eppa-odd-data push --force-with-lease="$ref:" origin "HEAD:$ref"
           else
-            git -C /tmp/eppa39-data push --force-with-lease="refs/heads/eppa-order39-data:$BASE" origin HEAD:refs/heads/eppa-order39-data
+            git -C /tmp/eppa-odd-data push --force-with-lease="$ref:$BASE" origin "HEAD:$ref"
           fi

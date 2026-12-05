@@ -23,7 +23,7 @@ import odd_preflight as O
 import order32_pilot as P
 
 SCHEMA="eppa-odd-sharded-v1"
-PINNED_SHA={39:"cf310576e168afbe8db8e12d51dc3bea0e7e18eca41c98772b54fae2e745554f"}
+PINNED_SHA={39:"cf310576e168afbe8db8e12d51dc3bea0e7e18eca41c98772b54fae2e745554f",41:"794e6d747f3ceb2c576fc99cb8c79084957c1e21e2773382c8a1c8c7a2e326c0"}
 require=O.require
 STATUSES={"complete","pending","timeout","error"}
 
