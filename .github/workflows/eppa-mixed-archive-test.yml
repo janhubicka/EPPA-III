@@ -1,0 +1,66 @@
+name: EPPA mixed complement archive regression
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/mixed-archive-test-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-mixed-archive-regression
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch only selected immutable fixture blobs
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/mixed-archive-test-request.json"))["pages"])')
+          git fetch --depth=1 --filter=blob:none origin "$BASE"
+          mkdir fixtures
+          git show "$BASE:catalogue/index.json" > fixtures/index.json
+          for n in 05 37; do
+            git show "$BASE:catalogue/eppa$n.jsonl.gz" > "fixtures/eppa$n.jsonl.gz"
+          done
+          python - <<'PY'
+          import hashlib,gzip,json
+          from pathlib import Path
+          o={r["order"]:r for r in json.load(open("fixtures/index.json"))["orders"]}
+          for n in (5,37):
+              p=Path(f"fixtures/eppa{n:02d}.jsonl.gz")
+              assert hashlib.sha256(gzip.decompress(p.read_bytes())).hexdigest()==o[n]["sha256"]
+          PY
+      - name: Build native index
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+      - name: Round-trip actual singleton and pair groups across display chunk boundaries
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/mixed-archive-test-request.json"))["pages"])')
+          for item in 05:3 37:14602; do
+            nn=${item%%:*}; n=$((10#$nn))
+            count=${item#*:}
+            nn=$(printf '%02d' "$n")
+            python scripts/test_mixed_archive_fixture.py "fixtures/eppa$nn.jsonl.gz" "fixture-$n" "$n" "$count"
+            node scripts/build_pair_archive.mjs build "fixture-$n" "archive-$n" "$PWD/eppa-tester/graph-index" "$BASE" full
+            node scripts/build_pair_archive.mjs restore "archive-$n" "restored-$n"
+            node webapp/test-mixed-archive.mjs "fixture-$n" "archive-$n" "restored-$n"
+          done
+          # Stage the new format against an empty, test-only registry and
+          # run the exact same capacity/inventory verifier used in production.
+          mkdir -p testsite/catalogue testsite/compact-catalogue
+          printf '{"orders":[]}\n' > testsite/catalogue/index.json
+          printf '{"schema":"eppa-compact-registry-v1","orders":{}}\n' > testsite/compact-catalogue/index.json
+          printf '{"orders":[]}\n' > testsite/compact-catalogue/report.json
+          for n in 5 37; do node scripts/stage_pair_site.mjs testsite "archive-$n"; done
+          python scripts/verify_compact_site.py testsite --complete

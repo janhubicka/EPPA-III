@@ -51,7 +51,7 @@ jobs:
           # preflight's exact SHA-256 to PINNED_SHA.
           gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
           git fetch --depth=1 origin "$gate"
-          git diff --exit-code "$gate" HEAD -- eppa-tester ':!eppa-tester/odd-census-request.json' ':!eppa-tester/odd-preflight-request.json' ':!eppa-tester/publication-request.json' ':!eppa-tester/odd_census.py' ':!eppa-tester/order39-recovery-request.json' ':!eppa-tester/exact_rectangular_rook.py' ':!eppa-tester/tests/test_exact_rectangular_rook.py' ':!eppa-tester/benchmarks/exact-rectangular-rook.md' ':!eppa-tester/PAIR-ARCHIVE.md' ':!eppa-tester/ORDER-EXPANSION.md'
+          git diff --exit-code "$gate" HEAD -- eppa-tester ':!eppa-tester/odd-census-request.json' ':!eppa-tester/odd-preflight-request.json' ':!eppa-tester/publication-request.json' ':!eppa-tester/mixed-archive-test-request.json' ':!eppa-tester/odd_census.py' ':!eppa-tester/order39-recovery-request.json' ':!eppa-tester/exact_rectangular_rook.py' ':!eppa-tester/tests/test_exact_rectangular_rook.py' ':!eppa-tester/benchmarks/exact-rectangular-rook.md' ':!eppa-tester/PAIR-ARCHIVE.md' ':!eppa-tester/ORDER-EXPANSION.md'
           python - <<'PY'
           import subprocess
           from pathlib import Path
