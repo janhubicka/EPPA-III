@@ -1,0 +1,8 @@
+# Exact recovery of the last order-39 complementary pair
+
+The last timeout is the rectangular rook graph K_3 □ K_13, verified by all 741 pair adjacencies, not merely by its degree 14 and common-neighbour counts. In K_a □ K_b, 2 ≤ a < b, the row-edge and column-edge orbits are distinct (common-neighbour counts b−2 and a−2). A successful selection cannot mix them. Conversely a selection with at most one vertex per column, or at most one per row, is successful: every partial isomorphism respects the occupied row or column partition, and the induced partial bijections of the two coordinate sets extend to permutations. The maximal selections of the first type use every column. Those of the second type use every row and contain a column edge; an independent set extends to the first type. Up to the full group S_a × S_b, the sizes of occupied parts give all orbits.
+
+For (a,b)=(3,13), there are 21 partitions of 13 into at most three parts, and two partitions of 3 with a repeated column. Thus 23 maximal orbits (21 of size 13 and two of size 3), and 3^13+13^3−13·12·11=1,594,804 labelled maximal selections per orientation. The occupancy is exactly one third. This is the next rectangular rook case of the boundary census, not a new strict-interval exception.
+
+The targeted workflow pins the original pass-2 checkpoint and verifies full model recognition, independent generic-solver comparisons on small rectangles, original complement transport and marked-orbit uniqueness, and every prior completed record. It uses the existing odd-order worker and independent merge with a single outstanding pair and publishes only a leased, complete checkpoint. No site or previous archive is changed by recovery.
+

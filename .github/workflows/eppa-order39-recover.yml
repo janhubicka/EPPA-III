@@ -1,0 +1,75 @@
+name: Recover final order-39 EPPA pair exactly
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order39-recovery-request.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-bounded-expansion
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned complete-except-one checkpoint
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/order39-recovery-request.json"))["checkpoint"])')
+          git fetch --depth=1 origin refs/heads/eppa-order39-data
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          git worktree add --detach /tmp/eppa39-exact "$BASE"
+      - name: Build unchanged solver and test exact rectangular-rook reduction
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          python eppa-tester/tests/test_exact_rectangular_rook.py
+      - name: Independently verify source and recover exactly the missing pair
+        run: |
+          set -euo pipefail
+          PYTHONPATH=eppa-tester python - <<'PY'
+          import json
+          from pathlib import Path
+          import odd_census as D
+          import exact_rectangular_rook as R
+          import odd_preflight as O
+          q=json.load(open("eppa-tester/order39-recovery-request.json"))
+          root=Path("/tmp/eppa39-exact/order39")
+          assert q["order"]==39 and q["failed_host"]==R.ORDER39_HOST
+          gs,sha=D.source(39,Path("/tmp/eppa39-source/alltrans39.tar"))
+          identity=D.identity_for(39,gs,sha,O.SOURCES[39][1])
+          old,done,attempted,s=D.snapshot(root,gs,identity)
+          assert s["complete_graphs"]==q["expected_completed"]==48460
+          assert s["source_graphs"]==48462 and s["pass"]==2
+          assert s["failed_groups"]==[{"host":R.ORDER39_HOST,"status":"timeout"}]
+          missing=[i for i in range(len(gs)) if i not in done]
+          assert len(missing)==1 and gs[missing[0]][0]["graph6"]==R.ORDER39_HOST
+          spec=dict(order=39,mode="census",runners=2,seconds=300,host_timeout=90,pairs_per_runner=1,minimum_checkpoint_graphs=48460,**{"pass":3})
+          for part in range(2):
+              D.worker(gs,identity,spec,root,Path("results")/f"part-{part}",q["checkpoint"],part,solve_fn=R.solve_group)
+          new=D.merge(gs,identity,spec,root,Path("results"),q["checkpoint"])
+          assert new["complete"] is True and new["complete_graphs"]==48462 and new["statuses"]=={"complete":48462} and not new["failed_groups"]
+          cache,_,_,_=D.snapshot(root,gs,identity)
+          assert all(cache[c]==r for c,r in old.items() if r["status"]=="complete")
+          for c in set(cache)-{c for c,r in old.items() if r["status"]=="complete"}:
+              r=cache[c]
+              assert r["method"]=="exact-rectangular-rook" and len(r["witnesses"])==23 and max(len(w["selected_vertices"]) for w in r["witnesses"])==13
+          print("ORDER39_COMPLETE",new["complete_graphs"],"unchanged completed records",len(old)-2,flush=True)
+          PY
+      - name: Publish only independently verified final checkpoint under lease
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/order39-recovery-request.json"))["checkpoint"])')
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C /tmp/eppa39-exact add -A order39/
+          git -C /tmp/eppa39-exact commit -m "Complete order 39 by exact rectangular rook recovery"
+          git -C /tmp/eppa39-exact push --force-with-lease="refs/heads/eppa-order39-data:$BASE" origin HEAD:refs/heads/eppa-order39-data
