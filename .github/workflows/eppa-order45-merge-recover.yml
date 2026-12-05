@@ -1,0 +1,85 @@
+name: Recover verified order-45 pass 4 merge from existing shards
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['.github/workflows/eppa-order45-merge-recover.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-odd-order-45
+  cancel-in-progress: false
+jobs:
+  merge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BASE: 981cb3a49464ac1fd0d9d3075fffb875944c646b
+      ORIGINAL_RUN: '47555411964'
+      ORIGINAL_HEAD: 730d61df2dcbbd00a3dc073c67c6b2ddb9f67ad8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check exact original run and four successful workers
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          repo=os.environ['GITHUB_REPOSITORY'];run=os.environ['ORIGINAL_RUN']
+          def api(path): return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}{path}']))
+          r=api('')
+          assert r['head_sha']==os.environ['ORIGINAL_HEAD'] and r['status']=='completed' and r['conclusion']=='cancelled'
+          jobs=api('/jobs')['jobs']
+          for i in range(4):
+              assert any(j['name']==f'order (45) / compute ({i})' and j['status']=='completed' and j['conclusion']=='success' for j in jobs)
+          assert any(j['name']=='order (45) / merge' and j['status']=='completed' and j['conclusion']=='cancelled' for j in jobs)
+          a=api('/artifacts')['artifacts']
+          ids={0:15948178949,1:15948757189,2:15947912307,3:15948052826}
+          for i,id in ids.items():
+              assert any(x['id']==id and x['name']==f'order45-part-{i}' and not x['expired'] for x in a)
+          PY
+          git fetch --depth=1 origin "$ORIGINAL_HEAD"
+          git show "$ORIGINAL_HEAD:eppa-tester/odd-parallel-census-request.json" > original-request.json
+          python - <<'PY'
+          import json
+          r=json.load(open('original-request.json'))['requests']['45']
+          assert r==dict(order=45,mode='census',runners=4,seconds=300,host_timeout=90,pairs_per_runner=32768,minimum_checkpoint_graphs=367032,**{'pass':4})
+          open('request.json','w').write(json.dumps(r)+'\n')
+          PY
+          for i in 0 1 2 3; do gh run download "$ORIGINAL_RUN" --name "order45-part-$i" --dir "results/part-$i"; done
+          git fetch --depth=1 origin refs/heads/eppa-order45-data
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          git worktree add --detach /tmp/eppa-odd-data "$BASE"
+      - name: Reconstruct the frozen source verifier
+        run: |
+          set -euo pipefail
+          gh run download 47539882043 --name odd-preflight-45 --dir preflight
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-odd-frozen
+          python scripts/prepare-odd-parallel-solver.py --frozen /tmp/eppa-odd-frozen --preflight preflight/odd-preflight.json --order 45
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa-odd-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+      - name: Independently validate and merge saved disjoint deltas without recomputing any hosts
+        run: |
+          set -euo pipefail
+          python /tmp/eppa-odd-frozen/eppa-tester/odd_census.py merge --request request.json --archive source45/alltrans45.tar --root /tmp/eppa-odd-data/order45 --results results --base "$BASE"
+          python - <<'PY'
+          import json,os
+          s=json.load(open('/tmp/eppa-odd-data/order45/summary.json'))
+          assert s['base_commit']==os.environ['BASE'] and s['pass']==4
+          assert s['source_graphs']==399420 and s['complete_graphs']==399416
+          assert s['statuses']=={'complete':399416,'timeout':4} and len(s['failed_groups'])==2
+          print('VERIFIED_RECOVERED_ORDER45',s['complete_graphs'],flush=True)
+          PY
+      - name: Save verified checkpoint with an ordinary fast-forward
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin eppa-order45-data | cut -f1)" = "$BASE"
+          git -C /tmp/eppa-odd-data add -A order45/
+          git -C /tmp/eppa-odd-data -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Recover independently verified order-45 pass 4 from saved worker artifacts"
+          git -C /tmp/eppa-odd-data push origin HEAD:refs/heads/eppa-order45-data
+          cat /tmp/eppa-odd-data/order45/summary.json >> "$GITHUB_STEP_SUMMARY"
