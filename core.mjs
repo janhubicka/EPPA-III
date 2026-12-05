@@ -1,6 +1,6 @@
 // Browser graph algorithms, also runnable under Node for regression tests.
 // All vertex indices are original graph6 labels. BigInt masks avoid signed/32-bit truncation.
-export const MAX_CATALOGUE_ORDER=38;
+export const MAX_CATALOGUE_ORDER=47;
 export class Limit extends Error {}
 export function budget(ms=3000, max=5000000) {
   const deadline=Date.now()+ms; let count=0;
