@@ -62,8 +62,8 @@ jobs:
           gh run download 47539882043 --name odd-preflight-45 --dir preflight
           bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-odd-frozen
           python scripts/prepare-odd-parallel-solver.py --frozen /tmp/eppa-odd-frozen --preflight preflight/odd-preflight.json --order 45
-          test "$(git hash-object eppa-tester/exact_rectangular_rook.py)" = bb5972325a889658d5b4d23e8a010e8ae962f6f029
-          test "$(git hash-object eppa-tester/tests/test_exact_rectangular_rook.py)" = cceb12721ebed04a77e0bb05ec9a65dcf19a06
+          test "$(git hash-object eppa-tester/exact_rectangular_rook.py)" = bb5972325a889658d5b4d23e8a010e8ae962f6f0
+          test "$(git hash-object eppa-tester/tests/test_exact_rectangular_rook.py)" = 29cceb12721ebed04a77e0bb05ec9a65dcf19a06
           cp eppa-tester/exact_rectangular_rook.py /tmp/eppa-odd-frozen/eppa-tester/
           cp eppa-tester/tests/test_exact_rectangular_rook.py /tmp/eppa-odd-frozen/eppa-tester/tests/
           sudo apt-get update -qq
