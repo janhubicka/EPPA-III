@@ -55,16 +55,38 @@ export async function openOrbital(manifestURL,fetcher=fetch){
       recipe:{action:c.action,mask:row.m.toString(16),complement:Boolean(id%2)}};
   }
   async function detail(id){return (await detailWithFacts(id)).record;}
+  function maskBlock(action,x){
+    const list=byAction[action];let lo=0,hi=list.length;
+    while(lo<hi){const k=(lo+hi)>>>1;if(list[k].hi<x)lo=k+1;else hi=k;}
+    const b=list[lo];return b&&x>=b.lo?b.j:null;
+  }
+  function maskIndex(rows,x){
+    let lo=0,hi=rows.length;
+    while(lo<hi){const k=(lo+hi)>>>1;if(rows[k].m<x)lo=k+1;else hi=k;}
+    return lo<rows.length&&rows[lo].m===x?lo:null;
+  }
   async function recipeId(action,hex,complement=false){
     require(Number.isInteger(action)&&action>=0&&action<actions.length&&typeof hex==='string'&&/^[0-9a-f]+$/.test(hex),'Invalid recipe locator');
-    const x=BigInt('0x'+hex),list=byAction[action];
-    let lo=0,hi=list.length;
-    while(lo<hi){const k=(lo+hi)>>>1;if(list[k].hi<x)lo=k+1;else hi=k;}
-    const block=list[lo];if(!block||x<block.lo)return null;
-    const rows=await load(block.j);lo=0;hi=rows.length;
-    while(lo<hi){const k=(lo+hi)>>>1;if(rows[k].m<x)lo=k+1;else hi=k;}
-    if(lo===rows.length||rows[lo].m!==x)return null;
-    return 2*(m.chunks[block.j].first+lo)+Number(complement);
+    const x=BigInt('0x'+hex),j=maskBlock(action,x);if(j===null)return null;
+    const i=maskIndex(await load(j),x);return i===null?null:2*(m.chunks[j].first+i)+Number(complement);
+  }
+  async function findRecipeCandidates(action,candidates){
+    require(Number.isInteger(action)&&action>=0&&action<actions.length&&Array.isArray(candidates),'Invalid candidate lookup');
+    const byBlock=new Map();let best=null;
+    for(const c of candidates){
+      require(typeof c.mask==='bigint'&&c.mask>=0n&&Number.isSafeInteger(c.tag)&&c.tag>=0,'Invalid recipe candidate');
+      const j=maskBlock(action,c.mask);if(j===null)continue;
+      if(!byBlock.has(j))byBlock.set(j,[]);byBlock.get(j).push(c);
+    }
+    // Keep traversal deterministic, prioritizing the first candidate in
+    // each block. Once a hit exists, later candidates cannot improve it.
+    for(const [j,cs] of byBlock){
+      if(best&&cs.every(c=>c.tag>=best.tag))continue;
+      const rows=await load(j);
+      for(const c of cs){if(best&&c.tag>=best.tag)continue;const i=maskIndex(rows,c.mask);
+        if(i!==null)best={tag:c.tag,group:m.chunks[j].first+i};}
+    }
+    return best;
   }
   let sourceTask=null;
   async function sourceOrdinals(){
@@ -87,5 +109,5 @@ export async function openOrbital(manifestURL,fetcher=fetch){
     return Promise.all(Array.from(ids.slice(offset,offset+size),detail));
   }
   return {manifest:m,index,actions,search:q=>scanIndex(index,q),searchRuns:q=>scanIndexRuns(index,q),
-    detail,detailWithFacts,recipeId,page,sourceLocator};
+    detail,detailWithFacts,recipeId,findRecipeCandidates,page,sourceLocator};
 }

@@ -232,3 +232,28 @@ full group of a particular colouring. Next verify independently
 computed intrinsic tables against all closed actions in the complete
 archives, and implement actual browser automorphism extraction and
 normalizer lookup before any archive migration.
+
+## Independent order-38 verification (47529425591)
+
+The full browser-and-intrinsic pilot passed on 5 December. Independently
+computed tables agreed on 406,988 of 407,108 complement groups (813,976
+of 814,216 graphs): one regular action and four explicitly closed
+nonregular actions, with no exhausted intrinsic budgets. The remaining
+120 groups in eight large actions use exact source-derived lists, not an
+independent intrinsic computation. Chromium opened the complete browse
+index in about 166 ms on the CI runner, checked nine detail records and
+loaded only four recipe blocks, with no old-catalogue or source-ordinal
+requests during browsing. These timings describe that runner only.
+
+A new shared browser-compatible graph6 lookup layer accepts a backend
+which computes the **full** automorphism action and canonically labels
+its orbital incidence partition, then checks every returned generator,
+transports the partition, and verifies the complete final isomorphism.
+It batches candidate masks by compressed block, checks both complementary
+orientations, and reports a budget exhaustion as unresolved rather than
+absent. A native backend calls graph-index and action-index; this removes
+the caller-supplied generators from the previous lookup test. A browser
+WebAssembly backend is still needed before an arbitrary-input browser
+lookup can replace production graph6 search. The current test fixture
+checks relabelled masks, complements, nontrivial normalizer orbits, lazy
+block loading, invalid backend results, and budget exhaustion.
