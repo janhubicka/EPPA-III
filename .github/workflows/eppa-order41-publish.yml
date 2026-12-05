@@ -1,0 +1,85 @@
+name: Verify and publish order 41 on the compressed EPPA explorer
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order41-publication-request.json']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require previous successful migration and verified mixed archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          r=json.load(open('eppa-tester/order41-publication-request.json'));repo=os.environ['GITHUB_REPOSITORY']
+          for key in ('migration_run','archive_run'):
+              run=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{r[key]}']))
+              assert run['conclusion']=='success'
+          for k,v in [('SITE_BASE',r['pages']),('SOURCE_SHA',r['source']),('ARCHIVE_RUN',r['archive_run'])]:
+              with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'{k}={v}\n')
+          PY
+          SITE_BASE=$(python -c 'import json;print(json.load(open("eppa-tester/order41-publication-request.json"))["pages"])')
+          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
+          test "$(git rev-parse FETCH_HEAD)" = "$SITE_BASE"
+          git worktree add --detach site "$SITE_BASE"
+      - name: Stage verified mixed order 41, check all payloads and website capacity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --depth=1 origin "$SOURCE_SHA"
+          mkdir source
+          git archive "$SOURCE_SHA" order41 | tar -x -C source
+          gh run download "$ARCHIVE_RUN" --name order41-exact-mixed-archive --dir packed41
+          python - <<'PY'
+          import json,os
+          p=json.load(open('packed41/manifest.json'));s=json.load(open('source/order41/summary.json'))
+          assert s['complete'] and s['complete_graphs']==52488 and s['self_complementary']==56
+          assert p['schema']=='eppa-compact-groups-v3' and p['records']==52488 and p['singletons']==56 and p['source_commit']==os.environ['SOURCE_SHA']
+          PY
+          node scripts/stage_pair_site.mjs site packed41
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('site/site-meta.json');m=json.loads(p.read_text());m['order41_commit']=os.environ['SOURCE_SHA'];p.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+      - name: Verify search, complement pairs, pagination and self-complementary graph in Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-order41-http.log 2>&1 &
+          node webapp/pair-browser-test.mjs site source/order41 41
+          node webapp/order41-singleton-browser-test.mjs source/order41
+      - name: Publish only the verified additive change and invoke default-branch deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git -C site add -A
+          python - <<'PY'
+          import subprocess
+          files=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
+          allowed={'large-ordinary.json','compact-catalogue/index.json','compact-catalogue/report.json','site-meta.json'}
+          assert files and all(p in allowed or p.startswith('compact-catalogue/order41/') for p in files)
+          PY
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$SITE_BASE"
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git -C site commit -m "Publish 52,488 verified order-41 graphs including 56 self-complementary classes"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
