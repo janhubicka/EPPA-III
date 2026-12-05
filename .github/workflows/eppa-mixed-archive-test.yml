@@ -23,12 +23,12 @@ jobs:
       - name: Fetch only selected immutable fixture blobs
         run: |
           set -euo pipefail
-          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/mixed-archive-test-request.json"))["pages"])')
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/mixed-archive-test-request.json"))["legacy_archive"])')
           git fetch --depth=1 --filter=blob:none origin "$BASE"
           mkdir fixtures
           git show "$BASE:catalogue/index.json" > fixtures/index.json
           for n in 05 37; do
-            git show "$BASE:catalogue/eppa$n.jsonl.gz" > "fixtures/eppa$n.jsonl.gz"
+            git show "$BASE:catalogue/eppa$n.jsonl" | gzip -n > "fixtures/eppa$n.jsonl.gz"
           done
           python - <<'PY'
           import hashlib,gzip,json
@@ -46,7 +46,7 @@ jobs:
       - name: Round-trip actual singleton and pair groups across display chunk boundaries
         run: |
           set -euo pipefail
-          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/mixed-archive-test-request.json"))["pages"])')
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/mixed-archive-test-request.json"))["legacy_archive"])')
           for item in 05:3 37:14602; do
             nn=${item%%:*}; n=$((10#$nn))
             count=${item#*:}
