@@ -6,14 +6,14 @@
   "source_graphs": 399420,
   "source_groups": 199775,
   "self_complementary": 130,
-  "complete_graphs": 116820,
-  "complete_groups": 58410,
+  "complete_graphs": 242336,
+  "complete_groups": 121168,
   "statuses": {
-    "complete": 116820,
+    "complete": 242336,
     "timeout": 4
   },
   "complete": false,
-  "base_commit": "initial",
+  "base_commit": "8b4c430e23344e323147021a5570a337e807db50",
   "parallel_workers": [
     {
       "schema": "eppa-odd-sharded-v1",
@@ -23,7 +23,7 @@
       "source_graphs": 399420,
       "source_groups": 199775,
       "self_complementary": 130,
-      "base": "initial",
+      "base": "8b4c430e23344e323147021a5570a337e807db50",
       "part": 0,
       "request": {
         "order": 45,
@@ -32,69 +32,14 @@
         "seconds": 300,
         "host_timeout": 90,
         "pairs_per_runner": 32768,
-        "minimum_checkpoint_graphs": 0,
-        "pass": 1
+        "minimum_checkpoint_graphs": 116820,
+        "pass": 2
       },
-      "attempted": 14111,
+      "attempted": 14928,
       "statuses": {
-        "complete": 28222
+        "complete": 29856
       },
-      "elapsed_seconds": 301.561,
-      "solver_sha256": "1d8f0441ba14e9e697071f5eaa1bca3e72d7728d500207b4c8809dd8b0973ffc"
-    },
-    {
-      "schema": "eppa-odd-sharded-v1",
-      "order": 45,
-      "archive_md5": "e935078a85017ab8bc5d9a897a217b65",
-      "source_archive_sha256": "c6c639c535a34610bd4b30ef7dc5624e6c05c0d440922374a9bc6462ad538d51",
-      "source_graphs": 399420,
-      "source_groups": 199775,
-      "self_complementary": 130,
-      "base": "initial",
-      "part": 1,
-      "request": {
-        "order": 45,
-        "mode": "census",
-        "runners": 4,
-        "seconds": 300,
-        "host_timeout": 90,
-        "pairs_per_runner": 32768,
-        "minimum_checkpoint_graphs": 0,
-        "pass": 1
-      },
-      "attempted": 13719,
-      "statuses": {
-        "complete": 27434,
-        "timeout": 4
-      },
-      "elapsed_seconds": 300.984,
-      "solver_sha256": "0b985c3a4e05ab9070613fdf658f450bc54944466bd1f48fa0d7e0dab4473a67"
-    },
-    {
-      "schema": "eppa-odd-sharded-v1",
-      "order": 45,
-      "archive_md5": "e935078a85017ab8bc5d9a897a217b65",
-      "source_archive_sha256": "c6c639c535a34610bd4b30ef7dc5624e6c05c0d440922374a9bc6462ad538d51",
-      "source_graphs": 399420,
-      "source_groups": 199775,
-      "self_complementary": 130,
-      "base": "initial",
-      "part": 2,
-      "request": {
-        "order": 45,
-        "mode": "census",
-        "runners": 4,
-        "seconds": 300,
-        "host_timeout": 90,
-        "pairs_per_runner": 32768,
-        "minimum_checkpoint_graphs": 0,
-        "pass": 1
-      },
-      "attempted": 16634,
-      "statuses": {
-        "complete": 33268
-      },
-      "elapsed_seconds": 301.512,
+      "elapsed_seconds": 301.275,
       "solver_sha256": "138c1df6b564d2b13f6ad993efb8180f8f71d193883b26af8cda9409f902d8fd"
     },
     {
@@ -105,7 +50,61 @@
       "source_graphs": 399420,
       "source_groups": 199775,
       "self_complementary": 130,
-      "base": "initial",
+      "base": "8b4c430e23344e323147021a5570a337e807db50",
+      "part": 1,
+      "request": {
+        "order": 45,
+        "mode": "census",
+        "runners": 4,
+        "seconds": 300,
+        "host_timeout": 90,
+        "pairs_per_runner": 32768,
+        "minimum_checkpoint_graphs": 116820,
+        "pass": 2
+      },
+      "attempted": 15361,
+      "statuses": {
+        "complete": 30722
+      },
+      "elapsed_seconds": 301.397,
+      "solver_sha256": "32c23abc88ee7abbfc9d66d5a0f6841b68dd0b1b03a5de64bfa4dcaad6acf039"
+    },
+    {
+      "schema": "eppa-odd-sharded-v1",
+      "order": 45,
+      "archive_md5": "e935078a85017ab8bc5d9a897a217b65",
+      "source_archive_sha256": "c6c639c535a34610bd4b30ef7dc5624e6c05c0d440922374a9bc6462ad538d51",
+      "source_graphs": 399420,
+      "source_groups": 199775,
+      "self_complementary": 130,
+      "base": "8b4c430e23344e323147021a5570a337e807db50",
+      "part": 2,
+      "request": {
+        "order": 45,
+        "mode": "census",
+        "runners": 4,
+        "seconds": 300,
+        "host_timeout": 90,
+        "pairs_per_runner": 32768,
+        "minimum_checkpoint_graphs": 116820,
+        "pass": 2
+      },
+      "attempted": 13888,
+      "statuses": {
+        "complete": 27776
+      },
+      "elapsed_seconds": 301.483,
+      "solver_sha256": "1d8f0441ba14e9e697071f5eaa1bca3e72d7728d500207b4c8809dd8b0973ffc"
+    },
+    {
+      "schema": "eppa-odd-sharded-v1",
+      "order": 45,
+      "archive_md5": "e935078a85017ab8bc5d9a897a217b65",
+      "source_archive_sha256": "c6c639c535a34610bd4b30ef7dc5624e6c05c0d440922374a9bc6462ad538d51",
+      "source_graphs": 399420,
+      "source_groups": 199775,
+      "self_complementary": 130,
+      "base": "8b4c430e23344e323147021a5570a337e807db50",
       "part": 3,
       "request": {
         "order": 45,
@@ -114,15 +113,15 @@
         "seconds": 300,
         "host_timeout": 90,
         "pairs_per_runner": 32768,
-        "minimum_checkpoint_graphs": 0,
-        "pass": 1
+        "minimum_checkpoint_graphs": 116820,
+        "pass": 2
       },
-      "attempted": 13948,
+      "attempted": 18581,
       "statuses": {
-        "complete": 27896
+        "complete": 37162
       },
-      "elapsed_seconds": 301.516,
-      "solver_sha256": "1d8f0441ba14e9e697071f5eaa1bca3e72d7728d500207b4c8809dd8b0973ffc"
+      "elapsed_seconds": 301.37,
+      "solver_sha256": "0b985c3a4e05ab9070613fdf658f450bc54944466bd1f48fa0d7e0dab4473a67"
     }
   ],
   "shard_groups": 512,
@@ -136,5 +135,5 @@
       "status": "timeout"
     }
   ],
-  "pass": 1
+  "pass": 2
 }
