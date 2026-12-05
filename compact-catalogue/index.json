@@ -193,7 +193,9 @@
       "source_sha256": "9d1288f1aa10c4f293339bc0c9911922ed6e4ec36c8fa6050ca706f202a0d8ac",
       "file": "order32/manifest.json",
       "scope": "ordinary-eppa-complete",
-      "source_commit": "8746b94d1d6e32cea16b17c0915deecf442a6066"
+      "source_commit": "8746b94d1d6e32cea16b17c0915deecf442a6066",
+      "format": "orbital-v1",
+      "legacyPages": "3841f5ceb05334442d93637388ffe582b464bbf5"
     },
     "33": {
       "order": 33,
@@ -207,7 +209,9 @@
       "source_sha256": "6b0a8cdad9a596ba27ea32049de3b4bd3c6f42aa30f20a44f42a5638d59c4511",
       "file": "order34/manifest.json",
       "scope": "ordinary-eppa-complete",
-      "source_commit": "c13a78cc9df994858f4d31ac2ce81e3ea03ed347"
+      "source_commit": "c13a78cc9df994858f4d31ac2ce81e3ea03ed347",
+      "format": "orbital-v1",
+      "legacyPages": "3841f5ceb05334442d93637388ffe582b464bbf5"
     },
     "35": {
       "order": 35,
@@ -222,7 +226,9 @@
       "file": "order36/manifest.json",
       "scope": "ordinary-eppa-complete",
       "source_commit": "d21f4a633dd8fb5f8fcae1b6419b02c5101195d4",
-      "packedManifest": {
+      "format": "orbital-v1",
+      "legacyPages": "3841f5ceb05334442d93637388ffe582b464bbf5",
+      "legacyPackedManifest": {
         "file": "manifest.json.gz",
         "sha256": "6232e1402a9026020a50fda51da6cf94d3559397189bd6d5ac50522f79849e05",
         "bytes": 677249,
@@ -241,7 +247,9 @@
       "source_sha256": "34bb797a298415bd2477584ea46ddf6c5bcbe4501bba881d05c25f9489ba9019",
       "file": "order38/manifest.json",
       "scope": "ordinary-eppa-complete",
-      "source_commit": "f9099706318ff4c58d9ee900ff7e78ffa4162b93"
+      "source_commit": "f9099706318ff4c58d9ee900ff7e78ffa4162b93",
+      "format": "orbital-v1",
+      "legacyPages": "3841f5ceb05334442d93637388ffe582b464bbf5"
     },
     "39": {
       "order": 39,
@@ -249,7 +257,9 @@
       "source_sha256": "3f5623c7a563b651f8a7509f12d5befd45e2f2340b1579e83d40f48aca7b0acc",
       "file": "order39/manifest.json",
       "scope": "ordinary-eppa-complete",
-      "source_commit": "75f854f348486c67cfb03719658224036ce95f1a"
+      "source_commit": "75f854f348486c67cfb03719658224036ce95f1a",
+      "format": "orbital-v1",
+      "legacyPages": "3841f5ceb05334442d93637388ffe582b464bbf5"
     }
   }
 }

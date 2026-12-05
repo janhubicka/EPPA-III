@@ -1,0 +1,138 @@
+{
+  "schema": "eppa-orbital-publication-audit-v1",
+  "previousPages": "3841f5ceb05334442d93637388ffe582b464bbf5",
+  "graphs": 3635862,
+  "oldArchiveBytes": 506020749,
+  "newArchiveBytes": 12012407,
+  "siteBytes": 109301794,
+  "orders": [
+    {
+      "order": 32,
+      "graphs": 677402,
+      "witnessOrbits": 10434230,
+      "source": "9d1288f1aa10c4f293339bc0c9911922ed6e4ec36c8fa6050ca706f202a0d8ac",
+      "actions": 940,
+      "allFiveIndexBytesEqual": true,
+      "allSourceOrdinalsUnique": true,
+      "verifiedBothOrientations": true,
+      "maximumHistogram": {
+        "2": 561738,
+        "3": 7522,
+        "4": 107532,
+        "5": 86,
+        "6": 112,
+        "7": 2,
+        "8": 344,
+        "10": 28,
+        "16": 28,
+        "32": 10
+      },
+      "witnessCounts": {
+        "sparse": 338701,
+        "other": 0
+      },
+      "previousArchiveBytes": 91273163,
+      "archiveBytes": 2385820
+    },
+    {
+      "order": 34,
+      "graphs": 132580,
+      "witnessOrbits": 2193428,
+      "source": "6b0a8cdad9a596ba27ea32049de3b4bd3c6f42aa30f20a44f42a5638d59c4511",
+      "actions": 17,
+      "allFiveIndexBytesEqual": true,
+      "allSourceOrdinalsUnique": true,
+      "verifiedBothOrientations": true,
+      "maximumHistogram": {
+        "2": 115202,
+        "3": 17234,
+        "4": 136,
+        "17": 2,
+        "34": 6
+      },
+      "witnessCounts": {
+        "sparse": 66290,
+        "other": 0
+      },
+      "previousArchiveBytes": 14913232,
+      "archiveBytes": 404928
+    },
+    {
+      "order": 36,
+      "graphs": 1963202,
+      "witnessOrbits": 33702812,
+      "source": "19d657320d14f9c3f2cd80ff39187528391e0307ede700b3a1c88f3ae2ced78c",
+      "actions": 423,
+      "allFiveIndexBytesEqual": true,
+      "allSourceOrdinalsUnique": true,
+      "verifiedBothOrientations": true,
+      "maximumHistogram": {
+        "2": 1796176,
+        "3": 99834,
+        "4": 59688,
+        "5": 44,
+        "6": 6616,
+        "8": 16,
+        "9": 700,
+        "12": 68,
+        "16": 2,
+        "18": 40,
+        "20": 2,
+        "36": 16
+      },
+      "witnessCounts": {
+        "sparse": 981601,
+        "other": 0
+      },
+      "previousArchiveBytes": 286909197,
+      "archiveBytes": 6499134
+    },
+    {
+      "order": 38,
+      "graphs": 814216,
+      "witnessOrbits": 15269678,
+      "source": "34bb797a298415bd2477584ea46ddf6c5bcbe4501bba881d05c25f9489ba9019",
+      "actions": 13,
+      "allFiveIndexBytesEqual": true,
+      "allSourceOrdinalsUnique": true,
+      "verifiedBothOrientations": true,
+      "maximumHistogram": {
+        "2": 755928,
+        "3": 58048,
+        "4": 232,
+        "19": 2,
+        "38": 6
+      },
+      "witnessCounts": {
+        "sparse": 407108,
+        "other": 0
+      },
+      "previousArchiveBytes": 107054925,
+      "archiveBytes": 2593870
+    },
+    {
+      "order": 39,
+      "graphs": 48462,
+      "witnessOrbits": 651420,
+      "source": "3f5623c7a563b651f8a7509f12d5befd45e2f2340b1579e83d40f48aca7b0acc",
+      "actions": 18,
+      "allFiveIndexBytesEqual": true,
+      "allSourceOrdinalsUnique": true,
+      "verifiedBothOrientations": true,
+      "maximumHistogram": {
+        "1": 2680,
+        "2": 44,
+        "3": 45682,
+        "6": 48,
+        "13": 2,
+        "39": 6
+      },
+      "witnessCounts": {
+        "sparse": 24231,
+        "other": 0
+      },
+      "previousArchiveBytes": 5870232,
+      "archiveBytes": 128655
+    }
+  ]
+}
