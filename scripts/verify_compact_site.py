@@ -46,19 +46,26 @@ def verify(site, complete=False):
             m = read(root / s["file"])
             count = legacy[n]["hosts"]
             paired = n in extra
-            require(m["schema"] == ("eppa-compact-pairs-v2" if paired else "eppa-compact-pilot-v1") and m["order"] == int(n), "manifest schema")
+            mixed = m["schema"] == "eppa-compact-groups-v3"
+            require(m["schema"] in (("eppa-compact-pairs-v2","eppa-compact-groups-v3") if paired else ("eppa-compact-pilot-v1",)) and m["order"] == int(n), "manifest schema")
             if paired:
                 require(m["scope"] == s["scope"] == extra[n]["scope"] and m["source_commit"] == s["source_commit"] == extra[n]["source_commit"], "ordinary source")
-                require(m["chunkSize"] % 2 == count % 2 == 0, "pair dimensions")
+                require(m["chunkSize"] % 2 == 0 and (mixed or count % 2 == 0), "pair dimensions")
+                if mixed:
+                    require(type(m["singletons"]) is int and 0 < m["singletons"] <= count and m["pairRecords"] == count-m["singletons"] and m["pairRecords"] % 2 == 0, "mixed group dimensions")
                 inventory.update([folder+"/archive.json",folder+"/report.json"])
                 a = read(root / folder / "archive.json")
-                require(a["schema"] == "eppa-pair-archive-v2" and a["sample"] is False and a["source_commit"] == m["source_commit"] and a["source_sha256"] == m["source_sha256"], "archive provenance")
+                require(a["schema"] == ("eppa-group-archive-v3" if mixed else "eppa-pair-archive-v2") and a["sample"] is False and a["source_commit"] == m["source_commit"] and a["source_sha256"] == m["source_sha256"], "archive provenance")
                 summary_raw = a["source_meta"]["summary.json"]
                 summary = json.loads(summary_raw)
                 require(hashlib.sha256(summary_raw.encode()).hexdigest() == m["source_summary_sha256"] and
                         summary["complete"] is True and summary["complete_graphs"] == summary["source_graphs"] == count,
                         "source checkpoint completion")
-                require(sum(x["pairs"] for x in a["source_shards"])*2 == count, "archive source coverage")
+                if mixed:
+                    require(summary["schema"] == "eppa-odd-sharded-v1" and summary["self_complementary"] == m["singletons"] and sum(x["groups"] for x in a["source_shards"]) == summary["complete_groups"] == summary["source_groups"] and sum(x["records"] for x in a["source_shards"]) == count, "mixed archive source coverage")
+                    require(all(x["groups"] <= x["records"] <= 2*x["groups"] for x in a["source_shards"]), "invalid source group sizes")
+                else:
+                    require(sum(x["pairs"] for x in a["source_shards"])*2 == count, "archive source coverage")
             require(s["source_sha256"] == m["source_sha256"] == legacy[n]["sha256"], "source mismatch")
             require(s["records"] == m["records"] == count, "record count")
             require(m["index"]["file"] == "search.bin.gz" and m["index"]["bytes"] == 5*count, "index size")
@@ -83,7 +90,7 @@ def verify(site, complete=False):
                 require(c["file"] == prefix+f"{j:06d}"+suffix, "detail path")
                 require(c["rows"] == min(m["chunkSize"],count-j*m["chunkSize"]), "chunk rows")
                 if paired:
-                    require("facts" not in c and c["rows"] % 2 == 0, "pair chunk")
+                    require("facts" not in c and (mixed or c["rows"] % 2 == 0), "pair chunk")
                     specs.append(c)
                 else:
                     require(c["facts"]["file"] == f"facts/{j:06d}.json.gz", "facts path")

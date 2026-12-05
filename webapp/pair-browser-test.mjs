@@ -9,9 +9,11 @@ const directories=meta.schema==='eppa-odd-sharded-v1'?['']:fs.readdirSync(source
 for(const d of directories)for(const p of fs.readdirSync(source+'/'+d).filter(x=>x.endsWith('.jsonl.gz'))){
   const rows=gunzipSync(fs.readFileSync(source+'/'+d+'/'+p)).toString('utf8').trim().split('\n').map(JSON.parse);
   total+=rows.length;
-  for(let i=0;i<rows.length;i+=2){
-    const a=rows[i],b=rows[i+1];
-    if(a.connected&&b.connected){both+=2;for(const r of [a,b])if(r.witnesses.some(w=>w.selected_vertices.length>=n/2))expected.add(r.host_graph6);}
+  for(let i=0;i<rows.length;){
+    const a=rows[i],singleton=a.complement_graph6===a.host_graph6,b=singleton?a:rows[i+1],group=singleton?[a]:[a,b];
+    assert.equal(a.complement_graph6,b.host_graph6);assert.equal(b.complement_graph6,a.host_graph6);
+    if(a.connected&&b.connected){both+=group.length;for(const r of group)if(r.witnesses.some(w=>w.selected_vertices.length>=n/2))expected.add(r.host_graph6);}
+    i+=group.length;
   }
 }
 assert.equal(total,meta.source_graphs);
