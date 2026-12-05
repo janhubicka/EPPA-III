@@ -1,4 +1,4 @@
-name: Verify and publish complete order 47
+name: Independently audit complete order 47 in orbital format
 on:
   push:
     branches: [eppa-order-expansion]
@@ -6,73 +6,53 @@ on:
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: eppa-order47-orbital-audit
+  cancel-in-progress: false
 jobs:
-  gate:
+  audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    outputs:
-      ready: ${{ steps.check.outputs.ready }}
-      source: ${{ steps.check.outputs.source }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Wait for the specified independent order-47 merge, not other orders
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          import json,os,subprocess,time
-          q=json.load(open('eppa-tester/order47-publication-request.json'))
-          repo=os.environ['GITHUB_REPOSITORY'];run=q['census_run']
-          def api(s):return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}{s}']))
-          assert api('')['head_sha']==q['census_head']
-          deadline=time.monotonic()+25*60
-          while time.monotonic()<deadline:
-              j=next((x for x in api('/jobs')['jobs'] if x['name']=='order (47) / merge'),None)
-              if j and j['status']=='completed':
-                  assert j['conclusion']=='success',j
-                  break
-              if api('')['status']=='completed':
-                  raise RuntimeError('Census ended without a successful order-47 merge')
-              time.sleep(25)
-          else:raise TimeoutError('Order 47 merge not yet complete')
-          subprocess.run(['git','fetch','--depth=1','--filter=blob:none','origin','refs/heads/eppa-order47-data'],check=True)
-          sha=subprocess.check_output(['git','rev-parse','FETCH_HEAD'],text=True).strip()
-          s=json.loads(subprocess.check_output(['git','show',sha+':order47/summary.json']))
-          assert s['pass']==q['pass'] and s['source_graphs']==364724 and s['self_complementary']==0
-          ready=s['complete'] and s['complete_graphs']==364724 and s['statuses']=={'complete':364724} and not s['failed_groups']
-          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write(f'ready={str(ready).lower()}\nsource={sha}\n')
-          print('ORDER47_PUBLICATION_GATE',sha,s['complete_graphs'],ready)
-          PY
-  publish:
-    needs: gate
-    if: needs.gate.outputs.ready == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: write
-      actions: write
-    concurrency:
-      group: eppa-web
-      cancel-in-progress: false
-    env:
-      SOURCE_SHA: ${{ needs.gate.outputs.source }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Restore pinned source and build exact native graph index
+      - name: Verify immutable completed census source and independent merge
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git fetch --depth=1 origin "$SOURCE_SHA"
+          python - <<'PY'
+          import json,os,subprocess
+          q=json.load(open('eppa-tester/order47-publication-request.json'))
+          repo=os.environ['GITHUB_REPOSITORY'];run=q['census_run']
+          def api(s):return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}{s}']))
+          r=api('');assert r['head_sha']==q['census_head'] and r['status']=='completed' and r['conclusion']=='success'
+          jobs=api('/jobs?per_page=100')['jobs']
+          j=next(x for x in jobs if x['name']=='order (47) / merge')
+          assert j['status']=='completed' and j['conclusion']=='success'
+          sha=q['source'];assert sha=='860b2d30972bba534978908e4a0622969a8bcdba'
+          subprocess.run(['git','fetch','--depth=1','origin',sha],check=True)
+          s=json.loads(subprocess.check_output(['git','show',sha+':order47/summary.json']))
+          assert s['pass']==3 and s['source_graphs']==s['complete_graphs']==364724 and s['self_complementary']==0 and s['complete'] and s['statuses']=={'complete':364724} and not s['failed_groups']
+          assert s['source_archive_sha256']=='4b271721e7d319a0018b5e5e5af7f5b73fb3e64547a85a499b7aad3d4004f58b'
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write('SOURCE_SHA='+sha+'\n')
+          PY
           mkdir source
           git archive "$SOURCE_SHA" order47 | tar -x -C source
+      - name: Build frozen exact fallback and independent canonicalizers
+        run: |
+          set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y libnauty-dev pkg-config
-          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
-      - name: Build archive and verify every source byte after decompression
+          python3 -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index -j2
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-direct-frozen
+          make -C /tmp/eppa-direct-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/graph-set-index $(pkg-config --libs nauty)
+          python3 scripts/test-graph-set-index.py /tmp/graph-set-index
+      - name: Prepare byte-exact reference and graph6-only input
         run: |
           set -euo pipefail
           node --max-old-space-size=4096 scripts/build_pair_archive.mjs build source/order47 packed47 "$PWD/eppa-tester/graph-index" "$SOURCE_SHA" full
@@ -85,50 +65,32 @@ jobs:
           assert files(a)==files(b)
           for p in files(a):
               read=gzip.open if p.suffix=='.gz' else open
-              with read(a/p,'rb') as x,read(b/p,'rb') as y:
-                  assert x.read()==y.read(),p
+              with read(a/p,'rb') as x,read(b/p,'rb') as y:assert x.read()==y.read(),p
           m=json.load(open('packed47/manifest.json'));r=json.load(open('packed47/report.json'))
           assert m['schema']=='eppa-compact-pairs-v2' and m['scope']=='ordinary-eppa-complete' and m['records']==364724 and m['source_commit']==os.environ['SOURCE_SHA'] and r['sample'] is False
           print('ORDER47_BYTE_EXACT_VERIFIED',len(files(a)))
           PY
-      - name: Stage additive snapshot and verify every payload and live browser
+          node scripts/extract-direct-graph6.mjs packed47 input47
+      - name: Recompute complete graph6-only orbital archive
         run: |
           set -euo pipefail
-          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
-          SITE_BASE=$(git rev-parse FETCH_HEAD)
-          echo "SITE_BASE=$SITE_BASE" >> "$GITHUB_ENV"
-          git worktree add --detach site "$SITE_BASE"
-          node scripts/stage_pair_site.mjs site packed47
-          python - <<'PY'
-          import json,os
-          from pathlib import Path
-          p=Path('site/site-meta.json');m=json.loads(p.read_text())
-          assert 'order41_commit' in m and 'order43_commit' in m and 'orbital_commit' in m
-          m['order47_commit']=os.environ['SOURCE_SHA'];p.write_text(json.dumps(m,indent=2)+'\n')
-          assert sum(x.stat().st_size for x in Path('site').rglob('*') if x.is_file() and x.name!='.git')<800_000_000
-          PY
-          python scripts/eppa_site_storage.py verify site
-          python scripts/verify_compact_site.py site --complete
-          node webapp/test-pair-archive.mjs site "$PWD/packed47" 47
-          npm install --no-save --no-package-lock playwright
-          npx playwright install --with-deps chromium
-          python -m http.server 8765 --directory site >/tmp/eppa-order47-http.log 2>&1 &
-          node webapp/pair-browser-test.mjs site source/order47 47
-      - name: Publish only the verified addition and trigger the live deployment
-        env:
-          GH_TOKEN: ${{ github.token }}
+          node --max-old-space-size=6144 scripts/build_orbital_archive.mjs input47 direct47 "$PWD/eppa-tester/action-index" direct "$PWD/eppa-tester/graph-index" /tmp/eppa-direct-frozen/eppa-tester
+      - name: Independently compare every maximal witness orbit and all five index bytes
         run: |
           set -euo pipefail
-          git -C site add -A
+          node --max-old-space-size=6144 scripts/audit-orbital-migration.mjs packed47 direct47 "$PWD/eppa-tester/action-index" audit47.json /tmp/graph-set-index
           python - <<'PY'
-          import subprocess
-          files=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
-          allowed={'large-ordinary.json','compact-catalogue/index.json','compact-catalogue/report.json','site-meta.json'}
-          assert files and all(p in allowed or p.startswith('compact-catalogue/order47/') for p in files)
+          import json
+          a=json.load(open('audit47.json'));r=json.load(open('direct47/report.json'))
+          assert a['order']==47 and a['graphs']==364724 and a['verifiedBothOrientations'] and a['allFiveIndexBytesEqual'] and a['allSourceOrdinalsUnique']
+          assert r['graph6Only'] and r['full'] and r['graphs']==364724
+          print('DIRECT_ORDER47_COMPLETE',r['directStats'],r['fullGzipBytes'])
           PY
-          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$SITE_BASE"
-          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
-          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-          git -C site commit -m "Publish all 364,724 independently verified order-47 graphs"
-          git -C site push origin HEAD:refs/heads/gh-pages
-          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order47-direct-orbital-verified
+          path: |
+            direct47/
+            packed47/
+            audit47.json
+          retention-days: 14
