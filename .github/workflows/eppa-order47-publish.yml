@@ -40,7 +40,7 @@ jobs:
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write('SOURCE_SHA='+sha+'\n')
           PY
           mkdir source
-          git archive "$SOURCE_SHA" order47 | tar -x -C source
+          git archive FETCH_HEAD order47 | tar -x -C source
       - name: Build frozen exact fallback and independent canonicalizers
         run: |
           set -euo pipefail
