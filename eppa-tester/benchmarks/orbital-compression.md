@@ -257,3 +257,12 @@ WebAssembly backend is still needed before an arbitrary-input browser
 lookup can replace production graph6 search. The current test fixture
 checks relabelled masks, complements, nontrivial normalizer orbits, lazy
 block loading, invalid backend results, and budget exhaustion.
+
+The full native graph6 lookup run (47530694157) passed 152 independently
+relabelled inputs covering all thirteen actions, including both orientations
+of every action. The largest traversed induced mask orbit had 342 states.
+No input carried source generators. The new WebAssembly pilot uses the
+same native C++ routines with Emscripten and tests all actions from real
+Chromium; it does not publish or delete any data. A successful pilot must
+also establish that the 32-bit WebAssembly build uses the same canonical
+orbital coordinates as the native archive builder.

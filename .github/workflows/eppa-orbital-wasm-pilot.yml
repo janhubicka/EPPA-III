@@ -1,0 +1,52 @@
+name: EPPA WebAssembly graph6 lookup pilot
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/orbital-wasm-request.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch independently audited semantic archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p result/full38
+          gh run download 47529425591 --name orbital-full38-experimental --dir result/full38
+          test -f result/full38/manifest.json
+      - name: Install Emscripten and obtain matching nauty source
+        run: |
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get update -qq
+          sudo apt-get install -y emscripten libnauty-dev
+          mkdir -p /tmp/eppa-nauty-src
+          cd /tmp/eppa-nauty-src
+          apt-get source nauty
+          src=$(find . -maxdepth 2 -name nauty.c -printf '%h\n' | head -1)
+          test -n "$src"
+          cd "$src"
+          emconfigure ./configure --host=wasm32-unknown-emscripten
+          echo "NAUTY_SOURCE=$PWD" >> "$GITHUB_ENV"
+      - name: Build browser full-action canonicalizer
+        run: bash scripts/build-orbital-wasm.sh "$NAUTY_SOURCE" webapp/orbital-nauty.mjs
+      - name: Real browser graph6 lookup from arbitrary relabelled input
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 >/tmp/orbital-wasm-http.log 2>&1 &
+          node webapp/orbital-wasm-browser-test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orbital-nauty-wasm-experimental
+          path: |
+            webapp/orbital-nauty.mjs
+            webapp/orbital-nauty.wasm
+          retention-days: 7
