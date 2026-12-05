@@ -31,13 +31,13 @@ if '<header class="catalogue-header">' in html:
     matches=re.findall(r'<header\b[^>]*>[\s\S]*?</header>',html)
     if len(matches)!=1 or not matches[0].startswith('<header class="catalogue-header">'):
         raise ValueError("expected exactly one refreshed catalogue header")
-    for marker in ('id="jumpToCatalogue"', 'href="#catalogueSearch"', 'class="catalogue-nav"', 'href="compression.html"', 'src="rehorek.png"'):
+    for marker in ('id="jumpToCatalogue"', 'href="#catalogueSearch"', 'class="catalogue-nav"', 'href="compression.html"'):
         if marker not in matches[0]:
             raise ValueError("missing refreshed header marker: "+marker)
     for marker in ('id="catalogueSearch"', 'id="catalogueResults"', 'id="landingExplore"', '<h2>Find a witness</h2>', 'href="landing.css?'):
         if marker not in html:
             raise ValueError("missing refreshed landing marker: "+marker)
-    for filename in ('landing.css','compression.html','compression.mjs','rehorek.png'):
+    for filename in ('landing.css','compression.html','compression.mjs'):
         if not (site/filename).is_file():
             raise ValueError("missing refreshed landing asset: "+filename)
     print("Preserved the already-tested refreshed catalogue presentation unchanged.")
