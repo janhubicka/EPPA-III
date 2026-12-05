@@ -1,10 +1,10 @@
 {
   "schema": "eppa-whole-orbital-publication-v1",
   "previousPages": "4f78f9a93aeb210a90f91c23cdd17e7d25a92877",
-  "records": 3921411,
-  "orders": 41,
-  "oldArchiveBytes": 42371013,
-  "newArchiveBytes": 19052148,
+  "records": 4286135,
+  "orders": 42,
+  "oldArchiveBytes": 94487853,
+  "newArchiveBytes": 20022395,
   "changes": [
     {
       "order": 1,
@@ -731,7 +731,32 @@
           "other": 0
         }
       }
+    },
+    {
+      "order": 47,
+      "format": "orbital-v1",
+      "before": 52116840,
+      "after": 970247,
+      "graphs": 364724,
+      "audit": {
+        "order": 47,
+        "graphs": 364724,
+        "witnessOrbits": 6291456,
+        "source": "30deee84a812b5aba0b49ee8336515696aab7f4c6490312dd3bfdb10f21ade8c",
+        "actions": 2,
+        "allFiveIndexBytesEqual": true,
+        "allSourceOrdinalsUnique": true,
+        "verifiedBothOrientations": true,
+        "maximumHistogram": {
+          "3": 364722,
+          "47": 2
+        },
+        "witnessCounts": {
+          "sparse": 182362,
+          "other": 0
+        }
+      }
     }
   ],
-  "siteBytes": 104573892
+  "siteBytes": 105585824
 }

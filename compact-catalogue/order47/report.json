@@ -1,0 +1,73 @@
+{
+  "schema": "eppa-orbital-archive-audit-v1",
+  "order": 47,
+  "full": true,
+  "graphs": 364724,
+  "complementGroups": 182362,
+  "originalDetailBytes": 25134255,
+  "canonicalizations": 2,
+  "cachedBFSKeys": 3,
+  "bfsHits": 182359,
+  "actions": 2,
+  "regularGraphs": 0,
+  "smallGroupGraphs": 364722,
+  "largeGroupGraphs": 2,
+  "templates": 46,
+  "exactLists": 1,
+  "modeFallback": 0,
+  "witnessOrbits": 3145728,
+  "maximumHistogram": {
+    "3": 364722,
+    "47": 2
+  },
+  "verifiedSemanticSha256": "7e483b6ac2fda24ce89a56dc0172569d25b76251640c6b0fa81941b9d9100f09",
+  "sourceSampleSha256": "b32c2a75586147fb800ce866dcf4ccb6021136824e09359ac7bf382f3869b5d5",
+  "dictionary": {
+    "file": "actions.bin.gz",
+    "bytes": 2552,
+    "packedBytes": 442,
+    "sha256": "e1297a7881acaec15d705f385ac71f85293cf1e6fe12b17345400c084c0c16d6",
+    "brotliBytes": 378
+  },
+  "recipeBytes": 419082,
+  "recipeBr": 369568,
+  "browse": {
+    "file": "search.bin.gz",
+    "bytes": 1823620,
+    "packedBytes": 62070,
+    "sha256": "417cafafe7ab885b3dc44c81177144f3fadc3f97ace803dfc57b1ed2fcea954b",
+    "brotliBytes": 77165
+  },
+  "sourceOrdinals": {
+    "file": "source-ordinals.bin.gz",
+    "bytes": 538830,
+    "packedBytes": 474464,
+    "sha256": "c3cb1e0a62756871fa2c82e7f10b06155e53e287543ad6eeb102c5cb1e704984",
+    "brotliBytes": 471712
+  },
+  "manifestBytes": 12296,
+  "semanticGzipBytes": 419524,
+  "semanticBrotliBytes": 369946,
+  "fullGzipBytes": 968354,
+  "fullBrotliEstimate": 931119,
+  "exactLookupTests": 128,
+  "maxLookupStates": 23,
+  "intrinsicAudit": {
+    "actions": 1,
+    "regularActions": 0,
+    "groups": 182361,
+    "budgetExhausted": 0,
+    "largeActions": 1,
+    "steps": 3322,
+    "candidates": 46,
+    "templates": 46
+  },
+  "graph6Only": true,
+  "directStats": {
+    "regular": 0,
+    "templates": 182361,
+    "fallback": 1,
+    "templateActions": 1,
+    "fallbackActions": 1
+  }
+}
