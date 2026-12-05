@@ -1,16 +1,6 @@
 {
   "schema": "eppa-parallel-odd-census-v1",
   "requests": {
-    "43": {
-      "order": 43,
-      "mode": "census",
-      "runners": 4,
-      "seconds": 300,
-      "host_timeout": 90,
-      "pairs_per_runner": 32768,
-      "minimum_checkpoint_graphs": 98290,
-      "pass": 2
-    },
     "45": {
       "order": 45,
       "mode": "census",
@@ -18,8 +8,8 @@
       "seconds": 300,
       "host_timeout": 90,
       "pairs_per_runner": 32768,
-      "minimum_checkpoint_graphs": 116820,
-      "pass": 2
+      "minimum_checkpoint_graphs": 242336,
+      "pass": 3
     },
     "47": {
       "order": 47,
@@ -28,8 +18,8 @@
       "seconds": 300,
       "host_timeout": 90,
       "pairs_per_runner": 32768,
-      "minimum_checkpoint_graphs": 151514,
-      "pass": 2
+      "minimum_checkpoint_graphs": 294186,
+      "pass": 3
     }
   }
 }
