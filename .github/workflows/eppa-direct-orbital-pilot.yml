@@ -1,0 +1,39 @@
+name: EPPA direct action-based witness generation pilot
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/direct-orbital-pilot-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-direct-orbital-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Load independently audited reference archives (verification only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir result
+          for n in 32 36; do gh run download 47531174640 --name "orbital-full$n-experimental" --dir "result/full$n"; done
+          gh run download 47530694157 --name orbital-full38-experimental --dir result/full38
+      - name: Build exact native graph and action index
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index -j2
+      - name: Direct intrinsic computation from graph6 only; compare every resolved orbit
+        run: node --max-old-space-size=6144 scripts/direct-orbital-pilot.mjs result "$PWD/eppa-tester/graph-index" "$PWD/eppa-tester/action-index" direct-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: direct-orbital-pilot-report
+          path: direct-report.json
+          retention-days: 7

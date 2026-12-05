@@ -51,6 +51,19 @@ jobs:
           assert p['schema']=='eppa-compact-groups-v3' and p['records']==52488 and p['singletons']==56 and p['source_commit']==os.environ['SOURCE_SHA']
           PY
           node scripts/stage_pair_site.mjs site packed41
+          # The previous orbital migration did not install the mixed-group reader.
+          cp webapp/compact-catalogue-reader.mjs webapp/compact-pairs.mjs site/
+          python - <<'PYVERSION'
+          from pathlib import Path
+          for name in ('index.html','app.mjs','worker.mjs','compact-browse.mjs','compact-catalogue-reader.mjs'):
+              p=Path('site')/name
+              s=p.read_text().replace('orbital-archive-1','orbital-mixed-2')
+              if name=='compact-browse.mjs':
+                  s=s.replace('./compact-catalogue-reader.mjs\"','./compact-catalogue-reader.mjs?v=mixed-2\"').replace("./compact-catalogue-reader.mjs'","./compact-catalogue-reader.mjs?v=mixed-2'")
+              if name=='compact-catalogue-reader.mjs':
+                  s=s.replace("./compact-pairs.mjs'","./compact-pairs.mjs?v=mixed-2'")
+              p.write_text(s)
+          PYVERSION
           python - <<'PY'
           import json,os
           from pathlib import Path
@@ -74,7 +87,7 @@ jobs:
           python - <<'PY'
           import subprocess
           files=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
-          allowed={'large-ordinary.json','compact-catalogue/index.json','compact-catalogue/report.json','site-meta.json'}
+          allowed={'large-ordinary.json','compact-catalogue/index.json','compact-catalogue/report.json','site-meta.json','index.html','app.mjs','worker.mjs','compact-browse.mjs','compact-catalogue-reader.mjs','compact-pairs.mjs'}
           assert files and all(p in allowed or p.startswith('compact-catalogue/order41/') for p in files)
           PY
           test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$SITE_BASE"
