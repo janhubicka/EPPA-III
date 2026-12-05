@@ -1,6 +1,6 @@
 // Read-only experimental browser reader. The deployed explorer still uses v1.
 import {unpackRecord,scanIndex,scanIndexRuns} from './compact-catalogue.mjs';
-import {unpackPair} from './compact-pairs.mjs';
+import {unpackPair,unpackGroup,groupSize} from './compact-pairs.mjs?v=mixed-2';
 function require(ok,message){if(!ok)throw Error(message);}
 export function hash32(code){
   let h=2166136261;
@@ -33,9 +33,9 @@ export async function openCompact(manifestURL,fetcher=fetch,packedManifest=null)
   }else{
     const r=await fetcher(url);require(r.ok,'Cannot read compact manifest');m=await r.json();
   }
-  const paired=m.schema==='eppa-compact-pairs-v2';
+  const mixed=m.schema==='eppa-compact-groups-v3',paired=m.schema==='eppa-compact-pairs-v2'||mixed;
   require((m.schema==='eppa-compact-pilot-v1'||paired)&&Number.isSafeInteger(m.records)&&m.records>=0&&Number.isInteger(m.order)&&m.order>=1&&m.order<=62&&Number.isInteger(m.chunkSize)&&m.chunkSize>0&&m.chunks.length===Math.ceil(m.records/m.chunkSize)&&m.lookup.buckets===m.lookup.files.length&&m.lookup.buckets>0,'Invalid compact manifest');
-  if(paired)require(m.chunkSize%2===0&&m.records%2===0&&m.scope==='ordinary-eppa-complete','Invalid pair manifest');
+  if(paired)require(m.chunkSize%2===0&&m.scope==='ordinary-eppa-complete'&&(mixed?Number.isSafeInteger(m.singletons)&&m.singletons>0&&m.singletons<=m.records&&m.pairRecords===m.records-m.singletons&&m.pairRecords%2===0:m.records%2===0),'Invalid pair manifest');
   const index=await readPacked(base,m.index,fetcher);require(index.length===5*m.records,'Index coverage mismatch');
   const cache=new Map(),factsCache=new Map();
   async function chunk(j){
@@ -44,7 +44,11 @@ export async function openCompact(manifestURL,fetcher=fetch,packedManifest=null)
     const task=(async()=>{
       const text=new TextDecoder('utf-8',{fatal:true}).decode(await readPacked(base,spec,fetcher));
       const rows=text.trimEnd().split('\n').filter(Boolean).map(JSON.parse);
-      require(rows.length*(paired?2:1)===spec.rows&&spec.rows===Math.min(m.chunkSize,m.records-j*m.chunkSize),'Detail coverage mismatch');
+      if(mixed){
+        const pairCount=Math.max(0,Math.min(spec.rows,m.pairRecords-j*m.chunkSize))/2;
+        require(Number.isInteger(pairCount)&&rows.length===spec.rows-pairCount&&rows.every((r,i)=>groupSize(r[1])===(i<pairCount?2:1)),'Invalid group chunk');
+      }
+      require((mixed?rows.reduce((n,r)=>n+groupSize(r[1]),0):rows.length*(paired?2:1))===spec.rows&&spec.rows===Math.min(m.chunkSize,m.records-j*m.chunkSize),'Detail coverage mismatch');
       return rows;
     })();
     cache.set(j,task);
@@ -65,7 +69,10 @@ export async function openCompact(manifestURL,fetcher=fetch,packedManifest=null)
   async function detail(id){
     require(Number.isSafeInteger(id)&&id>=0&&id<m.records,'Invalid record identifier');
     const rows=await chunk(Math.floor(id/m.chunkSize)),offset=id%m.chunkSize;
-    const row=paired?unpackPair(rows[Math.floor(offset/2)][1])[offset%2]:unpackRecord(rows[offset]);
+    let row;
+    if(mixed){const start=Math.floor(id/m.chunkSize)*m.chunkSize,pairCount=Math.max(0,Math.min(m.chunkSize,m.pairRecords-start))/2;
+      row=id<m.pairRecords?unpackGroup(rows[Math.floor(offset/2)][1])[offset%2]:unpackGroup(rows[offset-pairCount][1])[0];
+    }else row=paired?unpackPair(rows[Math.floor(offset/2)][1])[offset%2]:unpackRecord(rows[offset]);
     require(row.order===m.order,'Detail order mismatch');return row;
   }
   async function page(ids,offset=0,size=25){

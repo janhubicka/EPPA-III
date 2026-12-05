@@ -1,6 +1,6 @@
 // Read-only, indexed browsing of a complete published catalogue.
 // More expensive search modes use the same checked index in the search worker.
-import {openCompact} from './compact-catalogue-reader.mjs';
+import {openCompact} from './compact-catalogue-reader.mjs?v=mixed-2';
 import {openOrbitalCompact} from './orbital-compact-adapter.mjs';
 import {indexAt} from './compact-catalogue.mjs';
 import {CLASSIFICATION_GROUPS,occupancyMinimum,MAX_CATALOGUE_ORDER} from './core.mjs';

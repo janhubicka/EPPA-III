@@ -69,3 +69,38 @@ function packPair(rows,indexed=null){
   return [2,rows]; // preserve field order and uncommon record shapes verbatim
 }
 export {checkPair,packPair,unpackPair,relabel};
+
+
+// A singleton is a self-complementary isomorphism class, not a duplicate
+// graph or an extra orientation. The native source index certifies
+// self-complementarity at construction; the reader checks record identity.
+function checkSingleton(r){
+  require(r&&graphOrder(r.host_graph6)===r.order&&
+    r.complement_graph6===r.host_graph6&&r.computed_from===r.host_graph6&&
+    r.complement_transport===false&&4*r.edges===r.order*(r.order-1),
+    'Invalid singleton complement group');
+  return r.order;
+}
+export function unpackGroup(p){
+  if(p[0]===3||p[0]===4){
+    require(p.length===2,'Invalid singleton payload');
+    const r=p[0]===3?unpackRecord(p[1]):p[1];checkSingleton(r);
+    return [r];
+  }
+  return unpackPair(p);
+}
+export function packGroup(rows,indexed){
+  if(rows.length===2)return packPair(rows,indexed);
+  require(rows.length===1,'Invalid complement group size');
+  const r=rows[0];checkSingleton(r);
+  require(indexed?.length===1&&indexed[0].graph6===r.host_graph6&&
+    indexed[0].canonical===indexed[0].complement_canonical,
+    'Uncertified self-complementary graph');
+  const q=[3,packRecord(r)];
+  if(JSON.stringify(unpackGroup(q))===JSON.stringify(rows))return q;
+  return [4,r];
+}
+export function groupSize(p){
+  require(Array.isArray(p)&&[0,1,2,3,4].includes(p[0]),'Unknown complement group tag');
+  return p[0]>=3?1:2;
+}

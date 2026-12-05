@@ -1,7 +1,7 @@
 import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,classificationGroups} from './core.mjs?v=manuscript-notation-1';
 
 import {recordParts,readDataJSON} from './catalogue-io.mjs';
-import {openCompactOrder} from './compact-browse.mjs?v=orbital-archive-1';
+import {openCompactOrder} from './compact-browse.mjs?v=orbital-mixed-2';
 const pad=n=>String(n).padStart(2,'0');
 function fraction(s){const a=s.trim().split('/').map(Number);if(a.length>2||a.some(x=>!Number.isFinite(x))||a[0]<0||(a.length===2&&a[1]<=0))throw Error("Invalid size ratio");const q=a.length===2?a[0]/a[1]:a[0];if(q>1)throw Error("Size ratio must be between zero and one");return q;}
 // All candidate decisions are still made by the original exact algorithms below.
