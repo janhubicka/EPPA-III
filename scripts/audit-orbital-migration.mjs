@@ -1,6 +1,7 @@
 // Independent comparison of actual published pair payloads with decoded
 // semantic blocks, using the source-ordinal permutation, not builder hashes.
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 import fs from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -10,7 +11,7 @@ import {unpackGroup,relabel} from '../webapp/compact-pairs.mjs';
 import {decodeActions,decodeBlock,Reader,graphFromMask,graphMask,witnesses,identity,inverse,lex} from '../webapp/orbital-recipes.mjs';
 import {mask,imageMask,validGenerator,decode} from '../webapp/core.mjs';
 import {makeNormalizer,locateMask} from './orbital-normalizer.mjs';
-const [oldRoot,newRoot,binary,out]=process.argv.slice(2);
+const [oldRoot,newRoot,binary,out,setIndex]=process.argv.slice(2);
 const read=async p=>JSON.parse(await fs.readFile(p,'utf8'));
 const local=async u=>new Response(await fs.readFile(u));
 const base=p=>pathToFileURL(resolve(p)+'/');
@@ -30,11 +31,18 @@ const normalizer=makeNormalizer(binary),seen=new Uint8Array(G),hist={},witnessCo
 // use exact stored representatives when possible, otherwise checked orbit
 // membership with an explicit finite bound, never guessed equality.
 function repr(a,S){if(!a.all)return S;const cache=a.auditCache??=new Map();if(cache.has(S))return cache.get(S);const images=a.all.map(g=>imageMask(S,g));const v=images.reduce((x,y)=>x<y?x:y,S);if(cache.size>100000)cache.clear();for(const x of images)cache.set(x,v);return v;}
-function compare(a,expected,actual){
+function compare(a,expected,actual,target){
   assert.equal(expected.length,actual.length,'Orbit count differs');
   const e=expected.map(S=>repr(a,S)).sort(lex),f=actual.map(S=>repr(a,S)).sort(lex);
   if(e.every((x,i)=>x===f[i]))return;
   assert(!a.all,'Closed action witness orbit differs');
+  if(setIndex){
+    const p=spawnSync(setIndex,[],{input:[...e,...f].map(S=>target+' '+S.toString(16)).join('\n')+'\n',encoding:'utf8',timeout:30000,maxBuffer:64*1024*1024});
+    assert.equal(p.status,0,p.stderr);const keys=p.stdout.trim().split('\n'),k=e.length;
+    assert.equal(keys.length,2*k);assert.equal(new Set(keys.slice(0,k)).size,k);
+    assert.deepEqual(keys.slice(0,k).sort(),keys.slice(k).sort(),'Exact coloured orbit certificate differs');return;
+  }
+
   const remaining=new Set(f);
   for(const S of e){let hit=null;const todo=[S],seen=new Set(todo);for(const x of todo){if(remaining.has(x)){hit=x;break;}for(const g of a.gs){const y=imageMask(x,g);if(!seen.has(y)){seen.add(y);todo.push(y);assert(todo.length<=1000000,'Large witness orbit audit exceeded bound');}}}assert(hit!==null,'Large action orbit differs');remaining.delete(hit);}
   assert.equal(remaining.size,0);
@@ -42,7 +50,7 @@ function compare(a,expected,actual){
 const readPerm=s=>s===null?identity(n):Array.from(s,c=>c.charCodeAt(0)-63);
 function verifyOrientation(a,expected,oldHost,gs,oldWs,target,oldToNew){
   assert.equal(relabel(oldHost,inverse(oldToNew)),target,'Labelled adjacency differs');
-  compare(a,expected,oldWs.map(S=>imageMask(S,oldToNew)));
+  compare(a,expected,oldWs.map(S=>imageMask(S,oldToNew)),target);
 }
 function normalizeTo(a,oldHost,gs,targetMask){
   const q=normalizer.normalize(n,gs);assert.equal(q.action.key,a.key,'Full action differs');

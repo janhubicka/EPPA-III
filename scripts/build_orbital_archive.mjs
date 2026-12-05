@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
 import {gzipSync,gunzipSync,brotliCompressSync,constants} from 'node:zlib';
 import {decodeSelection,filterEntry} from '../webapp/compact-catalogue.mjs';
 import {unpackGroup,relabel} from '../webapp/compact-pairs.mjs';
@@ -12,13 +13,14 @@ import {mask,count,fromMask,imageMask,decode,encode,validGenerator} from '../web
 import {graphMask,graphFromMask,canonicalSelection,regularMaxima,usedOrbitals,eligible,prepareTemplates,witnesses,factsFor,record,encodeActions,decodeActions,encodeBlock,decodeBlock,Writer,Reader,sortedUnique,lex,inverse,identity,permutation} from '../webapp/orbital-recipes.mjs';
 import {makeNormalizer,locateMask} from './orbital-normalizer.mjs';
 import {intrinsicTemplates,IntrinsicBudget} from '../webapp/orbital-intrinsic.mjs';
-const [source,out,binary,mode='full']=process.argv.slice(2);
-assert(['full','sample'].includes(mode));
-const full=mode==='full',sha=b=>createHash('sha256').update(b).digest('hex');
+const [source,out,binary,mode='full',graphIndex,frozen]=process.argv.slice(2);
+assert(['full','sample','direct'].includes(mode));
+const direct=mode==='direct';if(direct)assert(graphIndex&&frozen);
+const full=mode!=='sample',sha=b=>createHash('sha256').update(b).digest('hex');
 const gz=b=>gzipSync(b,{level:9}),br=b=>brotliCompressSync(b,{params:{[constants.BROTLI_PARAM_QUALITY]:6}});
 const read=async p=>JSON.parse(await fs.readFile(p,'utf8'));
 const M=await read(path.join(source,'manifest.json')),n=M.order;
-assert.equal(M.schema,'eppa-compact-pairs-v2');
+assert.equal(M.schema,direct?'eppa-graph6-only-groups-v1':'eppa-compact-pairs-v2');
 const normalizer=makeNormalizer(binary);
 const fileList=full?M.chunks.map(c=>({path:path.join(source,c.file),c})):
   (await read(path.join(source,'sample-manifest.json'))).sort((a,b)=>lex(a.file,b.file)).map((c,i)=>({path:path.join(source,'sample',String(i).padStart(4,'0')+'.jsonl.gz'),c}));
@@ -57,23 +59,70 @@ function digest(h,ws,facts){
   // record, including every maximal witness representative, not just mu.
   const hash=createHash('sha256');hash.update(h);hash.update('\0'+listKey(ws)+'\0');hash.update(facts);return hash.digest();
 }
+// Direct mode computes from graph6 only, using the exact full action and
+// intrinsic template enumeration, with the frozen ordinary solver as fallback.
+const directStats={regular:0,templates:0,fallback:0,templateActions:0,fallbackActions:0};
+function connected(A,comp=false){
+  const reached=new Set([0]),todo=[0];for(const u of todo)for(let v=0;v<A.length;v++)
+    if(u!==v&&Boolean(A[u][v])!==comp&&!reached.has(v)){reached.add(v);todo.push(v);}
+  return reached.size===A.length;
+}
+function directRows(lines){
+  const input=lines.map(JSON.parse),p=spawnSync(graphIndex,[],{input:input.map(x=>x[1]).join('\n')+'\n',encoding:'utf8',maxBuffer:128*1024*1024,timeout:120000});
+  assert.equal(p.status,0,p.stderr);
+  const rows=p.stdout.trim().split('\n').map(JSON.parse);assert.equal(rows.length,input.length);
+  const queries=[];
+  const computed=rows.map((x,i)=>{
+    const [ordinal,h,reversed]=input[i];assert.equal(x.graph6,h);
+    const A=decode(h);assert(x.generators.every(g=>validGenerator(A,g)));
+    const q=normalizer.normalize(n,x.generators),{action:a,order,back}=q,m=graphMask(a,h,order);
+    assert.equal(graphFromMask(a,m),relabel(h,order));
+    if(!a.directReady){
+      if(a.mode===1)try{
+        const t=intrinsicTemplates(a,{maxSteps:3_000_000,maxCandidates:200_000});
+        if(t.masks.length>12000)throw new IntrinsicBudget('Template table too large');
+        a.templates=t.masks;a.prepared=prepareTemplates(a,t.masks);directStats.templateActions++;
+      }catch(e){if(!(e instanceof IntrinsicBudget))throw e;a.mode=2;a.all=null;}
+      if(a.mode===2)directStats.fallbackActions++;
+      a.directReady=true;
+    }
+    let ws=null;
+    if(a.mode===2){queries.push({id:i,graph6:x.edges>n*(n-1)/4?relabel(h,identity(n),true):h});directStats.fallback++;}
+    else {ws=witnesses(a,m);directStats[a.mode===0?'regular':'templates']++;}
+    const r={host:h,gs:x.generators,connected:connected(A),coconnected:connected(A,true),degree:2*x.edges/n,reversed,pairMap:null};
+    return {ordinal,r,a,order,back,m,ws};
+  });
+  if(queries.length){
+    const p=spawnSync('python3',['scripts/direct-orbital-fallback.py',frozen,'60'],{input:JSON.stringify(queries),encoding:'utf8',maxBuffer:128*1024*1024,timeout:420000});
+    assert.equal(p.status,0,p.stderr);
+    const replies=p.stdout.trim().split('\n').filter(Boolean).map(JSON.parse);assert.equal(replies.length,queries.length);
+    for(const [i,x] of replies.entries()){
+      assert.equal(x.id,queries[i].id);
+      if(x.status!=='complete')throw Error('Direct archive incomplete: '+JSON.stringify({ordinal:computed[x.id].ordinal,status:x.status}));
+      const c=computed[x.id];c.ws=witnessMasks(c.a,x.selections.map(mask),c.back);
+    }
+  }
+  for(const c of computed){assert(c.ws?.length);c.r.ws=c.ws.map(S=>imageMask(S,c.order));}
+  return computed;
+}
 for(const [chunkNo,{path:p,c}] of fileList.entries()){
   const z=await fs.readFile(p);originalBytes+=z.length;
   assert.equal(z.length,c.packedBytes);const bytes=gunzipSync(z);
   assert.equal(bytes.length,c.bytes);assert.equal(sha(bytes),c.sha256);
   originalDigest.update(bytes);
   const lines=bytes.toString('utf8').trimEnd().split('\n');assert.equal(lines.length*2,c.rows);
-  for(const line of lines){
+  const computed=direct?directRows(lines):null;
+  for(const [i,line] of lines.entries()){
     const [ordinal,q]=JSON.parse(line);
     assert(Number.isInteger(ordinal)&&ordinal>=0&&ordinal<seen.length&&!seen[ordinal]);seen[ordinal]=1;
-    const r=parseSparse(q),{action:a,order,back}=normalizer.normalize(n,r.gs);
-    const m=graphMask(a,r.host,order),ws=witnessMasks(a,r.ws,back);
+    const r=direct?computed[i].r:parseSparse(q),{action:a,order,back}=direct?{action:computed[i].a,order:computed[i].order,back:computed[i].back}:normalizer.normalize(n,r.gs);
+    const m=direct?computed[i].m:graphMask(a,r.host,order),ws=direct?computed[i].ws:witnessMasks(a,r.ws,back);
     assert.equal(maxOf(ws),maxOf(r.ws));
     const f=expectedFacts(r,a,ws),h=graphFromMask(a,m);
     // Compare with direct relabelling on a deterministic spread and on
     // every nonregular high-occupancy graph. graphMask already checks all
     // original adjacencies for EVERY graph.
-    if(groups%257===0||maxOf(ws)>n/3){
+    if(!direct&&(groups%257===0||maxOf(ws)>n/3)){
       assert.equal(h,relabel(r.host,order));
       const rows=unpackGroup(q),x=rows.find(r=>r.host_graph6===r.computed_from);
       assert.equal(x.host_graph6,r.host);
@@ -210,6 +259,6 @@ const report={schema:'eppa-orbital-archive-audit-v1',order:n,full,graphs:checked
   semanticGzipBytes:dict.packedBytes+recipeBytes,semanticBrotliBytes:dict.brotliBytes+recipeBr,
   fullGzipBytes:dict.packedBytes+recipeBytes+browseSpec.packedBytes+ordinalSpec.packedBytes+manifestBytes,
   fullBrotliEstimate:dict.brotliBytes+recipeBr+browseSpec.brotliBytes+ordinalSpec.brotliBytes+manifestBytes,
-  exactLookupTests:lookupChecked,maxLookupStates:lookupMax,intrinsicAudit};
+  exactLookupTests:lookupChecked,maxLookupStates:lookupMax,intrinsicAudit,...(direct?{graph6Only:true,directStats}: {})};
 await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
 console.log('ORBITAL_ARCHIVE_VERIFIED',JSON.stringify(report));

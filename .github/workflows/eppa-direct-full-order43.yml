@@ -1,0 +1,65 @@
+name: Direct compressed full order-43 census and independent audit
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/direct-full-order43-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-direct-full-order43
+  cancel-in-progress: false
+jobs:
+  direct:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extract graph6-only input from pinned verified reference
+        run: |
+          set -euo pipefail
+          PAGES=$(python -c 'import json;print(json.load(open("eppa-tester/direct-full-order43-request.json"))["pages"])')
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          mkdir reference
+          git archive "$PAGES" compact-catalogue/order43 | tar -x -C reference
+          node scripts/extract-direct-graph6.mjs reference/compact-catalogue/order43 input43
+          python - <<'PY'
+          import json
+          m=json.load(open('input43/manifest.json'));r=json.load(open('eppa-tester/direct-full-order43-request.json'))
+          assert m['records']==99880 and m['order']==43 and m['source_commit']==r['source']
+          PY
+      - name: Prepare frozen exact fallback and independent set canonicalizer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python3 -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index -j2
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa-direct-frozen
+          make -C /tmp/eppa-direct-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/graph-set-index $(pkg-config --libs nauty)
+          python3 scripts/test-graph-set-index.py /tmp/graph-set-index
+      - name: Compute complete orbital archive directly from graph6 only
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=6144 scripts/build_orbital_archive.mjs input43 direct43 "$PWD/eppa-tester/action-index" direct "$PWD/eppa-tester/graph-index" /tmp/eppa-direct-frozen/eppa-tester
+      - name: Compare every graph, both orientations, all maximal witness orbits and search indices
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=6144 scripts/audit-orbital-migration.mjs reference/compact-catalogue/order43 direct43 "$PWD/eppa-tester/action-index" audit43.json /tmp/graph-set-index
+          python - <<'PY'
+          import json
+          a=json.load(open('audit43.json'));r=json.load(open('direct43/report.json'))
+          assert a['graphs']==99880 and a['verifiedBothOrientations'] and a['allFiveIndexBytesEqual'] and a['allSourceOrdinalsUnique']
+          assert r['graph6Only'] and r['full'] and r['graphs']==99880
+          print('DIRECT_ORDER43_COMPLETE',r['directStats'],r['fullGzipBytes'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order43-direct-orbital-verified
+          path: |
+            direct43/
+            audit43.json
+          retention-days: 7
