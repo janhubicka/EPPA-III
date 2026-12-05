@@ -1,0 +1,75 @@
+name: Finish four remaining low-valency order-42 circulant types
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['.github/workflows/eppa-order42-circulant-finish.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-new-order-bounded-pilot
+  cancel-in-progress: false
+jobs:
+  finish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BASE: 0d71ed336714f1481ff9d4dbb51a3eb9e9724f4c
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin finished pilot and build frozen exact solver
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/47567641519 --jq .conclusion)" = success
+          git fetch --depth=1 origin refs/heads/eppa-order42-circulant-pilot-data
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          git worktree add --detach previous "$BASE"
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa42-frozen
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa42-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          python /tmp/eppa42-frozen/eppa-tester/tests/test_odd_checkpoint.py
+      - name: Solve precisely the four disjoint missing pairs
+        run: |
+          set -euo pipefail
+          export PILOT42_PREVIOUS="$PWD/previous/research-results/order42-circulant-pilot"
+          PYTHONPATH=/tmp/eppa42-frozen/eppa-tester python scripts/order42-circulant-finish.py
+          cat pilot42/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order42-final-four-circulant-types
+          path: pilot42/
+          retention-days: 90
+      - name: Preserve old results and append only the disjoint new rows
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          old=Path('previous/research-results/order42-circulant-pilot')
+          new=Path('pilot42')
+          a=json.loads((old/'summary.json').read_text());b=json.loads((new/'summary.json').read_text())
+          def rows(p):
+              return [json.loads(l) for l in (p/'records.jsonl').read_text().splitlines()]
+          x=rows(old);y=rows(new)
+          assert len(x)==96 and all(r['status']=='complete' for r in x)
+          assert len(y)==8 and b['attempted_groups']==4
+          assert not {r['canonical_graph6'] for r in x}&{r['canonical_graph6'] for r in y}
+          assert len({r['canonical_graph6'] for r in y})==8
+          from collections import Counter
+          c=dict(order=42,scope='constructed circulants with at most two undirected distances plus complements',complete_census=False,generated_labelled=232,distinct_sparse_types=52,attempted_pairs=52,statuses=dict(Counter(r['status'] for r in x+y)),maximum_histogram=dict(Counter(max(len(w['selected_vertices']) for w in r['witnesses']) for r in x+y if r['status']=='complete')))
+          c['family_complete']=c['statuses']=={'complete':104}
+          (new/'combined-summary.json').write_text(json.dumps(c,indent=2)+'\n')
+          print('ORDER42_FAMILY',json.dumps(c))
+          PY
+          mkdir previous/research-results/order42-circulant-finish
+          cp -a pilot42/. previous/research-results/order42-circulant-finish/
+          test "$(git ls-remote --heads origin eppa-order42-circulant-pilot-data | cut -f1)" = "$BASE"
+          git -C previous add research-results/order42-circulant-finish
+          git -C previous -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Append final four disjoint order-42 circulant types"
+          git -C previous push origin HEAD:refs/heads/eppa-order42-circulant-pilot-data
