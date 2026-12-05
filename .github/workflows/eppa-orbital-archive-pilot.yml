@@ -1,0 +1,65 @@
+name: EPPA canonical orbital archive pilot
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/orbital-archive-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-orbital-archive-pilot
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch pinned archive and sample
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/orbital-archive-request.json"))["archive"])')
+          git fetch --depth=1 --filter=blob:none origin "$BASE"
+          python scripts/select_orbital_pilot.py "$BASE" sample --chunks 24
+          mkdir source
+          git archive "$BASE" order38 | tar -x -C source
+      - name: Build coloured-incidence action canonicalizer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 action-index -j2
+      - name: Canonicalize representative samples and verify binary decoding
+        run: |
+          set -euo pipefail
+          for n in 32 36 38 39; do
+            node --max-old-space-size=4096 scripts/build_orbital_archive.mjs "sample/order$n" "result/sample$n" "$PWD/eppa-tester/action-index" sample
+          done
+      - name: Full order-38 semantic migration with independent decode
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=6144 scripts/build_orbital_archive.mjs source/order38 result/full38 "$PWD/eppa-tester/action-index" full
+          python - <<'PY'
+          import json
+          r=json.load(open("result/full38/report.json"))
+          assert r["full"] and r["graphs"]==814216 and r["complementGroups"]==407108
+          print("COMPLETE_ORBITAL_ORDER38",json.dumps(r))
+          PY
+      - name: Collect small reproducibility reports
+        if: always()
+        run: |
+          mkdir -p reports
+          for dir in result/*; do
+            if [ -f "$dir/report.json" ]; then cp "$dir/report.json" "reports/$(basename "$dir").json"; fi
+          done
+          cp eppa-tester/orbital-archive-request.json reports/request.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orbital-archive-audit
+          path: reports/
+          retention-days: 7

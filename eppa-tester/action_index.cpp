@@ -17,6 +17,11 @@
 #include <nauty.h>
 #endif
 
+static int vertex_count=0;
+static std::vector<std::vector<int>> automorphisms;
+static void collect(int,int* p,int*,int,int,int){
+  automorphisms.emplace_back(p,p+vertex_count);
+}
 static void require(bool b,const char* s){if(!b)throw std::runtime_error(s);}
 static int pos(int a,int b){if(a>b)std::swap(a,b);return b*(b-1)/2+a;}
 static void array(const std::vector<int>& a){
@@ -30,6 +35,7 @@ static void canonicalize(int n,int r,const std::string& code){
   for(int k=0;k<e;++k){const int c=int(static_cast<unsigned char>(code[k]))-63;require(c>=0&&c<r,"invalid orbital colour");colour[k]=c;++counts[c];}
   require(std::all_of(counts.begin(),counts.end(),[&](int c){return c>0&&(2*c)%n==0;}),"missing or impossible transitive orbital");
   std::vector<int> vertices(n);std::iota(vertices.begin(),vertices.end(),0);
+  vertex_count=n;automorphisms.clear();
   // One colour has the same partition in every labelling. Avoid a
   // particularly symmetric incidence graph in this trivial case.
   if(r>1){
@@ -45,7 +51,7 @@ static void canonicalize(int n,int r,const std::string& code){
     // Keep vertices, pair-incidence nodes and orbital nodes separate.
     ptn[n-1]=ptn[n+e-1]=ptn[N-1]=0;
     DEFAULTOPTIONS_GRAPH(options);
-    options.getcanon=TRUE;options.defaultptn=FALSE;
+    options.getcanon=TRUE;options.defaultptn=FALSE;options.userautomproc=collect;
     statsblk stats{};
     densenauty(G.data(),lab.data(),ptn.data(),orbits.data(),&options,&stats,m,N,canon.data());
     require(!stats.errstatus,"orbital partition canonicalization failed");
@@ -60,7 +66,28 @@ static void canonicalize(int n,int r,const std::string& code){
     key+=char(63+renumber[c]);
   }
   require(next==r,"canonical partition lost orbital");
-  std::cout<<"{\"vertices\":";array(vertices);std::cout<<",\"key\":"<<std::quoted(key)<<"}\n";
+  std::vector<int> back(n);
+  for(int i=0;i<n;++i)back[vertices[i]]=i;
+  std::vector<std::vector<int>> normals,induced;
+  for(const auto& a:automorphisms){
+    std::vector<int> p(n),q(r,-1);
+    for(int i=0;i<n;++i){require(a[vertices[i]]>=0&&a[vertices[i]]<n,"invalid normalizer");p[i]=back[a[vertices[i]]];}
+    for(int j=1;j<n;++j)for(int i=0;i<j;++i){
+      int c=key[pos(i,j)]-63,d=key[pos(p[i],p[j])]-63;
+      require(q[c]==-1||q[c]==d,"normalizer splits orbital");q[c]=d;
+    }
+    auto sorted=q;std::sort(sorted.begin(),sorted.end());
+    for(int i=0;i<r;++i)require(sorted[i]==i,"normalizer does not permute orbitals");
+    bool trivial=true;for(int i=0;i<r;++i)if(q[i]!=i)trivial=false;
+    // The kernel is irrelevant for searching mask orbits. Keep one
+    // vertex map for each nontrivial induced generator.
+    if(!trivial&&std::find(induced.begin(),induced.end(),q)==induced.end()){
+      normals.push_back(p);induced.push_back(q);
+    }
+  }
+  std::cout<<"{\"vertices\":";array(vertices);std::cout<<",\"key\":"<<std::quoted(key)<<",\"normalizer\":[";
+  for(std::size_t i=0;i<normals.size();++i){if(i)std::cout<<",";std::cout<<"[";array(normals[i]);std::cout<<",";array(induced[i]);std::cout<<"]";}
+  std::cout<<"]}\n";
 }
 int main(){
   try{
