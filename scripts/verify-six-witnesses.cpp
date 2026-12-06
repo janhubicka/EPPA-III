@@ -97,6 +97,14 @@ void certify(const Graph& g,const std::array<int,6>& v,std::string code,bool com
  }
  std::cout<<code<<" host_order="<<g.size()<<" partial_isomorphisms="<<maps<<" VERIFIED\n";
 }
+Graph from_graph6(const std::string& s){
+ int n=s.at(0)-63;require(n>0&&n<=62,"unsupported graph6 order");
+ require(s.size()==std::size_t(1+(n*(n-1)/2+5)/6),"invalid graph6 length");
+ Graph g(n);int k=0;
+ for(int j=1;j<n;j++)for(int i=0;i<j;i++,k++)
+  if(((s[1+k/6]-63)>>(5-k%6))&1){g[i]|=U(1)<<j;g[j]|=U(1)<<i;}
+ valid(g);return g;
+}
 int main(int argc,char** argv){
  require(argc==2,"give Taylor graph file");
  auto g=taylor(argv[1]);
@@ -105,4 +113,9 @@ int main(int argc,char** argv){
  certify(g,{0,3,7,11,13,30},"EJY?",false);
  certify(polar(false),{0,1,5,16,32,48},"EKa?",true);
  certify(polar(true),{0,1,12,52,28,8},"E^o?",false);
+ auto g40=from_graph6(R"g6(g~L^~cNtxVv^P~vsvxkB~Fi~ik|Zreg|zer]mFu}ZNmZ^xjZ~xjl~i|{H^~{xj~}\]Nw~miN|brMx|vvq|g~m^vyTv}^rJR{~zdT}{vlJ{nx}mXf^Qyv~x^e_~~rRz{eo^~)g6");
+ require(g40.size()==40,"wrong order 40");
+ certify(g40,{0,1,11,12,30,34},"EKa?",true);
+ certify(g40,{0,1,2,9,22,16},"E}o?",false);
+ certify(g40,{0,1,5,30,4,8},"ETr?",true);
 }

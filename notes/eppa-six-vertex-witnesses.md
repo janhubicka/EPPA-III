@@ -1,5 +1,7 @@
 # Six-vertex EPPA numbers: positive certificates and upper bound
 
+**Update:** [Three exact values and primitive exclusion](eppa-six-primitive-exclusion.md) supersedes the earlier bounds for `EKa?`, `E}o?` and `ETr?`: all three are exactly 40.
+
 This research note does not extend the complete vertex-transitive census.
 At the verified published reverse-index snapshot, orders 1–39 are complete,
 as are 41, 43, 45 and 47; gaps prevent declaring minima for seven
