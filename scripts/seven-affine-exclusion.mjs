@@ -87,3 +87,80 @@ assert.deepEqual(counts,{32:{total:7,affine:3,non2:0},64:{total:74,affine:64,non
 assert.equal(tests,1110);
 assert.equal(nodes,223630);
 console.log({counts,tests,nodes});
+
+
+// The two-element covers of doubly transitive affine groups on 64
+// points reduce to functions on F2^6 invariant modulo linear forms.
+function kernel(E){
+ let R=Array(64).fill(0n);
+ for(let z of E)for(let i=63;i>=0;i--)if(z>>BigInt(i)&1n){
+  if(R[i])z^=R[i];else{R[i]=z;break}
+ }
+ let basis=[];
+ for(let i=0;i<64;i++)if(!R[i]){
+  let x=1n<<BigInt(i);
+  for(let j=0;j<64;j++)if(R[j]&&(pop(R[j]&x)%2))x^=1n<<BigInt(j);
+  assert(E.every(z=>pop(z&x)%2===0));
+  basis.push(x);
+ }
+ return basis;
+}
+let hist={},forms=0;
+for(let line of rows(64)){
+ if(!line.includes('Z(2)^0*')||!line.includes('[[63,1]]'))continue;
+ let gs=parse(line,6),E=[1n,...Array.from({length:6},(_,i)=>1n<<BigInt(1<<i))];
+ for(let g of gs)for(let v=1;v<64;v++){
+  let z=(1n<<BigInt(v))^(1n<<BigInt(g[v]));
+  for(let i=0;i<6;i++)if(v>>i&1)z^=1n<<BigInt(g[1<<i]);
+  E.push(z);
+ }
+ let basis=kernel(E),d=basis.length;
+ hist[d]=(hist[d]||0)+1;
+ let fs=[0n];for(let b of basis)fs.push(...fs.map(x=>x^b));
+ assert.equal(new Set(fs).size,2**d);
+ for(let x of fs){
+  assert(E.every(z=>pop(z&x)%2===0));
+  let f=v=>Number(x>>BigInt(v)&1n);
+  let count=0;
+  for(let c=0;c<2;c++){
+   let a=v=>f(v)^(c*Number(v!==0));
+   let bil=(u,v)=>a(u)^a(v)^a(u^v);
+   let ok=true;
+   for(let u=0;u<64&&ok;u++)for(let v=0;v<64&&ok;v++)for(let i=0;i<6;i++){
+    if((bil(u,v)^bil(u,1<<i))!==bil(u,v^(1<<i))){ok=false;break}
+   }
+   if(ok)count++;
+  }
+  assert.equal(count,1);
+  forms++;
+ }
+}
+assert.deepEqual(hist,{1:12,2:4,4:1});
+assert.equal(forms,56);
+console.log('64-block matching covers:',{hist,forms});
+
+// A putative affine representation of each target in a symplectic
+// 6-space must have dimension >=5 by the support check above.
+// The polar matrix on formal differences is determined by the
+// graph or its complement. Check its radical and all possible
+// supports for a nonzero affine relation.
+for(let code of ['F~a??','FJY??','F~z_?']){
+ let A=Array(7).fill(0),k=0;
+ for(let j=1;j<7;j++)for(let i=0;i<j;i++,k++)if(((code.charCodeAt(1+(k/6|0))-63)>>(5-k%6))&1){
+  A[i]|=1<<j;A[j]|=1<<i;
+ }
+ const S={'F~a??':[15,63,79,126,127],'FJY??':[30,63,121,127],'F~z_?':[63,120,127]}[code];
+ for(let comp=0;comp<2;comp++){
+  let B=A.map((a,i)=>a^(comp?(127^(1<<i)):0));
+  let rad=Array.from({length:128},(_,x)=>x).filter(x=>pop(BigInt(x))%2===0&&
+   new Set(B.map(a=>pop(BigInt(a&x))%2)).size===1);
+  let rank=6-Math.log2(rad.length);
+  assert(rank===2||rank===4);
+  if(rank===4)assert(!S.some(x=>rad.includes(x)));
+  // If rank is 4, kernel must be zero, so dimension 6.
+  // If rank is 2, dimension is at least 5.
+  let d=rank===4?6:5;
+  assert(2*d-rank>6);
+  console.log(code,'orientation',comp,'polar rank',rank,'radical',rad);
+ }
+}
