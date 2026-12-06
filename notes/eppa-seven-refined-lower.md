@@ -1,5 +1,8 @@
 # Seven-vertex lower bound: 108 (6 December 2026)
 
+**Update (6 December 2026):** The remaining orders 108–118 have now been excluded. See [the exact 119 proof](eppa-seven-exact119.md) and its standalone verifier. In particular eppa(F~r??)=119 and 119 ≤ eppa(7) ≤ 224. The earlier bounds below are retained for the historical proof stages.
+
+
 Let G have graph6 code F~r??: a K4 on 0,1,2,3, two independent
 vertices 4,5 adjacent to 0 and 1, and an isolated vertex 6.
 The exact results below give
