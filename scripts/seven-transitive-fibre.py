@@ -234,3 +234,126 @@ assert actual==expected_numeric
 assert count==242
 for n,i,o in actual: print('candidate',n,i,o)
 print(count,'primitive entries checked; symbolic families and explicit order candidates verified.')
+
+# Additional natural quotient cases with transitive fibre kernel.
+from math import factorial
+expected_natural={
+  "8,0": [
+    [
+      16,
+      11,
+      322560
+    ],
+    [
+      16,
+      20,
+      40320
+    ],
+    [
+      22,
+      1,
+      443520
+    ],
+    [
+      22,
+      2,
+      887040
+    ],
+    [
+      23,
+      5,
+      10200960
+    ],
+    [
+      24,
+      1,
+      244823040
+    ]
+  ],
+  "8,1": [
+    [
+      16,
+      11,
+      322560
+    ],
+    [
+      22,
+      1,
+      443520
+    ],
+    [
+      22,
+      2,
+      887040
+    ],
+    [
+      23,
+      5,
+      10200960
+    ],
+    [
+      24,
+      1,
+      244823040
+    ]
+  ],
+  "9,0": [
+    [
+      16,
+      11,
+      322560
+    ],
+    [
+      22,
+      1,
+      443520
+    ],
+    [
+      22,
+      2,
+      887040
+    ],
+    [
+      23,
+      5,
+      10200960
+    ],
+    [
+      24,
+      1,
+      244823040
+    ]
+  ],
+  "9,1": [
+    [
+      22,
+      2,
+      887040
+    ],
+    [
+      23,
+      5,
+      10200960
+    ],
+    [
+      24,
+      1,
+      244823040
+    ]
+  ]
+}
+found={}
+for b in range(8,16):
+    for sym in (0,1):
+        q=factorial(b-1)//(1 if sym else 2)
+        cand=[]
+        for m in range(2,224//b+1):
+            if b*m>=224:continue
+            rows=re.search(r'PRIMGRP\['+str(m)+r'\]:=\[([\s\S]*?)\n\];',source)[1].splitlines()
+            rows=[s.strip().removesuffix(',') for s in rows if s.strip()]
+            for i,s in enumerate(rows,1):
+                a=re.match(r'^\[(\d+),(\d+),',s)
+                if a and int(a[2])%(m*q)==0:cand.append([m,i,int(a[2])])
+        if cand:found[f'{b},{sym}']=cand
+assert found==expected_natural
+print('Additional natural quotient cases verified.')
