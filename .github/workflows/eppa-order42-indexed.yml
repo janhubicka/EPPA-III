@@ -1,0 +1,200 @@
+name: Bounded indexed order-42 exact census
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order42-indexed-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-order42-census
+  cancel-in-progress: false
+jobs:
+  index:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    outputs:
+      index_sha: ${{ steps.finish.outputs.index_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin latest census checkpoint and detect persistent source index
+        id: plan
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os
+          q=json.load(open('eppa-tester/order42-indexed-request.json'))
+          assert q['order']==42 and q['mode']=='indexed' and 11<=q['degree']<=20
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f"BASE={q['checkpoint']}\nDEGREE={q['degree']:02d}\n")
+          PY
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/order42-indexed-request.json"))["checkpoint"])')
+          DEGREE=$(python -c 'import json;print("{:02d}".format(json.load(open("eppa-tester/order42-indexed-request.json"))["degree"]))')
+          test "$(git ls-remote --heads origin refs/heads/eppa-order42-data | cut -f1)" = "$BASE"
+          git fetch --depth=1 --filter=blob:none origin "$BASE"
+          git show "$BASE:order42/summary.json" > previous-summary.json
+          python - <<'PY'
+          import json
+          q=json.load(open('eppa-tester/order42-indexed-request.json'));s=json.load(open('previous-summary.json'))
+          assert s['source_graphs']==9462226 and s['source_archive_sha256']=='f0f54218fcca44ef521072c8e7173e28ecce91dfbbe632f648c0c2952dfae36e'
+          assert s['pass']+1==q['pass'] and s['complete_graphs']==q['minimum_checkpoint_graphs'] and not s['complete']
+          assert all(x['complete'] for x in s['strata'] if x['degree']<11) and len([x for x in s['strata'] if x['degree']<11])==11
+          open('certificate.json','w').write(json.dumps(s['source_certificate']))
+          PY
+          INDEX_BASE=$(git ls-remote --heads origin refs/heads/eppa-order42-index-data | cut -f1)
+          echo "INDEX_BASE=$INDEX_BASE" >> "$GITHUB_ENV"
+          BUILD=true
+          if [ -n "$INDEX_BASE" ]; then
+            git fetch --depth=1 --filter=blob:none origin "$INDEX_BASE"
+            if [ -n "$(git ls-tree --name-only "$INDEX_BASE" -- "order42-index/degree$DEGREE/manifest.json")" ]; then BUILD=false;fi
+          fi
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: steps.plan.outputs.build == 'true'
+        with:
+          path: source42/alltrans42.tar
+          key: alltrans42-29d55f2cb65895f68561e5b8889a34dd
+      - name: Build frozen exact solver and test native labelled-pair regression
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa42-frozen
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa42-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          PYTHONPATH=/tmp/eppa42-frozen/eppa-tester python scripts/test_order42_indexed.py
+      - name: Stream the exact source once into persistent disjoint complement shards
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          python scripts/order42_source.py source42/alltrans42.tar checked-certificate.json --previous certificate.json
+          PYTHONPATH=/tmp/eppa42-frozen/eppa-tester python scripts/order42_indexed.py index --archive source42/alltrans42.tar --certificate checked-certificate.json --degree "$DEGREE" --out "built/degree$DEGREE" --db /tmp/order42-pairs.sqlite
+          cat "built/degree$DEGREE/manifest.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve immutable source shards by ordinary fast-forward
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin refs/heads/eppa-order42-index-data | cut -f1)" = "$INDEX_BASE"
+          if [ -z "$INDEX_BASE" ]; then
+            git worktree add --detach /tmp/eppa42-index HEAD
+            git -C /tmp/eppa42-index switch --orphan eppa-order42-index-initial
+          else
+            git worktree add --detach --no-checkout /tmp/eppa42-index "$INDEX_BASE"
+            git -C /tmp/eppa42-index read-tree "$INDEX_BASE"
+          fi
+          mkdir -p /tmp/eppa42-index/order42-index
+          cp -a "built/degree$DEGREE" /tmp/eppa42-index/order42-index/
+          git -C /tmp/eppa42-index add "order42-index/degree$DEGREE"
+          git -C /tmp/eppa42-index -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Certify original order-42 degree $DEGREE complement-pair source shards"
+          git -C /tmp/eppa42-index push origin HEAD:refs/heads/eppa-order42-index-data
+      - name: Pin the certified source index commit for all workers and merge
+        id: finish
+        run: |
+          set -euo pipefail
+          INDEX_SHA=$(git ls-remote --heads origin refs/heads/eppa-order42-index-data | cut -f1)
+          test -n "$INDEX_SHA"
+          git fetch --depth=1 --filter=blob:none origin "$INDEX_SHA"
+          git show "$INDEX_SHA:order42-index/degree$DEGREE/manifest.json" > index-manifest.json
+          python - <<'PY'
+          import json
+          q=json.load(open('eppa-tester/order42-indexed-request.json'));m=json.load(open('index-manifest.json'));c=json.load(open('certificate.json'))
+          d=q['degree'];assert m['schema']=='eppa-order42-pair-index-v1' and m['degree']==d and m['source_archive_sha256']==c['archive_sha256'] and m['pairs']==c['degrees'][d]['count']
+          assert m['source_degrees']==[c['degrees'][d],c['degrees'][41-d]]
+          PY
+          echo "index_sha=$INDEX_SHA" >> "$GITHUB_OUTPUT"
+  compute:
+    needs: index
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        part: [0,1]
+    env:
+      INDEX_SHA: ${{ needs.index.outputs.index_sha }}
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore only the pinned source and result shards assigned to this worker
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/order42-indexed-request.json"))["checkpoint"])')
+          test "$(git ls-remote --heads origin refs/heads/eppa-order42-data | cut -f1)" = "$BASE"
+          git fetch --depth=1 --filter=blob:none origin "$BASE"
+          git fetch --depth=1 --filter=blob:none origin "$INDEX_SHA"
+          python scripts/restore-order42-shards.py --request eppa-tester/order42-indexed-request.json --base "$BASE" --index-commit "$INDEX_SHA" --root order42 --index indexed --part "$PART"
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+      - name: Build unchanged frozen exact solver
+        run: |
+          set -euo pipefail
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa42-frozen
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa42-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+      - name: Bounded disjoint exact shard census
+        run: |
+          set -euo pipefail
+          PYTHONPATH=/tmp/eppa42-frozen/eppa-tester python scripts/order42_indexed.py worker --request eppa-tester/order42-indexed-request.json --root order42 --index indexed --results result --base "$BASE" --index-commit "$INDEX_SHA" --part "$PART"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order42-indexed-part-${{ matrix.part }}
+          path: result/
+          retention-days: 14
+  merge:
+    needs: [index,compute]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    env:
+      INDEX_SHA: ${{ needs.index.outputs.index_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: order42-indexed-part-*
+          path: results
+      - name: Recover only exact predecessor and assigned source shards
+        run: |
+          set -euo pipefail
+          BASE=$(python -c 'import json;print(json.load(open("eppa-tester/order42-indexed-request.json"))["checkpoint"])')
+          test "$(git ls-remote --heads origin refs/heads/eppa-order42-data | cut -f1)" = "$BASE"
+          git fetch --depth=1 --filter=blob:none origin "$BASE"
+          git fetch --depth=1 --filter=blob:none origin "$INDEX_SHA"
+          git worktree add --detach --no-checkout /tmp/eppa42-data "$BASE"
+          git -C /tmp/eppa42-data read-tree "$BASE"
+          python scripts/restore-order42-shards.py --request eppa-tester/order42-indexed-request.json --base "$BASE" --index-commit "$INDEX_SHA" --root /tmp/eppa42-data/order42 --index indexed
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+      - name: Independently rebuild exact native canonicalizer
+        run: |
+          set -euo pipefail
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa42-frozen
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa42-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+      - name: Verify every stored complementary record and monotonically merge disjoint shards
+        run: |
+          set -euo pipefail
+          PYTHONPATH=/tmp/eppa42-frozen/eppa-tester python scripts/order42_indexed.py merge --request eppa-tester/order42-indexed-request.json --root /tmp/eppa42-data/order42 --index indexed --results results --base "$BASE" --index-commit "$INDEX_SHA"
+          cat /tmp/eppa42-data/order42/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Append only verified changed files and fast-forward the authoritative checkpoint
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin refs/heads/eppa-order42-data | cut -f1)" = "$BASE"
+          cd /tmp/eppa42-data
+          find order42 -type f -print0 | xargs -0 git add --
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Verified bounded indexed order-42 census pass from $GITHUB_SHA"
+          git push origin HEAD:refs/heads/eppa-order42-data
