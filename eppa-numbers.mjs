@@ -1,5 +1,5 @@
 import {decode} from './core.mjs';
-import {MAX_SMALL,canonicalGraph6,reportFor,validateData,extremalReport} from './eppa-numbers-model.mjs?v=2';
+import {MAX_SMALL,canonicalGraph6,reportFor,validateData,extremalReport,complementRepresentatives,groupedReport} from './eppa-numbers-model.mjs?v=3';
 const $=id=>document.getElementById(id),num=n=>n.toLocaleString('en-US');
 const status=$('numbersStatus'),get=id=>$(id).value;
 const svgNS='http://www.w3.org/2000/svg';
@@ -39,13 +39,13 @@ function extremalCard(r,limit){
   }else if(limit>=r.n)actions.append(link('Search pairs',{query:r.graph6,min:r.n,max:limit}));
   card.append(actions);return card;
 }
-function renderExtremal(report,n,limit){
-  const e=extremalReport(report);
+function renderExtremal(report,n,limit,grouped){
+  const e=extremalReport(report),type=grouped?'complement classes':'graph types';
   const value=e.maximumExact?String(e.lower):e.upper===null?'≥ '+e.lower:e.lower+'–'+e.upper;
   $('extremalBound').textContent='eppa('+n+') '+(e.maximumExact?'= ':'')+value;
   $('extremalSummary').textContent=e.maximumExact?
-    'The worst-case EPPA number is exactly '+e.lower+'. '+e.proven.length+' graph types are certified to attain it.'+(e.candidates.length?' '+e.candidates.length+' further types may tie.':''):
-    'The global maximum is not yet determined. '+e.candidates.length+' graph types can still attain it according to the current bounds.';
+    'The worst-case EPPA number is exactly '+e.lower+'. '+e.proven.length+' '+type+' are certified to attain it.'+(e.candidates.length?' '+e.candidates.length+' further types may tie.':''):
+    'The global maximum is not yet determined. '+e.candidates.length+' '+type+' can still attain it according to the current bounds.';
   for(const [group,list,rs] of [['extremalProvenGroup','extremalProven',e.proven],['extremalCandidateGroup','extremalCandidates',e.candidates],['extremalCertifiedGroup','extremalCertified',e.maximumExact?[]:e.certified]]){
     $(group).hidden=!rs.length;$(list).replaceChildren(...rs.map(r=>extremalCard(r,limit)));
   }
@@ -54,25 +54,29 @@ function renderExtremal(report,n,limit){
 function options(select,items,defaultValue){for(const [v,label] of items){const o=element('option',label);o.value=v;select.append(o);}select.value=String(defaultValue);}
 function render(){
  const n=Number(get('graphOrder')),limit=Number(get('hostLimit')),filter=get('numberFilter');
- current=reportFor(data,n,limit);renderExtremal(current,n,limit);const {exact,covered,total,lower,upper,allExact,allCovered,prefix,gaps,notScanned}=current;
+ const grouped=$('groupComplements').checked,fullReport=reportFor(data,n,limit),reps=grouped?complementRepresentatives(n):null;
+ current=groupedReport(fullReport,n,grouped);renderExtremal(current,n,limit,grouped);const {exact,covered,total,lower,upper,allExact,allCovered,prefix,gaps,notScanned}=current;
+ const type=grouped?'complement classes':'graph types';
+ $('numberTotalLabel').textContent=grouped?'Graph types up to complementation':'All nonisomorphic graphs';
  $('numberTotal').textContent=num(total);$('numberExact').textContent=num(exact)+' / '+num(total);$('numberCovered').textContent=num(covered)+' / '+num(total);
  $('numberWorst').textContent=allExact?String(upper):upper===null?'≥ '+lower:lower===upper?'= '+upper:lower+'–'+upper;
  $('numberCoverage').classList.toggle('all-exact',allExact);
- $('numberCoverage').textContent=allExact?'All '+total+' graphs have proven minimum witnesses in the selected range.':exact+' of '+total+' graph types have proven minima. '+(allCovered?'All types have a witness in the selected range, but some minima are not certified.':(total-covered)+' types have no known witness in this range.');
+ $('numberCoverage').textContent=allExact?'All '+total+' '+type+' have proven minimum witnesses in the selected range.':exact+' of '+total+' '+type+' have proven minima. '+(allCovered?'All types have a witness in the selected range, but some minima are not certified.':(total-covered)+' types have no known witness in this range.');
+ if(grouped)$('numberCoverage').textContent+=' (Representing all '+fullReport.total+' nonisomorphic graphs.)';
  $('numberGaps').textContent='Consecutive exhaustively checked host orders, starting at |G|: '+(prefix>=n?n+'–'+prefix:'none')+'. '+(gaps.length?'Unpublished orders in this range: '+gaps.join(', ')+'. ':'')+(notScanned.length?'Published orders not needed or not yet scanned by this reverse index: '+notScanned.join(', ')+'.':'');
  let q=get('graphQuery').trim(),match=null;$('numberQueryError').textContent='';
- if(q){try{const A=decode(q);if(A.length!==n||A.length>MAX_SMALL)throw Error('Enter a graph6 code on '+n+' vertices.');match=canonicalGraph6(A);}catch(e){$('numberQueryError').textContent=e.message;}}
+ if(q){try{const A=decode(q);if(A.length!==n||A.length>MAX_SMALL)throw Error('Enter a graph6 code on '+n+' vertices.');match=canonicalGraph6(A);if(grouped&&reps.get(match)!==match){match=reps.get(match);$('numberQueryError').textContent='Showing the complementary representative '+match+'. Uncheck the box to see the original graph.';}}catch(e){$('numberQueryError').textContent=e.message;}}
  rows=current.rows.filter(r=>(!q||match===r.graph6)&&(filter==='all'||filter==='exact'&&r.kind==='exact'||filter==='unresolved'&&r.kind!=='exact'||filter==='upper'&&r.kind==='upper'||filter==='missing'&&r.kind==='unresolved'));
  rows.sort((a,b)=>(b.kind!=='exact')-(a.kind!=='exact')||b.lower-a.lower||a.edges-b.edges||a.graph6.localeCompare(b.graph6));
  $('numberRows').replaceChildren(...rows.map(r=>rowNode(r,limit)));
- $('numberShown').textContent=num(rows.length)+' of '+num(total)+' graph types';
- const u=new URL(location.href);u.searchParams.set('n',n);u.searchParams.set('max',limit);if(filter!=='all')u.searchParams.set('filter',filter);else u.searchParams.delete('filter');if(q)u.searchParams.set('query',q);else u.searchParams.delete('query');history.replaceState(null,'',u);
+ $('numberShown').textContent=num(rows.length)+' of '+num(total)+' '+type;
+ const u=new URL(location.href);u.searchParams.set('n',n);u.searchParams.set('max',limit);if(grouped)u.searchParams.delete('complements');else u.searchParams.set('complements','all');if(filter!=='all')u.searchParams.set('filter',filter);else u.searchParams.delete('filter');if(q)u.searchParams.set('query',q);else u.searchParams.delete('query');history.replaceState(null,'',u);
 }
 function download(){
  const lines=[['graph_order','graph6','status','lower_bound','upper_bound','witness_host_graph6','witness_vertices','host_order_limit']];
  for(const r of rows)lines.push([r.n,r.graph6,r.kind,r.lower,r.upper,r.witness?.host,r.witness?.vertices.join(' '),get('hostLimit')]);
  const url=URL.createObjectURL(new Blob([lines.map(l=>l.map(csvEscape).join(',')).join('\n')+'\n'],{type:'text/csv;charset=utf-8'}));
- const a=element('a');a.href=url;a.download='eppa-numbers-n'+get('graphOrder')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const a=element('a');a.href=url;a.download='eppa-numbers-n'+get('graphOrder')+($('groupComplements').checked?'-complement-classes':'')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 try{
  const r=await fetch('eppa-numbers-data.json',{cache:'no-cache'});if(!r.ok)throw Error('Reverse index unavailable.');
@@ -84,7 +88,8 @@ try{
  options($('hostLimit'),Array.from({length:max},(_,i)=>[i+1,String(i+1)+(i+1===completePrefix?' (complete interval end)':published.has(i+1)?'':' (unpublished)')]),limit);
  if(Array.from($('numberFilter').options).some(o=>o.value===params.get('filter')))$('numberFilter').value=params.get('filter');
  $('graphQuery').value=params.get('query')??'';
- for(const id of ['graphOrder','hostLimit','numberFilter','graphQuery'])$(id).addEventListener(id==='graphQuery'?'input':'change',render);
+ $('groupComplements').checked=params.get('complements')!=='all';
+ for(const id of ['graphOrder','hostLimit','numberFilter','graphQuery','groupComplements'])$(id).addEventListener(id==='graphQuery'?'input':'change',render);
  $('useCompleteRange').onclick=()=>{$('hostLimit').value=completePrefix;render();};
  $('showUnresolved').onclick=()=>{$('numberFilter').value='unresolved';$('graphQuery').value='';render();};
  $('downloadNumbers').onclick=download;
