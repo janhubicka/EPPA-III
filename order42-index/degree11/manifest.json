@@ -1,0 +1,127 @@
+{
+  "schema": "eppa-order42-pair-index-v1",
+  "order": 42,
+  "degree": 11,
+  "complement_degree": 30,
+  "source_archive_sha256": "f0f54218fcca44ef521072c8e7173e28ecce91dfbbe632f648c0c2952dfae36e",
+  "source_degrees": [
+    {
+      "degree": 11,
+      "count": 52426,
+      "sha256": "64e65e5cb35871d9ae2a515a17d3c58add6d5c86028400a1a5fc7fea788f2bc9"
+    },
+    {
+      "degree": 30,
+      "count": 52426,
+      "sha256": "4e9cc160217e44f3b5f7988679a1d259b85b9713ae81acf802b3402c19181145"
+    }
+  ],
+  "pairs": 52426,
+  "shard_pairs": 4096,
+  "shards": [
+    {
+      "id": 0,
+      "start": 0,
+      "pairs": 4096,
+      "file": "shard0000.jsonl.gz",
+      "raw_sha256": "7b5b57f2b8ea8eb1b09bc0ff5af260d9af401b5f8222395dbca263867122fb78",
+      "packed_sha256": "201c241f4082d40eb2a8c438d736257b4b02ed2c968c775394fa6ea9fac4473a"
+    },
+    {
+      "id": 1,
+      "start": 4096,
+      "pairs": 4096,
+      "file": "shard0001.jsonl.gz",
+      "raw_sha256": "4dd708a4ddbaa59dcba36679e4e372f73b1e74a3578a67dfbcc4f50a6f42fd70",
+      "packed_sha256": "21c02b1ef6078e947a20feca440b2019032885d952ca1e28481e5b230ee953b4"
+    },
+    {
+      "id": 2,
+      "start": 8192,
+      "pairs": 4096,
+      "file": "shard0002.jsonl.gz",
+      "raw_sha256": "38677fd103e5dbbe1e4e2fc0e93b2e8d4298bc2a7ead93c98be835babe4e35e7",
+      "packed_sha256": "caee0b95ec2b6501cc2161d3f71bba036646518ff87acdd528b477e57c961c7d"
+    },
+    {
+      "id": 3,
+      "start": 12288,
+      "pairs": 4096,
+      "file": "shard0003.jsonl.gz",
+      "raw_sha256": "b0f09ce08730750d1300ad023dacf57b25a0de89193bb2a9814abce4dead71ea",
+      "packed_sha256": "f5a406e8f6e852d148c2e2967acc84aec164c509bfd56d77ff3820e21d75d957"
+    },
+    {
+      "id": 4,
+      "start": 16384,
+      "pairs": 4096,
+      "file": "shard0004.jsonl.gz",
+      "raw_sha256": "62f262dc8386286e5c74c28f8539da322f6540c72196016ac8d7b97737190122",
+      "packed_sha256": "36567dad1107acb6732d23f7142b108e68afb03e862d274a8448d169d97dc5dd"
+    },
+    {
+      "id": 5,
+      "start": 20480,
+      "pairs": 4096,
+      "file": "shard0005.jsonl.gz",
+      "raw_sha256": "eb7bb575f5564515dffb9f237d0002e4190158c55e9ce8068f23a077072e64a8",
+      "packed_sha256": "da85369778b7794a42f6e6a7eabf44bcb4010d1ce93946163475229cf9e6d39e"
+    },
+    {
+      "id": 6,
+      "start": 24576,
+      "pairs": 4096,
+      "file": "shard0006.jsonl.gz",
+      "raw_sha256": "f0a0a99dc50571a48b305e5edce5a20ba5d7b1d36f077fd5c94e216d580127e8",
+      "packed_sha256": "595ec04ad7f1a1cc4731fb1a3b198544ae752143fba94a2e83a4d631c5a07806"
+    },
+    {
+      "id": 7,
+      "start": 28672,
+      "pairs": 4096,
+      "file": "shard0007.jsonl.gz",
+      "raw_sha256": "a5c09f9e7f3dbe454cdc3ac866844834e7b63d624f3d1fa40b1f6c9fe421b23b",
+      "packed_sha256": "4162eace5f572a0e28c64206f64249b4cfeb7d12fd79d65050ca417df9101e92"
+    },
+    {
+      "id": 8,
+      "start": 32768,
+      "pairs": 4096,
+      "file": "shard0008.jsonl.gz",
+      "raw_sha256": "e57bc8119e4d6c17474d0cfa372beb0618c0d2c5673428320ea2fd6e2d3f2c4f",
+      "packed_sha256": "9b44702f56a553ee2e1e537ce2e95c983e8b90edd77687198ea9d748c7e3976a"
+    },
+    {
+      "id": 9,
+      "start": 36864,
+      "pairs": 4096,
+      "file": "shard0009.jsonl.gz",
+      "raw_sha256": "770fb4309ec3a5eb77e64ecd9f6f77dfc4532a06d7eddf2916096966d12519b5",
+      "packed_sha256": "a198a5f010bd096a4798c58ac507d1691fbb0d8ba75dcda89758481dbf71991e"
+    },
+    {
+      "id": 10,
+      "start": 40960,
+      "pairs": 4096,
+      "file": "shard0010.jsonl.gz",
+      "raw_sha256": "82d503cd53ae811a6e309d532772276b5f24024487ced1e10e1d03b331b26960",
+      "packed_sha256": "476875a71cdc9b1b6f0f7db9f5ee8514f10a4747aaa1d789df9b32a01a86c0f8"
+    },
+    {
+      "id": 11,
+      "start": 45056,
+      "pairs": 4096,
+      "file": "shard0011.jsonl.gz",
+      "raw_sha256": "aac34b66859c2046236f2584761268efb4d3c9212741ebe97fdb3bfd837645f9",
+      "packed_sha256": "a3446d1449566514e757ab9988d941e97ae7287fd0ed7c4f37774fcd9da953da"
+    },
+    {
+      "id": 12,
+      "start": 49152,
+      "pairs": 3274,
+      "file": "shard0012.jsonl.gz",
+      "raw_sha256": "5ad14ee99af4abc68e8799c3003081ea5bd13469dd240533846332bcba4c96e1",
+      "packed_sha256": "187882e12daaa45992a7b933260d517337aa04fa131fe2cb66e24bb7df84cf90"
+    }
+  ]
+}
