@@ -1,5 +1,7 @@
 # Primitive block quotients of degrees 21 through 35
 
+**Update:** The degree-28 exception has now been eliminated, and the exclusion extended through degree 39. See [the symplectic frame argument](eppa-seven-symplectic28.md). The earlier partial result is retained below.
+
 This continues the [natural and small quotient exclusions](eppa-seven-natural-quotients.md)
 for F~a??, FJY??, F~z_?, and F~r??. Throughout, H is a minimum
 EPPA witness of order less than 224 and the chosen partition is
