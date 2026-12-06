@@ -142,3 +142,20 @@ assert.deepEqual(outputs,[
  ['F~r??',0,1,[1,1,1,25,66,144,0,0]],['F~r??',1,0,[1,1,1,28,336,168,0,0]]
 ]);
 console.log('135-point action checks',outputs);
+
+// Additional small primitive quotients through degree 20.
+const AS=['["Alt"]','["Sym"]'];
+const proj=q=>['["PSL",2,'+q+']','["PGL",2,'+q+']',...AS];
+assert.equal(rows(16).length,22);
+assert(rows(16).slice(0,20).every(s=>s.includes('Z(2)^0*')));
+assert.deepEqual(rows(16).slice(-2),AS);
+assert.deepEqual(rows(17).slice(0,5),[1,2,4,8,16].map(x=>'["Prime",'+x+']'));
+assert.deepEqual(rows(17).slice(5),['["PSL",2,16]','["PSL",2,16,[[0,2]],"L(2, 2^4):2"]','["PGammaL",2,16]',...AS]);
+assert.deepEqual(rows(18),proj(17));
+assert.deepEqual(rows(19),[1,2,3,6,9,18].map(x=>'["Prime",'+x+']').concat(AS));
+assert.deepEqual(rows(20),proj(19));
+for(let code of codes){
+ let A=graph(code),twins=combos(V,2).filter(([i,j])=>V.every(k=>k===i||k===j||A[i][k]===A[j][k]));
+ assert(twins.some(x=>twins.some(y=>x.every(i=>!y.includes(i)))));
+}
+console.log('Additional small quotient catalogue and twin conditions checked.');
