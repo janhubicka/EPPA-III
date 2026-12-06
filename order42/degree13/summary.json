@@ -46,12 +46,12 @@
     "4": {
       "id": 4,
       "source_pairs": 4096,
-      "complete_pairs": 846,
-      "stored_graphs": 1692,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 1692
+        "complete": 8192
       },
-      "complete": false
+      "complete": true
     },
     "8": {
       "id": 8,
@@ -116,10 +116,130 @@
     "14": {
       "id": 14,
       "source_pairs": 4096,
-      "complete_pairs": 236,
-      "stored_graphs": 472,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 472
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "5": {
+      "id": 5,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "6": {
+      "id": 6,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "7": {
+      "id": 7,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "16": {
+      "id": 16,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "17": {
+      "id": 17,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "18": {
+      "id": 18,
+      "source_pairs": 4096,
+      "complete_pairs": 25,
+      "stored_graphs": 50,
+      "statuses": {
+        "complete": 50
+      },
+      "complete": false
+    },
+    "15": {
+      "id": 15,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "20": {
+      "id": 20,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "21": {
+      "id": 21,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "22": {
+      "id": 22,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "23": {
+      "id": 23,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "24": {
+      "id": 24,
+      "source_pairs": 4096,
+      "complete_pairs": 234,
+      "stored_graphs": 468,
+      "statuses": {
+        "complete": 468
       },
       "complete": false
     }
