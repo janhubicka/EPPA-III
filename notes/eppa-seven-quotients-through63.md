@@ -1,5 +1,7 @@
 # Elimination of the remaining primitive block degrees through 63
 
+**Update (6 December 2026):** The remaining gap has been closed. See [the complete seven-vertex proof](eppa-seven-exact224.md): eppa(FJY??)=eppa(7)=224, computer-assisted and subject to the final independent audit of the earlier dependencies. The preceding partial bounds are retained below as historical stages.
+
 **Update:** The [primitive exclusion below 128](eppa-seven-lower128.md) now combines with this note to give 128 <= eppa(7) <= 224.
 
 This closes the residual degrees 49,60,63 in the preceding
