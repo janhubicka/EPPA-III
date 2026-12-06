@@ -1,5 +1,5 @@
-// Primitive orbital screen, orders 128--223, two hard targets.
-// node scripts/seven-primitive-128to223.mjs gps1.g gps2.g
+// Complete two-point maximal-block cover exclusion for FJY??.
+// node scripts/seven-double-covers.mjs gps1.g
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -150,7 +150,7 @@ function screen(A,B,t){
  inter[0][0]=inter[1][0]=full;
  let nodes=0,hit=null,capped=false;
  function dfs(d,used){
-  if(++nodes>2000000){capped=true;return true}if(d===7){hit=chosen.slice();return true}
+  nodes++;assert(d<7,JSON.stringify({code:t.code,chosen}));
   let cand=full^used;for(let i=0;i<d;i++)cand&=t.T[i][d]?A[chosen[i]]:B[chosen[i]];
   // Fix one representative ordered pair by orbital transitivity.
   if(d===0)cand&=1n;if(d===1)cand&=cand&-cand;
@@ -204,6 +204,8 @@ function nullbasis(E,n,maxdim=12){
  for(let v of E){while(v){let i=v.toString(2).length-1;if(R[i])v^=R[i];else{R[i]=v;break}}}
  let basis=[];
  for(let i=0;i<n;i++)if(!R[i]){let x=1n<<BigInt(i);for(let j=i+1;j<n;j++)if(R[j]&&(pop(R[j]&x)%2))x^=1n<<BigInt(j);basis.push(x)}
+ assert.equal(basis.length,n-R.filter(x=>x!==0n).length);
+ for(let x of basis)assert(E.every(v=>pop(v&x)%2===0));
  if(basis.length>maxdim)throw Error('kernel dimension '+basis.length);
  let vals=[0n];for(let b of basis)vals.push(...vals.map(x=>x^b));return {dim:basis.length,vals};
 }
@@ -272,4 +274,6 @@ for(let n=64;n<=111;n++)for(let [i,line] of rows(n).entries()){
  }
  }catch(e){fail.push([n,i+1,type,String(e)])}
 }
+assert.deepEqual({checked,tests,nodes,skip,hits,cap,fail},{"checked":197,"tests":96,"nodes":240808,"skip":{"1":145,"Alt":48,"Sym":48,"Prime":93},"hits":[],"cap":[],"fail":[]});
+assert.equal(summ.length,159);assert.equal(summ.reduce((z,x)=>z+x[5],0),314);
 console.log({checked,tests,nodes,skip,hits,cap,fail,summ});
