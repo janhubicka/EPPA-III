@@ -1,5 +1,8 @@
 # Seven-vertex EPPA numbers: a 210-point set witness
 
+**Update (6 December 2026):** The remaining orders 108–118 have now been excluded. See [the exact 119 proof](eppa-seven-exact119.md) and its standalone verifier. In particular eppa(F~r??)=119 and 119 ≤ eppa(7) ≤ 224. The earlier bounds below are retained for the historical proof stages.
+
+
 This continues the parallel [108 lower bound and 119-point witness](eppa-seven-refined-lower.md). The current global interval remains 108 ≤ eppa(7) ≤ 224; the target F~r?? remains in [108,119].
 
 The initial algebraic search left three complement pairs with no upper bound below 224: F~a??, FJY??, F~z_?. The last now has an explicit witness of order 210, independent of the census.
