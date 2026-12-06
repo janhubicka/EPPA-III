@@ -1,5 +1,7 @@
 # Large block quotients and the 50-point unitary exception
 
+**Update (6 December 2026):** The [primitive exclusion below 128](eppa-seven-lower128.md), combined with the [block quotient exclusions through degree 63](eppa-seven-quotients-through63.md), gives 128 <= eppa(7) <= 224. In fact both F~a?? and FJY?? have EPPA number at least 128. The earlier intervals below are retained as historical proof stages.
+
 Continuing the quotient analysis through degree 39 for the four
 seven-vertex targets F~a??, FJY??, F~z_?, F~r??. Assume H is a minimum
 EPPA witness of order less than 224, and use the previous transversal
