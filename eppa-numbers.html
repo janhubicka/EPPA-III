@@ -6,7 +6,7 @@
 <title>Exact EPPA numbers · EPPA III</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="style.css?v=coverage-1">
-<link rel="stylesheet" href="eppa-numbers.css?v=1">
+<link rel="stylesheet" href="eppa-numbers.css?v=2">
 </head>
 <body class="lesson-page numbers-page">
 <main class="theorem-main">
@@ -38,6 +38,13 @@
  <p id="numberCoverage" class="lesson-note" role="status"></p>
  <p id="numberGaps" class="small muted"></p>
 </section>
+<section class="panel lesson-section" id="extremalSection" hidden aria-labelledby="extremalTitle">
+ <div class="section-head"><h2 id="extremalTitle">Extremal cases</h2><span id="extremalBound" class="number-bound"></span></div>
+ <p id="extremalSummary" class="lesson-note" aria-live="polite"></p>
+ <div id="extremalProvenGroup" hidden><h3>Proven extremizers</h3><p class="small muted">These graphs attain the proven worst-case EPPA number.</p><div class="extremal-grid" id="extremalProven"></div></div>
+ <div id="extremalCandidateGroup" hidden><h3>Possible extremizers</h3><p class="small muted">An upper bound (or no known witness) is not a maximum. These are precisely the graphs not ruled out by the current numerical bounds.</p><div class="extremal-grid" id="extremalCandidates"></div></div>
+ <div id="extremalCertifiedGroup" hidden><h3 id="extremalCertifiedTitle">Largest certified individual EPPA numbers</h3><p class="small muted">Their minimum witness sizes are known exactly, even if the global maximum is not yet determined.</p><div class="extremal-grid" id="extremalCertified"></div></div>
+</section>
 <section class="panel lesson-section" id="numberResults" hidden>
  <div class="section-head"><h2>Graph-by-graph results</h2><span class="small muted" id="numberShown"></span></div>
  <div class="number-table-wrap" tabindex="0" role="region" aria-label="Graph results, scroll horizontally if needed">
@@ -53,6 +60,6 @@
  <p><a href="eppa-numbers-data.json">Verified reverse index (JSON)</a> · <a href="coverage.html">Full census coverage and reproducibility</a></p>
 </section>
 </main>
-<script type="module" src="eppa-numbers.mjs?v=1"></script>
+<script type="module" src="eppa-numbers.mjs?v=2"></script>
 </body>
 </html>

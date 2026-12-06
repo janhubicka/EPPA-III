@@ -25,3 +25,14 @@
 .number-bound{display:block;font-size:1.16rem;font-weight:700}
 #numberCoverage.all-exact{border-left:4px solid #228657}
 @media(max-width:700px){.numbers-hero{grid-template-columns:1fr;gap:.5rem}.numbers-formula{font-size:1.3rem;padding:.8rem}.number-filters,.number-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.number-table th,.number-table td{padding:.45rem}.number-table{min-width:540px}}
+
+.extremal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.65rem;margin:.7rem 0 1.2rem}
+.extremal-card{border:1px solid #d7e0e3;border-radius:9px;background:#fff;padding:.65rem;min-width:0}
+.extremal-art{display:flex;gap:.5rem;align-items:center}
+.extremal-card-label{min-width:0;display:flex;flex-direction:column;gap:.25rem}
+.extremal-card-label code{font-size:.87rem}
+.extremal-card .number-links{font-size:.86rem;margin-top:.35rem}
+#extremalProvenGroup .extremal-card{border-color:#a3d5ba;background:#f4faf6}
+#extremalCandidateGroup .extremal-card{border-color:#e5d0a1;background:#fffaf0}
+#extremalSection h3{margin-top:1.1rem}
+#extremalBound{white-space:nowrap}

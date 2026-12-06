@@ -1,5 +1,5 @@
 import {decode} from './core.mjs';
-import {MAX_SMALL,canonicalGraph6,reportFor,validateData} from './eppa-numbers-model.mjs';
+import {MAX_SMALL,canonicalGraph6,reportFor,validateData,extremalReport} from './eppa-numbers-model.mjs?v=2';
 const $=id=>document.getElementById(id),num=n=>n.toLocaleString('en-US');
 const status=$('numbersStatus'),get=id=>$(id).value;
 const svgNS='http://www.w3.org/2000/svg';
@@ -26,10 +26,35 @@ function rowNode(r,limit){
   if(limit>=r.n)actions.append(link('All witnesses',{query:r.graph6,min:r.n,max:limit}));
   links.append(actions);tr.append(g,code,number,links);return tr;
 }
+function extremalCard(r,limit){
+  const card=element('article',undefined,'extremal-card');
+  const artwork=element('div',undefined,'extremal-art');artwork.append(picture(r.graph6));
+  const label=element('div',undefined,'extremal-card-label');
+  label.append(element('code',r.graph6),element('span',r.kind==='exact'?String(r.lower):r.upper===null?'≥ '+r.lower:r.lower+'–'+r.upper,'number-bound'));
+  artwork.append(label);card.append(artwork);
+  const actions=element('div',undefined,'number-links');
+  if(r.witness){
+    actions.append(link('Open (G,H)',{host:r.witness.host,vertices:r.witness.vertices.join(',')}));
+    actions.append(link(r.kind==='exact'?'All minimum pairs':'Pairs of order '+r.witness.order,{query:r.graph6,min:r.witness.order,max:r.witness.order}));
+  }else if(limit>=r.n)actions.append(link('Search pairs',{query:r.graph6,min:r.n,max:limit}));
+  card.append(actions);return card;
+}
+function renderExtremal(report,n,limit){
+  const e=extremalReport(report);
+  const value=e.maximumExact?String(e.lower):e.upper===null?'≥ '+e.lower:e.lower+'–'+e.upper;
+  $('extremalBound').textContent='eppa('+n+') '+(e.maximumExact?'= ':'')+value;
+  $('extremalSummary').textContent=e.maximumExact?
+    'The worst-case EPPA number is exactly '+e.lower+'. '+e.proven.length+' graph types are certified to attain it.'+(e.candidates.length?' '+e.candidates.length+' further types may tie.':''):
+    'The global maximum is not yet determined. '+e.candidates.length+' graph types can still attain it according to the current bounds.';
+  for(const [group,list,rs] of [['extremalProvenGroup','extremalProven',e.proven],['extremalCandidateGroup','extremalCandidates',e.candidates],['extremalCertifiedGroup','extremalCertified',e.maximumExact?[]:e.certified]]){
+    $(group).hidden=!rs.length;$(list).replaceChildren(...rs.map(r=>extremalCard(r,limit)));
+  }
+  $('extremalCertifiedTitle').textContent='Largest certified individual EPPA number: '+e.largestCertified;
+}
 function options(select,items,defaultValue){for(const [v,label] of items){const o=element('option',label);o.value=v;select.append(o);}select.value=String(defaultValue);}
 function render(){
  const n=Number(get('graphOrder')),limit=Number(get('hostLimit')),filter=get('numberFilter');
- current=reportFor(data,n,limit);const {exact,covered,total,lower,upper,allExact,allCovered,prefix,gaps,notScanned}=current;
+ current=reportFor(data,n,limit);renderExtremal(current,n,limit);const {exact,covered,total,lower,upper,allExact,allCovered,prefix,gaps,notScanned}=current;
  $('numberTotal').textContent=num(total);$('numberExact').textContent=num(exact)+' / '+num(total);$('numberCovered').textContent=num(covered)+' / '+num(total);
  $('numberWorst').textContent=allExact?String(upper):upper===null?'≥ '+lower:lower===upper?'= '+upper:lower+'–'+upper;
  $('numberCoverage').classList.toggle('all-exact',allExact);
@@ -64,7 +89,7 @@ try{
  $('showUnresolved').onclick=()=>{$('numberFilter').value='unresolved';$('graphQuery').value='';render();};
  $('downloadNumbers').onclick=download;
  $('numberProvenance').append('Source catalogue snapshot: ',element('code',data.sourcePagesCommit),'. '+data.scannedOrders.length+' host orders processed; '+num(data.scannedOrders.reduce((s,x)=>s+x.hosts,0))+' host records indexed.');
- $('numberControls').hidden=$('numberResults').hidden=false;
+ $('numberControls').hidden=$('numberResults').hidden=$('extremalSection').hidden=false;
  status.textContent='Published ordinary census complete through host order '+completePrefix+'.';
  render();
 }catch(e){status.textContent='Cannot load EPPA number results: '+e.message;}
