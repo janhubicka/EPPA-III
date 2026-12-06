@@ -1,0 +1,36 @@
+name: Read-only six-vertex witness search in saved order-42 records
+on:
+  push:
+    branches: [research/eppa-six-vertex-witnesses]
+    paths: ['scripts/scan-order42-six.mjs']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-order42-census
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: b19f90baa170c77832b99f29bcba5c5684d09dba
+          path: checkpoint
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pin immutable source and search only saved positive witnesses
+        run: |
+          set -euo pipefail
+          test "$(git -C checkpoint rev-parse HEAD)" = b19f90baa170c77832b99f29bcba5c5684d09dba
+          node scripts/scan-order42-six.mjs checkpoint/order42 reverse42-result.json 300
+          cat reverse42-result.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reverse42-result
+          path: reverse42-result.json
+          retention-days: 14
