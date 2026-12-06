@@ -1,5 +1,7 @@
 # A new lower bound: eppa(7) >= 128
 
+**Update (6 December 2026):** The remaining gap has been closed. See [the complete seven-vertex proof](eppa-seven-exact224.md): eppa(FJY??)=eppa(7)=224, computer-assisted and subject to the final independent audit of the earlier dependencies. The preceding partial bounds are retained below as historical stages.
+
 **Theorem (computer-assisted).** Each of the graphs F~a?? and FJY??
 has EPPA number at least 128. Consequently
 
