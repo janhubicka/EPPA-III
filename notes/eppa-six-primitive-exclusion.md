@@ -1,5 +1,7 @@
 # Three exact six-vertex EPPA numbers and exclusion of primitive smaller witnesses
 
+**Further reductions:** [imprimitive block analysis](eppa-six-imprimitive-reduction.md) excludes all maximal blocks of size two and several larger prime block cases.
+
 ## Three new exact values
 
 The 40-point orbital graph of primitive group (40,3) from GAP PrimGrp
