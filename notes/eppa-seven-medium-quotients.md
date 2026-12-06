@@ -343,9 +343,11 @@ transporter enumerations, the explicit clique and fixed-point
 checks, and the simple-quotient order filter.
 
 The constituent computations were performed in exact integer
-and permutation arithmetic. The consolidated script is written
-for independent reproduction; it has not yet been run as a
-standalone Node command in the editing environment.
+and permutation arithmetic. Subsequently all computational assertions
+in the committed script were rerun together in a JavaScript runtime
+against the pinned catalogue content, and passed. This rerun omitted
+only the Node-specific file-reading and SHA-256 wrapper. The standalone
+Node invocation remains available for independent reproduction.
 
 The next remaining primitive block degrees are 28 and at least
 36, with at most seven or six vertices per block respectively.
