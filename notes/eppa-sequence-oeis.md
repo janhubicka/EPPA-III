@@ -1,16 +1,16 @@
-# The EPPA-number sequence and an eight-vertex lower bound
+# The EPPA-number sequence: seven exact positive-index terms
 
-**Update (6 December 2026):** The seventh positive-index term is now bounded by 128 <= eppa(7) <= 224; see [the new lower-bound proof](eppa-seven-lower128.md). It is still not an exact data term.
+**Update (6 December 2026):** The [complete seven-vertex lower-bound proof](eppa-seven-exact224.md) closes the gap: eppa(7)=224, attained by FJY??. The theorem is computer-assisted and the earlier structural reductions and six-vertex input should receive a final independent audit before publication or OEIS submission.
 
 The extremal EPPA-number sequence (including the empty graph) currently begins
 
-    0, 1, 2, 4, 9, 27, 64, ...
+    0, 1, 2, 4, 9, 27, 64, 224, ...
 
-The previously recorded results give 128 <= eppa(7) <= 224, with
-eppa(F~r??)=119. The new calculation gives eppa(8) >= 202, conditional
-on the preceding exact small-order results.
+The former 119-point example is not extremal. The new extremal result also gives eppa(8) >= 281: adjoin a universal vertex to FJY??. In a minimum (hence regular) witness, its neighborhood contains a witness for FJY??, so the degree is at least 224. The nonneighbors of the formerly isolated vertex, excluding that vertex itself, contain a witness for EJY?, of order at least 56. Hence the host order is at least 1+224+56=281. This lower bound uses the exact six- and seven-vertex inputs.
 
-## Exact certificate for the eight-vertex lower bound
+The earlier certificate below still applies to its particular eight-vertex graph, but no longer gives the strongest general bound.
+
+## Historical certificate for the lower bound 202
 
 Let G have graph6 code G~r?F{. This is F~r?? with a universal vertex
 7 adjoined. Let H be an EPPA witness. For t subset of [8], let x_t
@@ -48,7 +48,7 @@ by exact integer arithmetic, with no numerical optimization
 dependency. The new inequality is a lower bound, not an exact
 eighth term.
 
-## Seven-vertex search
+## Historical exploratory seven-vertex search
 
 An exploratory search over explicit permutation generators in the
 pinned GAP PrimGrp gps1.g and gps2.g files (upstream revision
@@ -73,14 +73,11 @@ number of vertices in a finite simple graph H containing G as an
 induced subgraph such that every isomorphism between induced
 subgraphs of G extends to an automorphism of H.
 
-Data (offset 0,1): 0, 1, 2, 4, 9, 27, 64
+Data (offset 0,2): 0, 1, 2, 4, 9, 27, 64, 224
 
 Comments: The quantity is denoted eppa(n). Complementation
 preserves the EPPA number of an individual graph. With the empty
-graph allowed as a witness, a(0)=0. Known bounds from the current
-research notes are 128 <= a(7) <= 224 and a(8) >= 202; neither
-bound is an additional exact data term. The small-order
-computer-assisted results should be audited before submission.
+graph allowed as a witness, a(0)=0. The seventh positive-index term is 224, attained by a diamond, a disjoint edge and an isolated vertex. The proof is computer-assisted (see eppa-seven-exact224.md). We have a(8) >= 281, not an exact data term. For odd n>=3, a(n) <= n*2^(n-2) by the parity-restricted valuation construction. The small-order computer-assisted results and proof dependencies should be audited before submission.
 
 Reference: D. Bradley-Williams, P. J. Cameron, J. Hubicka,
 and M. Konecny, EPPA numbers of graphs, Journal of Combinatorial
@@ -89,7 +86,6 @@ DOI: 10.1016/j.jctb.2024.09.003.
 
 Keywords: nonn, more.
 
-Searches of web-indexed OEIS content did not reveal an entry
-with this definition. The direct OEIS sequence search was
+Searches of web-indexed OEIS content for this definition and the exact prefix 1,2,4,9,27,64,224 did not reveal a matching entry. The direct OEIS sequence search was
 inaccessible, so absence of a duplicate has not been certified.
 No submission has been made.
