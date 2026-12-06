@@ -1,0 +1,57 @@
+name: Publish tested EPPA number extremal cases
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/eppa-extremal-request.json']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pin existing verified catalogue and stage only presentation and bound logic
+        run: |
+          set -euo pipefail
+          SOURCE=$(python -c 'import json;print(json.load(open("eppa-tester/eppa-extremal-request.json"))["source"])')
+          test "$SOURCE" = "$(git ls-remote --heads origin refs/heads/gh-pages | cut -f1)"
+          git fetch --depth=1 --filter=blob:none origin "$SOURCE"
+          git worktree add --detach site "$SOURCE"
+          echo "SOURCE=$SOURCE" >> "$GITHUB_ENV"
+          for f in eppa-numbers.html eppa-numbers.css eppa-numbers.mjs eppa-numbers-model.mjs; do cp "webapp/$f" "site/$f"; done
+          node webapp/test-eppa-numbers.mjs
+          node webapp/test-eppa-extremal.mjs site/eppa-numbers-data.json
+          node webapp/test-search-url.mjs
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+      - name: Verify extremizers, unresolved candidates, actual pair URLs and mobile layout
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-extremal-http.log 2>&1 &
+          node webapp/eppa-numbers-browser-test.mjs site
+          node webapp/eppa-numbers-extremal-browser-test.mjs
+      - name: Publish only tested extremal explorer files and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git -C site add -A
+          python - <<'PY'
+          import subprocess
+          files=set(subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1])
+          assert files=={'eppa-numbers.html','eppa-numbers.css','eppa-numbers.mjs','eppa-numbers-model.mjs'},files
+          PY
+          test "$SOURCE" = "$(git ls-remote --heads origin refs/heads/gh-pages | cut -f1)"
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Display coverage-certified extremal EPPA graphs and direct minimum-pair links"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main

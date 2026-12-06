@@ -1,0 +1,14 @@
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {reportFor,validateData,extremalReport} from './eppa-numbers-model.mjs';
+const d=validateData(JSON.parse(await fs.readFile(process.argv[2],'utf8')));
+let e=extremalReport(reportFor(d,5,39));
+assert(e.maximumExact);assert.equal(e.lower,27);assert.equal(e.proven.length,2);assert.equal(e.candidates.length,0);
+e=extremalReport(reportFor(d,5,26));assert(!e.maximumExact);assert.equal(e.lower,27);assert.equal(e.candidates.length,2);
+e=extremalReport(reportFor(d,6,47));
+assert(!e.maximumExact);assert.equal(e.lower,40);assert.equal(e.candidates.length,14);assert.equal(e.candidates.filter(x=>x.upper===45).length,4);assert.equal(e.largestCertified,36);assert.equal(e.certified.length,8);
+let fixture=extremalReport({lower:10,upper:10,rows:[{kind:'exact',lower:10,upper:10},{kind:'upper',lower:9,upper:10},{kind:'exact',lower:7,upper:7}]});
+assert(fixture.maximumExact);assert.equal(fixture.proven.length,1);assert.equal(fixture.candidates.length,1);
+fixture=extremalReport({lower:10,upper:null,rows:[{kind:'exact',lower:10,upper:10},{kind:'upper',lower:8,upper:9},{kind:'unresolved',lower:8,upper:null}]});
+assert(!fixture.maximumExact);assert.equal(fixture.candidates.length,2);
+console.log('EXTREMAL_BOUNDS_VERIFIED');

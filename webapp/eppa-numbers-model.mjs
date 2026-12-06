@@ -90,7 +90,7 @@ export function reportFor(data,n,limit){
   const exact=rows.filter(x=>x.kind==='exact').length,covered=rows.filter(x=>x.witness).length;
   const lower=Math.max(...rows.map(x=>x.lower));
   const upper=covered===rows.length?Math.max(...rows.map(x=>x.upper)):null;
-  return {rows,exact,covered,total:rows.length,lower,upper,allExact:exact===rows.length,allCovered:covered===rows.length,...coverage(data,n,limit)};
+  return {...coverage(data,n,limit),rows,exact,covered,total:rows.length,lower,upper,allExact:exact===rows.length,allCovered:covered===rows.length};
 }
 export function validateData(d){
   if(d.schema!=='eppa-numbers-v1'||d.maxGraphOrder!==MAX_SMALL||!Array.isArray(d.graphs)||!Array.isArray(d.scannedOrders)||!Array.isArray(d.publishedOrders))throw Error('Unsupported EPPA-number data');
@@ -102,4 +102,17 @@ export function validateData(d){
     for(const r of rows)if(r.witness&&(!d.scannedOrders.some(o=>o.order===r.witness.order)||r.witness.order<n||typeof r.witness.host!=='string'||r.witness.vertices.length!==n))throw Error('Invalid witness certificate');
   }
   return d;
+}
+
+// Bounds on the maximum of a finite list of EPPA numbers. An unresolved
+// graph can be extremal only if its upper bound has not fallen below the
+// largest certified lower bound. Never rank it by an upper bound alone.
+export function extremalReport(report){
+  const {rows,lower,upper}=report;
+  const maximumExact=upper!==null&&lower===upper;
+  const proven=maximumExact?rows.filter(r=>r.lower===lower&&r.upper===lower):[];
+  const candidates=rows.filter(r=>!proven.includes(r)&&(r.upper===null||r.upper>=lower));
+  const largestCertified=rows.reduce((m,r)=>r.kind==='exact'?Math.max(m,r.lower):m,0);
+  const certified=rows.filter(r=>r.kind==='exact'&&r.lower===largestCertified);
+  return {lower,upper,maximumExact,proven,candidates,largestCertified,certified};
 }
