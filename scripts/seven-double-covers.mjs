@@ -181,7 +181,7 @@ function pointstab(n,G){
 function field(q){
  let p=q%2===0?2:q%3===0?3:q%5===0?5:0;
  if(!p||p===q||id(q-2).every(i=>q%(i+2)))return {add:(a,b)=>(a+b)%q,mul:(a,b)=>a*b%q,neg:a=>(q-a)%q,bas:[1],p:q};
- const d=Math.round(Math.log(q)/Math.log(p)),poly={64:[1,1,0,0,0,0],81:[2,1,0,0],49:[1,0],32:[1,0,1,0,0],27:[1,2,0],16:[1,1,0,0],8:[1,1,0],4:[1,1]}[q];
+ const d=Math.round(Math.log(q)/Math.log(p)),poly={9:[1,0],64:[1,1,0,0,0,0],81:[2,1,0,0],49:[1,0],32:[1,0,1,0,0],27:[1,2,0],16:[1,1,0,0],8:[1,1,0],4:[1,1]}[q];
  assert(poly&&poly.length===d,'field '+q);
  const dig=a=>id(d).map(i=>Math.floor(a/p**i)%p),enc=a=>a.reduce((z,x,i)=>z+x*p**i,0);
  const add=(a,b)=>enc(dig(a).map((x,i)=>(x+dig(b)[i])%p)),neg=a=>enc(dig(a).map(x=>(p-x)%p));
@@ -242,7 +242,7 @@ function doubleLifts(n,G,L,D,kind){
 }
 let t=ts[1];assert.equal(t.T[0][1],1);
 let checked=0,tests=0,nodes=0,fail=[],hits=[],cap=[],skip={},summ=[],seen=new Set();
-for(let n=64;n<=74;n++)for(let [i,line] of rows(n).entries()){
+for(let n=64;n<=111;n++)for(let [i,line] of rows(n).entries()){
  let type=line.startsWith('["')?JSON.parse(line)[0]:line.match(/^\[\d+,\d+,\d+,"([^"]+)"/)?.[1];
  if(['Alt','Sym','Prime'].includes(type)){skip[type]=(skip[type]||0)+1;continue}
  if(type==='1'&&n!==64){skip[type]=(skip[type]||0)+1;continue}
