@@ -1,6 +1,7 @@
 \documentclass[11pt]{article}
 \usepackage{amsmath,amssymb,amsthm,booktabs,array}
 \usepackage[margin=1in]{geometry}
+\usepackage{tikz}
 \usepackage[colorlinks=true,allcolors=blue]{hyperref}
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
@@ -14,11 +15,19 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-We prove the upper bound $\eppa(6)\leq64$ by an elementary quadratic-space construction and give a computer-assisted proof of the matching lower bound. Rather than enumerate all vertex-transitive graphs of orders up to 63, we reduce to primitive permutation groups, to invariant lifts over maximal blocks, and to a short list of exceptional faithful actions. A general pointwise-block-stabiliser lemma removes most of the apparently difficult imprimitive cases. The finite checks are reproducible from a pinned permutation group catalogue and the existing complete EPPA catalogue through order 39.
+We determine the EPPA number of six-vertex graphs: $\eppa(6)=64$. The upper bound follows from an elementary quadratic-space construction; the matching lower bound is computer-assisted. Together with the complete catalogue for smaller graphs, this gives $\eppa(3)=4$, $\eppa(4)=9$, $\eppa(5)=27$, and $\eppa(6)=64$. We illustrate extremal graphs and their minimum witnesses. Rather than enumerate all vertex-transitive graphs of orders up to 63, we reduce to primitive permutation groups, to invariant lifts over maximal blocks, and to a short list of exceptional faithful actions. A general pointwise-block-stabiliser lemma removes most of the apparently difficult imprimitive cases. The finite checks are reproducible from a pinned permutation group catalogue and the existing complete EPPA catalogue through order 39.
 \end{abstract}
 
 \section{Statement and upper bound}
 For a graph $G$, write $\eppa(G)$ for the least order of a finite graph $H$ containing $G$ as an induced subgraph such that every isomorphism between induced subgraphs of $G$ extends to an automorphism of $H$. Put $\eppa(n)=\max_{|G|=n}\eppa(G)$. Complementation preserves this number.
+
+The complete reverse catalogue for host orders through 27 gives
+\[
+\eppa(1)=1,\quad \eppa(2)=2,\quad \eppa(3)=4,\quad
+\eppa(4)=9,\quad \eppa(5)=27.
+\]
+At orders three, four and five respectively the unique extremal types up to complementation are an edge and an isolated vertex, a two-edge path and an isolated vertex, and a diamond and an isolated vertex (the last is drawn in the complementary orientation). Figure~\ref{fig:small-extremal} shows these graphs and explicit minimum witnesses, together with the six-vertex extremal example. The exact small-order certificates are recorded in the complete catalogue's reverse index at the immutable revision
+\href{https://github.com/janhubicka/EPPA-III/blob/9408419ee5c2d319fbdeee1a79236af063c9d960/eppa-numbers-data.json}{\texttt{9408419ee5c2...}}. The scan covers every host order through 27 and every graph class on at most five vertices. Every minimum witness is vertex-transitive, since restriction to the orbit of the selected vertices preserves all extensions. Thus these catalogue minima are global minima.
 
 \begin{theorem}\label{thm:main}
 $\eppa(6)=64$. In particular the graph $G_*$ obtained from $K_{2,3}$ by adding an edge inside its three-element part and adjoining an isolated vertex has EPPA number 64. The following other six-vertex graph6 classes, up to complementation, have the stated exact numbers:
@@ -53,6 +62,313 @@ For $G_*$ the construction can be made explicit. Use $V=\F_2^6$,
 Q(x)=x_0x_1+x_2x_3+x_4x_5,
 \]
 and the points $(0,1,12,52,28,8)$, with integers encoding coordinates from low to high bits. The induced graph has graph6 code \texttt{E\textasciicircum{}o?}. All 788 nonempty partial isomorphisms were independently checked by exact coloured graph isomorphism. (The empty map is trivial.)
+
+\begin{figure}[p]
+\centering
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{c@{\quad}c@{\quad}c}
+$n$ & Extremal graph $G$ & A minimum witness $H$\\[3pt]
+$3$ & \begin{tikzpicture}[baseline=(current bounding box.center)]
+\coordinate (v0) at (0.000,0.850);
+\coordinate (v1) at (-0.736,-0.425);
+\coordinate (v2) at (0.736,-0.425);
+\draw[blue!65!black,line width=.85pt] (v1) -- (v2);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v0) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v1) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v2) circle (1.8pt);
+\end{tikzpicture} & \begin{tikzpicture}[baseline=(current bounding box.center)]
+\coordinate (v0) at (0.000,1.730);
+\coordinate (v1) at (-1.730,0.000);
+\coordinate (v2) at (-0.000,-1.730);
+\coordinate (v3) at (1.730,-0.000);
+\draw[black!33,line width=.28pt] (v0) -- (v2);
+\draw[blue!65!black,line width=.85pt] (v1) -- (v3);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v0) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v1) circle (1.8pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v2) circle (1.0pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v3) circle (1.8pt);
+\end{tikzpicture}\\[-1pt]
+ & \code{B_} & $|H|=4$\\[6pt]
+$4$ & \begin{tikzpicture}[baseline=(current bounding box.center)]
+\coordinate (v0) at (0.000,0.850);
+\coordinate (v1) at (-0.850,0.000);
+\coordinate (v2) at (-0.000,-0.850);
+\coordinate (v3) at (0.850,-0.000);
+\draw[blue!65!black,line width=.85pt] (v0) -- (v2) (v0) -- (v3);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v0) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v1) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v2) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v3) circle (1.8pt);
+\end{tikzpicture} & \begin{tikzpicture}[baseline=(current bounding box.center)]
+\coordinate (v0) at (0.000,1.730);
+\coordinate (v1) at (-1.112,1.325);
+\coordinate (v2) at (-1.704,0.300);
+\coordinate (v3) at (-1.498,-0.865);
+\coordinate (v4) at (-0.592,-1.626);
+\coordinate (v5) at (0.592,-1.626);
+\coordinate (v6) at (1.498,-0.865);
+\coordinate (v7) at (1.704,0.300);
+\coordinate (v8) at (1.112,1.325);
+\draw[black!33,line width=.28pt] (v0) -- (v3) (v1) -- (v3) (v0) -- (v4) (v2) -- (v4) (v1) -- (v5) (v2) -- (v5) (v1) -- (v6) (v2) -- (v6) (v3) -- (v6) (v4) -- (v6) (v0) -- (v7) (v2) -- (v7) (v3) -- (v7) (v0) -- (v8) (v1) -- (v8) (v4) -- (v8);
+\draw[blue!65!black,line width=.85pt] (v5) -- (v7) (v5) -- (v8);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v0) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v1) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v2) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v3) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v4) circle (1.0pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v5) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v6) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v7) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v8) circle (1.8pt);
+\end{tikzpicture}\\[-1pt]
+ & \code{Co} & $|H|=9$\\[6pt]
+$5$ & \begin{tikzpicture}[baseline=(current bounding box.center)]
+\coordinate (v0) at (0.000,0.850);
+\coordinate (v1) at (-0.808,0.263);
+\coordinate (v2) at (-0.500,-0.688);
+\coordinate (v3) at (0.500,-0.688);
+\coordinate (v4) at (0.808,0.263);
+\draw[blue!65!black,line width=.85pt] (v0) -- (v1) (v0) -- (v2) (v1) -- (v2) (v0) -- (v3) (v0) -- (v4);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v0) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v1) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v2) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v3) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v4) circle (1.8pt);
+\end{tikzpicture} & \begin{tikzpicture}[baseline=(current bounding box.center)]
+\coordinate (v0) at (0.000,1.730);
+\coordinate (v1) at (-0.399,1.683);
+\coordinate (v2) at (-0.776,1.546);
+\coordinate (v3) at (-1.112,1.325);
+\coordinate (v4) at (-1.388,1.033);
+\coordinate (v5) at (-1.589,0.685);
+\coordinate (v6) at (-1.704,0.300);
+\coordinate (v7) at (-1.727,-0.101);
+\coordinate (v8) at (-1.657,-0.496);
+\coordinate (v9) at (-1.498,-0.865);
+\coordinate (v10) at (-1.258,-1.187);
+\coordinate (v11) at (-0.951,-1.445);
+\coordinate (v12) at (-0.592,-1.626);
+\coordinate (v13) at (-0.201,-1.718);
+\coordinate (v14) at (0.201,-1.718);
+\coordinate (v15) at (0.592,-1.626);
+\coordinate (v16) at (0.951,-1.445);
+\coordinate (v17) at (1.258,-1.187);
+\coordinate (v18) at (1.498,-0.865);
+\coordinate (v19) at (1.657,-0.496);
+\coordinate (v20) at (1.727,-0.101);
+\coordinate (v21) at (1.704,0.300);
+\coordinate (v22) at (1.589,0.685);
+\coordinate (v23) at (1.388,1.033);
+\coordinate (v24) at (1.112,1.325);
+\coordinate (v25) at (0.776,1.546);
+\coordinate (v26) at (0.399,1.683);
+\draw[black!33,line width=.28pt] (v0) -- (v1) (v0) -- (v2) (v1) -- (v2) (v0) -- (v3) (v0) -- (v4) (v3) -- (v4) (v0) -- (v5) (v0) -- (v6) (v5) -- (v6) (v0) -- (v7) (v0) -- (v8) (v7) -- (v8) (v0) -- (v9) (v0) -- (v10) (v9) -- (v10) (v1) -- (v11) (v3) -- (v11) (v5) -- (v11) (v7) -- (v11) (v9) -- (v11) (v1) -- (v12) (v3) -- (v12) (v5) -- (v12) (v8) -- (v12) (v10) -- (v12) (v1) -- (v13) (v3) -- (v13) (v6) -- (v13) (v7) -- (v13) (v10) -- (v13) (v1) -- (v14) (v3) -- (v14) (v6) -- (v14) (v8) -- (v14) (v9) -- (v14) (v1) -- (v15) (v4) -- (v15) (v5) -- (v15) (v10) -- (v15) (v14) -- (v15);
+\draw[black!33,line width=.28pt] (v1) -- (v16) (v4) -- (v16) (v5) -- (v16) (v8) -- (v16) (v9) -- (v16) (v13) -- (v16) (v1) -- (v17) (v4) -- (v17) (v6) -- (v17) (v7) -- (v17) (v9) -- (v17) (v12) -- (v17) (v1) -- (v18) (v4) -- (v18) (v6) -- (v18) (v8) -- (v18) (v10) -- (v18) (v11) -- (v18) (v2) -- (v19) (v3) -- (v19) (v5) -- (v19) (v7) -- (v19) (v10) -- (v19) (v14) -- (v19) (v16) -- (v19) (v17) -- (v19) (v18) -- (v19) (v2) -- (v20) (v3) -- (v20) (v5) -- (v20) (v8) -- (v20) (v9) -- (v20) (v13) -- (v20) (v15) -- (v20) (v17) -- (v20) (v18) -- (v20) (v2) -- (v21) (v3) -- (v21) (v6) -- (v21) (v9) -- (v21);
+\draw[black!33,line width=.28pt] (v12) -- (v21) (v16) -- (v21) (v18) -- (v21) (v2) -- (v22) (v3) -- (v22) (v6) -- (v22) (v8) -- (v22) (v10) -- (v22) (v11) -- (v22) (v15) -- (v22) (v16) -- (v22) (v17) -- (v22) (v2) -- (v23) (v4) -- (v23) (v5) -- (v23) (v9) -- (v23) (v12) -- (v23) (v13) -- (v23) (v14) -- (v23) (v18) -- (v23) (v22) -- (v23) (v2) -- (v24) (v4) -- (v24) (v5) -- (v24) (v8) -- (v24) (v10) -- (v24) (v11) -- (v24) (v13) -- (v24) (v14) -- (v24) (v17) -- (v24) (v21) -- (v24) (v2) -- (v25) (v4) -- (v25) (v6) -- (v25) (v10) -- (v25) (v11) -- (v25) (v12) -- (v25) (v14) -- (v25) (v16) -- (v25) (v20) -- (v25);
+\draw[black!33,line width=.28pt] (v2) -- (v26) (v4) -- (v26) (v6) -- (v26) (v8) -- (v26) (v9) -- (v26) (v11) -- (v26) (v12) -- (v26) (v13) -- (v26) (v15) -- (v26) (v19) -- (v26);
+\draw[blue!65!black,line width=.85pt] (v7) -- (v15) (v7) -- (v21) (v15) -- (v21) (v7) -- (v23) (v7) -- (v25);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v0) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v1) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v2) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v3) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v4) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v5) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v6) circle (1.0pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v7) circle (1.8pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v8) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v9) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v10) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v11) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v12) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v13) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v14) circle (1.0pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v15) circle (1.8pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v16) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v17) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v18) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v19) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v20) circle (1.0pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v21) circle (1.8pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v22) circle (1.0pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v23) circle (1.8pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v24) circle (1.0pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v25) circle (1.8pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v26) circle (1.0pt);
+\end{tikzpicture}\\[-1pt]
+ & \code{D{_} & $|H|=27$\\[6pt]
+$6$ & \begin{tikzpicture}[baseline=(current bounding box.center)]
+\coordinate (v0) at (0.000,0.850);
+\coordinate (v1) at (-0.736,0.425);
+\coordinate (v2) at (-0.736,-0.425);
+\coordinate (v3) at (-0.000,-0.850);
+\coordinate (v4) at (0.736,-0.425);
+\coordinate (v5) at (0.736,0.425);
+\draw[blue!65!black,line width=.85pt] (v0) -- (v2) (v1) -- (v2) (v0) -- (v3) (v1) -- (v3) (v2) -- (v3) (v0) -- (v4) (v1) -- (v4);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v0) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v1) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v2) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v3) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v4) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v5) circle (1.8pt);
+\end{tikzpicture} & \begin{tikzpicture}[baseline=(current bounding box.center)]
+\coordinate (v0) at (-1.715,-1.715);
+\coordinate (v1) at (-1.225,-1.715);
+\coordinate (v2) at (-0.735,-1.715);
+\coordinate (v3) at (-0.245,-1.715);
+\coordinate (v4) at (0.245,-1.715);
+\coordinate (v5) at (0.735,-1.715);
+\coordinate (v6) at (1.225,-1.715);
+\coordinate (v7) at (1.715,-1.715);
+\coordinate (v8) at (-1.715,-1.225);
+\coordinate (v9) at (-1.225,-1.225);
+\coordinate (v10) at (-0.735,-1.225);
+\coordinate (v11) at (-0.245,-1.225);
+\coordinate (v12) at (0.245,-1.225);
+\coordinate (v13) at (0.735,-1.225);
+\coordinate (v14) at (1.225,-1.225);
+\coordinate (v15) at (1.715,-1.225);
+\coordinate (v16) at (-1.715,-0.735);
+\coordinate (v17) at (-1.225,-0.735);
+\coordinate (v18) at (-0.735,-0.735);
+\coordinate (v19) at (-0.245,-0.735);
+\coordinate (v20) at (0.245,-0.735);
+\coordinate (v21) at (0.735,-0.735);
+\coordinate (v22) at (1.225,-0.735);
+\coordinate (v23) at (1.715,-0.735);
+\coordinate (v24) at (-1.715,-0.245);
+\coordinate (v25) at (-1.225,-0.245);
+\coordinate (v26) at (-0.735,-0.245);
+\coordinate (v27) at (-0.245,-0.245);
+\coordinate (v28) at (0.245,-0.245);
+\coordinate (v29) at (0.735,-0.245);
+\coordinate (v30) at (1.225,-0.245);
+\coordinate (v31) at (1.715,-0.245);
+\coordinate (v32) at (-1.715,0.245);
+\coordinate (v33) at (-1.225,0.245);
+\coordinate (v34) at (-0.735,0.245);
+\coordinate (v35) at (-0.245,0.245);
+\coordinate (v36) at (0.245,0.245);
+\coordinate (v37) at (0.735,0.245);
+\coordinate (v38) at (1.225,0.245);
+\coordinate (v39) at (1.715,0.245);
+\coordinate (v40) at (-1.715,0.735);
+\coordinate (v41) at (-1.225,0.735);
+\coordinate (v42) at (-0.735,0.735);
+\coordinate (v43) at (-0.245,0.735);
+\coordinate (v44) at (0.245,0.735);
+\coordinate (v45) at (0.735,0.735);
+\coordinate (v46) at (1.225,0.735);
+\coordinate (v47) at (1.715,0.735);
+\coordinate (v48) at (-1.715,1.225);
+\coordinate (v49) at (-1.225,1.225);
+\coordinate (v50) at (-0.735,1.225);
+\coordinate (v51) at (-0.245,1.225);
+\coordinate (v52) at (0.245,1.225);
+\coordinate (v53) at (0.735,1.225);
+\coordinate (v54) at (1.225,1.225);
+\coordinate (v55) at (1.715,1.225);
+\coordinate (v56) at (-1.715,1.715);
+\coordinate (v57) at (-1.225,1.715);
+\coordinate (v58) at (-0.735,1.715);
+\coordinate (v59) at (-0.245,1.715);
+\coordinate (v60) at (0.245,1.715);
+\coordinate (v61) at (0.735,1.715);
+\coordinate (v62) at (1.225,1.715);
+\coordinate (v63) at (1.715,1.715);
+\draw[black!12,line width=.14pt] (v1) -- (v2) (v0) -- (v3) (v3) -- (v4) (v2) -- (v5) (v1) -- (v6) (v5) -- (v6) (v0) -- (v7) (v4) -- (v7) (v3) -- (v8) (v4) -- (v8) (v5) -- (v8) (v6) -- (v8) (v2) -- (v9) (v4) -- (v9) (v5) -- (v9) (v7) -- (v9) (v1) -- (v10) (v4) -- (v10) (v6) -- (v10) (v7) -- (v10) (v9) -- (v10) (v0) -- (v11) (v5) -- (v11) (v6) -- (v11) (v7) -- (v11) (v8) -- (v11) (v2) -- (v12) (v7) -- (v12) (v11) -- (v12) (v0) -- (v13) (v1) -- (v13) (v3) -- (v13) (v6) -- (v13) (v10) -- (v13) (v0) -- (v14) (v2) -- (v14) (v3) -- (v14) (v5) -- (v14) (v9) -- (v14) (v13) -- (v14);
+\draw[black!12,line width=.14pt] (v1) -- (v15) (v2) -- (v15) (v3) -- (v15) (v4) -- (v15) (v8) -- (v15) (v12) -- (v15) (v3) -- (v16) (v7) -- (v16) (v11) -- (v16) (v12) -- (v16) (v13) -- (v16) (v14) -- (v16) (v2) -- (v17) (v6) -- (v17) (v10) -- (v17) (v12) -- (v17) (v13) -- (v17) (v15) -- (v17) (v1) -- (v18) (v5) -- (v18) (v9) -- (v18) (v12) -- (v18) (v14) -- (v18) (v15) -- (v18) (v17) -- (v18) (v0) -- (v19) (v4) -- (v19) (v8) -- (v19) (v13) -- (v19) (v14) -- (v19) (v15) -- (v19) (v16) -- (v19) (v3) -- (v20) (v7) -- (v20) (v8) -- (v20) (v9) -- (v20) (v10) -- (v20) (v15) -- (v20) (v19) -- (v20) (v2) -- (v21);
+\draw[black!12,line width=.14pt] (v6) -- (v21) (v8) -- (v21) (v9) -- (v21) (v11) -- (v21) (v14) -- (v21) (v18) -- (v21) (v1) -- (v22) (v5) -- (v22) (v8) -- (v22) (v10) -- (v22) (v11) -- (v22) (v13) -- (v22) (v17) -- (v22) (v21) -- (v22) (v0) -- (v23) (v4) -- (v23) (v9) -- (v23) (v10) -- (v23) (v11) -- (v23) (v12) -- (v23) (v16) -- (v23) (v20) -- (v23) (v3) -- (v24) (v4) -- (v24) (v5) -- (v24) (v6) -- (v24) (v11) -- (v24) (v15) -- (v24) (v19) -- (v24) (v20) -- (v24) (v21) -- (v24) (v22) -- (v24) (v2) -- (v25) (v4) -- (v25) (v5) -- (v25) (v7) -- (v25) (v10) -- (v25) (v14) -- (v25) (v18) -- (v25) (v20) -- (v25);
+\draw[black!12,line width=.14pt] (v21) -- (v25) (v23) -- (v25) (v1) -- (v26) (v4) -- (v26) (v6) -- (v26) (v7) -- (v26) (v9) -- (v26) (v13) -- (v26) (v17) -- (v26) (v20) -- (v26) (v22) -- (v26) (v23) -- (v26) (v25) -- (v26) (v0) -- (v27) (v5) -- (v27) (v6) -- (v27) (v7) -- (v27) (v8) -- (v27) (v12) -- (v27) (v16) -- (v27) (v21) -- (v27) (v22) -- (v27) (v23) -- (v27) (v24) -- (v27) (v2) -- (v28) (v7) -- (v28) (v11) -- (v28) (v15) -- (v28) (v16) -- (v28) (v17) -- (v28) (v18) -- (v28) (v23) -- (v28) (v27) -- (v28) (v0) -- (v29) (v1) -- (v29) (v3) -- (v29) (v6) -- (v29) (v10) -- (v29) (v14) -- (v29) (v16) -- (v29);
+\draw[black!12,line width=.14pt] (v17) -- (v29) (v19) -- (v29) (v22) -- (v29) (v26) -- (v29) (v0) -- (v30) (v2) -- (v30) (v3) -- (v30) (v5) -- (v30) (v9) -- (v30) (v13) -- (v30) (v16) -- (v30) (v18) -- (v30) (v19) -- (v30) (v21) -- (v30) (v25) -- (v30) (v29) -- (v30) (v1) -- (v31) (v2) -- (v31) (v3) -- (v31) (v4) -- (v31) (v8) -- (v31) (v12) -- (v31) (v17) -- (v31) (v18) -- (v31) (v19) -- (v31) (v20) -- (v31) (v24) -- (v31) (v28) -- (v31) (v3) -- (v32) (v7) -- (v32) (v11) -- (v32) (v12) -- (v32) (v13) -- (v32) (v14) -- (v32) (v16) -- (v32) (v17) -- (v32) (v18) -- (v32) (v20) -- (v32) (v21) -- (v32) (v22) -- (v32);
+\draw[black!12,line width=.14pt] (v24) -- (v32) (v25) -- (v32) (v26) -- (v32) (v31) -- (v32) (v2) -- (v33) (v6) -- (v33) (v10) -- (v33) (v12) -- (v33) (v13) -- (v33) (v15) -- (v33) (v16) -- (v33) (v17) -- (v33) (v19) -- (v33) (v20) -- (v33) (v21) -- (v33) (v23) -- (v33) (v24) -- (v33) (v25) -- (v33) (v27) -- (v33) (v30) -- (v33) (v1) -- (v34) (v5) -- (v34) (v9) -- (v34) (v12) -- (v34) (v14) -- (v34) (v15) -- (v34) (v16) -- (v34) (v18) -- (v34) (v19) -- (v34) (v20) -- (v34) (v22) -- (v34) (v23) -- (v34) (v24) -- (v34) (v26) -- (v34) (v27) -- (v34) (v29) -- (v34) (v33) -- (v34) (v0) -- (v35) (v4) -- (v35) (v8) -- (v35);
+\draw[black!12,line width=.14pt] (v13) -- (v35) (v14) -- (v35) (v15) -- (v35) (v17) -- (v35) (v18) -- (v35) (v19) -- (v35) (v21) -- (v35) (v22) -- (v35) (v23) -- (v35) (v25) -- (v35) (v26) -- (v35) (v27) -- (v35) (v28) -- (v35) (v32) -- (v35) (v3) -- (v36) (v7) -- (v36) (v8) -- (v36) (v9) -- (v36) (v10) -- (v36) (v15) -- (v36) (v16) -- (v36) (v17) -- (v36) (v18) -- (v36) (v20) -- (v36) (v21) -- (v36) (v22) -- (v36) (v27) -- (v36) (v28) -- (v36) (v29) -- (v36) (v30) -- (v36) (v35) -- (v36) (v2) -- (v37) (v6) -- (v37) (v8) -- (v37) (v9) -- (v37) (v11) -- (v37) (v14) -- (v37) (v16) -- (v37) (v17) -- (v37) (v19) -- (v37);
+\draw[black!12,line width=.14pt] (v20) -- (v37) (v21) -- (v37) (v23) -- (v37) (v26) -- (v37) (v28) -- (v37) (v29) -- (v37) (v31) -- (v37) (v34) -- (v37) (v1) -- (v38) (v5) -- (v38) (v8) -- (v38) (v10) -- (v38) (v11) -- (v38) (v13) -- (v38) (v16) -- (v38) (v18) -- (v38) (v19) -- (v38) (v20) -- (v38) (v22) -- (v38) (v23) -- (v38) (v25) -- (v38) (v28) -- (v38) (v30) -- (v38) (v31) -- (v38) (v33) -- (v38) (v37) -- (v38) (v0) -- (v39) (v4) -- (v39) (v9) -- (v39) (v10) -- (v39) (v11) -- (v39) (v12) -- (v39) (v17) -- (v39) (v18) -- (v39) (v19) -- (v39) (v21) -- (v39) (v22) -- (v39) (v23) -- (v39) (v24) -- (v39) (v29) -- (v39);
+\draw[black!12,line width=.14pt] (v30) -- (v39) (v31) -- (v39) (v32) -- (v39) (v36) -- (v39) (v3) -- (v40) (v4) -- (v40) (v5) -- (v40) (v6) -- (v40) (v11) -- (v40) (v15) -- (v40) (v16) -- (v40) (v17) -- (v40) (v18) -- (v40) (v23) -- (v40) (v24) -- (v40) (v25) -- (v40) (v26) -- (v40) (v28) -- (v40) (v29) -- (v40) (v30) -- (v40) (v35) -- (v40) (v36) -- (v40) (v37) -- (v40) (v38) -- (v40) (v2) -- (v41) (v4) -- (v41) (v5) -- (v41) (v7) -- (v41) (v10) -- (v41) (v14) -- (v41) (v16) -- (v41) (v17) -- (v41) (v19) -- (v41) (v22) -- (v41) (v24) -- (v41) (v25) -- (v41) (v27) -- (v41) (v28) -- (v41) (v29) -- (v41) (v31) -- (v41);
+\draw[black!12,line width=.14pt] (v34) -- (v41) (v36) -- (v41) (v37) -- (v41) (v39) -- (v41) (v1) -- (v42) (v4) -- (v42) (v6) -- (v42) (v7) -- (v42) (v9) -- (v42) (v13) -- (v42) (v16) -- (v42) (v18) -- (v42) (v19) -- (v42) (v21) -- (v42) (v24) -- (v42) (v26) -- (v42) (v27) -- (v42) (v28) -- (v42) (v30) -- (v42) (v31) -- (v42) (v33) -- (v42) (v36) -- (v42) (v38) -- (v42) (v39) -- (v42) (v41) -- (v42) (v0) -- (v43) (v5) -- (v43) (v6) -- (v43) (v7) -- (v43) (v8) -- (v43) (v12) -- (v43) (v17) -- (v43) (v18) -- (v43) (v19) -- (v43) (v20) -- (v43) (v25) -- (v43) (v26) -- (v43) (v27) -- (v43) (v29) -- (v43) (v30) -- (v43);
+\draw[black!12,line width=.14pt] (v31) -- (v43) (v32) -- (v43) (v37) -- (v43) (v38) -- (v43) (v39) -- (v43) (v40) -- (v43) (v0) -- (v44) (v1) -- (v44) (v2) -- (v44) (v7) -- (v44) (v11) -- (v44) (v15) -- (v44) (v19) -- (v44) (v20) -- (v44) (v21) -- (v44) (v22) -- (v44) (v24) -- (v44) (v25) -- (v44) (v26) -- (v44) (v28) -- (v44) (v29) -- (v44) (v30) -- (v44) (v32) -- (v44) (v33) -- (v44) (v34) -- (v44) (v39) -- (v44) (v43) -- (v44) (v0) -- (v45) (v1) -- (v45) (v3) -- (v45) (v6) -- (v45) (v10) -- (v45) (v14) -- (v45) (v18) -- (v45) (v20) -- (v45) (v21) -- (v45) (v23) -- (v45) (v24) -- (v45) (v25) -- (v45) (v27) -- (v45);
+\draw[black!12,line width=.14pt] (v28) -- (v45) (v29) -- (v45) (v31) -- (v45) (v32) -- (v45) (v33) -- (v45) (v35) -- (v45) (v38) -- (v45) (v42) -- (v45) (v0) -- (v46) (v2) -- (v46) (v3) -- (v46) (v5) -- (v46) (v9) -- (v46) (v13) -- (v46) (v17) -- (v46) (v20) -- (v46) (v22) -- (v46) (v23) -- (v46) (v24) -- (v46) (v26) -- (v46) (v27) -- (v46) (v28) -- (v46) (v30) -- (v46) (v31) -- (v46) (v32) -- (v46) (v34) -- (v46) (v35) -- (v46) (v37) -- (v46) (v41) -- (v46) (v45) -- (v46) (v1) -- (v47) (v2) -- (v47) (v3) -- (v47) (v4) -- (v47) (v8) -- (v47) (v12) -- (v47) (v16) -- (v47) (v21) -- (v47) (v22) -- (v47) (v23) -- (v47);
+\draw[black!12,line width=.14pt] (v25) -- (v47) (v26) -- (v47) (v27) -- (v47) (v29) -- (v47) (v30) -- (v47) (v31) -- (v47) (v33) -- (v47) (v34) -- (v47) (v35) -- (v47) (v36) -- (v47) (v40) -- (v47) (v44) -- (v47) (v0) -- (v48) (v1) -- (v48) (v2) -- (v48) (v4) -- (v48) (v5) -- (v48) (v6) -- (v48) (v8) -- (v48) (v9) -- (v48) (v10) -- (v48) (v15) -- (v48) (v19) -- (v48) (v23) -- (v48) (v27) -- (v48) (v28) -- (v48) (v29) -- (v48) (v30) -- (v48) (v35) -- (v48) (v39) -- (v48) (v43) -- (v48) (v44) -- (v48) (v45) -- (v48) (v46) -- (v48) (v0) -- (v49) (v1) -- (v49) (v3) -- (v49) (v4) -- (v49) (v5) -- (v49) (v7) -- (v49);
+\draw[black!12,line width=.14pt] (v8) -- (v49) (v9) -- (v49) (v11) -- (v49) (v14) -- (v49) (v18) -- (v49) (v22) -- (v49) (v26) -- (v49) (v28) -- (v49) (v29) -- (v49) (v31) -- (v49) (v34) -- (v49) (v38) -- (v49) (v42) -- (v49) (v44) -- (v49) (v45) -- (v49) (v47) -- (v49) (v0) -- (v50) (v2) -- (v50) (v3) -- (v50) (v4) -- (v50) (v6) -- (v50) (v7) -- (v50) (v8) -- (v50) (v10) -- (v50) (v11) -- (v50) (v13) -- (v50) (v17) -- (v50) (v21) -- (v50) (v25) -- (v50) (v28) -- (v50) (v30) -- (v50) (v31) -- (v50) (v33) -- (v50) (v37) -- (v50) (v41) -- (v50) (v44) -- (v50) (v46) -- (v50) (v47) -- (v50) (v49) -- (v50) (v1) -- (v51);
+\draw[black!12,line width=.14pt] (v2) -- (v51) (v3) -- (v51) (v5) -- (v51) (v6) -- (v51) (v7) -- (v51) (v9) -- (v51) (v10) -- (v51) (v11) -- (v51) (v12) -- (v51) (v16) -- (v51) (v20) -- (v51) (v24) -- (v51) (v29) -- (v51) (v30) -- (v51) (v31) -- (v51) (v32) -- (v51) (v36) -- (v51) (v40) -- (v51) (v45) -- (v51) (v46) -- (v51) (v47) -- (v51) (v48) -- (v51) (v2) -- (v52) (v4) -- (v52) (v5) -- (v52) (v6) -- (v52) (v11) -- (v52) (v13) -- (v52) (v14) -- (v52) (v19) -- (v52) (v23) -- (v52) (v24) -- (v52) (v25) -- (v52) (v26) -- (v52) (v31) -- (v52) (v35) -- (v52) (v39) -- (v52) (v40) -- (v52) (v41) -- (v52) (v42) -- (v52);
+\draw[black!12,line width=.14pt] (v47) -- (v52) (v51) -- (v52) (v0) -- (v53) (v1) -- (v53) (v3) -- (v53) (v4) -- (v53) (v5) -- (v53) (v7) -- (v53) (v10) -- (v53) (v12) -- (v53) (v13) -- (v53) (v15) -- (v53) (v18) -- (v53) (v22) -- (v53) (v24) -- (v53) (v25) -- (v53) (v27) -- (v53) (v30) -- (v53) (v34) -- (v53) (v38) -- (v53) (v40) -- (v53) (v41) -- (v53) (v43) -- (v53) (v46) -- (v53) (v50) -- (v53) (v0) -- (v54) (v2) -- (v54) (v3) -- (v54) (v4) -- (v54) (v6) -- (v54) (v7) -- (v54) (v9) -- (v54) (v12) -- (v54) (v14) -- (v54) (v15) -- (v54) (v17) -- (v54) (v21) -- (v54) (v24) -- (v54) (v26) -- (v54) (v27) -- (v54);
+\draw[black!12,line width=.14pt] (v29) -- (v54) (v33) -- (v54) (v37) -- (v54) (v40) -- (v54) (v42) -- (v54) (v43) -- (v54) (v45) -- (v54) (v49) -- (v54) (v53) -- (v54) (v1) -- (v55) (v2) -- (v55) (v3) -- (v55) (v5) -- (v55) (v6) -- (v55) (v7) -- (v55) (v8) -- (v55) (v13) -- (v55) (v14) -- (v55) (v15) -- (v55) (v16) -- (v55) (v20) -- (v55) (v25) -- (v55) (v26) -- (v55) (v27) -- (v55) (v28) -- (v55) (v32) -- (v55) (v36) -- (v55) (v41) -- (v55) (v42) -- (v55) (v43) -- (v55) (v44) -- (v55) (v48) -- (v55) (v52) -- (v55) (v0) -- (v56) (v1) -- (v56) (v2) -- (v56) (v7) -- (v56) (v8) -- (v56) (v9) -- (v56) (v10) -- (v56);
+\draw[black!12,line width=.14pt] (v12) -- (v56) (v13) -- (v56) (v14) -- (v56) (v19) -- (v56) (v20) -- (v56) (v21) -- (v56) (v22) -- (v56) (v27) -- (v56) (v31) -- (v56) (v35) -- (v56) (v36) -- (v56) (v37) -- (v56) (v38) -- (v56) (v43) -- (v56) (v47) -- (v56) (v51) -- (v56) (v52) -- (v56) (v53) -- (v56) (v54) -- (v56) (v0) -- (v57) (v1) -- (v57) (v3) -- (v57) (v6) -- (v57) (v8) -- (v57) (v9) -- (v57) (v11) -- (v57) (v12) -- (v57) (v13) -- (v57) (v15) -- (v57) (v18) -- (v57) (v20) -- (v57) (v21) -- (v57) (v23) -- (v57) (v26) -- (v57) (v30) -- (v57) (v34) -- (v57) (v36) -- (v57) (v37) -- (v57) (v39) -- (v57) (v42) -- (v57);
+\draw[black!12,line width=.14pt] (v46) -- (v57) (v50) -- (v57) (v52) -- (v57) (v53) -- (v57) (v55) -- (v57) (v0) -- (v58) (v2) -- (v58) (v3) -- (v58) (v5) -- (v58) (v8) -- (v58) (v10) -- (v58) (v11) -- (v58) (v12) -- (v58) (v14) -- (v58) (v15) -- (v58) (v17) -- (v58) (v20) -- (v58) (v22) -- (v58) (v23) -- (v58) (v25) -- (v58) (v29) -- (v58) (v33) -- (v58) (v36) -- (v58) (v38) -- (v58) (v39) -- (v58) (v41) -- (v58) (v45) -- (v58) (v49) -- (v58) (v52) -- (v58) (v54) -- (v58) (v55) -- (v58) (v57) -- (v58) (v1) -- (v59) (v2) -- (v59) (v3) -- (v59) (v4) -- (v59) (v9) -- (v59) (v10) -- (v59) (v11) -- (v59) (v13) -- (v59);
+\draw[black!12,line width=.14pt] (v14) -- (v59) (v15) -- (v59) (v16) -- (v59) (v21) -- (v59) (v22) -- (v59) (v23) -- (v59) (v24) -- (v59) (v28) -- (v59) (v32) -- (v59) (v37) -- (v59) (v38) -- (v59) (v39) -- (v59) (v40) -- (v59) (v44) -- (v59) (v48) -- (v59) (v53) -- (v59) (v54) -- (v59) (v55) -- (v59) (v56) -- (v59) (v3) -- (v60) (v4) -- (v60) (v5) -- (v60) (v6) -- (v60) (v8) -- (v60) (v9) -- (v60) (v10) -- (v60) (v12) -- (v60) (v13) -- (v60) (v14) -- (v60) (v16) -- (v60) (v17) -- (v60) (v18) -- (v60) (v23) -- (v60) (v27) -- (v60) (v31) -- (v60) (v32) -- (v60) (v33) -- (v60) (v34) -- (v60) (v39) -- (v60) (v43) -- (v60);
+\draw[black!12,line width=.14pt] (v47) -- (v60) (v48) -- (v60) (v49) -- (v60) (v50) -- (v60) (v55) -- (v60) (v59) -- (v60) (v2) -- (v61) (v4) -- (v61) (v5) -- (v61) (v7) -- (v61) (v8) -- (v61) (v9) -- (v61) (v11) -- (v61) (v12) -- (v61) (v13) -- (v61) (v15) -- (v61) (v16) -- (v61) (v17) -- (v61) (v19) -- (v61) (v22) -- (v61) (v26) -- (v61) (v30) -- (v61) (v32) -- (v61) (v33) -- (v61) (v35) -- (v61) (v38) -- (v61) (v42) -- (v61) (v46) -- (v61) (v48) -- (v61) (v49) -- (v61) (v51) -- (v61) (v54) -- (v61) (v58) -- (v61) (v1) -- (v62) (v4) -- (v62) (v6) -- (v62) (v7) -- (v62) (v8) -- (v62) (v10) -- (v62) (v11) -- (v62);
+\draw[black!12,line width=.14pt] (v12) -- (v62) (v14) -- (v62) (v15) -- (v62) (v16) -- (v62) (v18) -- (v62) (v19) -- (v62) (v21) -- (v62) (v25) -- (v62) (v29) -- (v62) (v32) -- (v62) (v34) -- (v62) (v35) -- (v62) (v37) -- (v62) (v41) -- (v62) (v45) -- (v62) (v48) -- (v62) (v50) -- (v62) (v51) -- (v62) (v53) -- (v62) (v57) -- (v62) (v61) -- (v62) (v0) -- (v63) (v5) -- (v63) (v6) -- (v63) (v7) -- (v63) (v9) -- (v63) (v10) -- (v63) (v11) -- (v63) (v13) -- (v63) (v14) -- (v63) (v15) -- (v63) (v17) -- (v63) (v18) -- (v63) (v19) -- (v63) (v20) -- (v63) (v24) -- (v63) (v28) -- (v63) (v33) -- (v63) (v34) -- (v63) (v35) -- (v63);
+\draw[black!12,line width=.14pt] (v36) -- (v63) (v40) -- (v63) (v44) -- (v63) (v49) -- (v63) (v50) -- (v63) (v51) -- (v63) (v52) -- (v63) (v56) -- (v63) (v60) -- (v63);
+\draw[blue!65!black,line width=.85pt] (v0) -- (v12) (v1) -- (v12) (v0) -- (v28) (v1) -- (v28) (v0) -- (v52) (v1) -- (v52) (v12) -- (v52);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v0) circle (1.8pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v1) circle (1.8pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v2) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v3) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v4) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v5) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v6) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v7) circle (1.0pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v8) circle (1.8pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v9) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v10) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v11) circle (1.0pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v12) circle (1.8pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v13) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v14) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v15) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v16) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v17) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v18) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v19) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v20) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v21) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v22) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v23) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v24) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v25) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v26) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v27) circle (1.0pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v28) circle (1.8pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v29) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v30) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v31) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v32) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v33) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v34) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v35) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v36) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v37) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v38) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v39) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v40) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v41) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v42) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v43) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v44) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v45) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v46) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v47) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v48) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v49) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v50) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v51) circle (1.0pt);
+\filldraw[fill=blue!75!black,draw=blue!75!black,line width=.35pt] (v52) circle (1.8pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v53) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v54) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v55) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v56) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v57) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v58) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v59) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v60) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v61) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v62) circle (1.0pt);
+\filldraw[fill=white,draw=black!65,line width=.35pt] (v63) circle (1.0pt);
+\end{tikzpicture}\\[-1pt]
+ & \code{E^o?} & $|H|=64$\\[6pt]
+\end{tabular}
+\caption{One extremal graph for each order from three to six, up to complementation, with a minimum EPPA witness. Blue vertices and edges mark the chosen induced copy. The order-64 witness is drawn on the $8\times8$ grid of binary vectors; all host edges are present in the drawing (in light grey outside the selected copy).}
+\label{fig:small-extremal}
+\end{figure}
 
 \section{General reductions}
 The following arguments apply to arbitrary finite graphs, not just to the half-order regime of the small-witness classification.
