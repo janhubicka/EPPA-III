@@ -1,5 +1,7 @@
 # Seven-vertex EPPA numbers: first bounds (6 December 2026)
 
+**Update (6 December 2026):** The [primitive exclusion below 128](eppa-seven-lower128.md), combined with the [block quotient exclusions through degree 63](eppa-seven-quotients-through63.md), gives 128 <= eppa(7) <= 224. In fact both F~a?? and FJY?? have EPPA number at least 128. The earlier intervals below are retained as historical proof stages.
+
 **Update (6 December 2026):** The remaining orders 108–118 have now been excluded. See [the exact 119 proof](eppa-seven-exact119.md) and its standalone verifier. In particular eppa(F~r??)=119 and 119 ≤ eppa(7) ≤ 224. The earlier bounds below are retained for the historical proof stages.
 
 
