@@ -536,12 +536,12 @@
     "58": {
       "id": 58,
       "source_pairs": 4096,
-      "complete_pairs": 227,
-      "stored_graphs": 454,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 454
+        "complete": 8192
       },
-      "complete": false
+      "complete": true
     },
     "49": {
       "id": 49,
@@ -606,12 +606,22 @@
     "61": {
       "id": 61,
       "source_pairs": 3811,
-      "complete_pairs": 961,
-      "stored_graphs": 1922,
+      "complete_pairs": 3811,
+      "stored_graphs": 7622,
       "statuses": {
-        "complete": 1922
+        "complete": 7622
       },
-      "complete": false
+      "complete": true
+    },
+    "60": {
+      "id": 60,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
     }
   },
   "index_commit": "aa5a6575a6ac3130cc9bd27546ff37169cf8d446"
