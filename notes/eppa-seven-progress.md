@@ -1,5 +1,8 @@
 # Seven-vertex EPPA numbers: first bounds (6 December 2026)
 
+**Update (6 December 2026):** The remaining orders 108–118 have now been excluded. See [the exact 119 proof](eppa-seven-exact119.md) and its standalone verifier. In particular eppa(F~r??)=119 and 119 ≤ eppa(7) ≤ 224. The earlier bounds below are retained for the historical proof stages.
+
+
 **96 ≤ eppa(7) ≤ 224.** These bounds do not require a new large vertex-transitive graph census. The first inequality has an exact integer certificate using the six-vertex result in the companion note. Neither bound asserts that the extremal seven-vertex graph is already identified.
 
 ## Lower bound from adjacency profiles
