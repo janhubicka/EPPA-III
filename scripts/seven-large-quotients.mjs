@@ -214,3 +214,76 @@ assert(exception);
  }
 }
 console.log('All explicit and geometric checks completed.');
+
+
+// Catalogue coverage through 63. Some families (49,60,63) are
+// intentionally left open in the accompanying note.
+const sigs={"40":["[1,25920,1,\"2\",[[12,1],[27,1]],1,\"PSp(4, 3)\"","[2,51840,0,\"2\",[[12,1],[27,1]],1,\"PSp(4, 3):2\"","[3,25920,1,\"2\",[[12,1],[27,1]],1,\"PSp(4, 3)\"","[4,51840,0,\"2\",[[12,1],[27,1]],1,\"PSp(4, 3):2\"","[\"PSL\",4,3]","[\"PGL\",4,3]","[\"Alt\"]","[\"Sym\"]"],"41":["[\"Prime\",1]","[\"Prime\",2]","[\"Prime\",4]","[\"Prime\",5]","[\"Prime\",8]","[\"Prime\",10]","[\"Prime\",20]","[\"Prime\",40]","[\"Alt\"]","[\"Sym\"]"],"42":["[\"PSL\",2,41]","[\"PGL\",2,41]","[\"Alt\"]","[\"Sym\"]"],"43":["[\"Prime\",1]","[\"Prime\",2]","[\"Prime\",3]","[\"Prime\",6]","[\"Prime\",7]","[\"Prime\",14]","[\"Prime\",21]","[\"Prime\",42]","[\"Alt\"]","[\"Sym\"]"],"44":["[\"PSL\",2,43]","[\"PGL\",2,43]","[\"Alt\"]","[\"Sym\"]"],"45":["[1,720,0,\"2\",[[4,1],[16,1],[8,3]],1,\"PGL(2, 9)\"","[2,720,0,\"2\",[[4,1],[16,2],[8,1]],1,\"M(10)\"","[3,1440,0,\"2\",[[4,1],[16,2],[8,1]],1,\"PGammaL(2, 9)\"","[4,25920,1,\"2\",[[12,1],[32,1]],1,\"PSp(4, 3)\"","[5,51840,0,\"2\",[[12,1],[32,1]],1,\"PSp(4, 3):2\"","[\"sets\",[\"Alt\",10],2]","[\"sets\",[\"Sym\",10],2]","[\"Alt\"]","[\"Sym\"]"],"46":["[\"Alt\"]","[\"Sym\"]"],"47":["[\"Prime\",1]","[\"Prime\",2]","[\"Prime\",23]","[\"Prime\",46]","[\"Alt\"]","[\"Sym\"]"],"48":["[\"PSL\",2,47]","[\"PGL\",2,47]","[\"Alt\"]","[\"Sym\"]"],"49":["[1,196,2,\"1\",[[4,12]],1,\"7^2:4\"","[2,294,2,\"1\",[[3,6],[6,5]],1,\"7^2:S(3)\"","[3,392,2,\"1\",[[4,6],[8,3]],1,\"7^2:D(2*4)\"","[4,392,2,\"1\",[[8,6]],1,\"7^2:Q(8)\"","[5,392,2,\"1\",[[8,6]],1,\"7^2:8\"","[6,588,2,\"1\",[[12,4]],1,\"7^2:Q(12)\"","[7,588,2,\"1\",[[12,1],[6,6]],1,\"7^2:D(2*6)\"","[8,588,2,\"1\",[[12,4]],1,\"7^2:12\"","[9,784,2,\"1\",[[8,6]],1,\"7^2:D(2*8)\"","[10,784,2,\"1\",[[16,3]],1,\"7^2:16\"","[11,784,2,\"1\",[[16,3]],1,\"7^2:Q(16)\"","[12,882,2,\"1\",[[6,2],[18,1],[9,2]],1,\"7^2:3 x D(2*3)\"","[13,1176,2,\"1\",[[12,4]],1,\"7^2:3:D(2*4)\"","[14,1176,2,\"1\",[[12,2],[24,1]],1,\"7^2:3 x D(2*4)\"","[15,1176,2,\"1\",[[24,2]],1,\"7^2:24\"","[16,1176,2,\"1\",[[24,2]],1,\"7^2:3 x Q(8)\"","[17,1176,2,\"1\",[[24,1],[8,3]],1,\"7^2:Q(8):3\"","[18,1176,2,\"1\",[[24,2]],1,\"7^2:Q(8):3\"","[19,1568,2,\"1\",[[16,3]],1,\"7^2:Q(16):2\"","[20,1764,2,\"1\",[[12,1],[36,1]],1,\"7^2:3 x Q(12)\"","[21,1764,2,\"1\",[[12,1],[18,2]],1,\"7^2:3 x D(2*6)\"","[22,2352,2,\"1\",[[48,1]],2,\"7^2:(3 x Q(16))\"","[23,2352,2,\"1\",[[48,1]],2,\"AGL(1, 49)=7^2:48\"","[24,2352,2,\"1\",[[24,2]],1,\"7^2:3 x D(2*8)\"","[25,2352,2,\"1\",[[48,1]],2,\"7^2:(Q(8)'D(2*3))\"","[26,3528,2,\"1\",[[12,1],[36,1]],1,\"(AGL(1, 7) x AGL(1, 7)):2\"","[27,3528,2,\"1\",[[24,2]],1,\"7^2:3 x (Q(8):3)\"","[28,4704,2,\"1\",[[48,1]],2,\"AGammaL(1, 49)\"","[29,7056,2,\"1\",[[48,1]],2,\"7^2:((Q(8)'D(2*3)) x 3)\"","[30,16464,0,\"1\",[[48,1]],2,\"ASL(2, 7)\"","[31,32928,0,\"1\",[[48,1]],2,\"ASL(2, 7):2\"","[32,49392,0,\"1\",[[48,1]],2,\"ASL(2, 7):3\"","[33,98784,0,\"1\",[[48,1]],2,\"AGL(2, 7)\"","[34,56448,0,\"4c\",[[12,1],[36,1]],1,\"(PSL(3, 2) x PSL(3, 2)):2\"","[35,12700800,0,\"4c\",[[12,1],[36,1]],1,\"(A(7) x A(7)):2\"","[36,25401600,0,\"4c\",[[12,1],[36,1]],1,\"(A(7) x A(7)):2^2\"","[37,25401600,0,\"4c\",[[12,1],[36,1]],1,\"(A(7) x A(7)):4\"","[38,50803200,0,\"4c\",[[12,1],[36,1]],1,\"(S(7) x S(7)):2\"","[\"Alt\"]","[\"Sym\"]"],"50":["[1,126000,1,\"2\",[[7,1],[42,1]],1,\"PSU(3, 5)\"","[2,252000,0,\"2\",[[7,1],[42,1]],1,\"PSU(3, 5):2\"","[\"PSL\",2,49]","[\"PGL\",2,49]","[\"PSigmaL\",2,49]","[\"PSL\",2,49,[[1,1]],\"PSL(2, 49).2_3\"]","[\"PGammaL\",2,49]","[\"Alt\"]","[\"Sym\"]"],"51":["[\"Alt\"]","[\"Sym\"]"],"52":["[1,11232,0,\"2\",[[27,1],[6,1],[18,1]],1,\"PSL(3, 3).2\"","[\"Alt\"]","[\"Sym\"]"],"53":["[\"Prime\",1]","[\"Prime\",2]","[\"Prime\",4]","[\"Prime\",13]","[\"Prime\",26]","[\"Prime\",52]","[\"Alt\"]","[\"Sym\"]"],"54":["[\"PSL\",2,53]","[\"PGL\",2,53]","[\"Alt\"]","[\"Sym\"]"],"55":["[1,660,1,\"2\",[[12,2],[3,2],[6,4]],1,\"PSL(2, 11)\"","[2,1320,0,\"2\",[[12,4],[6,1]],1,\"PGL(2, 11)\"","[3,1320,0,\"2\",[[12,1],[24,1],[4,1],[6,1],[8,1]],1,\"PGL(2, 11)\"","[4,7920,1,\"2\",[[36,1],[18,1]],1,\"M(11)\"","[\"sets\",[\"Alt\",11],2]","[\"sets\",[\"Sym\",11],2]","[\"Alt\"]","[\"Sym\"]"],"56":["[1,20160,1,\"2\",[[45,1],[10,1]],1,\"PSL(3, 4)\"","[2,40320,0,\"2\",[[45,1],[10,1]],1,\"PSL(3, 4).2_3\"","[3,40320,0,\"2\",[[45,1],[10,1]],1,\"PSL(3, 4).2_1\"","[4,40320,0,\"2\",[[45,1],[10,1]],1,\"PSL(3, 4).2_2\"","[5,80640,0,\"2\",[[45,1],[10,1]],1,\"PSL(3, 4).2^2\"","[\"sets\",[\"Alt\",8],3]","[\"sets\",[\"Sym\",8],3]","[\"Alt\"]","[\"Sym\"]"],"57":["[1,3420,1,\"2\",[[6,1],[30,1],[20,1]],1,\"PSL(2, 19)\"","[\"PSL\",3,7]","[\"PGL\",3,7]","[\"Alt\"]","[\"Sym\"]"],"58":["[\"Alt\"]","[\"Sym\"]"],"59":["[\"Prime\",1]","[\"Prime\",2]","[\"Prime\",29]","[\"Prime\",58]","[\"Alt\"]","[\"Sym\"]"],"60":["[1,3600,0,\"3a\",[[12,2],[15,1],[20,1]],1,\"Alt(5)^2\"","[2,7200,0,\"3a\",[[24,1],[15,1],[20,1]],1,\"Alt(5)^2.2\"","[3,7200,0,\"3b\",[[24,1],[15,1],[20,1]],1,\"Alt(5) wreath Sym(2)\"","[4,7200,0,\"3b\",[[12,2],[15,1],[20,1]],1,\"Alt(5) wreath Sym(2)\"","[5,14400,0,\"3b\",[[24,1],[15,1],[20,1]],1,\"Alt(5)^2.2^2\"","[\"PSL\",2,59]","[\"PGL\",2,59]","[\"Alt\"]","[\"Sym\"]"],"61":["[\"Prime\",1]","[\"Prime\",2]","[\"Prime\",3]","[\"Prime\",4]","[\"Prime\",5]","[\"Prime\",6]","[\"Prime\",10]","[\"Prime\",12]","[\"Prime\",15]","[\"Prime\",20]","[\"Prime\",30]","[\"Prime\",60]","[\"Alt\"]","[\"Sym\"]"],"62":["[\"PSL\",2,61]","[\"PGL\",2,61]","[\"Alt\"]","[\"Sym\"]"],"63":["[1,6048,1,\"2\",[[24,1],[6,1],[32,1]],1,\"PSU(3, 3)\"","[2,12096,0,\"2\",[[24,1],[6,1],[32,1]],1,\"PSU(3, 3).2\"","[3,6048,1,\"2\",[[24,1],[16,2],[6,1]],1,\"PSU(3, 3)\"","[4,12096,0,\"2\",[[24,1],[6,1],[32,1]],1,\"PSU(3, 3).2\"","[5,1451520,1,\"2\",[[30,1],[32,1]],1,\"PSp(6, 2)\"","[\"PSL\",6,2]","[\"Alt\"]","[\"Sym\"]"]};
+const sig=s=>s.startsWith('["')?s:s.match(/^\[\d+,\d+,\d+,"[^"]+",\[\[.*?\]\],\d+,"[^"]+"/)?.[0]??s.slice(0,100);
+for(let n=40;n<=63;n++)assert.deepEqual(rows(n).map(sig),sigs[n]);
+
+// Degree 56: the S8 overgroup on triples, containing the two symbolic
+// A8 and S8 actions in the catalogue.
+{
+ let pts=comb(id(8),3).map(u=>u.reduce((a,x)=>a|1<<x,0));
+ let ix=new Map(pts.map((u,i)=>[u,i]));
+ const G=Array.from({length:7},(_,i)=>pts.map(x=>ix.get((x&~(3<<i))|(((x>>i&1)<<1|(x>>(i+1)&1))<<i))));
+ let result=screen(56,G,40320);
+ assert(result.every(r=>r.counts.every(c=>!c.hit)));
+ console.log('S8 on triples',result.map(r=>[r.d,r.reps,r.counts.map(c=>c.passed)]));
+}
+
+// Full projective plane action on 57 points.
+{
+ const q=7,d=3,n=57,mod=x=>((x%q)+q)%q;
+ const inverse=a=>{for(let b=1;b<q;b++)if(mod(a*b)===1)return b;throw Error("inverse")};
+ const all=Array.from({length:q**d},(_,x)=>Array.from({length:d},(_,i)=>Math.floor(x/q**i)%q));
+ const norm=v=>{let a=v.find(Boolean);assert(a);let b=inverse(a);return v.map(x=>mod(b*x))};
+ const pts=[...new Map(all.slice(1).map(v=>{let u=norm(v);return[u.join(","),u]})).values()],lookup=new Map(pts.map((v,i)=>[v.join(","),i]));
+ assert.equal(pts.length,n);
+ const map=cols=>pts.map(v=>lookup.get(norm(Array.from({length:d},(_,i)=>mod(v.reduce((z,x,j)=>z+cols[j][i]*x,0)))).join(",")));
+ const x=lookup.get("1,0,0"),y=lookup.get("0,1,0"),H=[];
+ for(let a=1;a<q;a++)for(let b=1;b<q;b++)for(let c=0;c<q;c++)for(let e=0;e<q;e++)
+  H.push(map([[1,0,0],[0,a,0],[c,e,b]]));
+ assert.equal(H.length,1764);assert.equal(new Set(H.map(key)).size,1764);
+ assert(H.every(g=>new Set(g).size===n&&g[x]===x&&g[y]===y));
+ const tr=Array.from({length:n},()=>Array(n));
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(i!==j){
+  let u=pts[i],v=pts[j],span=new Set();
+  for(let a=0;a<q;a++)for(let b=0;b<q;b++)span.add(u.map((z,k)=>mod(a*z+b*v[k])).join(","));
+  let w=all.find(w=>!span.has(w.join(","))),g=map([u,v,w]);assert(new Set(g).size===n&&g[x]===i&&g[y]===j);tr[i][j]=inv(g)
+ }
+ for(let {code,twins,maps} of targets){
+  let order=V.filter(i=>!twins[0].includes(i)).concat(twins[0]),cnt=Array(8).fill(0),survivors=0,allHits=0,collinearHits=0;
+  function can(sel,I,J){
+   let a=tr[sel[I[0]]][sel[I[1]]],b=tr[sel[J[0]]][sel[J[1]]];
+   let u=I.slice(2).map(i=>a[sel[i]]),v=J.slice(2).map(i=>b[sel[i]]);
+   return H.some(h=>u.every((x,k)=>h[x]===v[k]));
+  }
+  function dfs(chosen,stab,H5=[]){
+   let d=chosen.length;cnt[d]++;
+   if(d===7){
+    let sel=Array(7);order.forEach((i,k)=>sel[i]=chosen[k]);
+    if(!maps.slice(0,twins.length).every(([I,J])=>can(sel,I,J)))return;
+    survivors++;
+    if(maps.slice(twins.length).every(([I,J])=>can(sel,I,J))){
+     allHits++;
+     const u=pts[sel[0]],v=pts[sel[1]],span=new Set();
+     for(let a=0;a<q;a++)for(let b=0;b<q;b++)span.add(u.map((z,k)=>mod(a*z+b*v[k])).join(","));
+     assert(sel.every(i=>span.has(pts[i].join(","))),JSON.stringify({code,sel}));
+     collinearHits++;
+    }
+    return;
+   }
+   let rem=new Set(id(n).filter(i=>!chosen.includes(i)));
+   while(rem.size){
+    let z=rem.values().next().value,orb=new Set(stab.map(g=>g[z]));for(let v of orb)rem.delete(v);
+    if(d===5&&orb.size<2)continue;
+    if(d===6&&!H5.some(g=>g[chosen[5]]===z&&g[z]===chosen[5]))continue;
+    dfs(chosen.concat(z),stab.filter(g=>g[z]===z),d===5?stab:H5);
+   }
+  }
+  dfs([x,y],H);
+  console.log('PG(2,7)',code,cnt,'survives twins',survivors,'full hits',allHits,'collinear hits',collinearHits);
+ }
+}
