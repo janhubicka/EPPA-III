@@ -1,5 +1,7 @@
 # Elimination of the remaining primitive block degrees through 63
 
+**Update:** The [primitive exclusion below 128](eppa-seven-lower128.md) now combines with this note to give 128 <= eppa(7) <= 224.
+
 This closes the residual degrees 49,60,63 in the preceding
 [large quotient analysis](eppa-seven-large-quotients.md).
 For the four targets F~a??, FJY??, F~z_?, F~r??, a minimum EPPA
