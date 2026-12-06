@@ -6,7 +6,7 @@
 <title>Exact EPPA numbers · EPPA III</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="style.css?v=coverage-1">
-<link rel="stylesheet" href="eppa-numbers.css?v=2">
+<link rel="stylesheet" href="eppa-numbers.css?v=3">
 </head>
 <body class="lesson-page numbers-page">
 <main class="theorem-main">
@@ -27,10 +27,14 @@
   <label>Filter results<select id="numberFilter"><option value="all">All graph types</option><option value="exact">Proven minima</option><option value="unresolved">Unresolved exact numbers</option><option value="upper">Known upper bounds only</option><option value="missing">No witness found in range</option></select></label>
   <label>Graph6 (optional)<input id="graphQuery" type="text" spellcheck="false" autocomplete="off" placeholder="Any labelling"></label>
  </div>
+ <div class="number-complements">
+  <label><input type="checkbox" id="groupComplements" checked> Show graphs up to complementation</label>
+  <p class="small muted">A graph and its complement have the same EPPA number. By default we show the graph with fewer edges; for equal edge counts we choose one canonical representative. Self-complementary graphs appear once.</p>
+ </div>
  <div class="number-actions"><button type="button" id="useCompleteRange">Use complete interval</button><button type="button" id="showUnresolved">List unresolved cases</button><button type="button" id="downloadNumbers">Download CSV</button><a href="index.html">Search a larger graph in the full catalogue →</a></div>
  <p class="small muted" id="numberQueryError" role="status"></p>
  <div class="number-stats" aria-live="polite">
-  <div><span>All nonisomorphic graphs</span><strong id="numberTotal">—</strong></div>
+  <div><span id="numberTotalLabel">Graph types up to complementation</span><strong id="numberTotal">—</strong></div>
   <div><span>Proven minima</span><strong id="numberExact">—</strong></div>
   <div><span>Witness found</span><strong id="numberCovered">—</strong></div>
   <div><span>Worst-case EPPA number</span><strong id="numberWorst">—</strong></div>
@@ -60,6 +64,6 @@
  <p><a href="eppa-numbers-data.json">Verified reverse index (JSON)</a> · <a href="coverage.html">Full census coverage and reproducibility</a></p>
 </section>
 </main>
-<script type="module" src="eppa-numbers.mjs?v=2"></script>
+<script type="module" src="eppa-numbers.mjs?v=3"></script>
 </body>
 </html>

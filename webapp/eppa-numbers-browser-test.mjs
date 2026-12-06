@@ -12,6 +12,11 @@ try{
  await page.getByRole('link',{name:'EPPA numbers',exact:true}).click();
  await page.waitForSelector('#numberControls:not([hidden])');
  assert.equal(await page.locator('#graphOrder').inputValue(),'5');
+ assert(await page.locator('#groupComplements').isChecked());
+ assert.equal(await page.locator('#numberExact').textContent(),'18 / 18');
+ assert.equal(await page.locator('#numberRows tr').count(),18);
+ await page.locator('#groupComplements').uncheck();
+ assert.equal(new URL(page.url()).searchParams.get('complements'),'all');
  assert.equal(await page.locator('#numberExact').textContent(),'34 / 34');
  assert.equal(await page.locator('#numberWorst').textContent(),'27');
  assert.equal(await page.locator('#numberRows tr').count(),34);
@@ -25,6 +30,15 @@ try{
  const r=reportFor(d,6,prefix);assert.equal(await page.locator('#numberRows tr').count(),156-r.exact);
  await page.locator('#numberFilter').selectOption('all');
  assert.equal(await page.locator('#numberRows tr').count(),156);
+ await page.locator('#groupComplements').check();
+ assert.equal(await page.locator('#numberRows tr').count(),78);
+ const dense=r.rows.find(x=>x.edges===15);
+ await page.locator('#graphQuery').fill(dense.graph6);
+ assert.equal(await page.locator('#numberRows tr').count(),1);
+ assert.equal(await page.locator('#numberRows tr td code').textContent(),r.rows.find(x=>x.edges===0).graph6);
+ assert.match(await page.locator('#numberQueryError').textContent(),/complementary representative/);
+ await page.locator('#groupComplements').uncheck();
+ assert.equal(await page.locator('#numberRows tr td code').textContent(),dense.graph6);
  const first=r.rows.find(x=>x.kind==='exact');
  await page.locator('#graphQuery').fill(first.graph6);assert.equal(await page.locator('#numberRows tr').count(),1);
  const link=await page.getByRole('link',{name:'Open witness',exact:true}).getAttribute('href');

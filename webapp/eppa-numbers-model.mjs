@@ -116,3 +116,25 @@ export function extremalReport(report){
   const certified=rows.filter(r=>r.kind==='exact'&&r.lower===largestCertified);
   return {lower,upper,maximumExact,proven,candidates,largestCertified,certified};
 }
+
+ // Display-only complement quotient; the original report and witness labels remain intact.
+export function complementRepresentatives(n){
+  const t=classTable(n),full=t.canon.length-1,counts=m=>m.toString(2).replace(/0/g,'').length;
+  const result=new Map();
+  for(const m of t.reps){
+    const c=t.canon[m^full],a=counts(m),b=counts(c);
+    const representative=a<b?m:b<a?c:Math.min(m,c);
+    result.set(graph6For(n,m),graph6For(n,representative));
+  }
+  return result;
+}
+export function groupedReport(report,n,grouped){
+  if(!grouped)return report;
+  const reps=complementRepresentatives(n),byCode=new Map(report.rows.map(r=>[r.graph6,r]));
+  for(const r of report.rows){
+    const other=byCode.get(reps.get(r.graph6));
+    if(!other||other.kind!==r.kind||other.lower!==r.lower||other.upper!==r.upper)throw Error('Complement bounds disagree');
+  }
+  const rows=report.rows.filter(r=>reps.get(r.graph6)===r.graph6);
+  return {...report,rows,total:rows.length,exact:rows.filter(r=>r.kind==='exact').length,covered:rows.filter(r=>r.witness).length};
+}
