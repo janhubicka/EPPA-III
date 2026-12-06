@@ -1,0 +1,93 @@
+name: Build verified EPPA number reverse catalogue and explorer
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/eppa-numbers-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify the exact independent small-graph enumeration and immutable public source
+        run: |
+          set -euo pipefail
+          node webapp/test-eppa-numbers.mjs
+          SOURCE=$(python -c 'import json;print(json.load(open("eppa-tester/eppa-numbers-request.json"))["source"])')
+          test "$SOURCE" = "$(git ls-remote --heads origin refs/heads/gh-pages | cut -f1)"
+          git fetch --depth=1 --filter=blob:none origin "$SOURCE"
+          git worktree add --detach site "$SOURCE"
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+          echo "SOURCE=$SOURCE" >> "$GITHUB_ENV"
+      - name: Invert the complete maximal-witness catalogue and audit exact minima
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=4096 scripts/build_eppa_numbers.mjs site eppa-numbers-data.json "$SOURCE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eppa-numbers-reverse-audit
+          path: eppa-numbers-data.json
+          if-no-files-found: ignore
+          retention-days: 30
+  publish:
+    needs: audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: eppa-numbers-reverse-audit
+          path: audited
+      - name: Stage the new explorer without modifying existing catalogue data
+        run: |
+          set -euo pipefail
+          SOURCE=$(python -c 'import json;print(json.load(open("eppa-tester/eppa-numbers-request.json"))["source"])')
+          test "$SOURCE" = "$(git ls-remote --heads origin refs/heads/gh-pages | cut -f1)"
+          git fetch --depth=1 --filter=blob:none origin "$SOURCE"
+          git worktree add --detach site "$SOURCE"
+          echo "SOURCE=$SOURCE" >> "$GITHUB_ENV"
+          python scripts/stage-eppa-numbers.py site
+          cp audited/eppa-numbers-data.json site/eppa-numbers-data.json
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+          node webapp/test-eppa-numbers.mjs
+          node webapp/test-search-url.mjs
+      - name: Test exact numbers, changing host limits, unresolved cases, mobile layout and real witness links
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-numbers-http.log 2>&1 &
+          node webapp/eppa-numbers-browser-test.mjs site
+      - name: Publish only the verified additive explorer and request Pages deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git -C site add -A
+          python - <<'PY'
+          import subprocess
+          files=set(subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1])
+          assert files=={'index.html','coverage.html','eppa-numbers.html','eppa-numbers.css','eppa-numbers.mjs','eppa-numbers-model.mjs','eppa-numbers-data.json'},files
+          PY
+          test "$SOURCE" = "$(git ls-remote --heads origin refs/heads/gh-pages | cut -f1)"
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish audited exact EPPA numbers and unresolved small-graph explorer"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main

@@ -1,0 +1,70 @@
+import {decode} from './core.mjs';
+import {MAX_SMALL,canonicalGraph6,reportFor,validateData} from './eppa-numbers-model.mjs';
+const $=id=>document.getElementById(id),num=n=>n.toLocaleString('en-US');
+const status=$('numbersStatus'),get=id=>$(id).value;
+const svgNS='http://www.w3.org/2000/svg';
+function element(tag,text,cls){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x;}
+function svg(tag,attrs){const x=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,v);return x;}
+function picture(code){
+  const A=decode(code),n=A.length,s=svg('svg',{viewBox:'0 0 84 70',class:'number-graph',role:'img','aria-label':'Graph '+code});
+  const pts=Array.from({length:n},(_,i)=>[42+25*Math.cos(2*Math.PI*i/n-Math.PI/2),35+25*Math.sin(2*Math.PI*i/n-Math.PI/2)]);
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(A[i][j])s.append(svg('line',{x1:pts[i][0],y1:pts[i][1],x2:pts[j][0],y2:pts[j][1]}));
+  for(const [x,y] of pts)s.append(svg('circle',{cx:x,cy:y,r:4}));
+  return s;
+}
+function link(text,params){const a=element('a',text);const u=new URL('index.html',location.href);for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));a.href=u.href;return a;}
+function csvEscape(s){return '"'+String(s??'').replaceAll('"','""')+'"';}
+let data,current,rows,completePrefix;
+function rowNode(r,limit){
+  const tr=element('tr'),g=element('td'),code=element('td'),number=element('td'),links=element('td');
+  g.append(picture(r.graph6),element('span',r.edges+' edges','small muted'));
+  code.append(element('code',r.graph6));
+  const bound=r.kind==='exact'?String(r.lower):r.upper===null?'≥ '+r.lower:r.lower===r.upper?'≤ '+r.upper:r.lower+'–'+r.upper;
+  number.append(element('span',bound,'number-bound'),element('span',r.kind==='exact'?'Proven minimum':r.kind==='upper'?'Upper bound':'Unresolved','number-badge number-'+r.kind));
+  const actions=element('div',undefined,'number-links');
+  if(r.witness)actions.append(link('Open witness',{host:r.witness.host,vertices:r.witness.vertices.join(',')}));
+  if(limit>=r.n)actions.append(link('All witnesses',{query:r.graph6,min:r.n,max:limit}));
+  links.append(actions);tr.append(g,code,number,links);return tr;
+}
+function options(select,items,defaultValue){for(const [v,label] of items){const o=element('option',label);o.value=v;select.append(o);}select.value=String(defaultValue);}
+function render(){
+ const n=Number(get('graphOrder')),limit=Number(get('hostLimit')),filter=get('numberFilter');
+ current=reportFor(data,n,limit);const {exact,covered,total,lower,upper,allExact,allCovered,prefix,gaps,notScanned}=current;
+ $('numberTotal').textContent=num(total);$('numberExact').textContent=num(exact)+' / '+num(total);$('numberCovered').textContent=num(covered)+' / '+num(total);
+ $('numberWorst').textContent=allExact?String(upper):upper===null?'≥ '+lower:lower===upper?'= '+upper:lower+'–'+upper;
+ $('numberCoverage').classList.toggle('all-exact',allExact);
+ $('numberCoverage').textContent=allExact?'All '+total+' graphs have proven minimum witnesses in the selected range.':exact+' of '+total+' graph types have proven minima. '+(allCovered?'All types have a witness in the selected range, but some minima are not certified.':(total-covered)+' types have no known witness in this range.');
+ $('numberGaps').textContent='Consecutive exhaustively checked host orders, starting at |G|: '+(prefix>=n?n+'–'+prefix:'none')+'. '+(gaps.length?'Unpublished orders in this range: '+gaps.join(', ')+'. ':'')+(notScanned.length?'Published orders not needed or not yet scanned by this reverse index: '+notScanned.join(', ')+'.':'');
+ let q=get('graphQuery').trim(),match=null;$('numberQueryError').textContent='';
+ if(q){try{const A=decode(q);if(A.length!==n||A.length>MAX_SMALL)throw Error('Enter a graph6 code on '+n+' vertices.');match=canonicalGraph6(A);}catch(e){$('numberQueryError').textContent=e.message;}}
+ rows=current.rows.filter(r=>(!q||match===r.graph6)&&(filter==='all'||filter==='exact'&&r.kind==='exact'||filter==='unresolved'&&r.kind!=='exact'||filter==='upper'&&r.kind==='upper'||filter==='missing'&&r.kind==='unresolved'));
+ rows.sort((a,b)=>(b.kind!=='exact')-(a.kind!=='exact')||b.lower-a.lower||a.edges-b.edges||a.graph6.localeCompare(b.graph6));
+ $('numberRows').replaceChildren(...rows.map(r=>rowNode(r,limit)));
+ $('numberShown').textContent=num(rows.length)+' of '+num(total)+' graph types';
+ const u=new URL(location.href);u.searchParams.set('n',n);u.searchParams.set('max',limit);if(filter!=='all')u.searchParams.set('filter',filter);else u.searchParams.delete('filter');if(q)u.searchParams.set('query',q);else u.searchParams.delete('query');history.replaceState(null,'',u);
+}
+function download(){
+ const lines=[['graph_order','graph6','status','lower_bound','upper_bound','witness_host_graph6','witness_vertices','host_order_limit']];
+ for(const r of rows)lines.push([r.n,r.graph6,r.kind,r.lower,r.upper,r.witness?.host,r.witness?.vertices.join(' '),get('hostLimit')]);
+ const url=URL.createObjectURL(new Blob([lines.map(l=>l.map(csvEscape).join(',')).join('\n')+'\n'],{type:'text/csv;charset=utf-8'}));
+ const a=element('a');a.href=url;a.download='eppa-numbers-n'+get('graphOrder')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+try{
+ const r=await fetch('eppa-numbers-data.json',{cache:'no-cache'});if(!r.ok)throw Error('Reverse index unavailable.');
+ data=validateData(await r.json());const published=new Set(data.publishedOrders);completePrefix=0;while(published.has(completePrefix+1))completePrefix++;
+ const params=new URL(location.href).searchParams,requested=Number(params.get('n')||5),requestedLimit=Number(params.get('max')||completePrefix);
+ const n=Number.isInteger(requested)&&requested>=1&&requested<=MAX_SMALL?requested:5;
+ const max=Math.max(...data.publishedOrders),limit=Number.isInteger(requestedLimit)&&requestedLimit>=1&&requestedLimit<=max?requestedLimit:completePrefix;
+ options($('graphOrder'),Array.from({length:MAX_SMALL},(_,i)=>[i+1,String(i+1)]),n);
+ options($('hostLimit'),Array.from({length:max},(_,i)=>[i+1,String(i+1)+(i+1===completePrefix?' (complete interval end)':published.has(i+1)?'':' (unpublished)')]),limit);
+ if(Array.from($('numberFilter').options).some(o=>o.value===params.get('filter')))$('numberFilter').value=params.get('filter');
+ $('graphQuery').value=params.get('query')??'';
+ for(const id of ['graphOrder','hostLimit','numberFilter','graphQuery'])$(id).addEventListener(id==='graphQuery'?'input':'change',render);
+ $('useCompleteRange').onclick=()=>{$('hostLimit').value=completePrefix;render();};
+ $('showUnresolved').onclick=()=>{$('numberFilter').value='unresolved';$('graphQuery').value='';render();};
+ $('downloadNumbers').onclick=download;
+ $('numberProvenance').append('Source catalogue snapshot: ',element('code',data.sourcePagesCommit),'. '+data.scannedOrders.length+' host orders processed; '+num(data.scannedOrders.reduce((s,x)=>s+x.hosts,0))+' host records indexed.');
+ $('numberControls').hidden=$('numberResults').hidden=false;
+ status.textContent='Published ordinary census complete through host order '+completePrefix+'.';
+ render();
+}catch(e){status.textContent='Cannot load EPPA number results: '+e.message;}
