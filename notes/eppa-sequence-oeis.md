@@ -1,10 +1,12 @@
 # The EPPA-number sequence and an eight-vertex lower bound
 
+**Update (6 December 2026):** The seventh positive-index term is now bounded by 128 <= eppa(7) <= 224; see [the new lower-bound proof](eppa-seven-lower128.md). It is still not an exact data term.
+
 The extremal EPPA-number sequence (including the empty graph) currently begins
 
     0, 1, 2, 4, 9, 27, 64, ...
 
-The previously recorded results give 119 <= eppa(7) <= 224, with
+The previously recorded results give 128 <= eppa(7) <= 224, with
 eppa(F~r??)=119. The new calculation gives eppa(8) >= 202, conditional
 on the preceding exact small-order results.
 
@@ -76,7 +78,7 @@ Data (offset 0,1): 0, 1, 2, 4, 9, 27, 64
 Comments: The quantity is denoted eppa(n). Complementation
 preserves the EPPA number of an individual graph. With the empty
 graph allowed as a witness, a(0)=0. Known bounds from the current
-research notes are 119 <= a(7) <= 224 and a(8) >= 202; neither
+research notes are 128 <= a(7) <= 224 and a(8) >= 202; neither
 bound is an additional exact data term. The small-order
 computer-assisted results should be audited before submission.
 
