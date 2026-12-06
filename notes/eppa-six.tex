@@ -1,0 +1,219 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array}
+\usepackage[margin=1in]{geometry}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\eppa}{\operatorname{eppa}}
+\newcommand{\F}{\mathbb F}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\title{The EPPA number of six-vertex graphs}
+\author{Research note for EPPA III}
+\date{6 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We prove the upper bound $\eppa(6)\leq64$ by an elementary quadratic-space construction and give a computer-assisted proof of the matching lower bound. Rather than enumerate all vertex-transitive graphs of orders up to 63, we reduce to primitive permutation groups, to invariant lifts over maximal blocks, and to a short list of exceptional faithful actions. A general pointwise-block-stabiliser lemma removes most of the apparently difficult imprimitive cases. The finite checks are reproducible from a pinned permutation group catalogue and the existing complete EPPA catalogue through order 39.
+\end{abstract}
+
+\section{Statement and upper bound}
+For a graph $G$, write $\eppa(G)$ for the least order of a finite graph $H$ containing $G$ as an induced subgraph such that every isomorphism between induced subgraphs of $G$ extends to an automorphism of $H$. Put $\eppa(n)=\max_{|G|=n}\eppa(G)$. Complementation preserves this number.
+
+\begin{theorem}\label{thm:main}
+$\eppa(6)=64$. In particular the graph $G_*$ obtained from $K_{2,3}$ by adding an edge inside its three-element part and adjoining an isolated vertex has EPPA number 64. The following other six-vertex graph6 classes, up to complementation, have the stated exact numbers:
+\[
+\begin{array}{c|rrrrrrr}
+G&\texttt{EKa?}&\texttt{E\}o?}&\texttt{ETr?}&\texttt{E\}??}&\texttt{E\{\_?}&\texttt{EJY?}&\texttt{E\textasciicircum{}o?}\\
+\eppa(G)&40&40&40&56&56&56&64.
+\end{array}
+\]
+\end{theorem}
+\noindent The lower bound is relative to the finite computations specified in Section~\ref{sec:repro}; it is not presently a formally verified theorem. We first prove the universal upper bound without computation.
+
+\begin{lemma}\label{lem:quad}
+Every six-vertex graph has an EPPA witness of order at most $64$.
+\end{lemma}
+\begin{proof}
+Label the vertices $0,\ldots,5$ and let $a_{ij}\in\F_2$ encode adjacency. Define a quadratic form $q$ on the five-dimensional space with basis $e_1,\ldots,e_5$ by
+\[
+q(e_i)=a_{0i},\qquad b(e_i,e_j)=a_{0i}+a_{0j}+a_{ij}\quad(i\ne j),
+\]
+where $b$ is its alternating polar form. The points $0,e_1,\ldots,e_5$ have quadratic distances equal to the given adjacencies.
+
+A quadratic space of dimension $d$ and polar rank $r$ embeds in a nonsingular quadratic space of dimension $2d-r$: split off a nonsingular polar complement to the radical and adjoin a dual partner for each radical basis vector. The arbitrary quadratic values of the new basis vectors complete the extension.
+
+The polar forms $B,B'$ for the graph and its complement differ by the matrix $J+I$ of rank four. If either has rank four, it therefore embeds in a nonsingular six-dimensional space. Otherwise both have rank two (by the rank inequality). The images of $B,B'$ intersect trivially, so $\ker(B+B')\subseteq\ker B\cap\ker B'$. In particular $w=e_1+\cdots+e_5$ lies in both radicals. Its quadratic value is the parity of the edge count. Since the two edge counts sum to 15, choose the orientation with even edge count and quotient by the singular radical line $\langle w\rangle$. The resulting space has dimension four and rank two, hence embeds in a nonsingular space of dimension six.
+
+In the first case the six points are affinely independent, and in the second their sole nonzero affine dependence is the sum of all six points. In either case every partial graph isomorphism preserves affine dependences. Translating a domain point and its image to zero gives a well-defined linear isometry of the corresponding difference spans: the quadratic values of generators and all polar products are determined by pairwise distances. Witt's extension lemma extends it to an isometry of the nonsingular six-dimensional space. Translating back gives an automorphism of the graph on that space with adjacency $Q(x+y)=1$. Complement the host if necessary.
+\end{proof}
+
+For $G_*$ the construction can be made explicit. Use $V=\F_2^6$,
+\[
+Q(x)=x_0x_1+x_2x_3+x_4x_5,
+\]
+and the points $(0,1,12,52,28,8)$, with integers encoding coordinates from low to high bits. The induced graph has graph6 code \texttt{E\textasciicircum{}o?}. All 788 nonempty partial isomorphisms were independently checked by exact coloured graph isomorphism. (The empty map is trivial.)
+
+\section{General reductions}
+The following arguments apply to arbitrary finite graphs, not just to the half-order regime of the small-witness classification.
+
+\begin{lemma}[Transversal and orbital reductions]\label{lem:transversal}
+Let $H$ be a minimum witness of a graph $G$ such that neither $G$ nor its complement is a disjoint union of cliques. Let $\Gamma=\Aut(H)$.
+\begin{enumerate}
+\item $\Gamma$ is transitive. If it is primitive, it suffices to consider the graphs of individual self-paired non-diagonal orbitals of primitive groups.
+\item Every nontrivial system of imprimitivity separates the selected vertices of $G$; a maximal proper block system thus has $b\geq|G|$ blocks of size $m\geq2$ and primitive quotient $P$.
+\item All selected block pairs lie in one self-paired orbital $L$ of $P$. Every partial isomorphism of $G$ must be realised on the corresponding selected blocks by $P$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+The orbit containing one selected vertex contains all of them, and restricting to it preserves every extension. All ordered edges of $G$ lie in a single self-paired orbital of $\Gamma$, and so do ordered nonedges. Keeping only the first orbital preserves the induced graph and all required extensions. This proves (1).
+
+For (2), the equivalence relation of belonging to the same block is constant on the selected edges and on the selected nonedges. If exactly one of these types is identified, one of $G,\overline G$ is a union of cliques. If all vertices belong to one block, restriction to that block yields a smaller witness. Thus all are separated. For (3), if the selected edges and nonedges project to different orbitals of $P$, the graph on the blocks using the former orbital alone is a smaller witness. The extension condition follows by projection.
+\end{proof}
+
+\begin{lemma}[Pointwise-block stabiliser]\label{lem:pointwise}
+Under the assumptions of Lemma~\ref{lem:transversal}, suppose $b\geq6$ and the image of the pointwise stabiliser of any block is doubly transitive on the other blocks. Then $H$ cannot be a minimum witness.
+\end{lemma}
+\begin{proof}
+The block action is doubly transitive. For any block $B$, the equivalence of having identical adjacency rows towards another block $C$ is independent of $C$, by transitivity of the pointwise fixer of $B$ on the other blocks. Such equivalence classes therefore have uniform cross-class adjacency; if any class is nontrivial, delete all internal-block edges and quotient by these classes. This produces a smaller witness because the selected vertices form a transversal. Thus every cross matrix has distinct rows and columns.
+
+For three distinct blocks $B,C,D$, the profiles of vertices of $C$ and $D$ towards $B$ agree as sets, by the same transitivity. Matching equal profiles defines a bijection $f^B_{CD}:C\to D$. In these profile labels the pointwise fixer of $B$ preserves every label and is doubly transitive on the other blocks. Consequently every ordered cross matrix between two other blocks is identical. For a fourth block $B'$, equality of profiles towards $B'$ is precisely equality of labels, because that common matrix has distinct rows. Hence $f^B_{CD}=f^{B'}_{CD}$. These bijections are independent of reference and coherent (use a reference outside any three blocks).
+
+The resulting $m$ global label classes each meet every original block once and are invariant under $\Gamma$. In these labels all ordered cross matrices are identical, using a reference outside the two ordered block pairs. By the same equivalence-relation argument as in Lemma~\ref{lem:transversal}, either the selected labels are all distinct or all equal (the intermediate possibilities give a cluster graph or its complement). All equal would give a complete or empty graph. With distinct labels the common cross matrix off the diagonal defines a graph on $m$ labels, a smaller witness. Contradiction.
+\end{proof}
+
+Let $L_B\leq S_m$ denote the group induced by the setwise stabiliser of a block $B$, and $R_B$ the image in $P_B$ of its pointwise fixer. Then $R_B\lhd P_B$ and $P_B/R_B$ is a quotient of $L_B$. In particular, if $P_B$ contains a simple doubly transitive subgroup of order exceeding $m!$, then $R_B$ contains it and Lemma~\ref{lem:pointwise} applies.
+
+\section{The finite lower-bound problem}
+Hereafter the four target types are \texttt{E\}??}, \texttt{E\{\_?}, \texttt{EJY?}, \texttt{E\textasciicircum{}o?}. Their known upper bounds are 56,56,56,64. They all have a twin transposition fixing the other four vertices, and satisfy the assumptions of Lemma~\ref{lem:transversal}. The complete reverse catalogue through order 39 excludes smaller witnesses for these and for the three order-40 types in Theorem~\ref{thm:main}. Thus consider orders $40\leq N<64$, restricting to $N<56$ for the first three targets.
+
+\paragraph{Primitive groups.}
+The pinned GAP PrimGrp file lists 188 primitive group entries of degrees 40--63. The 2-transitive entries cannot distinguish selected edges and nonedges, nor can actions with fewer than two self-paired orbitals. The remaining 86 entries yield 445 individual symmetric orbital graphs (with repetitions). For any embedding of $G$ in a witness, two isomorphic nonempty induced subgraphs of $G$ must have the same common-neighbour count in the host. Exhaustive injective placement rooted at zero, pruned only by adjacency and these equalities, eliminates all primitive cases below the respective upper bounds except two order-55 candidates for \texttt{EJY?}. These are eliminated by additionally computing the exact ordered-pair orbitals of their full automorphism groups, requiring the selected edges and nonedges each to occupy a single self-paired orbital. This is a necessary test, not an assumption that the host is rank three.
+
+\paragraph{Two-element maximal blocks.}
+The connected orbital $L$ in Lemma~\ref{lem:transversal} must carry the same bipartite cross-graph type on each pair. Empty and complete types cannot accommodate both selected pair types. A two-edge star has unequal cross-degree sets on its two sides and cannot admit the required reversal. Up to complement, the possibilities are a matching or one edge. Delete all within-block edges and all edges outside $L$; the original group still acts and the selected graph is unchanged.
+
+For a matching, label the two endpoints by $\F_2$; each edge $ij$ of $L$ has a sign $s_{ij}$ specifying whether its matching is parallel or crossed. Relabelling is addition of a coboundary. Set spanning-tree signs to zero. For every quotient generator, the difference of the original and pulled-back signings must sum to zero on each fundamental cycle. These are homogeneous linear equations over $\F_2$, and every solution is enumerated. For the unique-edge type, the distinguished endpoint at $i$ for neighbour $j$ has label $a_{ij}$. Gauge one incidence per block to zero; the difference under a quotient generator must be constant over all incidences at $i$. Solve these linear equations and retain regular lifts, since the original witness is transitive. The retained lifts are transitive: quotient lifts move blocks, and the two endpoint types are interchanged by a lift of a stabiliser of a block (both occur by regularity). Matching lifts are transitive by global bit flip.
+
+For $20\leq b\leq31$ all 117 primitive entries are covered. For natural alternating or projective overgroups one may use the doubly transitive alternating or projective special linear subgroup, since the invariant solutions for the overgroup are among its solutions. Orbitals without a six-clique are discarded by exact clique search. The resulting 199 lifts give 53 distinct labelled graphs. The common-neighbour test excludes all below the desired bounds, including both orientations.
+
+\section{A prime-block lemma}
+Let $K$ be the kernel of the action on maximal blocks of prime size $p$. Its image on a block is normal in the transitive block stabiliser, hence transitive or trivial. If trivial it is trivial on every block, so $K=1$. Otherwise every cross matrix on $L$ is regular, nonempty and proper, with distinct rows and columns: a repeated-row equivalence on a prime-sized transitive set would make all rows equal, contrary to nontrivial regular column degrees. Since $L$ is connected, fixing one block pointwise forces a kernel element to fix all blocks pointwise. Thus $K$ embeds faithfully as a transitive group on any block.
+
+Suppose $Q\leq P$ is doubly transitive and acts trivially on $\operatorname{Out}(K)$. Then lifts of $Q$ can be adjusted by kernel elements to centralise $K$. Transport the labels of a reference block by such lifts, giving the same action of $K$ on all blocks. The centralising lifts act between fibres by elements of the centraliser of $K$ in $S_p$. If $K$ is not regular, its centraliser is trivial (a centraliser of a transitive action is semiregular; a nontrivial one here would be regular cyclic). The cross matrix is uniform in the labels, and arbitrary lifts act on all labels by the same permutation, because the automorphism of $K$ they induce is global and its implementing permutation is unique. The label argument of Lemma~\ref{lem:pointwise} gives a smaller witness.
+
+If $K$ is regular it is cyclic of prime order. Label its action by $\F_p$ translations. Each cross matrix is given by a difference set $D_{ij}$, a translate of a fixed nonempty proper $D$. For odd $p$ reversal allows us to centre $D=-D$. The translates $D+s_{ij}$ are unique, with $s_{ji}=-s_{ij}$. Gauge the signs from a reference block to zero. The sums on ordered triangles must be invariant under $Q$, giving homogeneous linear equations over $\F_p$. If their solution space is zero, all cross matrices become uniform. Every lift then acts by $x\mapsto\alpha x+t_i$ in block $i$, with $\alpha$ global. Invariance of $D$ up to translation forces $t_j-t_i$ constant on ordered pairs; reversal makes it zero (since $p$ is odd). Again the label reduction applies. In particular the invariant space is zero if every triple admits a transposition in its setwise stabiliser in $Q$.
+
+For $p=3,5,7$ the prime-degree group lists give the solvable outer automorphism groups needed here: the affine groups $C_p:C_d$ ($d\mid p-1$), the natural alternating/symmetric groups and, for $p=7$, $\operatorname{PSL}(3,2)$. Thus simple nonabelian $Q$ acts trivially on these outer groups. The only additional affine case used below is $2^3:7$ for $p=5$, whose abelianisation has order seven, whereas the outer groups here have orders dividing four.
+
+\paragraph{Eliminated prime cases.}
+The following table describes the remaining input to the prime-block lemma. Prime-field affine quotient actions cannot realise the twin transposition fixing four blocks. A 2-set action on five points has no six-clique in a symmetric orbital.
+\begin{center}
+\begin{tabular}{@{}cll@{}}
+\toprule
+$(m,b)$&Nonalternating subgroup $Q$&$K=1$\\
+\midrule
+$(3,14),(3,17),(3,20)$&$\operatorname{PSL}(2,q)$, $q=13,16,19$&projective cosets\\
+$(3,19)$&none&impossible\\
+$(5,8)$&$2^3:7$, $\operatorname{PSL}(2,7)$&impossible\\
+$(5,10)$&$\operatorname{PSL}(2,9)$&impossible\\
+$(5,11)$&$M_{11}$, $\operatorname{PSL}(2,11)$&exceptional 55-action\\
+$(5,12)$&$M_{11},M_{12}$, $\operatorname{PSL}(2,11)$&projective cosets\\
+$(7,7)$&none (quotient $S_7$)&impossible\\
+\bottomrule
+\end{tabular}
+\end{center}
+In alternating cases the triangle sums vanish by 3-transitivity; the same holds for Mathieu cases and for $\operatorname{PSL}(2,9)$ (a projective triple admits a transposition in the special linear group because $-1$ is a square). The remaining cyclic spaces have dimension zero by exact field elimination.
+
+For clarity, if the kernel is trivial, the original action is a coset action of the quotient group on an index-$p$ subgroup of its point stabiliser. The indicated projective simple normal subgroups are transitive on the lifted points, since their indices in the overgroups are coprime to $p$. The Borel stabilisers have the characteristic Sylow subgroup normal with cyclic quotient of order $(q-1)/\gcd(2,q-1)$; the index-$p$ subgroup, when possible, is unique and gives the nonzero-vector action modulo the scalar subgroup of index $p$. Alternating stabilisers have no such subgroup; neither do the indicated Mathieu stabilisers (respectively $A_6.2$, $\operatorname{PSL}(2,11)$ and $M_{11}$). The exceptional 11-point action of $\operatorname{PSL}(2,11)$ has point stabiliser $A_5$ with its unique conjugacy class of index-five subgroups $A_4$. For $b=7$ the twin swap forces $P=S_7$ and $7\nmid|S_6|$. The remaining no-index cases follow by the group orders or simplicity of the alternating socle. All symmetric orbital unions of the indicated coset actions are enumerated up to complement, including the cyclic controls: 24 labelled graphs for the three $p=3$ projective actions, 37 for the degree-55 action, and 75 for the $p=5$ cases with $b=8,12$. Both orientations fail the common-neighbour test for each target.
+
+\section{The remaining block shapes}
+\begin{center}
+\begin{tabular}{@{}cl@{}}
+\toprule
+$N$&$(m,b)$ not yet excluded (orders 41,43,45,47 already censused)\\
+\midrule
+40&$(4,10)$\\
+42&$(6,7),(7,6)$\\
+44&$(4,11)$\\
+48&$(3,16),(4,12),(6,8),(8,6)$\\
+52&$(4,13)$\\
+54&$(3,18),(6,9),(9,6)$\\
+56&$(4,14),(7,8),(8,7)$\\
+60&$(4,15),(6,10),(10,6)$\\
+63&$(3,21),(7,9),(9,7)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For each primitive quotient action, enumerate ordered injections of the six selected vertices into the blocks modulo successive pointwise stabilisers, requiring a single self-paired orbital on all pairs. Check every partial isomorphism of size 3--6 by successive transporter operations; sizes 1,2 are covered by the orbital condition. The twin swap is a useful preliminary filter. On natural $S_b,A_b$ the result is immediate: $S_b$ passes, $A_b$ passes when $b\geq8$ and fails when $b=6,7$. The 106 pinned group entries in the relevant degrees give the following identical survivors for the four targets.
+\[
+\begin{array}{c|l}
+b& P\\ \hline
+6,7&S_b\\
+8,9,10,11,13,14,15,18&A_b,S_b\\
+12&A_{12},S_{12},M_{12}\\
+16&A_{16},S_{16},\mathrm{AGL}(4,2),2^4:S_6\\
+21&A_{21},S_{21}, S_7\text{ on 2-sets},\mathrm{P}\Sigma\mathrm{L}(3,4),\mathrm{P}\Gamma\mathrm{L}(3,4).
+\end{array}
+\]
+The pointwise-block lemma eliminates all natural actions with $b\geq m+2$, as $|A_{b-1}|>m!$. It eliminates $M_{12}$ with $m=4$ via the simple $M_{11}$ stabiliser, and $\mathrm{AGL}(4,2)$ with $m=3$ via $\mathrm{GL}(4,2)\cong A_8$, doubly transitive on its fifteen nonzero vectors.
+
+In $(m,b)=(7,6),(8,6),(9,6),(8,7),(9,7)$ either $R_B$ contains the alternating subgroup of the block stabiliser or $R_B=1$. In the latter case the transitive $L_B$ of degree $m$ would have a quotient $S_5$ or $S_6$. No such groups occur: imprimitive degree-eight and degree-nine groups embed in solvable wreath products, and the primitive entries have orders not divisible by 120 or 720 respectively, apart from the natural alternating and symmetric groups which do not have these quotients. Degree seven is prime. Hence the pointwise-block lemma applies.
+
+For $(6,7)$ and $(7,8)$ a failure of that lemma again forces $R_B=1$ and a quotient of $L_B\leq S_m$ onto $S_6$ or $A_7,S_7$ respectively. Since $m=b-1$, the quotient is an isomorphism (there is no normal subgroup of order two in $S_7$). So the block kernel is trivial. These faithful actions are checked below.
+
+\subsection{The affine and projective three-block cases}
+For $2^4:S_6$ of degree 16, its derived group $Q$ of order 5760 is perfect, doubly transitive and has perfect point stabiliser of order 360. For the projective semilinear degree-21 groups use $Q=\operatorname{PSL}(3,4)$ with perfect point stabiliser of order 960. These group properties and the zero-dimensional cyclic triangle-sum spaces are checked from their explicit generators. If $K=1$, the perfect point stabiliser of $Q$ acts trivially on a three-element fibre. The normal subgroup $Q$ then has three orbits of size $b$, yielding an invariant partition with fewer than six classes, incompatible with minimality by Lemma~\ref{lem:transversal}. If $K$ is transitive, the prime-block lemma applies: $K=C_3$ or $S_3$ and perfectness makes the outer action trivial. The zero cyclic space or trivial centraliser eliminates the host.
+
+For $S_7$ acting on two-subsets, the six selected blocks must be pairwise intersecting (the disjointness orbital has clique number three). Six pairwise intersecting two-subsets have a common element. Restrict to the union of the six blocks containing that element. Any extension of a partial map on at least two selected vertices preserves this star, since two distinct selected blocks determine the common element. Nonidentity singleton maps extend via the swap of the source and target, and the identity is trivial. This gives a smaller witness.
+
+\subsection{The last 60-vertex shape}
+For $(m,b)=(10,6)$ we have $P=S_6$. Unless the pointwise-block lemma applies, $R_B=1$ and $L_B\leq S_{10}$ maps onto $S_5$ with kernel $K_B$, the block-kernel image. The number $r$ of $K_B$-orbits is $1,2,5,10$.
+
+For $r=2$, refine by the $K$-orbits. The block stabiliser acts on two labels by sign; the refined action is the coset action on $(i,\text{sign})$. The sign partition has two invariant classes, so contradicts Lemma~\ref{lem:transversal}. For $r=5$ the action of $S_5$ on five labels is natural (faithful and automorphisms of $S_5$ are inner). The refined blocks are ordered distinct pairs of six symbols. The selected transversal has each first coordinate once. The self-paired orbitals are same first, same second, reversal, disjoint pairs. None contains a six-clique of this kind: same first is impossible, same second excludes the first coordinate equal to that second coordinate, reversal admits at most two and disjointness at most three. Lemma~\ref{lem:transversal} excludes this case.
+
+For $r=1$ the kernel $K_B$ is transitive. The primitive degree-ten list has no group with a nontrivial kernel in a quotient onto $S_5$. If $L_B$ is imprimitive with five blocks of two, its internal block kernel is solvable and maps trivially to $S_5$, so $K_B$ fixes every internal block, a contradiction. If there are two blocks of five, let $L_0$ fix both internally setwise. Since $K_B$ is transitive on ten points, $L_0$ still maps onto $S_5$ and $K_B\cap L_0$ acts transitively on each set of five. In $L_0\leq S_5\times S_5$ the two coordinate kernels are normal and commute. An element of $K_B$ interchanging the blocks interchanges their images in $S_5$ without changing the quotient elements. The images are therefore equal and abelian, hence trivial. The quotient factors through each coordinate projection, which must be $S_5$ and map isomorphically onto $S_5$. Thus $K_B\cap L_0$ fixes both blocks pointwise, a contradiction.
+
+Finally $r=10$ means $K=1$. The only subgroups of order 12 in $S_5$ up to conjugacy are $A_4$ fixing a point and $S_3\times S_2$: orbit sizes force a partition $4+1$ or $3+2$. Their coset actions are checked next.
+
+\subsection{Faithful actions and conclusion}
+In the 42-point case the group is $S_7$ on cosets of an index-six subgroup of $S_6$. Such a subgroup is a point stabiliser in a faithful degree-six action, hence is isomorphic to $S_5$ and generated by a 5-cycle and an involution. Fix the 5-cycle, enumerate all involutions, retain generated subgroups of order 120, and identify conjugates under $S_6$. This gives two classes, natural and outer.
+
+For $(7,8)$ the index-seven action of $A_7$ or $S_7$ is natural (the usual automorphism descriptions). Thus the 56-point action is on ordered distinct pairs of eight letters; $A_8,S_8$ have identical pair orbitals, as checked. Add the two 60-point actions from the previous paragraph. For these five actions construct all individual self-paired non-diagonal orbital graphs: 27 in total. By Lemma~\ref{lem:transversal}, these suffice. In 216 graph/target/orientation tests no placement survives even the common-neighbour test. This closes every remaining shape in the table.
+
+The three order-56 upper certificates use the 56-vertex Taylor graph, with label sets respectively $(0,2,6,8,11,13)$, $(0,3,5,7,11,35)$ in its complement, and $(0,3,7,11,13,30)$. The three exact order-40 certificates use a valency-27 orbital of primitive group $(40,3)$, with label sets $(0,1,11,12,30,34)$ in its complement, $(0,1,2,9,22,16)$, and $(0,1,5,30,4,8)$ in its complement. Each is verified for every partial map by complete coloured graph isomorphism backtracking, checking every adjacency at a discrete leaf. The lower bounds for the 40-types come from the complete reverse catalogue below 40. The lower bounds 56,56,56,64 follow from the preceding exclusions. Lemma~\ref{lem:quad} now proves Theorem~\ref{thm:main}.
+
+\section{Reproducibility}\label{sec:repro}
+The argument uses the GAP PrimGrp file \texttt{data/gps1.g} at the pinned commit
+\href{https://github.com/gap-packages/primgrp/blob/4ce779157c2a89b2ef513caf1efb2afb905baf2b/data/gps1.g}{\texttt{4ce779157c2a...}}.
+Its SHA-256 is
+\begin{center}\footnotesize\texttt{4cb4d4e71f7949c267f06e97dacfbab3164888b69e770551adfc85fc64c5647d}.\end{center}
+The complete ordinary catalogue through 39, together with orders 41,43,45,47, was inverted at immutable site revision
+\href{https://github.com/janhubicka/EPPA-III/tree/b0e0f96ad7bac9270da17a7d9c28de780acd657e}{\texttt{b0e0f96ad7ba...}}.
+It contains all maximal EPPA selections: every smaller EPPA selection is an induced subgraph of one of these. Exact graph class canonicalisation and twin-class multiplicity enumeration of subsets give the absence of the seven outstanding complement classes below 40. No assumption about orders 40 or 42 being censused is used.
+
+The research code, positive certificates and recorded results are retained at
+\href{https://github.com/janhubicka/EPPA-III/tree/bb81f092b2c5da1a188a5b6687ebc543f26152ca}{\texttt{bb81f092b2c5...}}, with scripts in the \texttt{scripts/} directory:
+\begin{center}
+\begin{tabular}{@{}p{.58\linewidth}p{.37\linewidth}@{}}
+\toprule
+Script & Check\\\midrule
+\texttt{primitive-orbitals-six.py} & 188 entries, 445 graphs\\
+\texttt{screen-six-orbital-graphs.cpp} & exhaustive common-neighbour test\\
+\texttt{screen-six-pair-orbits.cpp} & two degree-55 residual candidates\\
+\texttt{six-block2-lifts.py} & 117 entries, 53 labelled lifts\\
+\texttt{six-block3-lifts.py}, \texttt{six-block5-lifts.py} & 24,37,75 labelled candidates\\
+\texttt{test-six-block-lifts.py} & independent small linear algebra tests\\
+\texttt{six-quotient-filter.py} & 106 primitive block quotients\\
+\texttt{check-affine16-three.py}, \texttt{check-projective21-three.py} & perfect subgroups and cyclic spaces\\
+\texttt{six-faithful-pair-actions.py} & 27 orbital graphs\\
+\texttt{verify-six-witnesses.cpp} & exhaustive positive certificates\\
+\bottomrule
+\end{tabular}
+\end{center}
+The generators and finite field arithmetic are checked against the input data; the linear elimination was tested against exhaustive brute force on 300 small systems over $\F_2,\F_3,\F_5$, and all associativity/distributivity identities in the constructed small extension fields were checked. The 56-point host is \texttt{eppa-tester/data/check/taylor\_28.txt}; its SHA-256 is
+\begin{center}\footnotesize\texttt{b03689db927b1c1d7ba4e73b5f6753261317feffb49cdc513390ed732c371fda}.\end{center}
+The primary inputs are the complete catalogue and the primitive-group classification. The enumeration is an exact computer-assisted exclusion, not a heuristic search and not a claim that the full vertex-transitive census to order 64 has been performed.
+
+\end{document}
