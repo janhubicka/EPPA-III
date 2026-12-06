@@ -287,3 +287,46 @@ for(let n=40;n<=63;n++)assert.deepEqual(rows(n).map(sig),sigs[n]);
   console.log('PG(2,7)',code,cnt,'survives twins',survivors,'full hits',allHits,'collinear hits',collinearHits);
  }
 }
+
+
+// The diagonal actions at degree 60 are given by explicit generators.
+for(let i=0;i<5;i++){
+ let line=rows(60)[i],G=gens(60,line),result=screen(60,G,+line.split(",")[1]);
+ let expected=JSON.parse(line.match(/,(\[\[\d+,\d+\](?:,\[\d+,\d+\])*\]),\d+,/)[1]).flatMap(([s,m])=>Array(m).fill(s)).sort((a,b)=>a-b);
+ assert.deepEqual(orbitals(60,G).o.filter(o=>o.rep[0]!==o.rep[1]).map(o=>o.d).sort((a,b)=>a-b),expected);
+ assert(result.every(x=>x.reps===0));
+ console.log('Degree 60 entry',i+1,'no twin-swap seven-clique',result.map(x=>[x.d,x.fixedMax,x.reps]));
+}
+
+// The small degree-49 product action, GL(3,2) wreath S2.
+// A seven-point clique at distance two uses all seven symbols in each
+// coordinate. Normalize the two coordinate labellings independently
+// by left cosets of GL(3,2) in S7. On six-point maps the missing
+// seventh coordinate is forced, with or without a coordinate swap.
+{
+ const L=[];
+ for(let a=1;a<8;a++)for(let b=1;b<8;b++)if(a!==b)for(let c=1;c<8;c++)if(![a,b,a^b].includes(c))
+  L.push(V.map(x=>{x++;return ((x&1?a:0)^(x&2?b:0)^(x&4?c:0))-1}));
+ const ls=new Set(L.map(key));assert.equal(ls.size,168);
+ let remaining=new Map(tuples(V,7).map(p=>[key(p),p])),reps=[];
+ for(let [k,p] of remaining){reps.push(p);for(let g of L)remaining.delete(key(comp(g,p)))}
+ assert.equal(reps.length,30);
+ for(let {code,maps} of targets){
+  const full=new Map();
+  for(let [I,J] of maps)if(I.length>=6){
+   let p=[];I.forEach((v,i)=>p[v]=J[i]);
+   if(I.length===6)p[V.find(v=>!I.includes(v))]=V.find(v=>!J.includes(v));
+   assert.equal(new Set(p).size,7);full.set(key(p),p);
+  }
+  assert.equal(full.size,{'F~a??':35,'FJY??':55,'F~z_?':35,'F~r??':39}[code]);
+  let pass=0;
+  for(let p of reps)for(let q of reps){
+   let ip=inv(p),iq=inv(q);
+   if([...full.values()].every(t=>
+     (ls.has(key(comp(p,comp(t,ip))))&&ls.has(key(comp(q,comp(t,iq)))))||
+     (ls.has(key(comp(q,comp(t,ip))))&&ls.has(key(comp(p,comp(t,iq)))))))pass++;
+  }
+  assert.equal(pass,0);
+  console.log('Degree 49 small product action',code,'forced nonidentity maps',full.size,'coset pairs',900,'hits',pass);
+ }
+}
