@@ -1,0 +1,54 @@
+name: Verify exact order-42 rook reduction
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths:
+      - 'eppa-tester/exact_rook.py'
+      - 'eppa-tester/benchmarks/exact-rook.md'
+      - 'scripts/test_exact_rook.py'
+      - 'scripts/prepare-odd-frozen-solver.sh'
+      - '.github/workflows/eppa-order42-rook-reduction.yml'
+permissions:
+  contents: read
+jobs:
+  exact-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exhaustive small and exact source-labelled regressions
+        run: |
+          set -euo pipefail
+          python -m pip install networkx
+          PYTHONPATH=eppa-tester python scripts/test_exact_rook.py
+      - name: Rebuild frozen integration and test the public census path
+        run: |
+          set -euo pipefail
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa42-frozen
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C /tmp/eppa42-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+          PYTHONPATH=/tmp/eppa42-frozen/eppa-tester python - <<'PY'
+          from fractions import Fraction
+          from types import SimpleNamespace
+          import networkx as nx
+          import build_eppa_catalogue as C
+          code=("i{e[{}^f{~r~f~f~r~{~~S??o?IO?QG?TA?JOOAy@?VgA@^OAA~O@A~g?"
+                "P^y?AV~O?I~|??Z~xO?K?@G?I?Ca?C_BGO@C?x@?GOFcA?__^GA@?_~G@@?"
+                "O~c?O_C^x?AG?f~G?H?A~{_?S?F~w")
+          H=C.read(code); comp=C.g6(nx.complement(H))
+          groups=list(C.group_hosts(C.index([code,comp]),42))
+          assert len(groups)==1
+          args=SimpleNamespace(threshold=Fraction(0),timeout=1,solver="eppa",
+              skip_disconnected=False,family_shortcuts=True)
+          rows=C.safe_group(groups[0][1],args)
+          assert len(rows)==2 and all(r["status"]=="complete" for r in rows)
+          assert all(r["method"]=="exact-rectangular-rook" for r in rows)
+          assert all(len(r["witnesses"])==26 for r in rows)
+          assert rows[1]["witnesses"]==sorted(
+              C.transport(groups[0][1][0],groups[0][1][1],rows[0]["witnesses"]),
+              key=lambda r:(-len(r["selected_vertices"]),r["selected_vertices"]))
+          PY

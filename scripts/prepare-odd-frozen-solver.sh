@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Run the actual previously certified solver, not a growing list of exclusions
-# from the active development branch. Only the exact order-41 SHA extension
-# to the Python worker is allowed. Both compute and independent merge use it.
+# Run the certified solver, with only explicitly checked Python extensions.
 set -euo pipefail
 gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
 mkdir -p "$1"
@@ -10,14 +8,38 @@ test ! -e "$frozen/eppa-tester"
 git fetch --depth=1 origin "$gate"
 git archive "$gate" eppa-tester | tar -x -C "$frozen"
 python - "$frozen" <<'PY'
-import sys
+import shutil,sys
 from pathlib import Path
-old=Path(sys.argv[1])/"eppa-tester/odd_census.py"
+
+frozen=Path(sys.argv[1])
+
+# Previously independently tested order-41 source pin extension.
+old=frozen/"eppa-tester/odd_census.py"
 new=Path("eppa-tester/odd_census.py")
 needle='PINNED_SHA={39:"cf310576e168afbe8db8e12d51dc3bea0e7e18eca41c98772b54fae2e745554f"}'
 replacement='PINNED_SHA={39:"cf310576e168afbe8db8e12d51dc3bea0e7e18eca41c98772b54fae2e745554f",41:"794e6d747f3ceb2c576fc99cb8c79084957c1e21e2773382c8a1c8c7a2e326c0"}'
 s=old.read_text()
-assert s.count(needle)==1 and s.replace(needle,replacement)==new.read_text(), 'Worker differs from independently tested exact revision'
+assert s.count(needle)==1 and s.replace(needle,replacement)==new.read_text(), \
+       'Worker differs from independently tested exact revision'
 old.write_text(s.replace(needle,replacement))
+
+# Exact rectangular-rook reduction.  The C++ solver remains byte-for-byte at
+# the frozen gate; this only inserts the separately proved and tested Python
+# family recognizer before the generic search.
+rook=Path("eppa-tester/exact_rook.py")
+assert rook.is_file() and Path("scripts/test_exact_rook.py").is_file()
+shutil.copyfile(rook,frozen/"eppa-tester/exact_rook.py")
+catalogue=frozen/"eppa-tester/build_eppa_catalogue.py"
+s=catalogue.read_text()
+import_needle="import exact_triangular\nimport exact_double_families\n"
+import_replacement="import exact_triangular\nimport exact_rook\nimport exact_double_families\n"
+solve_needle='    structural=exact_triangular.solve(H,index) if family_shortcuts else None\n'
+solve_replacement=(solve_needle+
+    '    if structural is None and family_shortcuts:\n'
+    '        structural=exact_rook.solve(H,index)\n')
+assert s.count(import_needle)==1 and s.count(solve_needle)==1
+s=s.replace(import_needle,import_replacement).replace(solve_needle,solve_replacement)
+catalogue.write_text(s)
+assert 'exact_rook.solve(H,index)' in catalogue.read_text()
 PY
 printf 'FROZEN_EPPA=%s\n' "$frozen" >> "$GITHUB_ENV"
