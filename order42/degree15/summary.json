@@ -836,12 +836,12 @@
     "83": {
       "id": 83,
       "source_pairs": 4096,
-      "complete_pairs": 1415,
-      "stored_graphs": 2830,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 2830
+        "complete": 8192
       },
-      "complete": false
+      "complete": true
     },
     "84": {
       "id": 84,
@@ -887,12 +887,22 @@
     "88": {
       "id": 88,
       "source_pairs": 4096,
-      "complete_pairs": 3742,
-      "stored_graphs": 7484,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 7484
+        "complete": 8192
       },
-      "complete": false
+      "complete": true
+    },
+    "89": {
+      "id": 89,
+      "source_pairs": 3382,
+      "complete_pairs": 3382,
+      "stored_graphs": 6764,
+      "statuses": {
+        "complete": 6764
+      },
+      "complete": true
     }
   },
   "index_commit": "a6091fab4c4bea7e09d4eb8b86e2d76660e783a6"
