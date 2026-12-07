@@ -1006,12 +1006,12 @@
     "100": {
       "id": 100,
       "source_pairs": 4096,
-      "complete_pairs": 1975,
-      "stored_graphs": 3950,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 3950
+        "complete": 8192
       },
-      "complete": false
+      "complete": true
     },
     "102": {
       "id": 102,
@@ -1066,10 +1066,100 @@
     "107": {
       "id": 107,
       "source_pairs": 4096,
-      "complete_pairs": 150,
-      "stored_graphs": 300,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 300
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "101": {
+      "id": 101,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "108": {
+      "id": 108,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "109": {
+      "id": 109,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "110": {
+      "id": 110,
+      "source_pairs": 4096,
+      "complete_pairs": 682,
+      "stored_graphs": 1364,
+      "statuses": {
+        "complete": 1364
+      },
+      "complete": false
+    },
+    "114": {
+      "id": 114,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "115": {
+      "id": 115,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "116": {
+      "id": 116,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "117": {
+      "id": 117,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "118": {
+      "id": 118,
+      "source_pairs": 4096,
+      "complete_pairs": 3204,
+      "stored_graphs": 6408,
+      "statuses": {
+        "complete": 6408
       },
       "complete": false
     }
