@@ -1,0 +1,44 @@
+/* The original nine-frame EPPA search animation; no idle/header artwork. */
+#searchProgressBox[aria-busy="true"]:not([hidden]) {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+}
+#searchProgressBox[aria-busy="true"]:not([hidden])::before {
+  --frame: 48px;
+  content: "";
+  width: var(--frame);
+  height: var(--frame);
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  background: url("rehorek-search-hd-d0da3b7de9c9.webp") no-repeat 0 0 / 144px 144px;
+  animation: rehorek-search 1.98s steps(1, end) infinite;
+}
+#searchProgressBox[aria-busy="true"]:not([hidden]) > .progress-heading {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#searchProgressBox[aria-busy="true"]:not([hidden]) > progress {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  margin-top: 5px;
+}
+@keyframes rehorek-search {
+  0%, 100% { background-position: 0 0; }
+  11.111111% { background-position: -48px 0; }
+  22.222222% { background-position: -96px 0; }
+  33.333333% { background-position: 0 -48px; }
+  44.444444% { background-position: -48px -48px; }
+  55.555556% { background-position: -96px -48px; }
+  66.666667% { background-position: 0 -96px; }
+  77.777778% { background-position: -48px -96px; }
+  88.888889% { background-position: -96px -96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #searchProgressBox[aria-busy="true"]:not([hidden])::before { animation: none; }
+}

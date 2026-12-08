@@ -24,9 +24,8 @@ assert hashlib.sha256(hd_search_art.read_bytes()).hexdigest()=="d0da3b7de9c97cee
 page=site/"index.html"
 html=page.read_text(encoding="utf-8")
 # The refreshed catalogue header is already part of the tested snapshot.
-# Do not replace it with the legacy mascot header (or inject legacy layout
-# assets). Verify the distinctive markup and local assets, and leave the
-# tested presentation byte-for-byte intact.
+# Preserve it and install only the original search animation, scoped to the
+# existing aria-busy progress indicator. No static mascot or JS is needed.
 if '<header class="catalogue-header">' in html:
     matches=re.findall(r'<header\b[^>]*>[\s\S]*?</header>',html)
     if len(matches)!=1 or not matches[0].startswith('<header class="catalogue-header">'):
@@ -40,7 +39,25 @@ if '<header class="catalogue-header">' in html:
     for filename in ('landing.css','compression.html','compression.mjs'):
         if not (site/filename).is_file():
             raise ValueError("missing refreshed landing asset: "+filename)
-    print("Preserved the already-tested refreshed catalogue presentation unchanged.")
+    if html.count('id="searchProgressBox"')!=1:
+        raise ValueError("expected exactly one search progress indicator")
+    # Install only the small loading sprite and its dedicated stylesheet.
+    # The application already sets aria-busy for running, complete, stopped
+    # and error states, on both the indexed and worker search paths.
+    css=assets/"search-mascot.css"
+    css_name="search-mascot-"+hashlib.sha256(css.read_bytes()).hexdigest()[:12]+".css"
+    link=f'<link rel="stylesheet" href="{css_name}">'
+    clean=re.sub(r'<link rel="stylesheet" href="search-mascot-[0-9a-f]{12}\.css">\n?', '', html)
+    if clean.count("</head>")!=1:
+        raise ValueError("expected exactly one head")
+    result=clean.replace("</head>",link+"\n</head>",1)
+    assert result.replace(link+"\n","",1)==clean
+    assert result.count(link)==1
+    assert matches[0] in result
+    shutil.copyfile(css,site/css_name)
+    shutil.copyfile(hd_search_art,site/hd_search_art.name)
+    page.write_text(result,encoding="utf-8")
+    print("Preserved refreshed catalogue; restored original active-search sprite only.")
     sys.exit(0)
 
 figure="""<figure class="mascot">
