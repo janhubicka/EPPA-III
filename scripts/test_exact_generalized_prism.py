@@ -4,12 +4,9 @@
 from collections import Counter
 from fractions import Fraction
 from itertools import combinations, product
-from pathlib import Path
 from types import SimpleNamespace
-import sys
 import networkx as nx
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "eppa-tester"))
 import build_eppa_catalogue as C
 from benchmarks.profile_complement_pairs import equal_orbits
 import exact_generalized_prism as E
