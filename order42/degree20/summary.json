@@ -1356,12 +1356,12 @@
     "135": {
       "id": 135,
       "source_pairs": 4096,
-      "complete_pairs": 162,
-      "stored_graphs": 324,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 324
+        "complete": 8192
       },
-      "complete": false
+      "complete": true
     },
     "137": {
       "id": 137,
@@ -1406,12 +1406,82 @@
     "141": {
       "id": 141,
       "source_pairs": 4096,
-      "complete_pairs": 603,
-      "stored_graphs": 1206,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 1206
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "136": {
+      "id": 136,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "144": {
+      "id": 144,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "145": {
+      "id": 145,
+      "source_pairs": 4096,
+      "complete_pairs": 872,
+      "stored_graphs": 1744,
+      "statuses": {
+        "complete": 1744
       },
       "complete": false
+    },
+    "142": {
+      "id": 142,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "143": {
+      "id": 143,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "150": {
+      "id": 150,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "151": {
+      "id": 151,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
     }
   },
   "index_commit": "78ac25133a83e2bf063c98ceaa092e742fcb7936"
