@@ -1,0 +1,410 @@
+{
+  "schema": "eppa-order40-sharded-v1",
+  "order": 40,
+  "archive_md5": "9202667b13397f2739cab722da88d0f6",
+  "source_archive_sha256": "f257f84d3bea7f0d74a0748a33d9e159a57748269d0b575fb77d2c6fc42f1224",
+  "source_graphs": 13104170,
+  "source_pairs": 6552085,
+  "source_degree_counts": [
+    1,
+    1,
+    6,
+    25,
+    133,
+    458,
+    1605,
+    4531,
+    11946,
+    27409,
+    58457,
+    111860,
+    199101,
+    324014,
+    491969,
+    690371,
+    906148,
+    1106614,
+    1265437,
+    1351999
+  ],
+  "source_certificate": {
+    "schema": "eppa-order40-source-v1",
+    "order": 40,
+    "source_graphs": 13104170,
+    "source_pairs": 6552085,
+    "archive_md5": "9202667b13397f2739cab722da88d0f6",
+    "archive_sha256": "f257f84d3bea7f0d74a0748a33d9e159a57748269d0b575fb77d2c6fc42f1224",
+    "archive_bytes": 1190703104,
+    "degrees": [
+      {
+        "degree": 0,
+        "count": 1,
+        "sha256": "a3d2c6656b70556087529ff50e22c9f02702ff554d44f4e119455b064477c844"
+      },
+      {
+        "degree": 1,
+        "count": 1,
+        "sha256": "efe2dede3f4cfdca8cfaab36ead6569b48fe50a935e7c20587a1ebd539822630"
+      },
+      {
+        "degree": 2,
+        "count": 6,
+        "sha256": "39d29acd93a50b28f9c3725f24f8709dac420a93f9a6801f36c64c8675ccb59c"
+      },
+      {
+        "degree": 3,
+        "count": 25,
+        "sha256": "79730d7365d97736241ccb6365965c237b29c52c073d6335b05d0f9eda80cc06"
+      },
+      {
+        "degree": 4,
+        "count": 133,
+        "sha256": "825ff2bbb8d7a76cb804870d3f74680c9a4aeff0d51830e7638fc5b7fe7cc4af"
+      },
+      {
+        "degree": 5,
+        "count": 458,
+        "sha256": "a1ef6ebb1c50d7bc683c6803a71077123191598118e9417f388b5bc028bd987b"
+      },
+      {
+        "degree": 6,
+        "count": 1605,
+        "sha256": "3076df7996bd9180c1b8c4a4464c95ce2de87dc8827801f0ea0108a9a53958b2"
+      },
+      {
+        "degree": 7,
+        "count": 4531,
+        "sha256": "2d48d453e7537989f2a8c81655c28756e16b0730ee154951073d9c4c94cdaeca"
+      },
+      {
+        "degree": 8,
+        "count": 11946,
+        "sha256": "8fcbcd74874b7ecdb4e0434bc26dca47e1b564d9c21634366b51b052a99bd2fc"
+      },
+      {
+        "degree": 9,
+        "count": 27409,
+        "sha256": "ecd57a301078d3948a6f17eac19f09ec392e7b1df9ea1f57ae5d0e6dcde0f9a9"
+      },
+      {
+        "degree": 10,
+        "count": 58457,
+        "sha256": "9cb729a99550e047566ff3022e4ed60a33dae4cd4081f27da8e49ed04ca011df"
+      },
+      {
+        "degree": 11,
+        "count": 111860,
+        "sha256": "85edc2a2cac74f6b5a45ca5dbeccaa6a9225b590e9738e54d48ae2fc0b609b5c"
+      },
+      {
+        "degree": 12,
+        "count": 199101,
+        "sha256": "e533bf71cc389a0ecaee83abd75bce5c232307a5a9b8e980c85079cf5f1f5ad8"
+      },
+      {
+        "degree": 13,
+        "count": 324014,
+        "sha256": "05dd4a0419e30fc560e7d54e8d74e1c0ea89a29ebb039ce49a2236319dc6e9ce"
+      },
+      {
+        "degree": 14,
+        "count": 491969,
+        "sha256": "521ffad2382602cb7faf7146a6b216c8b91c3ee2088e1df501c1e904173ad323"
+      },
+      {
+        "degree": 15,
+        "count": 690371,
+        "sha256": "b11079d748e31123b00f2c0a2c317cc668110c1fde94798a62d6851562ea877a"
+      },
+      {
+        "degree": 16,
+        "count": 906148,
+        "sha256": "81e530b81fa5f7138e1585c0c26222898f6e7f495bbbf290e6ab98d049538ee9"
+      },
+      {
+        "degree": 17,
+        "count": 1106614,
+        "sha256": "accbbf0d592789518637257214429a2f467ab6007f722f5f3c2e272b422c4cca"
+      },
+      {
+        "degree": 18,
+        "count": 1265437,
+        "sha256": "9a65d8fe3a41b7cf9ef44a9646e54afd2ca02a97fd48ebb9da2252ece2f56b7b"
+      },
+      {
+        "degree": 19,
+        "count": 1351999,
+        "sha256": "a887229eddf40b0d7ccfb26316c543955c93c3312327881daa1c5cce49520613"
+      },
+      {
+        "degree": 20,
+        "count": 1351999,
+        "sha256": "a67ebf32cc0566e936345d25885cefcf6e8e07dc31f3f96be769908facb5506b"
+      },
+      {
+        "degree": 21,
+        "count": 1265437,
+        "sha256": "a7c738685162a38cbdb4e32537ab8d28c6b03b6545a4dd640af6ad6c9b7ec917"
+      },
+      {
+        "degree": 22,
+        "count": 1106614,
+        "sha256": "912f166d782b7731aa70dad44ce306ec8f8fc788ae39e8862bc76125dff5da05"
+      },
+      {
+        "degree": 23,
+        "count": 906148,
+        "sha256": "7d32c498fbc8ac717c0835f2893df3d9efef121069da4780c25a80588ff2375a"
+      },
+      {
+        "degree": 24,
+        "count": 690371,
+        "sha256": "b2bc484418073a319d31305610ffd12b9833a1bb7e6f1e8e17759336e3257b46"
+      },
+      {
+        "degree": 25,
+        "count": 491969,
+        "sha256": "eadbecb411e723d02eb66419bb611a382facbde5e3308c7fd15a301aa02917df"
+      },
+      {
+        "degree": 26,
+        "count": 324014,
+        "sha256": "888469f98836bd152f436b4a80ebf947c4217f0fc242596d947f05d61b3fef4f"
+      },
+      {
+        "degree": 27,
+        "count": 199101,
+        "sha256": "217511ddbf659aeb91b485ab88da6ee7d0e8e43808ac1516edc7244270aade72"
+      },
+      {
+        "degree": 28,
+        "count": 111860,
+        "sha256": "1edcd204cc4bedc73656ce50b1de9f166f33a1da35c1da8065e64a92b9e1622b"
+      },
+      {
+        "degree": 29,
+        "count": 58457,
+        "sha256": "80e7f1b0c9c9bae0e7e2f4ed8dc9a2c90b7a4d0c85bbd22e1d49854d1295a2f6"
+      },
+      {
+        "degree": 30,
+        "count": 27409,
+        "sha256": "bec08b263a5a44ba3d2d959fd908367ff7b58e784a4451d17c4d2c99ac73b722"
+      },
+      {
+        "degree": 31,
+        "count": 11946,
+        "sha256": "d0d4af61fd232303a905f53dc68ce4ddf743a27029293364cf7a802da7abc89f"
+      },
+      {
+        "degree": 32,
+        "count": 4531,
+        "sha256": "86581dd2a8872b28fd223d65b0cbfab9bf3b1fe3751619fc264db1c25c34db3f"
+      },
+      {
+        "degree": 33,
+        "count": 1605,
+        "sha256": "fe974d13c666338af523504753502cb7a1c6b421bc68bbf7d38ad5e0fa1ac4c7"
+      },
+      {
+        "degree": 34,
+        "count": 458,
+        "sha256": "9848b3ea2551e2bcc18af68273edf92f06ee88f4e7e1f4c24d27ae37b662a115"
+      },
+      {
+        "degree": 35,
+        "count": 133,
+        "sha256": "ce1ec26bb7bdf5dc3fa0dee308837fc52912015f9c549df43827e9cbb9531ee4"
+      },
+      {
+        "degree": 36,
+        "count": 25,
+        "sha256": "be8b1591f34a3e1fa1ac3c2b459716e53e729ba36c79d6e92f65fa764891eed5"
+      },
+      {
+        "degree": 37,
+        "count": 6,
+        "sha256": "cf75e222936c10b97041b6d509815533165ae6c34da5278e8548f2ad6585337a"
+      },
+      {
+        "degree": 38,
+        "count": 1,
+        "sha256": "d25329849539fd00c4b9f43539406b2c8bf1ff4f1a67f0aa939b183d6c09fe09"
+      },
+      {
+        "degree": 39,
+        "count": 1,
+        "sha256": "298ca02f8a156890f02065ebf8d1d21bd5f0405e84f1f8777571dec6d206fbe2"
+      }
+    ]
+  },
+  "complete_graphs": 0,
+  "complete_pairs": 0,
+  "complete": false,
+  "strata": [
+    {
+      "degree": 0,
+      "complement_degree": 39,
+      "source_pairs": 1,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 1,
+      "complement_degree": 38,
+      "source_pairs": 1,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 2,
+      "complement_degree": 37,
+      "source_pairs": 6,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 3,
+      "complement_degree": 36,
+      "source_pairs": 25,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 4,
+      "complement_degree": 35,
+      "source_pairs": 133,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 5,
+      "complement_degree": 34,
+      "source_pairs": 458,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 6,
+      "complement_degree": 33,
+      "source_pairs": 1605,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 7,
+      "complement_degree": 32,
+      "source_pairs": 4531,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 8,
+      "complement_degree": 31,
+      "source_pairs": 11946,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 9,
+      "complement_degree": 30,
+      "source_pairs": 27409,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 10,
+      "complement_degree": 29,
+      "source_pairs": 58457,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 11,
+      "complement_degree": 28,
+      "source_pairs": 111860,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 12,
+      "complement_degree": 27,
+      "source_pairs": 199101,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 13,
+      "complement_degree": 26,
+      "source_pairs": 324014,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 14,
+      "complement_degree": 25,
+      "source_pairs": 491969,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 15,
+      "complement_degree": 24,
+      "source_pairs": 690371,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 16,
+      "complement_degree": 23,
+      "source_pairs": 906148,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 17,
+      "complement_degree": 22,
+      "source_pairs": 1106614,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 18,
+      "complement_degree": 21,
+      "source_pairs": 1265437,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    },
+    {
+      "degree": 19,
+      "complement_degree": 20,
+      "source_pairs": 1351999,
+      "complete_pairs": 0,
+      "complete": false,
+      "statuses": {}
+    }
+  ],
+  "pass_number_note": "pass is the completed census request number",
+  "pass": 0,
+  "shard_pairs": 4096,
+  "large_shard_pairs": 4096
+}
