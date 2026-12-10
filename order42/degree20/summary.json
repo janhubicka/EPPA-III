@@ -646,10 +646,71 @@
     "67": {
       "id": 67,
       "source_pairs": 4096,
-      "complete_pairs": 4030,
-      "stored_graphs": 8060,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 8060
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "61": {
+      "id": 61,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "62": {
+      "id": 62,
+      "source_pairs": 4096,
+      "complete_pairs": 4095,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8190,
+        "timeout": 2
+      },
+      "complete": false
+    },
+    "63": {
+      "id": 63,
+      "source_pairs": 4096,
+      "complete_pairs": 3199,
+      "stored_graphs": 6398,
+      "statuses": {
+        "complete": 6398
+      },
+      "complete": false
+    },
+    "68": {
+      "id": 68,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "69": {
+      "id": 69,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "70": {
+      "id": 70,
+      "source_pairs": 4096,
+      "complete_pairs": 3772,
+      "stored_graphs": 7544,
+      "statuses": {
+        "complete": 7544
       },
       "complete": false
     }
