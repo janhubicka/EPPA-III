@@ -6,10 +6,14 @@ from fractions import Fraction
 from itertools import combinations, product
 from pathlib import Path
 from types import SimpleNamespace
+import os
 import sys
 import networkx as nx
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "eppa-tester"))
+tester = (Path(os.environ["FROZEN_EPPA"]) / "eppa-tester"
+          if "FROZEN_EPPA" in os.environ
+          else Path(__file__).resolve().parents[1] / "eppa-tester")
+sys.path.insert(0, str(tester))
 import build_eppa_catalogue as C
 from benchmarks.profile_complement_pairs import equal_orbits
 import exact_generalized_double_prism as E
