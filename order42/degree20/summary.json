@@ -1436,12 +1436,12 @@
     "145": {
       "id": 145,
       "source_pairs": 4096,
-      "complete_pairs": 872,
-      "stored_graphs": 1744,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 1744
+        "complete": 8192
       },
-      "complete": false
+      "complete": true
     },
     "142": {
       "id": 142,
@@ -1482,6 +1482,76 @@
         "complete": 8192
       },
       "complete": true
+    },
+    "146": {
+      "id": 146,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "147": {
+      "id": 147,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "148": {
+      "id": 148,
+      "source_pairs": 4096,
+      "complete_pairs": 1478,
+      "stored_graphs": 2956,
+      "statuses": {
+        "complete": 2956
+      },
+      "complete": false
+    },
+    "152": {
+      "id": 152,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "153": {
+      "id": 153,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "154": {
+      "id": 154,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "158": {
+      "id": 158,
+      "source_pairs": 4096,
+      "complete_pairs": 1664,
+      "stored_graphs": 3328,
+      "statuses": {
+        "complete": 3328
+      },
+      "complete": false
     }
   },
   "index_commit": "78ac25133a83e2bf063c98ceaa092e742fcb7936"
