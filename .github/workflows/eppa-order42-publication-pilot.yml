@@ -1,0 +1,126 @@
+name: Order 42 final classification and bounded orbital publication pilot
+on:
+  push:
+    branches: [audit/classification-full-20261210]
+    paths: ['.github/workflows/eppa-order42-publication-pilot.yml']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-order42-census
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare exact existing tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index -j2
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/graph-set-index $(pkg-config --libs nauty)
+          python scripts/test-graph-set-index.py /tmp/graph-set-index
+          python eppa-tester/tests/test_classify_eppa_witness.py
+      - name: Pin full checkpoint and perform final classification audit
+        run: |
+          set -euo pipefail
+          SHA=e244744a5d35af40e29580c8bbe7d93af9291cda
+          git fetch --depth=1 --filter=blob:none origin "$SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$SHA"
+          mkdir -p input reports
+          git archive "$SHA" order42 | tar -x -C input
+          python - <<'PY'
+          import json
+          s=json.load(open('input/order42/summary.json'))
+          assert s['complete'] and s['complete_graphs']==s['source_graphs']==9462226
+          assert s['complete_pairs']==s['source_pairs']==4731113 and s['pass']==128
+          assert s['source_archive_sha256']=='f0f54218fcca44ef521072c8e7173e28ecce91dfbbe632f648c0c2952dfae36e'
+          assert s['archive_md5']=='29d55f2cb65895f68561e5b8889a34dd'
+          assert all(x['complete'] and x['complete_pairs']==x['source_pairs'] and x['statuses']=={'complete':2*x['source_pairs']} for x in s['strata'])
+          assert sum(x['complete_pairs'] for x in s['strata'])==4731113
+          PY
+          python eppa-tester/audit_half_classification.py input/order42 9462226 reports/classification42.json
+      - name: Select bounded stratified pilot including the final exceptional pair
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,gzip,hashlib,shutil
+          from pathlib import Path
+          root=Path('input/order42'); dest=Path('pilot-source'); dest.mkdir()
+          source=json.loads((root/'summary.json').read_text())
+          counts=[]; inventory=[]
+          for d in range(21):
+              directory=root/f'degree{d:02d}'
+              files=sorted(directory.glob('shard*.jsonl.gz'))
+              assert files
+              selected=[files[0]]
+              if d==20:
+                  selected += [directory/'shard0114.jsonl.gz',directory/'shard0224.jsonl.gz']
+              count=0
+              for p in selected:
+                  raw=gzip.decompress(p.read_bytes()); rows=[json.loads(l) for l in raw.splitlines()]
+                  assert len(rows)%2==0 and all(r['status']=='complete' and r['order']==42 and r['minimum_vertices']==1 for r in rows)
+                  count+=len(rows)//2
+                  target=dest/p.relative_to(root);target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,target)
+                  inventory.append(dict(path=str(p.relative_to(root)),records=len(rows),sha256=hashlib.sha256(raw).hexdigest()))
+              counts.append(count)
+          total=sum(counts)
+          assert 0<total<=65536 and total<source['source_pairs']
+          # Synthetic test fixture: full only relative to the explicitly sampled
+          # records. Never publish or register this as an order-42 archive.
+          summary=dict(schema='eppa-order42-sharded-v1',order=42,complete=True,source_pairs=total,complete_pairs=total,source_graphs=2*total,complete_graphs=2*total,shard_pairs=4096,source_degree_counts=counts,
+            strata=[dict(degree=d,complement_degree=41-d,complete=True,source_pairs=c,complete_pairs=c,statuses={'complete':2*c}) for d,c in enumerate(counts)])
+          (dest/'summary.json').write_text(json.dumps(summary)+'\n')
+          Path('reports/pilot-inventory.json').write_text(json.dumps(dict(scope='bounded-pilot-not-for-publication',source_commit='e244744a5d35af40e29580c8bbe7d93af9291cda',pairs=total,records=2*total,files=inventory),indent=2)+'\n')
+          print('ORDER42_PILOT_PAIRS',total)
+          PY
+      - name: Build and independently restore labelled pilot
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=6144 scripts/build_pair_archive.mjs build pilot-source packed "$PWD/eppa-tester/graph-index" e244744a5d35af40e29580c8bbe7d93af9291cda full
+          node --max-old-space-size=6144 scripts/build_pair_archive.mjs restore packed restored
+          python - <<'PY'
+          import gzip
+          from pathlib import Path
+          a,b=Path('pilot-source'),Path('restored')
+          files={p.relative_to(a) for p in a.rglob('*') if p.is_file()}
+          assert files=={p.relative_to(b) for p in b.rglob('*') if p.is_file()}
+          for p in files:
+              x,y=(a/p).read_bytes(),(b/p).read_bytes()
+              if p.suffix=='.gz': x,y=gzip.decompress(x),gzip.decompress(y)
+              assert x==y,p
+          print('ORDER42_PILOT_BYTE_EXACT_RESTORE',len(files))
+          PY
+          cp packed/report.json reports/pilot-paired.json
+      - name: Build orbital pilot and independently verify every graph and all five search indices
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=6144 scripts/build_orbital_archive.mjs packed orbital "$PWD/eppa-tester/action-index" full
+          node --max-old-space-size=6144 scripts/audit-orbital-migration.mjs packed orbital "$PWD/eppa-tester/action-index" reports/pilot-orbital-audit.json /tmp/graph-set-index
+          cp orbital/report.json reports/pilot-orbital.json
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=json.load(open('reports/pilot-inventory.json'));a=json.load(open('reports/pilot-orbital-audit.json'));r=json.load(open('reports/pilot-orbital.json'))
+          assert a['graphs']==p['records']==r['graphs'] and a['allFiveIndexBytesEqual'] and a['allSourceOrdinalsUnique'] and a['verifiedBothOrientations']
+          size=sum(x.stat().st_size for x in Path('orbital').rglob('*') if x.is_file())
+          report=dict(scope='bounded-pilot-not-for-publication',pilot_records=p['records'],pilot_bytes=size,naive_full_order_projection_bytes=round(size*9462226/p['records']),previous_site_bytes=148798934,site_gate_bytes=800000000,warning='Stratified sample not representative by count; projection is not a capacity certificate. Global action dictionary, ordinals, browser and actual full site gates remain open.')
+          Path('reports/capacity-pilot.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('ORDER42_PUBLICATION_PILOT',json.dumps(report))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('Bounded order 42 publication pilot (not deployment)\n\n```json\n'+json.dumps(report,indent=2)+'\n```\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order42-publication-pilot-reports
+          path: reports/
+          retention-days: 30
