@@ -1,0 +1,178 @@
+name: Audit order 42 orbital publication pilot
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order42-orbital-pilot-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-order42-publication
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require immutable checkpoints and no competing order-42 work
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          q=json.load(open('eppa-tester/order42-orbital-pilot-request.json'))
+          assert q['order']==42 and q['source']=='e244744a5d35af40e29580c8bbe7d93af9291cda'
+          assert q['pages']=='9408419ee5c2d319fbdeee1a79236af063c9d960'
+          assert q['source_graphs']==9462226 and q['source_pairs']==4731113
+          assert q['source_archive_md5']=='29d55f2cb65895f68561e5b8889a34dd'
+          assert q['source_archive_sha256']=='f0f54218fcca44ef521072c8e7173e28ecce91dfbbe632f648c0c2952dfae36e'
+          repo=os.environ['GITHUB_REPOSITORY']
+          def ref(name):
+              return subprocess.check_output(['git','ls-remote','origin',f'refs/heads/{name}'],text=True).split()[0]
+          assert ref('eppa-order42-data')==q['source']
+          assert ref('gh-pages')==q['pages']
+          current=int(os.environ['GITHUB_RUN_ID'])
+          active=[]
+          for status in ('queued','in_progress'):
+              data=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs?status={status}&per_page=100']))
+              for r in data['workflow_runs']:
+                  if r['id']==current: continue
+                  name=(r.get('name') or '').lower()
+                  if 'order 42' in name or 'order42' in name:
+                      active.append((r['id'],r['name'],r['status']))
+          assert not active,active
+          PY
+      - name: Fetch only the pinned representative shards and their exact metadata
+        run: |
+          set -euo pipefail
+          SOURCE=$(python3 -c 'import json;print(json.load(open("eppa-tester/order42-orbital-pilot-request.json"))["source"])')
+          git fetch --depth=1 --filter=blob:none origin "$SOURCE"
+          mkdir -p source
+          git show "$SOURCE:order42/summary.json" > source/summary.json
+          python3 - <<'PY' > /tmp/selected-shards
+          import json
+          print(*json.load(open('eppa-tester/order42-orbital-pilot-request.json'))['selected_shards'],sep='\n')
+          PY
+          while IFS= read -r rel; do
+            degree=${rel%%/*}
+            mkdir -p "source/$degree"
+            git show "$SOURCE:order42/$degree/summary.json" > "source/$degree/summary.json"
+            git show "$SOURCE:order42/$rel" > "source/$rel"
+          done < /tmp/selected-shards
+          python3 - <<'PY'
+          import json,gzip,hashlib
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order42-orbital-pilot-request.json'))
+          s=json.load(open('source/summary.json'))
+          assert s['schema']=='eppa-order42-sharded-v1' and s['order']==42 and s['pass']==128 and s['complete'] is True
+          assert s['source_graphs']==s['complete_graphs']==q['source_graphs']
+          assert s['source_pairs']==s['complete_pairs']==q['source_pairs']
+          assert s['archive_md5']==s['source_certificate']['archive_md5']==q['source_archive_md5']
+          assert s['source_archive_sha256']==s['source_certificate']['archive_sha256']==q['source_archive_sha256']
+          assert s['shard_pairs']==512 and s['large_shard_pairs']==4096 and len(s['strata'])==21
+          assert sum(x['source_pairs'] for x in s['strata'])==q['source_pairs']
+          assert all(x['complete'] and x['complete_pairs']==x['source_pairs'] for x in s['strata'])
+          packed=sum(Path('source',p).stat().st_size for p in q['selected_shards'])
+          assert packed==q['selected_packed_bytes'],(packed,q['selected_packed_bytes'])
+          for p in q['selected_shards']:
+              raw=gzip.decompress(Path('source',p).read_bytes())
+              assert raw.endswith(b'\n') and raw
+          print('ORDER42_PILOT_SOURCE_VERIFIED',packed)
+          PY
+      - name: Build exact native graph, action and graph-set indices
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index -j2
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/graph-set-index $(pkg-config --libs nauty)
+          python3 -m pip install networkx
+          python3 scripts/test-graph-set-index.py /tmp/graph-set-index
+      - name: Build and byte-exactly restore the lossless sampled pair archive
+        run: |
+          set -euo pipefail
+          SOURCE=$(python3 -c 'import json;print(json.load(open("eppa-tester/order42-orbital-pilot-request.json"))["source"])')
+          node --max-old-space-size=6144 scripts/build_pair_archive.mjs build source pair42 "$PWD/eppa-tester/graph-index" "$SOURCE" sample
+          node --max-old-space-size=6144 scripts/build_pair_archive.mjs restore pair42 restored42
+          python3 - <<'PY'
+          import gzip,json
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order42-orbital-pilot-request.json'))
+          for rel in q['selected_shards']:
+              assert gzip.decompress(Path('source',rel).read_bytes())==gzip.decompress(Path('restored42',rel).read_bytes()),rel
+          metas=['summary.json']+[f"{p.split('/')[0]}/summary.json" for p in q['selected_shards']]
+          assert len(set(metas))==22
+          for rel in set(metas):
+              assert Path('source',rel).read_bytes()==Path('restored42/source-reference',rel).read_bytes(),rel
+          r=json.load(open('pair42/report.json'))
+          assert r['sample'] is True and r['order']==42 and r['records']>0 and r['records']<q['source_graphs']
+          assert r['oldPacked']==q['selected_packed_bytes']
+          print('ORDER42_PILOT_PAIR_RESTORED',r['records'],r['source_sha256'])
+          PY
+      - name: Build orbital recipes and independently compare every sampled record
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=6144 scripts/build_orbital_archive.mjs pair42 orbital42 "$PWD/eppa-tester/action-index" sample
+          node --max-old-space-size=6144 scripts/audit-orbital-migration.mjs pair42 orbital42 "$PWD/eppa-tester/action-index" audit42.json /tmp/graph-set-index
+      - name: Enforce extrapolated and actual publication gates
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,math
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order42-orbital-pilot-request.json'))
+          p=json.load(open('pair42/report.json'))
+          o=json.load(open('orbital42/report.json'))
+          a=json.load(open('audit42.json'))
+          graphs=p['records']
+          assert o['full'] is False and o['graphs']==graphs and o['complementGroups']*2==graphs
+          assert a['graphs']==graphs and a['verifiedBothOrientations'] and a['allFiveIndexBytesEqual'] and a['allSourceOrdinalsUnique']
+          pair_bytes=sum(x.stat().st_size for x in Path('pair42').rglob('*') if x.is_file())
+          orbital_bytes=sum(x.stat().st_size for x in Path('orbital42').rglob('*') if x.is_file())
+          assert o['fullGzipBytes']>0 and orbital_bytes>=o['fullGzipBytes']
+          estimate=math.ceil(o['fullGzipBytes']*q['source_graphs']/graphs)
+          margin=math.ceil(estimate*1.25)
+          projected=q['current_site_bytes']+margin
+          report={
+            'schema':'eppa-order42-orbital-pilot-v1','order':42,
+            'source':q['source'],'pages':q['pages'],
+            'sampled_graphs':graphs,'sampled_pairs':p['pairs'],
+            'selected_source_packed_bytes':q['selected_packed_bytes'],
+            'pair_archive_bytes':pair_bytes,'orbital_directory_bytes':orbital_bytes,
+            'orbital_full_gzip_bytes':o['fullGzipBytes'],
+            'orbital_bytes_per_graph':o['fullGzipBytes']/graphs,
+            'estimated_full_order42_bytes':estimate,
+            'estimated_full_order42_bytes_with_25pct_margin':margin,
+            'current_site_bytes':q['current_site_bytes'],
+            'projected_site_bytes_with_margin':projected,
+            'soft_gate_bytes':700_000_000,'hard_gate_bytes':800_000_000,
+            'byte_exact_pair_restore':True,
+            'verified_both_orientations':a['verifiedBothOrientations'],
+            'all_five_index_bytes_equal':a['allFiveIndexBytesEqual'],
+            'all_source_ordinals_unique':a['allSourceOrdinalsUnique'],
+            'pilot_capacity_gate':projected<700_000_000
+          }
+          assert report['pilot_capacity_gate'],report
+          Path('pilot-report.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('ORDER42_ORBITAL_PILOT_VERIFIED',json.dumps(report,sort_keys=True))
+          PY
+      - name: Collect only bounded audit reports and manifests
+        if: always()
+        run: |
+          mkdir -p reports/pair reports/orbital
+          cp eppa-tester/order42-orbital-pilot-request.json reports/request.json
+          test ! -f pilot-report.json || cp pilot-report.json reports/
+          for f in report.json manifest.json archive.json; do test ! -f "pair42/$f" || cp "pair42/$f" "reports/pair/$f"; done
+          for f in report.json manifest.json; do test ! -f "orbital42/$f" || cp "orbital42/$f" "reports/orbital/$f"; done
+          test ! -f audit42.json || cp audit42.json reports/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order42-orbital-publication-pilot
+          path: reports/
+          retention-days: 7
