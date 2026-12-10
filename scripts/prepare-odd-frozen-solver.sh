@@ -65,5 +65,41 @@ assert s.count(import_needle)==1 and s.count(solve_needle)==1
 s=s.replace(import_needle,import_replacement).replace(solve_needle,solve_replacement)
 catalogue.write_text(s)
 assert 'exact_generalized_prism.solve(H,index)' in catalogue.read_text()
+
+# Pinned generalized double cocktail-prism reduction for the persistent
+# degree-20 order-42 timeout pair. Recognition reconstructs both sides,
+# fibres, coordinate matchings and every adjacency before returning.
+double_prism=Path("eppa-tester/exact_generalized_double_prism.py")
+assert (double_prism.is_file()
+        and Path("scripts/test_exact_generalized_double_prism.py").is_file())
+shutil.copyfile(double_prism,
+                frozen/"eppa-tester/exact_generalized_double_prism.py")
+s=catalogue.read_text()
+import_needle=(
+    "import exact_generalized_prism\n"
+    "import exact_double_families\n")
+import_replacement=(
+    "import exact_generalized_prism\n"
+    "import exact_generalized_double_prism\n"
+    "import exact_double_families\n")
+solve_needle=(
+    '    if structural is None and family_shortcuts and rep["graph6"] in exact_generalized_prism.ORDER42_CODES:\n'
+    '        if {x["graph6"] for x in group} != exact_generalized_prism.ORDER42_CODES:\n'
+    '            raise ValueError("unexpected original complement labels for pinned generalized prism")\n'
+    '        structural=exact_generalized_prism.solve(H,index)\n'
+    '        if structural is None or structural["method"]!="exact-generalized-cocktail-prism":\n'
+    '            raise ValueError("pinned generalized prism failed exact adjacency recognition")\n')
+solve_replacement=(solve_needle+
+    '    if structural is None and family_shortcuts and rep["graph6"] in exact_generalized_double_prism.ORDER42_CODES:\n'
+    '        if {x["graph6"] for x in group} != exact_generalized_double_prism.ORDER42_CODES:\n'
+    '            raise ValueError("unexpected original complement labels for pinned generalized double prism")\n'
+    '        structural=exact_generalized_double_prism.solve(H,index)\n'
+    '        if structural is None or structural["method"]!="exact-generalized-double-cocktail-prism":\n'
+    '            raise ValueError("pinned generalized double prism failed exact adjacency recognition")\n')
+assert s.count(import_needle)==1 and s.count(solve_needle)==1
+s=s.replace(import_needle,import_replacement).replace(solve_needle,
+                                                       solve_replacement)
+catalogue.write_text(s)
+assert 'exact_generalized_double_prism.solve(H,index)' in catalogue.read_text()
 PY
 printf 'FROZEN_EPPA=%s\n' "$frozen" >> "$GITHUB_ENV"

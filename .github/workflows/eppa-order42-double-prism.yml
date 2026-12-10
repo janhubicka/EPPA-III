@@ -1,0 +1,36 @@
+name: Verify exact order-42 generalized double prism
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths:
+      - 'eppa-tester/exact_generalized_double_prism.py'
+      - 'eppa-tester/benchmarks/exact-generalized-double-prism.md'
+      - 'scripts/test_exact_generalized_double_prism.py'
+      - 'scripts/prepare-odd-frozen-solver.sh'
+      - '.github/workflows/eppa-order42-double-prism.yml'
+permissions:
+  contents: read
+concurrency:
+  group: eppa-order42-exact-reduction
+  cancel-in-progress: false
+jobs:
+  exact-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild frozen integration
+        run: |
+          set -euo pipefail
+          bash scripts/prepare-odd-frozen-solver.sh /tmp/eppa42-frozen
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa42-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+      - name: Independent small, source-labelled and maximality regressions
+        run: |
+          set -euo pipefail
+          PYTHONPATH=/tmp/eppa42-frozen/eppa-tester python scripts/test_exact_generalized_double_prism.py

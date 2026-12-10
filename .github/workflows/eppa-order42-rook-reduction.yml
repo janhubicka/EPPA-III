@@ -10,6 +10,9 @@ on:
       - '.github/workflows/eppa-order42-rook-reduction.yml'
 permissions:
   contents: read
+concurrency:
+  group: eppa-order42-exact-reduction
+  cancel-in-progress: false
 jobs:
   exact-regression:
     runs-on: ubuntu-24.04
