@@ -101,5 +101,29 @@ s=s.replace(import_needle,import_replacement).replace(solve_needle,
                                                        solve_replacement)
 catalogue.write_text(s)
 assert 'exact_generalized_double_prism.solve(H,index)' in catalogue.read_text()
+
+# Pinned uniform clique-blown crown for the final persistent order-42 pair.
+# This copies only the separately proved Python recognizer; the frozen C++
+# solver remains byte-for-byte unchanged and is still every other host's fallback.
+double_families=Path("eppa-tester/exact_double_families.py")
+assert (double_families.is_file()
+        and Path("scripts/test_exact_order42_blown_crown.py").is_file())
+shutil.copyfile(double_families,
+                frozen/"eppa-tester/exact_double_families.py")
+s=catalogue.read_text()
+solve_needle=(
+    '    if family_shortcuts and rep["graph6"] in exact_double_families.ORDER36_DOUBLE_FAMILIES:\n')
+solve_replacement=(
+    '    if structural is None and family_shortcuts and rep["graph6"] in exact_double_families.ORDER42_CROWN_CODES:\n'
+    '        if {x["graph6"] for x in group} != exact_double_families.ORDER42_CROWN_CODES:\n'
+    '            raise ValueError("unexpected original complement labels for pinned order-42 blown crown")\n'
+    '        structural=exact_double_families.solve(H)\n'
+    '        if structural is None or structural["method"]!="exact-clique-blown-crown":\n'
+    '            raise ValueError("pinned order-42 blown crown failed exact adjacency recognition")\n'
+    +solve_needle)
+assert s.count(solve_needle)==1
+s=s.replace(solve_needle,solve_replacement)
+catalogue.write_text(s)
+assert 'ORDER42_CROWN_CODES' in catalogue.read_text()
 PY
 printf 'FROZEN_EPPA=%s\n' "$frozen" >> "$GITHUB_ENV"
