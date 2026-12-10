@@ -117,6 +117,15 @@ jobs:
       - name: Build orbital recipes and independently compare every sampled record
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          import json,shutil
+          from pathlib import Path
+          m=json.load(open('pair42/manifest.json'))
+          sample=Path('pair42/sample');sample.mkdir()
+          for i,c in enumerate(m['chunks']):
+              shutil.copyfile(Path('pair42',c['file']),sample/f'{i:04d}.jsonl.gz')
+          Path('pair42/sample-manifest.json').write_text(json.dumps(m['chunks'])+'\\n')
+          PY
           node --max-old-space-size=6144 scripts/build_orbital_archive.mjs pair42 orbital42 "$PWD/eppa-tester/action-index" sample
           node --max-old-space-size=6144 scripts/audit-orbital-migration.mjs pair42 orbital42 "$PWD/eppa-tester/action-index" audit42.json /tmp/graph-set-index
       - name: Enforce extrapolated and actual publication gates
