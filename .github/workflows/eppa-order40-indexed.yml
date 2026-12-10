@@ -55,6 +55,10 @@ jobs:
           with open(os.environ['GITHUB_ENV'],'a') as f:
               f.write(f'OLD_BASE={base or ""}\nOLD_INDEX={idx or ""}\nDEGREES={" ".join(map(str,sorted({d for d,i in ids})))}\n')
           PY
+          # GITHUB_ENV exports values to later steps, not this shell.
+          OLD_BASE=$(sed -n 's/^OLD_BASE=//p' "$GITHUB_ENV")
+          OLD_INDEX=$(sed -n 's/^OLD_INDEX=//p' "$GITHUB_ENV")
+          DEGREES=$(sed -n 's/^DEGREES=//p' "$GITHUB_ENV")
           if [ -n "$OLD_BASE" ]; then
             git fetch --depth=1 --filter=blob:none origin "$OLD_BASE"
             git show "$OLD_BASE:order40/summary.json" > previous40.json
