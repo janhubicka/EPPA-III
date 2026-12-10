@@ -249,8 +249,8 @@
       }
     ]
   },
-  "complete_graphs": 8042526,
-  "complete_pairs": 4021263,
+  "complete_graphs": 8119718,
+  "complete_pairs": 4059859,
   "complete": false,
   "strata": [
     {
@@ -1517,10 +1517,10 @@
       "degree": 20,
       "complement_degree": 21,
       "source_pairs": 937428,
-      "complete_pairs": 227578,
+      "complete_pairs": 266174,
       "complete": false,
       "statuses": {
-        "complete": 455156
+        "complete": 532348
       },
       "indexed": true,
       "index_manifest_sha256": "bb92df2024d5970d2547f5d99806c4cd5f1494ee468d4385246d04eb1947dfec",
@@ -1578,17 +1578,26 @@
         48,
         49,
         50,
+        51,
+        52,
+        53,
         54,
         55,
         56,
-        57
+        57,
+        58,
+        59,
+        60,
+        64,
+        65,
+        66
       ]
     }
   ],
   "parallel_workers": [
     {
       "schema": "eppa-order42-sharded-v1",
-      "base": "e59d84ffa9c125ee9bd3a938c665cd28243fce24",
+      "base": "5747149b5a29fb7ac859127b1fed9c435ea19aef",
       "index_commit": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
       "index_manifest_sha256": "bb92df2024d5970d2547f5d99806c4cd5f1494ee468d4385246d04eb1947dfec",
       "part": 0,
@@ -1598,101 +1607,91 @@
         "runners": 2,
         "seconds": 300,
         "host_timeout": 90,
-        "checkpoint": "e59d84ffa9c125ee9bd3a938c665cd28243fce24",
-        "minimum_checkpoint_graphs": 7967904,
-        "pass": 104,
+        "checkpoint": "5747149b5a29fb7ac859127b1fed9c435ea19aef",
+        "minimum_checkpoint_graphs": 8042526,
+        "pass": 105,
         "degree": 20,
         "parts": [
           [
-            36,
-            42,
-            43,
-            44,
-            45,
             51,
             52,
-            53
+            53,
+            59,
+            60,
+            61,
+            62,
+            63
           ],
           [
-            50,
-            54,
-            55,
-            56,
-            57,
             58,
-            59,
-            60
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70
           ]
         ]
       },
       "updated": [
         {
-          "id": 36,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "id": 42,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "id": 43,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "id": 44,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "id": 45,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
           "id": 51,
           "source_pairs": 4096,
-          "complete_pairs": 2043,
-          "stored_graphs": 4086,
+          "complete_pairs": 4096,
+          "stored_graphs": 8192,
           "statuses": {
-            "complete": 4086
+            "complete": 8192
           },
-          "complete": false
+          "complete": true
+        },
+        {
+          "id": 52,
+          "source_pairs": 4096,
+          "complete_pairs": 4096,
+          "stored_graphs": 8192,
+          "statuses": {
+            "complete": 8192
+          },
+          "complete": true
+        },
+        {
+          "id": 53,
+          "source_pairs": 4096,
+          "complete_pairs": 4096,
+          "stored_graphs": 8192,
+          "statuses": {
+            "complete": 8192
+          },
+          "complete": true
+        },
+        {
+          "id": 59,
+          "source_pairs": 4096,
+          "complete_pairs": 4096,
+          "stored_graphs": 8192,
+          "statuses": {
+            "complete": 8192
+          },
+          "complete": true
+        },
+        {
+          "id": 60,
+          "source_pairs": 4096,
+          "complete_pairs": 4096,
+          "stored_graphs": 8192,
+          "statuses": {
+            "complete": 8192
+          },
+          "complete": true
         }
       ],
       "solver_sha256": "0b985c3a4e05ab9070613fdf658f450bc54944466bd1f48fa0d7e0dab4473a67",
-      "elapsed_seconds": 303.703
+      "elapsed_seconds": 300.967
     },
     {
       "schema": "eppa-order42-sharded-v1",
-      "base": "e59d84ffa9c125ee9bd3a938c665cd28243fce24",
+      "base": "5747149b5a29fb7ac859127b1fed9c435ea19aef",
       "index_commit": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
       "index_manifest_sha256": "bb92df2024d5970d2547f5d99806c4cd5f1494ee468d4385246d04eb1947dfec",
       "part": 1,
@@ -1702,101 +1701,91 @@
         "runners": 2,
         "seconds": 300,
         "host_timeout": 90,
-        "checkpoint": "e59d84ffa9c125ee9bd3a938c665cd28243fce24",
-        "minimum_checkpoint_graphs": 7967904,
-        "pass": 104,
+        "checkpoint": "5747149b5a29fb7ac859127b1fed9c435ea19aef",
+        "minimum_checkpoint_graphs": 8042526,
+        "pass": 105,
         "degree": 20,
         "parts": [
           [
-            36,
-            42,
-            43,
-            44,
-            45,
             51,
             52,
-            53
+            53,
+            59,
+            60,
+            61,
+            62,
+            63
           ],
           [
-            50,
-            54,
-            55,
-            56,
-            57,
             58,
-            59,
-            60
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70
           ]
         ]
       },
       "updated": [
         {
-          "id": 50,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "id": 54,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "id": 55,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "id": 56,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "id": 57,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
           "id": 58,
           "source_pairs": 4096,
-          "complete_pairs": 255,
-          "stored_graphs": 510,
+          "complete_pairs": 4096,
+          "stored_graphs": 8192,
           "statuses": {
-            "complete": 510
+            "complete": 8192
+          },
+          "complete": true
+        },
+        {
+          "id": 64,
+          "source_pairs": 4096,
+          "complete_pairs": 4096,
+          "stored_graphs": 8192,
+          "statuses": {
+            "complete": 8192
+          },
+          "complete": true
+        },
+        {
+          "id": 65,
+          "source_pairs": 4096,
+          "complete_pairs": 4096,
+          "stored_graphs": 8192,
+          "statuses": {
+            "complete": 8192
+          },
+          "complete": true
+        },
+        {
+          "id": 66,
+          "source_pairs": 4096,
+          "complete_pairs": 4096,
+          "stored_graphs": 8192,
+          "statuses": {
+            "complete": 8192
+          },
+          "complete": true
+        },
+        {
+          "id": 67,
+          "source_pairs": 4096,
+          "complete_pairs": 4030,
+          "stored_graphs": 8060,
+          "statuses": {
+            "complete": 8060
           },
           "complete": false
         }
       ],
       "solver_sha256": "0b985c3a4e05ab9070613fdf658f450bc54944466bd1f48fa0d7e0dab4473a67",
-      "elapsed_seconds": 300.257
+      "elapsed_seconds": 307.646
     }
   ],
-  "base_commit": "e59d84ffa9c125ee9bd3a938c665cd28243fce24",
+  "base_commit": "5747149b5a29fb7ac859127b1fed9c435ea19aef",
   "shard_pairs": 512,
-  "pass": 104,
+  "pass": 105,
   "large_shard_pairs": 4096
 }
