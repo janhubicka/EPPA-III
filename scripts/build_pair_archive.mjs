@@ -78,7 +78,7 @@ async function build(source,out,index,commit,sample){
   const meta={};for(const p of sourceFiles.filter(x=>/(^|\/)summary\.json$/.test(x)))meta[p]=await fs.readFile(path.join(source,p),'utf8');
   const s=JSON.parse(meta['summary.json']),n=s.order;verifySummary(s,n);
   const odd=s.schema==='eppa-odd-sharded-v1',mixed=odd&&s.self_complementary>0;
-  const sourcePairs=odd?s.source_groups:s.source_pairs,shardPairs=odd?s.shard_groups:s.shard_pairs;
+  const sourcePairs=odd?s.source_groups:s.source_pairs,shardPairs=odd?s.shard_groups:Math.max(s.shard_pairs??0,s.large_shard_pairs??0);
   const shards=sourceFiles.filter(x=>odd?/^shard\d{4}\.jsonl\.gz$/.test(x):/^degree\d\d\/shard\d{4}\.jsonl\.gz$/.test(x));
   assert(shards.length>0);assert.equal(sourceFiles.length,shards.length+Object.keys(meta).length);
   if(odd){assert(!sample,'odd sample not supported');assert.equal(shards.length,Math.ceil(sourcePairs/shardPairs));assert(shards.every((p,i)=>p==='shard'+pad(i,4)+'.jsonl.gz'));}
