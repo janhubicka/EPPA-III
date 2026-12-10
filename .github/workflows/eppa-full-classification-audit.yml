@@ -1,0 +1,78 @@
+name: Full stored EPPA classification necessity audit
+on:
+  push:
+    branches: [audit/classification-full-20261210]
+    paths: ['.github/workflows/eppa-full-classification-audit.yml']
+permissions:
+  contents: read
+concurrency:
+  group: eppa-order42-census
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build exact canonicalizer and test existing classifier
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+          python eppa-tester/tests/test_classify_eppa_witness.py
+      - name: Stream pinned raw records and restore paired archives losslessly
+        run: |
+          set -euo pipefail
+          mkdir -p audit-reports /tmp/classification-input
+          failed=0
+          scan() {
+            local sha="$1" path="$2" expected="$3" label="$4"
+            git fetch --depth=1 origin "$sha"
+            test "$(git rev-parse FETCH_HEAD)" = "$sha"
+            git archive "$sha" "$path" | tar -x -C /tmp/classification-input
+            python eppa-tester/audit_half_classification.py "/tmp/classification-input/$path" "$expected" "audit-reports/$label.json" || failed=1
+            rm -rf "/tmp/classification-input/$path"
+          }
+          scan 3181a416687e90103948fa54ec81a7ecf2329ef3 catalogue 133181 legacy
+          git fetch --depth=1 origin 7553e7b9ed0d80aa4226278446f97787b21074d9
+          test "$(git rev-parse FETCH_HEAD)" = 7553e7b9ed0d80aa4226278446f97787b21074d9
+          for spec in 32:677402 34:132580 36:1963202 38:814216; do
+            n="${spec%:*}"; count="${spec#*:}"
+            git archive 7553e7b9ed0d80aa4226278446f97787b21074d9 "order$n" | tar -x -C /tmp/classification-input
+            node --max-old-space-size=4096 scripts/build_pair_archive.mjs restore "/tmp/classification-input/order$n" "/tmp/classification-input/restored$n"
+            python eppa-tester/audit_half_classification.py "/tmp/classification-input/restored$n" "$count" "audit-reports/order$n.json" || failed=1
+            rm -rf "/tmp/classification-input/order$n" "/tmp/classification-input/restored$n"
+          done
+          scan 75f854f348486c67cfb03719658224036ce95f1a order39 48462 order39
+          scan 37cf1ebd4b18185a5fb9c92afa52c23a4e87dfc2 order41 52488 order41
+          scan 4d305bac7760763010a7694f579e6b5c79024145 order42 9331874 order42
+          scan af1297a0e4731ac12c33d7fdcec3f4bb3f5eaa16 order43 99880 order43
+          scan 353fe427d626a2f96ce241896e272332365412ff order45 399420 order45
+          scan 860b2d30972bba534978908e4a0622969a8bcdba order47 364724 order47
+          python - <<'PY'
+          import json, pathlib, os
+          from collections import Counter
+          c=Counter(); cases=Counter()
+          reports=list(pathlib.Path('audit-reports').glob('*.json'))
+          assert len(reports)==11
+          for p in reports:
+              r=json.loads(p.read_text()); c.update(r['counts']); cases.update(r['cases'])
+          result={'scope':'necessity for stored maximal selections, abstract pair recognition','counts':dict(c),'cases':dict(cases)}
+          pathlib.Path('audit-reports/total.json').write_text(json.dumps(result,indent=2)+'\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('Classification audit\n\n```json\n'+json.dumps(result,indent=2)+'\n```\n')
+          PY
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-classification-audit-reports
+          path: audit-reports/
+          retention-days: 30
