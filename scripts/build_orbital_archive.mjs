@@ -22,7 +22,10 @@ const read=async p=>JSON.parse(await fs.readFile(p,'utf8'));
 const M=await read(path.join(source,'manifest.json')),n=M.order;
 assert.equal(M.schema,direct?'eppa-graph6-only-groups-v1':'eppa-compact-pairs-v2');
 const normalizer=makeNormalizer(binary);
-const fileList=full?M.chunks.map(c=>({path:path.join(source,c.file),c})):
+// A sampled paired archive has a dense local ordinal space and its own chunks.
+// Legacy samples extracted from full archives instead use sample-manifest.json.
+const pairedSample=!full&&M.scope==='ordinary-eppa-sample';
+const fileList=(full||pairedSample)?M.chunks.map(c=>({path:path.join(source,c.file),c})):
   (await read(path.join(source,'sample-manifest.json'))).sort((a,b)=>lex(a.file,b.file)).map((c,i)=>({path:path.join(source,'sample',String(i).padStart(4,'0')+'.jsonl.gz'),c}));
 const expectedGraphs=fileList.reduce((a,{c})=>a+c.rows,0),expectedGroups=expectedGraphs/2;
 assert(Number.isInteger(expectedGroups));
@@ -154,7 +157,7 @@ for(const [chunkNo,{path:p,c}] of fileList.entries()){
   }
   if((chunkNo+1)%100===0||chunkNo+1===fileList.length)console.log('ORBITAL_SOURCE',n,chunkNo+1,fileList.length,groups,JSON.stringify(normalizer.stats()));
 }
-assert.equal(groups,expectedGroups);if(full)assert.equal(seen.reduce((a,b)=>a+b,0),seen.length);
+assert.equal(groups,expectedGroups);if(full||pairedSample)assert.equal(seen.reduce((a,b)=>a+b,0),seen.length);
 const actions=[...normalizer.actions.values()].sort((a,b)=>b.records.length-a.records.length||lex(a.key,b.key));
 let templateCount=0,listCount=0,modeFallback=0,graphId=0;
 for(const a of actions){
