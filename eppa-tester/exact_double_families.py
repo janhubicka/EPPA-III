@@ -15,6 +15,11 @@ ORDER36_CROWN_CODES = frozenset(["c{eCKA@_C?o?_@_?O?K??_?F~~w?????D~~b^~wz~{uN~r
 # Last unresolved order-36 pair, pinned by diagnostic run 46359487278.
 # The gate never substitutes for the full adjacency recognition.
 ORDER36_PRISM_CODES = frozenset(["ctm||}~n|~Vznnn^v^|n~j~}^~w??B??DO?BQ??yG?FgO?^OO?~OG?~gA?^y?OF}O@?~l?AB|y?AFvy?@Fn|??Rn~O?Av~y??L~~f~~o??","c~rMEF?oM?W@o?o?w?E?@o?B??K??@^~{z~}Nn~`~^{F~^oN~n_N~z_F~~O@~~k@N~v_O~|}A@~n{G@}~{O?|~}O?L~~g??~~}??G??^~~"])
+# Final persistent order-42 pair: the m=7, t=3 uniform clique blow-up
+# of the crown. Dispatch remains pinned to these two original source labels;
+# recognize() still checks every adjacency before the exact formula is used.
+ORDER42_CROWN_CODES = frozenset(["i~aK[A@_[?O@_B_?O?K?B_?A??K??^~~~~~~???????_??B^~{F^~{Fn~}Bz~{[w^~bfD~}M[Z~b{wB~b{wD~p}[B^b~f?B{^{w?np~r_B[^~f??[^~f??mN~r_?W^~{w??B~~f??CN~}[??W","i~~~~z{}~v]~|}z~|~u~~v~y~~|~~s??A???_??B~~~n~~}O?@{O?@{G??}@??rfG?E[w_?Xr__BBfw_BBfwO@`r{A@_[~wOKBf~@?oM^{@E?[~~@E?[~~?b?M^~_F?Bf~~?w?[~~wB_@r~~_"])
+
 ORDER36_DOUBLE_FAMILIES = {**{s: (ORDER36_CROWN_CODES, "exact-clique-blown-crown") for s in ORDER36_CROWN_CODES},
                            **{s: (ORDER36_PRISM_CODES, "exact-cocktail-prism") for s in ORDER36_PRISM_CODES}}
 
@@ -128,7 +133,7 @@ def pair_invariant_maxima(H):
     of the graph of admissible pairs. Keep only globally maximal sets. This
     never calls a solver for EPPA and does not use the structural model.
     """
-    n=len(H);assert set(H)==set(range(n)) and n<=36
+    n=len(H);assert set(H)==set(range(n)) and n<=42
     N={v:set(H[v]) for v in H}
     types={(u,v):(H.has_edge(u,v),len(N[u]&N[v])) for u,v in combinations(H,2)}
     edge=sorted({c for (a,c) in types.values() if a}) or [None]
