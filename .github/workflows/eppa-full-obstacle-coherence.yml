@@ -1,0 +1,116 @@
+name: Full compressed EPPA obstacle and coherence profile census
+on:
+  push:
+    branches: [audit/full-obstacles-coherence-20261211]
+    paths: ['.github/workflows/eppa-full-obstacle-coherence.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-full-obstacle-coherence
+  cancel-in-progress: false
+jobs:
+  compute:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 175
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - lane: semantic
+            orders: '42 32 36 34 38 39 43 47'
+          - lane: labelled
+            orders: '41 45 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 33 35 37'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build native exact orbit tools and GAP splitting backend
+        id: prepare
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config gap-core gap-libs gap-polycyclic
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index obstacle-index -j2
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/graph-set-index $(pkg-config --libs nauty)
+          python - <<'PY'
+          from pathlib import Path
+          s=Path('eppa-tester/obstacle_index.cpp').read_text()
+          old='require(n>=1&&n<=37,"unsupported order")'
+          assert s.count(old)==1
+          Path('/tmp/obstacle-index47.cpp').write_text(s.replace(old,'require(n>=1&&n<=47,"unsupported order")'))
+          PY
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) /tmp/obstacle-index47.cpp eppa-tester/nauty_backend.cpp -o /tmp/obstacle-index47 $(pkg-config --libs nauty)
+          node webapp/test-orbital-auxiliary.mjs
+          node webapp/test-auxiliary-obstacles-coherence.mjs
+      - name: Materialize immutable public archive and verify reverse index scope
+        id: snapshot
+        run: |
+          set -euo pipefail
+          PAGES=9a19daae40398262e94351571e767f78536da2e0
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          test "$(git rev-parse FETCH_HEAD)" = "$PAGES"
+          mkdir site reports
+          git archive "$PAGES" compact-catalogue analysis/index.json auxiliary/index.json | tar -x -C site
+          python - <<'PY'
+          import json
+          m=json.load(open('site/auxiliary/index.json'))
+          assert m['schema']=='eppa-public-auxiliary-v1'
+          assert len(m['orders'])==44 and sum(x['records'] for x in m['orders'])==14147781
+          r=json.load(open('site/compact-catalogue/index.json'))['orders']
+          assert set(r)=={str(x['order']) for x in m['orders']}
+          for x in m['orders']: assert r[str(x['order'])]['auxiliary']==x
+          PY
+      - name: Enumerate all profiles with bounded per-order checkpoints
+        env:
+          ORDERS: ${{ matrix.orders }}
+        run: |
+          set -uo pipefail
+          rc=0
+          for n in $ORDERS; do
+            echo "START_AUXILIARY_ORDER $n"
+            mkdir -p "reports/order$n"
+            timeout --signal=TERM --kill-after=15s 30m node --max-old-space-size=4096 scripts/build_full_auxiliary_profiles.mjs site "reports/order$n" "$PWD/eppa-tester/graph-index" /tmp/graph-set-index "$PWD/eppa-tester/action-index" /tmp/obstacle-index47 "$n" >"reports/order$n/build.log" 2>&1
+            status=$?
+            tail -n 25 "reports/order$n/build.log"
+            echo "$n $status" >> reports/status.txt
+            if [ "$status" -ne 0 ]; then rc=1; fi
+          done
+          exit "$rc"
+      - name: Summarize completed checkpoints, unknowns and exact coverage
+        if: always() && steps.snapshot.outcome == 'success'
+        env:
+          ORDERS: ${{ matrix.orders }}
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          orders=list(map(int,os.environ['ORDERS'].split()))
+          r=json.load(open('site/compact-catalogue/index.json'))['orders']
+          completed=[];missing=[]
+          for n in orders:
+              p=Path(f'reports/order{n}/index.json')
+              if not p.exists():
+                  missing.append(n)
+                  continue
+              j=json.loads(p.read_text())['orders']
+              assert len(j)==1 and j[0]['order']==n and j[0]['records']==r[str(n)]['records']
+              completed.append(j[0])
+          report={'schema':'eppa-full-auxiliary-lane-v1','source_pages':'9a19daae40398262e94351571e767f78536da2e0','orders':completed,'missing':missing,
+              'records':sum(x['records'] for x in completed),'obstacleHosts':sum(x['obstacleHosts'] for x in completed),
+              'coherenceHosts':sum(x['coherenceHosts'] for x in completed),'maximalYes':sum(x['maximalYes'] for x in completed),
+              'maximalNo':sum(x['maximalNo'] for x in completed),'maximalUnknown':sum(x['maximalUnknown'] for x in completed),
+              'packedBytes':sum(x['packedBytes'] for x in completed)}
+          Path('reports/lane-report.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('AUXILIARY_LANE_SUMMARY',json.dumps({k:v for k,v in report.items() if k!='orders'}))
+          assert not missing,missing
+          PY
+      - name: Retain every completed order and unresolved profile for follow-up
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-auxiliary-profiles-${{ matrix.lane }}
+          path: reports/
+          retention-days: 30
