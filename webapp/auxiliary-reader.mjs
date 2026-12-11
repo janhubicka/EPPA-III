@@ -1,6 +1,7 @@
+import {matchInduced} from './auxiliary-query.mjs';
 // Versioned, checksummed auxiliary overlay. Ordinary archive IDs are unchanged.
 import {readPacked} from './compact-catalogue-reader.mjs';
-import {scanIndexRuns,indexAt} from './compact-catalogue.mjs';
+import {scanIndex,scanIndexRuns,indexAt} from './compact-catalogue.mjs';
 import {decode,findInduced,budget,Limit,CLASSIFICATION_GROUPS,classificationGroups} from './core.mjs';
 import {actionPatternMap,recipeTypes} from './orbital-reverse.mjs';
 const require=(x,msg)=>{if(!x)throw Error(msg);};
@@ -37,7 +38,10 @@ async function applyClassification(reader,spec,aux,base,fetcher){
   require(data.schema==='eppa-sparse-classification-v1'&&data.complete===true&&data.records===p.records&&data.source_sha256===p.source_sha256&&data.archive_manifest_sha256===p.archive_manifest_sha256&&data.order===p.order,'Classification payload identity mismatch');
   const entries=Object.entries(data.annotations);
   require(entries.length===p.classified_hosts,'Sparse classification coverage mismatch');
-  for(let i=3;i<reader.index.length;i+=5)reader.index[i]=64;
+  // Preserve the original immutable browse bytes used by detail decoding.
+  const overlay=reader.index.slice();reader.index=overlay;
+  reader.search=q=>scanIndex(overlay,q);reader.searchRuns=q=>scanIndexRuns(overlay,q);
+  for(let i=3;i<overlay.length;i+=5)overlay[i]=64;
   for(const [key,a] of entries){
     const id=Number(key);
     require(Number.isSafeInteger(id)&&String(id)===key&&id>=0&&id<spec.records&&a.status==='complete'&&a.outer_cases.length>0&&Object.values(a.pairs).every(x=>Array.isArray(x.cases)&&x.cases.length),'Invalid classification entry');
@@ -61,7 +65,7 @@ export function queryStatuses(types,Q){
   return Uint8Array.from(types,code=>{
     const A=decode(code);
     if(Q.length>A.length)return 0;
-    try{return findInduced(Q,A,budget(1000,2000000))?1:0;}
+    try{return matchInduced(Q,A,budget(1000,2000000))?1:0;}
     catch(e){if(e instanceof Limit)return 2;throw e;}
   });
 }
