@@ -231,7 +231,7 @@ export function fullGroup(A,gens,check,cap=80000){
 // Decide whether a surjective restriction from K onto its action on D splits.
 // A section is a subgroup meeting each restriction coset exactly once.
 // Enumerate lifts of generators and reject inconsistent multiplication.
-function splits(K,D,n,check){
+export function splits(K,D,n,check){
   const restriction=p=>permKey(D.map(v=>p[v]));
   const id=identity(n),rid=restriction(id),fibres=new Map();
   for(const p of K){check();const k=restriction(p);if(!fibres.has(k))fibres.set(k,[]);fibres.get(k).push(p);}
