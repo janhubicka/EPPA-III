@@ -1,0 +1,133 @@
+name: Publish four completed even-order obstacle and coherence checkpoints
+on:
+  push:
+    branches: [audit/full-obstacles-coherence-20261211]
+    paths: ['.github/workflows/eppa-publish-even-coherence.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore completed order checkpoints and pin the published archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          repo=os.environ['GITHUB_REPOSITORY'];run=48814800708
+          for aid,name,sha,job,conclusion in [
+              (16550510751,'full-auxiliary-profiles-semantic-medium','cd6f4c3a3e90fb5cb1bdbd9297aef2317ee15409eca79aa82b469c6ed13a0f49',150087486475,'success'),
+              (16556810947,'full-auxiliary-profiles-semantic-large','a7b8b1a1278ca94a0c6f556c742ebc3fa4dd46a020b5c15043515bbc3b4fde45',150087486182,'failure')]:
+              a=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/artifacts/{aid}']))
+              assert a['name']==name and not a['expired'] and a['digest']=='sha256:'+sha and a['workflow_run']['id']==run
+              assert a['workflow_run']['head_sha']=='90adde44d318add2d0a54f33861935518362ea9e'
+              j=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/jobs/{job}']))
+              assert j['status']=='completed' and j['conclusion']==conclusion and j['run_id']==run
+          PY
+          gh run download 48814800708 --name full-auxiliary-profiles-semantic-medium --dir checkpoints/medium
+          gh run download 48814800708 --name full-auxiliary-profiles-semantic-large --dir checkpoints/large
+          PAGES=c82b3de1a471e88397f485060a7c9420ef7bc6c1
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$PAGES"
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          test "$(git rev-parse FETCH_HEAD)" = "$PAGES"
+          git worktree add --detach site FETCH_HEAD
+      - name: Verify complete per-order digests and every recipe's marked maximal set
+        run: |
+          set -euo pipefail
+          python scripts/stage-even-coherence.py site checkpoints/medium checkpoints/large
+          node --max-old-space-size=4096 scripts/verify-coherence-only-orders.mjs site site/auxiliary 32 34 36 38
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+          node webapp/test-coverage.mjs site
+      - name: Validate coverage in a real browser
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-coverage-http.log 2>&1 &
+          node webapp/coverage-browser-test.mjs
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch({headless:true});
+          try {
+            const p=await browser.newPage();
+            await p.goto('http://127.0.0.1:8765/coverage.html');
+            await p.locator('#auxiliaryCoverage').waitFor({state:'visible'});
+            const t=await p.locator('#auxiliaryCoverageTotals').innerText();
+            assert(t.includes('4,218,105 hosts')&&t.includes('50,740 noncoherent')&&t.includes('130,277 unknown'),t);
+            for(const n of [32,34,36,38])assert((await p.locator('#auxiliaryCoverage tr[data-order="'+n+'"] td').last().innerText()).includes('hosts complete'));
+            console.log('EVEN_COHERENCE_COVERAGE_VERIFIED');
+          }finally{await browser.close();}
+          JS
+      - name: Audit additive overlay
+        run: |
+          git -C site add -A
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess,shutil,json
+          changed=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
+          allowed={'compact-catalogue/index.json','auxiliary/index.json','whole-orbital-report.json'}
+          extra={f'auxiliary/order{n:02d}/{f}' for n in (32,34,36,38) for f in ['profiles.json.gz','profile-ids.bin.gz','coherence-statuses.json.gz']}
+          assert set(changed)==allowed|extra,(set(changed)-(allowed|extra),(allowed|extra)-set(changed))
+          assert not subprocess.check_output(['git','-C','site','diff','--cached','--diff-filter=D','--name-only']).strip()
+          m=json.load(open('site/auxiliary/index.json'))
+          p=[x.get('shared_profiles') or x.get('coherence_certificate') for x in m['orders']]
+          p=[x for x in p if x]
+          assert len(p)==41 and sum(x['records'] for x in p)==4233647
+          assert sum(x['coherenceHosts'] for x in p)==4218105 and sum(x['maximalNo'] for x in p)==50740
+          root=Path('tested-overlay');root.mkdir()
+          for f in changed:
+              dst=root/f;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(Path('site')/f,dst)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-even-coherence-overlay
+          path: tested-overlay/
+          retention-days: 30
+      - name: Publish and watch the exact newly dispatched Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = c82b3de1a471e88397f485060a7c9420ef7bc6c1
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish audited coherence and obstacle profiles for orders 32 34 36 38"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          START=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          RESPONSE=$(gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main)
+          echo "$RESPONSE"
+          DEPLOY_RUN=$(printf '%s\n' "$RESPONSE" | sed -nE 's#.*actions/runs/([0-9]+).*#\1#p' | head -1)
+          if [ -z "$DEPLOY_RUN" ]; then
+            for i in $(seq 1 60); do
+              DEPLOY_RUN=$(gh run list --workflow deploy-eppa-pages.yml --event workflow_dispatch --branch main --limit 10 --json databaseId,createdAt --jq "map(select(.createdAt >= \"$START\"))[0].databaseId // empty")
+              [ -n "$DEPLOY_RUN" ] && break
+              sleep 2
+            done
+          fi
+          test -n "$DEPLOY_RUN"
+          echo "EXACT_PAGES_RUN $DEPLOY_RUN"
+          gh run watch "$DEPLOY_RUN" --exit-status
+          for i in $(seq 1 60); do
+            if curl -fsSL "https://janhubicka.github.io/EPPA-III/auxiliary/index.json?release=$GITHUB_RUN_ID" -o /tmp/live-even-coherence.json && python - <<'PY'
+          import json
+          m=json.load(open('/tmp/live-even-coherence.json'))
+          p=[x.get('shared_profiles') or x.get('coherence_certificate') for x in m['orders']]
+          p=[x for x in p if x]
+          assert len(p)==41 and sum(x['records'] for x in p)==4233647
+          assert sum(x['coherenceHosts'] for x in p)==4218105 and sum(x['maximalNo'] for x in p)==50740
+          PY
+            then echo "EVEN_COHERENCE_DEPLOYED $DEPLOY_RUN";exit 0;fi
+            sleep 5
+          done
+          exit 1
