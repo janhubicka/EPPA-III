@@ -1,4 +1,45 @@
-// EPPA III launch celebration — procedural Canvas 2D; no media assets.
+// EPPA III launch celebration and imaginary sequels — procedural Canvas 2D.
+// EPPA III is the actual milestone; IV and later are celebratory fiction.
+function roman(n){
+  if(n>3999)return String(n);
+  let s="";
+  for(const [v,c] of [[1000,"M"],[900,"CM"],[500,"D"],[400,"CD"],[100,"C"],[90,"XC"],[50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]]){
+    while(n>=v){s+=c;n-=v;}
+  }
+  return s;
+}
+function graphTemplate(type){
+  const points=[],edges=[];
+  const ring=(n,r,offset=-Math.PI/2)=>{
+    for(let i=0;i<n;i++)points.push([r*Math.cos(offset+i*2*Math.PI/n),r*Math.sin(offset+i*2*Math.PI/n)]);
+  };
+  const cycle=(n,start=0)=>{for(let i=0;i<n;i++)edges.push([start+i,start+(i+1)%n]);};
+  if(type==="C₅"){ring(5,85);cycle(5);}
+  else if(type==="K₄"){ring(4,85);for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)edges.push([i,j]);}
+  else if(type==="Petersen"){ring(5,93);ring(5,42);cycle(5);for(let i=0;i<5;i++)edges.push([i,i+5],[i+5,5+(i+2)%5]);}
+  else if(type==="K₃,₃"){ring(6,85);for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)if(i%2!==j%2)edges.push([i,j]);}
+  else if(type==="Cube"||type==="Triangular prism"){
+    const n=type==="Cube"?4:3;ring(n,94);ring(n,45);cycle(n);cycle(n,n);for(let i=0;i<n;i++)edges.push([i,n+i]);
+  }else if(type==="Octahedron"){
+    ring(6,90);for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)if(j-i!==3)edges.push([i,j]);
+  }else if(type==="Icosahedron"){
+    ring(5,98);ring(5,47,-Math.PI/2+Math.PI/5);
+    points.push([0,0],[0,-137]);
+    cycle(5);cycle(5,5);
+    for(let i=0;i<5;i++)edges.push([i,5+i],[i,5+(i+4)%5],[i,11],[i+5,10]);
+  }else if(type==="3×3 rook graph"){
+    for(let i=0;i<9;i++)points.push([(i%3-1)*65,(Math.floor(i/3)-1)*65]);
+    for(let i=0;i<9;i++)for(let j=i+1;j<9;j++)if(i%3===j%3||Math.floor(i/3)===Math.floor(j/3))edges.push([i,j]);
+  }else if(type==="Clebsch"){
+    ring(8,99);ring(8,52,-Math.PI/2+Math.PI/8);
+    const pop=n=>{let c=0;while(n){n&=n-1;c++;}return c;};
+    const sets=Array.from({length:32},(_,i)=>i).filter(i=>pop(i)%2===0);
+    for(let i=0;i<16;i++)for(let j=i+1;j<16;j++)if(pop(sets[i]^sets[j])===4)edges.push([i,j]);
+  }else if(type==="K₅"){ring(5,87);for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)edges.push([i,j]);}
+  else if(type==="C₇"){ring(7,87);cycle(7);}
+  return {points,edges};
+}
+const GRAPH_TYPES=["C₅","K₄","Petersen","K₃,₃","Cube","Triangular prism","Octahedron","Icosahedron","3×3 rook graph","Clebsch","K₅","C₇"];
 function simulation(W,H,seed=12345){
   let rng=seed>>>0;
   const random=()=>{rng=(Math.imul(1664525,rng)+1013904223)>>>0;return rng/4294967296};
@@ -7,18 +48,25 @@ function simulation(W,H,seed=12345){
   const ground=H-55, pad=ground-50;
   const rocket={x:W*.5,y:pad,oldY:pad,oldX:W*.5};
   const planes=[], shells=[], sparks=[], smoke=[], rings=[], stars=[], graphs=[], parachutes=[], captions=[];
-  const stats={rocket:0,fireworks:0,landed:0,rescued:0,graphs:0};
-  let t=0, wave=0, nextShell=1.05, nextPuff=0, burstNumber=0;
-  const schedule=[.15,1.4,2.8,4.4,5.7,7.2,8.7,10.1,11.3];
+  const stats={rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0};
+  let t=0, wave=0, nextShell=1.05, nextPuff=0, burstNumber=0, volume=3, start=0, launched=false;
+  const cycleDuration=19;
+  let ignition=2.8;
+  const schedule=[.15,1.4,2.8,4.4,5.7,7.2,8.7,10.1,11.3,13.5,15.5,17.1];
+  const local=()=>t-start;
+  const roll=()=>volume===3?1:Math.min(1,local()/3.2);
+  const rollX=()=>W*.5+(W*.5+58)*(1-roll())**1.25;
+  const label=()=> "EPPA "+roman(volume);
   for(let i=0;i<110;i++)stars.push({x:random()*W,y:random()*ground,r:range(.45,1.65),phase:range(0,6.28)});
-  function rocketY(at){const u=Math.max(0,at-2.8);return pad-20*u-27*u*u;}
+  function rocketY(at){const u=Math.max(0,at-ignition);return pad-20*u-27*u*u;}
   function plane(i){
     const d=i%2===0?1:-1, x=d===1?-55:W+55;
     // First pilot crosses the rising rocket's corridor, but all crashes
     // require a real hit, not a scheduled explosion.
-    const speed=i===0?(W*.5+55)/(4.65-schedule[0]):range(90,147)+W*.045;
-    const y=i===0?rocketY(4.65):range(H*.30,H*.70);
-    planes.push({id:i,x,y,baseY:y,oldX:x,oldY:y,d,speed,phase:range(0,6.28),color:colors[i%colors.length],state:"flying",angle:0,vy:0,vx:0,crashedAt:0});
+    const crossing=ignition+1.85;
+    const speed=i===0?(W*.5+55)/(crossing-schedule[0]):range(90,147)+W*.045;
+    const y=i===0?rocketY(crossing):range(H*.30,H*.70);
+    planes.push({id:i,x,y,baseY:y,oldX:x,oldY:y,d,speed,phase:range(0,6.28),color:colors[i%colors.length],state:"flying",angle:0,vy:0,vx:0,crashedAt:0,banner:label()+" launch to arXiv"});
   }
   function burst(x,y,color,count=66,kind="firework"){
     rings.push({x,y,r:4,age:0,color});
@@ -26,25 +74,15 @@ function simulation(W,H,seed=12345){
       const a=i*6.283185/count+range(-.13,.13), speed=range(35,145);
       sparks.push({x,y,ox:x,oy:y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:range(.85,1.9),max:1.9,color,size:range(1.1,2.8),kind});
     }
-    if(kind==="firework"&&++burstNumber%3===0){
-      const types=["C₅","K₄","Petersen","K₃,₃"];
-      const type=types[(burstNumber/3-1)%types.length];
-      const points=[],edges=[];
-      function node(angle,speed){
-        const p={x,y,ox:x,oy:y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:2.1,max:2.1,color,size:3.4,kind:"firework"};
-        sparks.push(p);points.push(p);
-      }
-      if(type==="Petersen"){
-        for(let i=0;i<5;i++)node(-Math.PI/2+i*Math.PI*2/5,93);
-        for(let i=0;i<5;i++)node(-Math.PI/2+i*Math.PI*2/5,42);
-        for(let i=0;i<5;i++)edges.push([i,(i+1)%5],[i,i+5],[i+5,5+(i+2)%5]);
-      }else{
-        const n=type==="C₅"?5:type==="K₄"?4:6;
-        for(let i=0;i<n;i++)node(-Math.PI/2+i*Math.PI*2/n,85);
-        for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)
-          if(type==="C₅"&&(j===i+1||i===0&&j===n-1)||type==="K₄"||type==="K₃,₃"&&i%2!==j%2)edges.push([i,j]);
-      }
-      graphs.push({points,edges,type,color,age:0});stats.graphs++;
+    if(kind==="firework"&&++burstNumber%2===0){
+      const type=GRAPH_TYPES[(burstNumber/2-1)%GRAPH_TYPES.length];
+      const template=graphTemplate(type);
+      const points=template.points.map(([vx,vy])=>{
+        const p={x,y,ox:x,oy:y,vx,vy,life:2.5,max:2.5,color,size:3.4,kind:"firework"};
+        sparks.push(p);return p;
+      });
+      graphs.push({points,edges:template.edges,type,color,age:0});stats.graphs++;
+      if(graphs.length>18)graphs.splice(0,graphs.length-18);
     }
   }
   function puff(x,y,vx,vy,color,r=5,life=.8){
@@ -77,7 +115,7 @@ function simulation(W,H,seed=12345){
   function shell(){
     const duration=range(.65,1.15);
     const candidates=planes.filter(p=>p.state==="flying"&&p.x>W*.13&&p.x<W*.87);
-    const early=t<4.5;
+    const early=local()<ignition+1.7;
     const target=!early&&candidates.length&&random()<.45?candidates[Math.floor(random()*candidates.length)]:null;
     // Opening fireworks launch on the far side of the pad, leaving the
     // first banner pilot's intended crossing physically possible.
@@ -88,12 +126,19 @@ function simulation(W,H,seed=12345){
   }
   function step(dt){
     t+=dt;
+    if(local()>=cycleDuration){
+      start+=cycleDuration;volume++;wave=0;ignition=5.8;launched=false;
+      // Re-stage without sweeping the collision volume across the screen.
+      rocket.x=rocket.oldX=rollX();rocket.y=rocket.oldY=pad;
+    }
+    const age=local();
     rocket.oldX=rocket.x;rocket.oldY=rocket.y;
-    rocket.y=rocketY(t);
-    rocket.x=W*.5+(t>2.8?Math.sin((t-2.8)*2.3)*Math.min(7,(t-2.8)*1.5):0);
-    while(wave<schedule.length&&t>=schedule[wave])plane(wave++);
-    if(t>=nextShell&&t<13.3){shell();nextShell=t+range(.48,.86);}
-    if(t>2.3&&rocket.y>-90&&t>=nextPuff){
+    rocket.y=rocketY(age);
+    rocket.x=rollX()+(age>ignition?Math.sin((age-ignition)*2.3)*Math.min(7,(age-ignition)*1.5):0);
+    if(!launched&&age>=ignition){launched=true;stats.launches++;}
+    while(wave<schedule.length&&age>=schedule[wave])plane(wave++);
+    if(t>=nextShell){shell();nextShell=t+range(.48,.86);}
+    if(age>ignition-.5&&rocket.y>-90&&t>=nextPuff){
       for(let i=0;i<5;i++)puff(rocket.x+range(-9,9),rocket.y+37,range(-27,27),range(25,100),i<2?"#ffbb58":"#92a2c0",range(5,13),range(.55,1.25));
       nextPuff=t+.033;
     }
@@ -101,7 +146,7 @@ function simulation(W,H,seed=12345){
       p.oldX=p.x;p.oldY=p.y;
       if(p.state==="flying"){
         p.x+=p.d*p.speed*dt;p.y=p.baseY+(p.id===0?0:Math.sin(t*1.7+p.phase)*6);
-        if(rocket.y>-90&&rocketHit(p))crash(p,"rocket");
+        if(age>=ignition&&rocket.y>-90&&rocketHit(p))crash(p,"rocket");
       }else if(p.state==="falling"){
         p.vy+=185*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.angle+=p.d*3.6*dt;
         if(random()<dt*23)puff(p.x,p.y,range(-25,25),range(-28,5),"#a1a5bb",range(4,9),1);
@@ -130,7 +175,7 @@ function simulation(W,H,seed=12345){
     for(const r of rings){r.age+=dt;r.r+=115*dt;}
     for(let i=rings.length-1;i>=0;i--)if(rings[i].age>.46)rings.splice(i,1);
     for(const g of graphs)g.age+=dt;
-    for(let i=graphs.length-1;i>=0;i--)if(graphs[i].age>2.1)graphs.splice(i,1);
+    for(let i=graphs.length-1;i>=0;i--)if(graphs[i].age>2.5)graphs.splice(i,1);
     for(const c of captions){c.age+=dt;c.y-=16*dt;}
     for(let i=captions.length-1;i>=0;i--)if(captions[i].age>captions[i].life)captions.splice(i,1);
     for(const p of parachutes){
@@ -143,11 +188,11 @@ function simulation(W,H,seed=12345){
     for(let i=parachutes.length-1;i>=0;i--)if(parachutes[i].age>18)parachutes.splice(i,1);
     for(let i=planes.length-1;i>=0;i--){const p=planes[i];if(p.state==="landed"&&t-p.crashedAt>6||p.state==="flying"&&(p.d===1?p.x>W+280:p.x<-280)||p.state==="falling"&&(p.x<-100||p.x>W+100))planes.splice(i,1);}
   }
-  return {W,H,ground,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,get t(){return t}};
+  return {W,H,ground,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()}};
 }
 (function install(simulation){
   "use strict";
-  const key="eppa-iii-launch-20261211-v2", title="EPPA III launch to arXiv";
+  const key="eppa-iii-launch-20261211-v3", title="EPPA III launch to arXiv";
   const style=document.createElement("style");
   style.textContent=`
   #eppaLaunchDialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#08152f;color:#fff;font-family:system-ui,sans-serif;box-sizing:border-box;z-index:2147483647}
@@ -159,7 +204,7 @@ function simulation(W,H,seed=12345){
   #eppaLaunchDialog .launch-status{font-size:clamp(13px,2vw,20px);font-weight:650;color:#ffe29b;margin:8px 0}
   #eppaLaunchDialog .launch-score{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));color:#e5efff;background:#10223bd9;border:1px solid #536c93;border-radius:10px;padding:8px 10px;font-size:clamp(10px,1.5vw,13px);line-height:1.35;pointer-events:none;max-width:46%;box-sizing:border-box}
   #eppaLaunchDialog .launch-score b{color:#ffe19a}
-  #eppaLaunchDialog .launch-controls{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  #eppaLaunchDialog .launch-controls{max-width:48%;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
   #eppaLaunchDialog button{background:#14294e;color:white;border:1px solid #b2ccee;border-radius:999px;padding:11px 16px;font:600 14px system-ui;cursor:pointer;box-shadow:0 2px 8px #08152f}
   #eppaLaunchDialog button:focus-visible,#eppaLaunchReplay:focus-visible{outline:3px solid #facc6a;outline-offset:3px}
   #eppaLaunchDialog .launch-end{display:none;position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);width:min(82%,520px);padding:24px 16px;border:1px solid #e3cb85;border-radius:14px;background:rgba(10,23,48,.92);box-shadow:0 0 36px #fbd06c38;text-align:center}
@@ -178,9 +223,9 @@ function simulation(W,H,seed=12345){
     if(active)return;
     try{sessionStorage.setItem(key,"1");}catch{}
     const dialog=document.createElement("dialog");dialog.id="eppaLaunchDialog";dialog.setAttribute("aria-label",title);
-    dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p></div><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><b>Řehořek · mission control</b><br><span class="launch-tally">All proofs on board.</span></div><div class="launch-controls"><button type="button" class="launch-skip">Skip celebration · Esc</button></div>';
+    dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p></div><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><b>Řehořek · mission control</b><br><span class="launch-tally">All proofs on board.</span></div><div class="launch-controls"><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
     document.body.append(dialog);
-    const canvas=dialog.querySelector("canvas"),ctx=canvas.getContext("2d"),status=dialog.querySelector(".launch-status"),end=dialog.querySelector(".launch-end"),skip=dialog.querySelector(".launch-skip"),tally=dialog.querySelector(".launch-tally");
+    const canvas=dialog.querySelector("canvas"),ctx=canvas.getContext("2d"),status=dialog.querySelector(".launch-status"),heading=dialog.querySelector(".launch-hud h2"),kicker=dialog.querySelector(".launch-kicker"),end=dialog.querySelector(".launch-end"),skip=dialog.querySelector(".launch-skip"),tally=dialog.querySelector(".launch-tally");
     if(!ctx||typeof dialog.showModal!=="function"){dialog.remove();return;}
     let world=null,scale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,acc=0,closed=false;
     function resize(){
@@ -201,7 +246,7 @@ function simulation(W,H,seed=12345){
         ctx.save();ctx.translate(Math.min(far,tail-d*17),top);
         ctx.beginPath();ctx.moveTo(0,Math.sin(t*7)*2);ctx.lineTo(157,0);ctx.lineTo(157,23);ctx.lineTo(0,23+Math.sin(t*7)*2);ctx.closePath();
         ctx.fillStyle="#fff5d6";ctx.fill();ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.stroke();
-        text(title,78.5,11.5,10.9,"#192c4e",800);ctx.restore();
+        text(p.banner,78.5,11.5,Math.min(10.9,Math.max(7,155/(p.banner.length*.58))),"#192c4e",800);ctx.restore();
         text(["DBW Airlines","Reviewer 2","Air Overleaf","Captain c","Lean Airways","Sofia Air","Peter Express","Proof Express","arXiv Air"][p.id%9],p.x,p.y+21,9.5,"#dcecff",700);
       }
       if(p.state==="landed"){
@@ -219,6 +264,38 @@ function simulation(W,H,seed=12345){
       ctx.fillStyle=p.color;ctx.fillRect(15,-4,6,8);
       line(23,-12*Math.abs(Math.cos(t*27)),23,12*Math.abs(Math.cos(t*27)),"#e9effb",2);
       ctx.restore();
+    }
+    // Four little, deliberately stylised co-author characters. Their feet,
+    // arms and the trolley move with the same rollout clock as the rocket.
+    function crew(){
+      if(world.volume===3)return;
+      const a=world.age,rolling=a<3.2;
+      if(a>=world.ignition+1.4)return;
+      const retreat=Math.max(0,a-3.2)*29;
+      const names=["Sofia","Honza","DBW","Peter"],shirts=["#ac68bf","#4da4c6","#cf8750","#5caa8e"];
+      for(let i=0;i<4;i++){
+        const x=(rolling?world.rocket.x:world.W*.5)+31+i*28+retreat;
+        const y=world.ground-5, stride=Math.sin(world.t*11+i*1.4)*(rolling||a>3.2?5:0);
+        ctx.save();ctx.translate(x,y);ctx.scale(.88,.88);
+        line(-4,-18,-6+stride,-1,"#cfdaec",4);line(5,-18,7-stride,-1,"#aabbd3",4);
+        ctx.fillStyle=shirts[i];ctx.fillRect(-9,-38,18,20);
+        line(-8,-34,-18,-31+Math.sin(world.t*7+i)*3,"#ffd2a0",4);
+        line(8,-34,rolling?-15:13,rolling?-27:-44,"#ffd2a0",4);
+        if(i===0){circle(0,-48,11,"#56374a");circle(7,-39,6,"#56374a");}
+        circle(0,-48,8.5,"#efc3a2");
+        ctx.fillStyle=i===0?"#543646":i===1?"#6c4d3f":i===2?"#9c755d":"#c7c4ba";
+        ctx.fillRect(-7,-56,14,5);
+        if(i===2||i===3){ctx.strokeStyle="#3c4258";ctx.lineWidth=1;ctx.strokeRect(-6,-51,5,4);ctx.strokeRect(1,-51,5,4);line(-1,-49,1,-49,"#3c4258");}
+        if(i===3){circle(0,-43,4,"#ddd4c9");}
+        circle(-3,-48,1,"#24314a");circle(3,-48,1,"#24314a");
+        text(names[i],0,-66,11,"#ffebc9",800);
+        ctx.restore();
+      }
+      if(rolling){
+        const x=world.rocket.x,y=world.ground-10;
+        ctx.fillStyle="#65798c";ctx.fillRect(x-29,y-5,58,5);
+        for(const dx of [-19,19]){circle(x+dx,y+3,6,"#16273c");circle(x+dx,y+3,2,"#bdcadc");}
+      }
     }
     function draw(){
       const {W,H,ground,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,t}=world;
@@ -245,7 +322,7 @@ function simulation(W,H,seed=12345){
       for(const g of graphs){
         const live=g.points.filter(p=>p.life>0);
         if(live.length){
-          ctx.globalAlpha=Math.max(0,1-g.age/2.1)*.85;
+          ctx.globalAlpha=Math.min(1,g.age/.22)*Math.max(0,Math.min(1,(2.5-g.age)/.9))*.9;
           for(const [a,b] of g.edges){const p=g.points[a],q=g.points[b];if(p.life>0&&q.life>0)line(p.x,p.y,q.x,q.y,g.color,1.5);}
           const x=live.reduce((a,p)=>a+p.x,0)/live.length,y=live.reduce((a,p)=>a+p.y,0)/live.length;
           text(g.type,x,y,16,"#fff4d0",800);ctx.globalAlpha=1;
@@ -265,19 +342,21 @@ function simulation(W,H,seed=12345){
         ctx.fillStyle="#142b4bea";ctx.fillRect(cx-cw/2,cy-10,cw,20);
         text(c.text,cx,cy,size,"#ffe8ad",750);ctx.globalAlpha=1;
       }
+      crew();
       if(rocket.y>-75){
         ctx.save();ctx.translate(rocket.x,rocket.y);
-        if(t>2.3){const f=20+Math.sin(t*36)*7;poly([[-9,32],[0,32+f+14],[9,32]],"#faaa4d");poly([[-4,32],[0,32+f],[4,32]],"#fff0aa");}
+        if(world.age>world.ignition-.5){const f=20+Math.sin(t*36)*7;poly([[-9,32],[0,32+f+14],[9,32]],"#faaa4d");poly([[-4,32],[0,32+f],[4,32]],"#fff0aa");}
         poly([[-10,16],[-24,37],[-10,32],[10,32],[24,37],[10,16]],"#e75e5e","#79394a");
         const grad=ctx.createLinearGradient(-13,0,13,0);grad.addColorStop(0,"#9ab4d1");grad.addColorStop(.42,"#f8f5ed");grad.addColorStop(1,"#c6d9e9");
         ctx.beginPath();ctx.moveTo(0,-51);ctx.bezierCurveTo(-13,-34,-13,-28,-13,-12);ctx.lineTo(-13,29);ctx.lineTo(13,29);ctx.lineTo(13,-12);ctx.bezierCurveTo(13,-28,13,-34,0,-51);ctx.closePath();ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle="#526483";ctx.lineWidth=1;ctx.stroke();
         poly([[0,-51],[-10,-31],[10,-31]],"#e75e5e");
         circle(0,-19,6,"#25486b");circle(-1,-20,3,"#9ce9ef");
-        ctx.save();ctx.translate(0,7);ctx.rotate(-Math.PI/2);text("EPPA III",0,0,10,"#263c59",850);ctx.restore();
+        ctx.save();ctx.translate(0,7);ctx.rotate(-Math.PI/2);text(world.label,0,0,Math.min(10,44/(world.label.length*.58)),"#263c59",850);ctx.restore();
         ctx.restore();
       }
-      if(t<2.8)text("T − "+Math.max(1,Math.ceil(2.8-t)),px,ground+25,20,"#ffe09b",800);
-      else text(t<8?"LIFTOFF!":"FLIGHT SUCCESSFUL",px,ground+25,16,"#ffe09b",750);
+      if(world.volume>3&&world.age<3.2)text("ROLLING OUT "+world.label,px,ground+25,16,"#ffe09b",800);
+      else if(world.age<world.ignition)text("T − "+Math.max(1,Math.ceil(world.ignition-world.age)),px,ground+25,20,"#ffe09b",800);
+      else text(world.age<world.ignition+5?"LIFTOFF!":"NEXT ROCKET IN "+Math.max(1,Math.ceil(19-world.age))+" s",px,ground+25,16,"#ffe09b",750);
       // Mission control mascot, drawn entirely with canvas primitives.
       const rx=Math.max(30,Math.min(76,W*.12)),ry=ground-18;
       ctx.fillStyle="#9eb3d1";ctx.fillRect(rx-14,ry-30,28,22);
@@ -304,19 +383,27 @@ function simulation(W,H,seed=12345){
       draw();
       const t=world.t;
       const messages=["LIFTOFF! Clear the airspace!","All partial automorphisms cleared for takeoff.","Reviewer 2 has entered the airspace.","Lean verified the proofs, not the flight plan.","Honza typed c. Again.","The catalogue survived. Priorities!"];
-      const message=t<2.8?"Countdown: "+Math.max(1,Math.ceil(2.8-t)):t<13?messages[Math.min(messages.length-1,Math.floor((t-2.8)/1.8))]:"EPPA III is on its way!";
+      const age=world.age,ignition=world.ignition;
+      const message=world.volume>3&&age<3.2?["Sofia: push! Honza: c. DBW: no more edits. Peter: splendid!","Another theorem, another rocket."][Math.floor(age/1.7)]
+        :age<ignition?"Countdown: "+Math.max(1,Math.ceil(ignition-age))
+        :age<ignition+9?messages[Math.min(messages.length-1,Math.floor((age-ignition)/1.8))]
+        :world.label+" is on its way! Preparing "+ "EPPA "+roman(world.volume+1)+"…";
+      const headline=world.label+" launch to arXiv", subtitle=world.volume===3?"The EPPA III mission · real launch":"Imaginary EPPA sequels · the celebration continues";
+      if(heading.textContent!==headline)heading.textContent=headline;
+      if(kicker.textContent!==subtitle)kicker.textContent=subtitle;
       const s=world.stats;
-      const report="Rocket hits: "+s.rocket+" · Firework hits: "+s.fireworks+" · Graph bursts: "+s.graphs+" · Proofs rescued: "+s.rescued;
+      const report="Launches: "+s.launches+" · Rocket hits: "+s.rocket+" · Firework hits: "+s.fireworks+" · Graph bursts: "+s.graphs+" · Proofs rescued: "+s.rescued;
       if(tally.textContent!==report)tally.textContent=report;
       if(status.textContent!==message)status.textContent=message;
-      if(t>=13)end.classList.add("visible");
-      if(t>=19){stop();return;}raf=requestAnimationFrame(frame);
+      raf=requestAnimationFrame(frame);
     }
     dialog.addEventListener("cancel",e=>{e.preventDefault();stop();});
     dialog.addEventListener("close",stop);
     skip.addEventListener("click",stop);dialog.querySelector(".launch-enter").addEventListener("click",stop);
+    let lastClick=-Infinity;
     dialog.addEventListener("click",e=>{
-      if(e.target!==dialog||!world||world.t>12.5)return;
+      if(e.target!==dialog||!world||world.t-lastClick<.15)return;
+      lastClick=world.t;
       const x=(e.clientX-offsetX)/scale,y=(e.clientY-offsetY)/scale;
       if(x>=0&&x<=world.W&&y>115&&y<world.ground-40)world.burst(x,y,"#ffe78a",55);
     });
