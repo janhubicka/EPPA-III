@@ -39,9 +39,14 @@ export function downwardProfile(n,maxima,keyBatch,{maxOrbits=10000,maxQueries=30
     keys(ext).forEach((k,i)=>{if(!positive[size].has(k)&&!candidates.has(k))candidates.set(k,ext[i]);});
     // Every minimal negative orbit has a positive one-vertex deletion.
     // All deletions must be positive. No enumeration of labelled copies.
-    for(const [k,S] of candidates){
-      const del=[];for(let b=S;b;b&=b-1n)del.push(S^(b&-b));
-      if(keys(del).every(x=>positive[size-1].has(x)))put(bad,S,k,false);
+    // Batch marked canonicalization for large permutation groups.
+    const tests=[...candidates];
+    for(let offset=0;offset<tests.length;offset+=256){
+      const batch=tests.slice(offset,offset+256),del=batch.flatMap(([,S])=>{
+        const out=[];for(let b=S;b;b&=b-1n)out.push(S^(b&-b));return out;
+      }),dk=keys(del);
+      require(dk.length===batch.length*size,'Incorrect deletion batch');
+      for(const [i,[k,S]] of batch.entries())if(dk.slice(i*size,(i+1)*size).every(x=>positive[size-1].has(x)))put(bad,S,k,false);
     }
   }
   return {positive:positive.flatMap(x=>[...x.values()]),obstacles:bad.flatMap(x=>[...x.values()]),queried,uniqueQueries:cache.size};
