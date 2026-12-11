@@ -1,0 +1,78 @@
+{
+  "schema": "eppa-order40-pair-index-v1",
+  "degree": 9,
+  "index_manifest_sha256": "b8158ffddce66625b13f675f00a5e06b081b3e989b4e838bc3deffc816cba47f",
+  "shards": {
+    "1": {
+      "id": 1,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "3": {
+      "id": 3,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "5": {
+      "id": 5,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "0": {
+      "id": 0,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "2": {
+      "id": 2,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "4": {
+      "id": 4,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "6": {
+      "id": 6,
+      "source_pairs": 2833,
+      "complete_pairs": 2833,
+      "stored_graphs": 5666,
+      "statuses": {
+        "complete": 5666
+      },
+      "complete": true
+    }
+  },
+  "index_commit": "b95867781bba8b9aaa74eb580508833f7781546b"
+}

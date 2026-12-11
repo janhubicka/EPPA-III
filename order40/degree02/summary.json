@@ -1,0 +1,18 @@
+{
+  "schema": "eppa-order40-pair-index-v1",
+  "degree": 2,
+  "index_manifest_sha256": "e6d60959b1ae262577120457a5b7fe9e63df7f1d6b4c193e98069a191ffc4dfd",
+  "shards": {
+    "0": {
+      "id": 0,
+      "source_pairs": 6,
+      "complete_pairs": 6,
+      "stored_graphs": 12,
+      "statuses": {
+        "complete": 12
+      },
+      "complete": true
+    }
+  },
+  "index_commit": "b95867781bba8b9aaa74eb580508833f7781546b"
+}
