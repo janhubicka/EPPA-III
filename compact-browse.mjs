@@ -1,9 +1,11 @@
+import {matchInduced} from './auxiliary-query.mjs';
 // Read-only, indexed browsing of a complete published catalogue.
 // More expensive search modes use the same checked index in the search worker.
 import {openCompact} from './compact-catalogue-reader.mjs';
-import {openOrbitalCompact} from './orbital-compact-adapter.mjs';
+import {openOrbitalCompact} from './orbital-compact-adapter.mjs?v=auxiliary-1';
+import {attachAuxiliary,reverseSearchRuns} from './auxiliary-reader.mjs?v=auxiliary-1';
 import {indexAt} from './compact-catalogue.mjs';
-import {CLASSIFICATION_GROUPS,occupancyMinimum,MAX_CATALOGUE_ORDER} from './core.mjs';
+import {CLASSIFICATION_GROUPS,occupancyMinimum,MAX_CATALOGUE_ORDER,decode,findInduced,budget,Limit} from './core.mjs';
 const keys=['match','candidate','negative','excluded','unknown'];
 function require(ok,msg){if(!ok)throw Error(msg);}
 // Separate scope from the legacy complete obstacle/classification dataset.
@@ -35,13 +37,17 @@ export async function loadCompactRegistry(base,manifest){
   return {url,orders:reg.orders};
 }
 export function canBrowseCompact(reg,d){
-  return !!reg&&d.mode==='occupancy'&&d.coherence==='all'&&d.availableOrders.filter(n=>n>=d.min&&n<=d.max).every(n=>reg.orders[n]);
+  if(!reg||d.coherence!=='all'||!['occupancy','extension'].includes(d.mode))return false;
+  const query=d.mode==='extension';
+  const min=query?Math.max(d.min,decode(d.query).length):d.min;
+  return d.availableOrders.filter(n=>n>=min&&n<=d.max).every(n=>reg.orders[n]&&(!query||reg.orders[n].auxiliary));
 }
 export async function compactBrowse(reg,d,onProgress=()=>{},signal){
   require(canBrowseCompact(reg,d),'No exact compact coverage for this query');
   const ranges=[],counts=Object.fromEntries(keys.map(k=>[k,0])),missingOrders=[];
+  const Q=d.mode==='extension'?decode(d.query):null;
   const published=new Set(d.availableOrders),orders=[];
-  for(let n=d.min;n<=d.max;n++){if(published.has(n))orders.push(n);else missingOrders.push(n);}
+  for(let n=Math.max(d.min,Q?.length??1);n<=d.max;n++){if(published.has(n))orders.push(n);else missingOrders.push(n);}
   const classMask=CLASSIFICATION_GROUPS.reduce((m,k,i)=>m|(d.classification.includes(k)?1<<i:0),0);
   let checked=0,total=0;
   const fetcher=(u,o)=>fetch(u,{...o,signal});
@@ -52,8 +58,10 @@ export async function compactBrowse(reg,d,onProgress=()=>{},signal){
     }));
     for(let i=0;i<group.length;i++){
       const n=group[i],reader=readers[i],required=occupancyMinimum(d.ratio,n);
-      const q={...d,querySize:null,required,classMask};
-      const found=reader.searchRuns(q);
+      const q={...d,querySize:Q?.length??null,required,classMask};
+      let found;
+      if(Q){await reader.ensureReverse();found=await reverseSearchRuns(reader,q,Q,signal);}
+      else found=reader.searchRuns(q);
       require(found.counts.candidate===0&&keys.reduce((a,k)=>a+found.counts[k],0)===reader.manifest.records,'Incomplete compact scan');
       for(const k of keys)counts[k]+=found.counts[k];
       if(found.total){ranges.push({n,reader,runs:found.runs,start:total,end:total+found.total,required});total+=found.total;}
@@ -70,10 +78,17 @@ export async function compactBrowse(reg,d,onProgress=()=>{},signal){
       for(let p=Math.max(offset,range.start);p<Math.min(offset+size,range.end);p++){
         const id=indexAt(range.runs,p-range.start),index=range.reader.index,cm=index[id*5+3];
         tasks.push(range.reader.detailWithFacts(id).then(({record,facts,annotation})=>{
-          const matches=record.witnesses.filter(w=>w.selected_vertices.length>=range.required);
-          require(matches.length>0,'Index/detail mismatch');
+          let limited=false,matches=[];
+          for(const w of record.witnesses){
+            if(w.selected_vertices.length<(Q?Q.length:range.required))continue;
+            if(!Q){matches.push(w);continue;}
+            try{const p=matchInduced(Q,decode(w.subgraph_graph6),budget(2000,10000000));
+              if(p)matches.push({...w,query_embedding:p.map(i=>w.selected_vertices[i])});
+            }catch(e){if(e instanceof Limit)limited=true;else throw e;}
+          }
+          require(matches.length>0,limited?'Page embedding unresolved; reverse index certifies existence but the labelled embedding budget was exhausted':'Reverse index/detail mismatch');
           const classification=CLASSIFICATION_GROUPS.filter((_,i)=>cm&(1<<i));
-          return {record,matches,classification,partial:record.minimum_vertices>range.required,compactFacts:facts,compactAnnotation:annotation};
+          return {record,matches,classification,partial:limited||record.minimum_vertices>(Q?Q.length:range.required),compactFacts:facts,compactAnnotation:annotation};
         }));
       }
     }
@@ -97,7 +112,7 @@ export async function openCompactOrder(reg,n,fetcher=fetch){
     reader=await openOrbitalCompact(new URL(spec.file,reg.url),fetcher,undefined,legacyLookup);
   }else reader=await openCompact(new URL(spec.file,reg.url),fetcher,spec.packedManifest??null);
   require(reader.manifest.order===n&&reader.manifest.source_sha256===spec.source_sha256&&reader.manifest.records===spec.records&&(!spec.scope||((reader.orbital?reader.manifest.scope==='complete-semantic'&&spec.scope==='ordinary-eppa-complete':reader.manifest.scope===spec.scope)&&reader.manifest.source_commit===spec.source_commit)),'Compact order differs from census');
-  return reader;
+  return attachAuxiliary(reader,reg,n,fetcher);
 }
 export async function lookupCompactRecord(reg,n,code){
   const reader=await openCompactOrder(reg,n);if(!reader)return null;

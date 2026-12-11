@@ -108,6 +108,12 @@ export async function openOrbital(manifestURL,fetcher=fetch){
     require(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(size)&&size>=0&&size<=100,'Invalid page request');
     return Promise.all(Array.from(ids.slice(offset,offset+size),detail));
   }
+  // Visit compressed recipe blocks in archive order. The caller can skip
+  // blocks whose half-open record ID interval has no query candidates.
+  async function* recipeBlocks(needed=()=>true){
+    for(const [j,c] of m.chunks.entries())if(needed(2*c.first,2*(c.first+c.groups)))
+      yield {first:c.first,action:c.action,rows:await load(j)};
+  }
   return {manifest:m,index,actions,search:q=>scanIndex(index,q),searchRuns:q=>scanIndexRuns(index,q),
-    detail,detailWithFacts,recipeId,findRecipeCandidates,page,sourceLocator};
+    detail,detailWithFacts,recipeId,findRecipeCandidates,page,sourceLocator,recipeBlocks};
 }

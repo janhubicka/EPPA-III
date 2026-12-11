@@ -1,7 +1,7 @@
 // Public reader adapter. Keep the exact query's numbering, including saved
 // selected vertices and block-system preferences. Only ordinary large-order
 // records are represented by the semantic archive.
-import {openOrbital} from './orbital-reader.mjs';
+import {openOrbital} from './orbital-reader.mjs?v=auxiliary-1';
 import {lookupGraph6} from './orbital-lookup.mjs';
 import {wasmBackend} from './orbital-wasm-backend.mjs';
 import {decode,encode,induced,complement,validGenerator} from './core.mjs';
@@ -22,8 +22,15 @@ export async function openOrbitalCompact(url,fetcher=fetch,backendProvider=backe
     let hit;
     try{hit=await lookupGraph6(r,code,await backendProvider());
       if(hit.status==='found'){
-        const item=await r.detailWithFacts(hit.id);
-        return {...item,record:transportRecord(item.record,code,hit.archiveToQuery,hit.queryToArchive)};
+        const item=await adapter.detailWithFacts(hit.id);
+        const record=transportRecord(item.record,code,hit.archiveToQuery,hit.queryToArchive);
+        const a=item.annotation;
+        // Pair keys describe marked sets in archive coordinates, not query
+        // coordinates. Preserve the certified embedding under the same map.
+        const annotation=a?.status==='complete'?{...a,host_graph6:code,
+          pairs:Object.fromEntries(Object.entries(a.pairs||{}).map(([key,p])=>[
+            key.split(',').map(v=>hit.archiveToQuery[Number(v)]).sort((x,y)=>x-y).join(','),p]))}:a;
+        return {...item,record,annotation};
       }
       if(hit.status==='not-found'&&['Different order','Not regular','Not vertex-transitive'].includes(hit.reason))return null;
     }catch(e){hit={status:'unresolved',reason:e.message};}
@@ -34,5 +41,6 @@ export async function openOrbitalCompact(url,fetcher=fetch,backendProvider=backe
     if(hit.status==='unresolved')throw Error('Exact graph6 lookup unresolved: '+hit.reason);
     return null;
   }
-  return {...r,manifest:{...r.manifest,chunkSize:128},orbital:true,lookupWithFacts};
+  const adapter={...r,manifest:{...r.manifest,chunkSize:128},orbital:true,lookupWithFacts};
+  return adapter;
 }
