@@ -98,8 +98,8 @@ export async function reverseSearchRuns(reader,q,Q,signal){
     else{require(x===0,'Invalid reverse result');counts.negative++;}
   }
   const check=()=>{if(signal?.aborted)throw Error('Search cancelled');};
-  if(!reader.orbital){
-    const sets=reader.reverse.data.sets.map(s=>typeSetStatus(s,status)),ids=reader.reverse.signatures;
+  if(reader.reverse.signatures){
+    const sets=reader.reverse.sets.map(s=>typeSetStatus(s,status)),ids=reader.reverse.signatures;
     for(let j=0;j<candidate.length;j+=3){
       check();for(let id=candidate[j],end=id+candidate[j+1];id<end;id++)classify(id,sets[ids.getUint32(4*id,true)]);
     }
@@ -141,14 +141,22 @@ export async function attachAuxiliary(reader,reg,n,fetcher=fetch){
     const data=jsonBytes(await readPacked(base,checkedPayload(aux.payload,'reverse.json.gz'),fetcher));
     require(data.order===n&&Array.isArray(data.types)&&data.types.length===aux.types&&new Set(data.types).size===data.types.length,'Invalid reverse type dictionary');
     if(reader.orbital)reader.reverse={data,patterns:loadPatterns(data,reader)};
-    else{
-      require(data.schema==='eppa-labelled-reverse-v1'&&Array.isArray(data.sets)&&data.sets.every(s=>Array.isArray(s)&&s.length&&s.every(t=>Number.isInteger(t)&&t>=0&&t<data.types.length)),'Invalid reverse signatures');
+    else{require(data.schema==='eppa-labelled-reverse-v1','Invalid labelled reverse index');reader.reverse={data};}
+    if(aux.signatures){
+      let sets=data.sets;
+      if(reader.orbital){
+        const table=jsonBytes(await readPacked(base,checkedPayload(aux.typeSets,'type-sets.json.gz'),fetcher));
+        require(table.schema==='eppa-reverse-type-sets-v1'&&table.order===n,'Invalid semantic type sets');
+        sets=table.sets;
+        require(sets?.length===aux.signatureSets,'Semantic signature dictionary mismatch');
+      }
+      require(Array.isArray(sets)&&sets.length&&sets.every(s=>Array.isArray(s)&&s.length&&s.every(t=>Number.isInteger(t)&&t>=0&&t<data.types.length)),'Invalid reverse signatures');
       const b=await readPacked(base,checkedPayload(aux.signatures,'signatures.bin.gz'),fetcher);
       require(b.length===4*spec.records,'Reverse signature coverage mismatch');
       const view=new DataView(b.buffer,b.byteOffset,b.byteLength);
-      for(let i=0;i<spec.records;i++)require(view.getUint32(4*i,true)<data.sets.length,'Invalid signature ID');
-      reader.reverse={data,signatures:view};
-    }
+      for(let i=0;i<spec.records;i++)require(view.getUint32(4*i,true)<sets.length,'Invalid signature ID');
+      Object.assign(reader.reverse,{sets,signatures:view});
+    }else require(reader.orbital,'Missing labelled reverse signatures');
     return reader.reverse;
   })().catch(e=>{task=null;throw e;});
   return reader;
