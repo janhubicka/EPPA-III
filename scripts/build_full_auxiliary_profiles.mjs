@@ -104,7 +104,7 @@ for(const n of orders.map(Number)){
   let records=0,groups=0,obstacleHosts=0,coherenceHosts=0,obstacleOrbits=0,strictOrbits=0;
   let maximalYes=0,maximalNo=0,maximalUnknown=0,positiveYes=0,positiveNo=0,positiveUnknown=0;
   let profileUnknown=0,dualVerified=0,dualSkipped=0,coherenceRegression=0;
-  let auditedLegacy=0;
+  let auditedLegacy=0,gapSpent=0;
   const limits={maxOrbits:12000,maxQueries:350000,deadlineMs:25000};
   function registerAction(a){
     if(!actionIds.has(a)){
@@ -119,6 +119,7 @@ for(const n of orders.map(Number)){
     if(profileMap.has(key))return profiles[profileMap.get(key)];
     const id=profiles.length,p={id,action:aid,maxima:maxima.map(S=>S.toString(16)),maximal_statuses:Array(maxima.length).fill('unknown'),hosts:0,status:'unknown',obstaclesComplete:false,coherenceComplete:false};
     profiles.push(p);profileMap.set(key,id);
+    code=typeof code==='function'?code():code;
     const A=decode(code),full=(1n<<BigInt(n))-1n,homogeneous=maxima.length===1&&maxima[0]===full;
     // The ordinary census already establishes that a full positive host
     // has no obstacles. Cluster graphs also have coherent sections for
@@ -136,7 +137,9 @@ for(const n of orders.map(Number)){
       C.fill([...positive,...bad].flatMap(x=>x.codes.filter(c=>c!==null)));
       for(const row of [...positive,...bad]){row.types=row.codes.map(c=>c===null?null:C.id(c));delete row.codes;}
       p.positive=positive;p.obstacles=bad;p.strict=strictCounter(p);p.obstaclesComplete=true;
-      const coh=sharedCoherence(a,A,q,coherenceCaches[aid],{gap:true,gapTimeout:8000,maxGapSets:256});
+      const gapStart=Date.now();
+      const coh=sharedCoherence(a,A,q,coherenceCaches[aid],{gap:gapSpent<240000,gapTimeout:5000,maxGapSets:64});
+      gapSpent+=Date.now()-gapStart;
       const byKey=new Map(keyBatch(q.positive).map((k,i)=>[k,i]));
       p.maximal_statuses=keyBatch(maxima).map(k=>{assert(byKey.has(k));return coh.status[byKey.get(k)];});
       p.coherence=coh.status.filter((_,i)=>q.positive[i]>0n);
@@ -198,7 +201,7 @@ for(const n of orders.map(Number)){
       let regularProfile=null;
       for(const row of rows){
         const ws=witnesses(a,row.m,row.wsId);
-        const p=regularProfile??profileFor(a,ws,row.m,graphFromMask(a,row.m));
+        const p=regularProfile??profileFor(a,ws,row.m,()=>graphFromMask(a,row.m));
         if(a.mode===0)regularProfile=p;
         signatures.writeUInt32LE(p.id,4*groups++);
         // Strictness and coherence are complement invariant. Check a
