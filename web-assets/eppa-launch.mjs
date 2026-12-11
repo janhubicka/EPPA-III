@@ -192,7 +192,7 @@ function simulation(W,H,seed=12345){
 }
 (function install(simulation){
   "use strict";
-  const key="eppa-iii-launch-20261211-v3", title="EPPA III launch to arXiv";
+  const key="eppa-iii-launch-20261211-v4", title="EPPA III launch to arXiv";
   const style=document.createElement("style");
   style.textContent=`
   #eppaLaunchDialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#08152f;color:#fff;font-family:system-ui,sans-serif;box-sizing:border-box;z-index:2147483647}
@@ -221,7 +221,6 @@ function simulation(W,H,seed=12345){
   const rnd=(a,b)=>a+(b-a)*Math.random();
   function launch(){
     if(active)return;
-    try{sessionStorage.setItem(key,"1");}catch{}
     const dialog=document.createElement("dialog");dialog.id="eppaLaunchDialog";dialog.setAttribute("aria-label",title);
     dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p></div><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><b>Řehořek · mission control</b><br><span class="launch-tally">All proofs on board.</span></div><div class="launch-controls"><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
     document.body.append(dialog);
@@ -265,16 +264,17 @@ function simulation(W,H,seed=12345){
       line(23,-12*Math.abs(Math.cos(t*27)),23,12*Math.abs(Math.cos(t*27)),"#e9effb",2);
       ctx.restore();
     }
-    // Four little, deliberately stylised co-author characters. Their feet,
+    // Four little co-author characters and honorary co-author Řehoř. Their feet,
     // arms and the trolley move with the same rollout clock as the rocket.
     function crew(){
       if(world.volume===3)return;
       const a=world.age,rolling=a<3.2;
       if(a>=world.ignition+1.4)return;
       const retreat=Math.max(0,a-3.2)*29;
-      const names=["Sofia","Honza","DBW","Peter"],shirts=["#ac68bf","#4da4c6","#cf8750","#5caa8e"];
-      for(let i=0;i<4;i++){
-        const x=(rolling?world.rocket.x:world.W*.5)+31+i*28+retreat;
+      const names=["Sofia","Honza","DBW","Peter","Řehoř"],shirts=["#ac68bf","#4da4c6","#cf8750","#5caa8e","#e7c65e"];
+      const spacing=Math.min(28,(world.W*.5-38)/4);
+      for(let i=0;i<names.length;i++){
+        const x=(rolling?world.rocket.x:world.W*.5)+30+i*spacing+retreat;
         const y=world.ground-5, stride=Math.sin(world.t*11+i*1.4)*(rolling||a>3.2?5:0);
         ctx.save();ctx.translate(x,y);ctx.scale(.88,.88);
         line(-4,-18,-6+stride,-1,"#cfdaec",4);line(5,-18,7-stride,-1,"#aabbd3",4);
@@ -282,13 +282,15 @@ function simulation(W,H,seed=12345){
         line(-8,-34,-18,-31+Math.sin(world.t*7+i)*3,"#ffd2a0",4);
         line(8,-34,rolling?-15:13,rolling?-27:-44,"#ffd2a0",4);
         if(i===0){circle(0,-48,11,"#56374a");circle(7,-39,6,"#56374a");}
-        circle(0,-48,8.5,"#efc3a2");
-        ctx.fillStyle=i===0?"#543646":i===1?"#6c4d3f":i===2?"#9c755d":"#c7c4ba";
+        circle(0,-48,8.5,i===4?"#c1d4e5":"#efc3a2");
+        ctx.fillStyle=i===0?"#543646":i===1?"#6c4d3f":i===2?"#9c755d":i===3?"#c7c4ba":"#6d8dab";
         ctx.fillRect(-7,-56,14,5);
         if(i===2||i===3){ctx.strokeStyle="#3c4258";ctx.lineWidth=1;ctx.strokeRect(-6,-51,5,4);ctx.strokeRect(1,-51,5,4);line(-1,-49,1,-49,"#3c4258");}
         if(i===3){circle(0,-43,4,"#ddd4c9");}
         circle(-3,-48,1,"#24314a");circle(3,-48,1,"#24314a");
-        text(names[i],0,-66,11,"#ffebc9",800);
+        if(i===4){circle(0,-29,6,"#fff0b0");text("Ř",0,-29,8,"#293c54",850);line(0,-56,0,-63,"#bbd1ec",2);circle(0,-64,2.5,"#ffe08a");}
+        text(names[i],0,i===4?-77:-66,11,"#ffebc9",800);
+        if(i===4)text("HON.",0,-66,8,"#ffdb7c",850);
         ctx.restore();
       }
       if(rolling){
@@ -384,7 +386,7 @@ function simulation(W,H,seed=12345){
       const t=world.t;
       const messages=["LIFTOFF! Clear the airspace!","All partial automorphisms cleared for takeoff.","Reviewer 2 has entered the airspace.","Lean verified the proofs, not the flight plan.","Honza typed c. Again.","The catalogue survived. Priorities!"];
       const age=world.age,ignition=world.ignition;
-      const message=world.volume>3&&age<3.2?["Sofia: push! Honza: c. DBW: no more edits. Peter: splendid!","Another theorem, another rocket."][Math.floor(age/1.7)]
+      const message=world.volume>3&&age<3.2?["Sofia: push! Honza: c. DBW: no more edits. Peter: splendid!","Řehoř: honorary co-author reporting for rocket duty!"][Math.floor(age/1.7)]
         :age<ignition?"Countdown: "+Math.max(1,Math.ceil(ignition-age))
         :age<ignition+9?messages[Math.min(messages.length-1,Math.floor((age-ignition)/1.8))]
         :world.label+" is on its way! Preparing "+ "EPPA "+roman(world.volume+1)+"…";
@@ -407,7 +409,10 @@ function simulation(W,H,seed=12345){
       const x=(e.clientX-offsetX)/scale,y=(e.clientY-offsetY)/scale;
       if(x>=0&&x<=world.W&&y>115&&y<world.ground-40)world.burst(x,y,"#ffe78a",55);
     });
-    active={stop};dialog.showModal();skip.focus();resize();window.addEventListener("resize",resize);raf=requestAnimationFrame(frame);
+    try{dialog.showModal();}catch{dialog.remove();return;}
+    active={stop};
+    try{sessionStorage.setItem(key,"1");}catch{}
+    skip.focus();resize();window.addEventListener("resize",resize);raf=requestAnimationFrame(frame);
   }
   replay.addEventListener("click",launch);
   let seen=false;
