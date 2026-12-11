@@ -1,7 +1,7 @@
 // Read-only coherent EPPA overlay. A missing or unresolved result is unknown,
 // never evidence of noncoherence; precise marked-set alignment is checked.
 import {readPacked} from './compact-catalogue-reader.mjs';
-import {mask} from './core.mjs';
+import {mask,count} from './core.mjs';
 import {closeAction,canonicalSelection} from './orbital-recipes.mjs';
 const require=(ok,msg)=>{if(!ok)throw Error(msg);};
 const validStatus=s=>['yes','no','unknown'].includes(s);
@@ -45,7 +45,36 @@ export async function loadSharedProfiles(reader,aux,base,fetcher){
     require(keys.length===table.size&&new Set(keys).size===keys.length&&keys.every(k=>table.has(k)),'Shared maximal selection does not match ordinary archive');
     return keys.map(k=>table.get(k));
   }
-  return {statuses};
+  // Precompute the host decision once per profile, not once per host.
+  // An unknown orbit is never a negative answer. For occupancy searches
+  // the witness is maximal, so exact marked status is sufficient.
+  function filterRuns(old,required,wanted,signal){
+    require(['yes','no'].includes(wanted)&&old.counts.match===old.total&&old.counts.candidate===0,'Invalid shared coherence scan');
+    const decision=Uint8Array.from(data.profiles,(p,i)=>{
+      require(p.id===i&&p.maxima.length===p.maximal_statuses.length&&p.maximal_statuses.every(validStatus),'Invalid shared profile');
+      let unresolved=false,found=false;
+      for(let j=0;j<p.maxima.length;j++)if(count(BigInt('0x'+p.maxima[j]))>=required){
+        const s=p.maximal_statuses[j];if(s===wanted)found=true;else if(s==='unknown')unresolved=true;
+      }
+      return found?1:unresolved?2:0;
+    });
+    const runs=[],counts={...old.counts,match:0};let total=0;
+    function add(id){
+      if(runs.length&&runs[runs.length-3]+runs[runs.length-2]===id)runs[runs.length-2]++;
+      else runs.push(id,1,total);
+      total++;
+    }
+    for(let k=0;k<old.runs.length;k+=3){
+      if(signal?.aborted)throw Error('Search cancelled');
+      const first=old.runs[k],end=first+old.runs[k+1];
+      for(let id=first;id<end;id++){
+        const i=view.getUint32(4*(semantic?Math.floor(id/2):id),true);require(i<decision.length,'Invalid shared profile locator');
+        const x=decision[i];if(x===1){counts.match++;add(id);}else if(x===2)counts.unknown++;else counts.negative++;
+      }
+    }
+    return {total,runs:Uint32Array.from(runs),counts};
+  }
+  return {statuses,filterRuns};
 }
 // Coherence is hereditary, but noncoherence is not hereditary downwards.
 // A failed query embedding also cannot exclude other embeddings.

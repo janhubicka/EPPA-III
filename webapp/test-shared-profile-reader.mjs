@@ -27,4 +27,15 @@ assert.equal(savedCoherence(r,{...r.witnesses[0],query_embedding:[0]},['yes','no
 assert.equal(savedCoherence(r,{...r.witnesses[1],query_embedding:[2]},['yes','no']),'unknown');
 assert.equal(savedCoherence(r,r.witnesses[1],['yes','no']),'no');
 assert.throws(()=>overlay.statuses(0,{order:n,witnesses:[{selected_vertices:[0,1]}]}),/does not match/);
-console.log('SHARED_PROFILE_READER_TRANSPORT_VERIFIED');
+const old={total:2,runs:Uint32Array.of(0,2,0),counts:{match:2,candidate:0,negative:0,excluded:0,unknown:0}};
+for(const wanted of ['yes','no']){
+  const result=overlay.filterRuns(old,2,wanted);assert.equal(result.total,2);assert.deepEqual([...result.runs],[0,2,0]);
+  assert.equal(overlay.filterRuns(old,3,wanted).counts.negative,2);
+}
+data.profiles[0].maximal_statuses=['unknown','yes'];
+aux.shared_profiles.payload=pack('profiles.json.gz',data);
+const bounded=await loadSharedProfiles({},aux,new URL('https://example.com/'),get);
+assert.equal(bounded.filterRuns(old,2,'no').counts.unknown,2);
+assert.equal(bounded.filterRuns(old,2,'yes').total,2);
+assert.equal(bounded.filterRuns(old,3,'no').counts.negative,2);
+console.log('SHARED_PROFILE_READER_TRANSPORT_AND_INDEX_VERIFIED');

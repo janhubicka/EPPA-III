@@ -40,7 +40,7 @@ export function canBrowseCompact(reg,d){
   if(!reg||!['all','yes','no'].includes(d.coherence)||!['occupancy','extension'].includes(d.mode))return false;
   const query=d.mode==='extension';
   const min=query?Math.max(d.min,decode(d.query).length):d.min;
-  return d.availableOrders.filter(n=>n>=min&&n<=d.max).every(n=>reg.orders[n]&&(!query||reg.orders[n].auxiliary)&&(d.coherence==='all'||reg.orders[n].auxiliary?.coherence_certificate?.allPositiveCoherent===true));
+  return d.availableOrders.filter(n=>n>=min&&n<=d.max).every(n=>reg.orders[n]&&(!query||reg.orders[n].auxiliary)&&(d.coherence==='all'||reg.orders[n].auxiliary?.coherence_certificate?.allPositiveCoherent===true||(!query&&!!reg.orders[n].auxiliary?.shared_profiles)));
 }
 export async function compactBrowse(reg,d,onProgress=()=>{},signal){
   require(canBrowseCompact(reg,d),'No exact compact coverage for this query');
@@ -60,8 +60,11 @@ export async function compactBrowse(reg,d,onProgress=()=>{},signal){
       const n=group[i],reader=readers[i],required=occupancyMinimum(d.ratio,n);
       const q={...d,coherence:'all',querySize:Q?.length??null,required,classMask};
       let found;
-      if(d.coherence!=='all')require(reader.allSelectionsCoherent,'Universal coherence certificate missing');
-      if(d.coherence==='no'){
+      if(d.coherence!=='all'&&!reader.allSelectionsCoherent){
+        require(!Q&&reader.enableSharedCoherence,'Shared coherence coverage missing');
+        const overlay=await reader.enableSharedCoherence();
+        found=overlay.filterRuns(reader.searchRuns(q),required,d.coherence,signal);
+      }else if(d.coherence==='no'){
         // Every ordinary positive selection is coherent, so no extension or
         // occupancy query can have a noncoherent match. Preserve exclusions.
         const r=reader.searchRuns(q),c=r.counts;
@@ -83,11 +86,18 @@ export async function compactBrowse(reg,d,onProgress=()=>{},signal){
     for(const range of ranges){
       for(let p=Math.max(offset,range.start);p<Math.min(offset+size,range.end);p++){
         const id=indexAt(range.runs,p-range.start),index=range.reader.index,cm=index[id*5+3];
-        tasks.push(range.reader.detailWithFacts(id).then(({record,facts,annotation})=>{
+        tasks.push(range.reader.detailWithFacts(id).then(({record,facts,annotation,maximalCoherence})=>{
           let limited=false,matches=[];
-          for(const w of record.witnesses){
+          for(const [wi,w] of record.witnesses.entries()){
             if(w.selected_vertices.length<(Q?Q.length:range.required))continue;
-            if(!Q){matches.push(w);continue;}
+            if(!Q){
+              if(d.coherence!=='all'&&!range.reader.allSelectionsCoherent){
+                const s=maximalCoherence?.[wi];require(s,'Missing marked coherence status');
+                if(s==='unknown')limited=true;
+                if(s!==d.coherence)continue;
+              }
+              matches.push(w);continue;
+            }
             try{const p=matchInduced(Q,decode(w.subgraph_graph6),budget(2000,10000000));
               if(p)matches.push({...w,query_embedding:p.map(i=>w.selected_vertices[i])});
             }catch(e){if(e instanceof Limit)limited=true;else throw e;}
