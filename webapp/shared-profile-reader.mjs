@@ -9,7 +9,7 @@ export async function loadSharedProfiles(reader,aux,base,fetcher){
   const p=aux.shared_profiles;
   require(p&&p.order===aux.order&&p.records===aux.records&&p.source_sha256===aux.source_sha256&&p.archive_manifest_sha256===aux.archive_manifest_sha256,'Shared profile provenance mismatch');
   const [raw,ids,transport]=await Promise.all([
-    readPacked(base,p.payload,fetcher),readPacked(base,p.locators,fetcher),
+    readPacked(base,p.coherence_payload??p.payload,fetcher),readPacked(base,p.locators,fetcher),
     p.transport?readPacked(base,p.transport,fetcher):null
   ]);
   const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));

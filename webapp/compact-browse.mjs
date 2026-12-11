@@ -37,10 +37,10 @@ export async function loadCompactRegistry(base,manifest){
   return {url,orders:reg.orders};
 }
 export function canBrowseCompact(reg,d){
-  if(!reg||d.coherence!=='all'||!['occupancy','extension'].includes(d.mode))return false;
+  if(!reg||!['all','yes','no'].includes(d.coherence)||!['occupancy','extension'].includes(d.mode))return false;
   const query=d.mode==='extension';
   const min=query?Math.max(d.min,decode(d.query).length):d.min;
-  return d.availableOrders.filter(n=>n>=min&&n<=d.max).every(n=>reg.orders[n]&&(!query||reg.orders[n].auxiliary));
+  return d.availableOrders.filter(n=>n>=min&&n<=d.max).every(n=>reg.orders[n]&&(!query||reg.orders[n].auxiliary)&&(d.coherence==='all'||reg.orders[n].auxiliary?.coherence_certificate?.allPositiveCoherent===true));
 }
 export async function compactBrowse(reg,d,onProgress=()=>{},signal){
   require(canBrowseCompact(reg,d),'No exact compact coverage for this query');
@@ -58,9 +58,15 @@ export async function compactBrowse(reg,d,onProgress=()=>{},signal){
     }));
     for(let i=0;i<group.length;i++){
       const n=group[i],reader=readers[i],required=occupancyMinimum(d.ratio,n);
-      const q={...d,querySize:Q?.length??null,required,classMask};
+      const q={...d,coherence:'all',querySize:Q?.length??null,required,classMask};
       let found;
-      if(Q){await reader.ensureReverse();found=await reverseSearchRuns(reader,q,Q,signal);}
+      if(d.coherence!=='all')require(reader.allSelectionsCoherent,'Universal coherence certificate missing');
+      if(d.coherence==='no'){
+        // Every ordinary positive selection is coherent, so no extension or
+        // occupancy query can have a noncoherent match. Preserve exclusions.
+        const r=reader.searchRuns(q),c=r.counts;
+        found={total:0,runs:new Uint32Array(),counts:{...c,match:0,candidate:0,negative:c.negative+c.match+c.candidate}};
+      }else if(Q){await reader.ensureReverse();found=await reverseSearchRuns(reader,q,Q,signal);}
       else found=reader.searchRuns(q);
       require(found.counts.candidate===0&&keys.reduce((a,k)=>a+found.counts[k],0)===reader.manifest.records,'Incomplete compact scan');
       for(const k of keys)counts[k]+=found.counts[k];

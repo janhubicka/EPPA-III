@@ -10,6 +10,10 @@ function fraction(s){const a=s.trim().split('/').map(Number);if(a.length>2||a.so
 async function* indexedParts(d,n,Q){
   const reader=await openCompactOrder(d.compactRegistry,n);
   if(!reader)throw Error('Missing compact order');
+  if(d.coherence==='no'&&reader.allSelectionsCoherent){
+    const count=reader.manifest.records;
+    yield {items:[],part:1,total:1,skipped:count,counts:{negative:count,excluded:0,unknown:0}};return;
+  }
   if(d.coherence!=='all'&&reader.enableSharedCoherence)await reader.enableSharedCoherence();
   const classMask=CLASSIFICATION_GROUPS.reduce((m,k,i)=>m|((d.classification||CLASSIFICATION_GROUPS).includes(k)?1<<i:0),0);
   const q={...d,required:occupancyMinimum(d.ratio,n),querySize:Q?.length??null,classMask};
