@@ -1,7 +1,7 @@
 import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,classificationGroups} from './core.mjs?v=manuscript-notation-1';
 
 import {recordParts,readDataJSON} from './catalogue-io.mjs';
-import {openCompactOrder} from './compact-browse.mjs?v=shared-profiles-1';
+import {openCompactOrder} from './compact-browse.mjs?v=shared-profiles-2';
 import {savedCoherence} from './shared-profile-reader.mjs';
 const pad=n=>String(n).padStart(2,'0');
 function fraction(s){const a=s.trim().split('/').map(Number);if(a.length>2||a.some(x=>!Number.isFinite(x))||a[0]<0||(a.length===2&&a[1]<=0))throw Error("Invalid size ratio");const q=a.length===2?a[0]/a[1]:a[0];if(q>1)throw Error("Size ratio must be between zero and one");return q;}
@@ -10,6 +10,10 @@ function fraction(s){const a=s.trim().split('/').map(Number);if(a.length>2||a.so
 async function* indexedParts(d,n,Q){
   const reader=await openCompactOrder(d.compactRegistry,n);
   if(!reader)throw Error('Missing compact order');
+  if(d.coherence==='no'&&reader.allSelectionsCoherent){
+    const count=reader.manifest.records;
+    yield {items:[],part:1,total:1,skipped:count,counts:{negative:count,excluded:0,unknown:0}};return;
+  }
   if(d.coherence!=='all'&&reader.enableSharedCoherence)await reader.enableSharedCoherence();
   const classMask=CLASSIFICATION_GROUPS.reduce((m,k,i)=>m|((d.classification||CLASSIFICATION_GROUPS).includes(k)?1<<i:0),0);
   const q={...d,required:occupancyMinimum(d.ratio,n),querySize:Q?.length??null,classMask};

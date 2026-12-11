@@ -2,7 +2,7 @@ import {decode,encode,induced,edgeList,vertices,score,findInduced,occupancyMinim
 import {mountGraphEditor} from './graph-editor.mjs?v=edge-routing-2';
 import {NamedGraphs,graphLayout,PaperLayouts,routeGraphEdges,triangularPrismPoints} from './layouts.mjs?v=edge-routing-2';
 import {loadShardIndex,exactRecord,loadStorage,readDataJSON} from './catalogue-io.mjs';
-import {loadCompactRegistry,canBrowseCompact,compactBrowse,lookupCompactRecord,loadOrdinaryExtension} from './compact-browse.mjs?v=shared-profiles-1';
+import {loadCompactRegistry,canBrowseCompact,compactBrowse,lookupCompactRecord,loadOrdinaryExtension} from './compact-browse.mjs?v=shared-profiles-2';
 import {parseSearchURL,buildSearchURL,DEFAULT_RENDERING,writeRenderingURL} from './search-url.mjs?v=manuscript-notation-1';
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
 const ns='http://www.w3.org/2000/svg';
@@ -26,7 +26,7 @@ const blockCache=new Map(),defaultLayoutCache=new Map(),hostNameCache=new Map();
 const miniRecords=new WeakMap();let renderedPage=-1;
 let namedGraphs=new NamedGraphs(),paperLayouts=new PaperLayouts();
 state.blockSystems=[];state.blockError='';
-const worker=()=>new Worker(new URL('./worker.mjs?v=shared-profiles-1',import.meta.url),{type:'module'});
+const worker=()=>new Worker(new URL('./worker.mjs?v=shared-profiles-2',import.meta.url),{type:'module'});
 function stop(w){if(w)w.terminate();}
 function elem(name,attrs={}){const e=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;}
 function setText(id,t){$(id).textContent=t;}

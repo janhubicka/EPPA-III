@@ -21,7 +21,7 @@ export function renderAuxiliaryCoverage(catalogue,analysis,extra,registry){
     const o=orders.get(n),aux=registry?.orders[n]?.auxiliary,old=analysed.has(n);
     const rev=!!(o&&aux?.records===o.hosts&&aux.source_sha256===o.sha256);
     const cls=!!(o&&(old||(rev&&aux.classification?.complete===true)));
-    const shared=rev?aux.shared_profiles:null;
+    const shared=rev?(aux.shared_profiles??aux.coherence_certificate):null;
     if(shared){coherentHosts+=shared.coherenceHosts;coherentY+=shared.maximalYes;coherentN+=shared.maximalNo;coherentU+=shared.maximalUnknown;}
     if(rev)reverse+=o.hosts;if(cls)classified+=o.hosts;if(old)obstacles+=o.hosts;
     const row=make('tr');row.dataset.order=String(n);
@@ -31,7 +31,7 @@ export function renderAuxiliaryCoverage(catalogue,analysis,extra,registry){
     const state=(label,yes)=>make('td',label,yes?'coverage-good':o?'coverage-gap':'muted');
     row.append(state(o?'Complete':'Not published',!!o),state(rev?'Complete':o?'Not published':'—',rev),
       state(cls?'Published':o?'Not published':'—',cls),state(old?'Published':o?'Not published':'—',old),
-      make('td',shared?(shared.coherenceComplete?'Complete':fmt(shared.coherenceHosts)+' / '+fmt(o.hosts)+' hosts complete')+(shared.maximalUnknown?' · '+fmt(shared.maximalUnknown)+' unresolved maximal orbits':''):o?'On demand / certificates':'—','small'));
+      make('td',shared?(shared.coherenceComplete?(aux.coherence_certificate?'Complete (action certificate)':'Complete'):fmt(shared.coherenceHosts)+' / '+fmt(o.hosts)+' hosts complete')+(shared.maximalUnknown?' · '+fmt(shared.maximalUnknown)+' unresolved maximal orbits':''):o?'On demand / certificates':'—','small'));
     tbody.append(row);
   }
   table.append(tbody);scroll.append(table);section.append(scroll);

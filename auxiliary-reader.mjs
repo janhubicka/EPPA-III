@@ -1,3 +1,4 @@
+import {certifyActionCoherence} from './coherence-action-certificate.mjs';
 import {loadSharedProfiles} from './shared-profile-reader.mjs';
 import {matchInduced} from './auxiliary-query.mjs';
 // Versioned, checksummed auxiliary overlay. Ordinary archive IDs are unchanged.
@@ -140,6 +141,26 @@ export async function attachAuxiliary(reader,reg,n,fetcher=fetch){
   require(await digest(bytes)===aux.archive_manifest_sha256,'Archive changed since auxiliary index build');
   const base=auxBase(reg,n);
   await applyClassification(reader,spec,aux,base,fetcher);
+  if(aux.coherence_certificate){
+    const c=aux.coherence_certificate;
+    require(reader.orbital&&c.schema==='eppa-universal-coherence-v1'&&c.order===n&&c.records===aux.records&&c.source_sha256===aux.source_sha256&&c.archive_manifest_sha256===aux.archive_manifest_sha256&&c.coherenceComplete===true&&c.allPositiveCoherent===true&&c.coherenceHosts===aux.records&&c.maximalYes===aux.maximal_orbits&&c.maximalNo===0&&c.maximalUnknown===0,'Universal coherence provenance mismatch');
+    const hosts=reader.actions.map(()=>0);
+    for(const b of reader.manifest.chunks)hosts[b.action]+=2*b.groups;
+    require(c.actions.length===reader.actions.length,'Universal coherence action count mismatch');
+    for(const [i,a] of reader.actions.entries()){
+      const v=certifyActionCoherence(a),saved=c.actions[i];
+      require(v&&saved.id===i&&saved.hosts===hosts[i]&&Object.entries(v).every(([k,x])=>saved[k]===x),'Invalid universal coherence action certificate');
+    }
+    reader.allSelectionsCoherent=true;
+    reader.enableSharedCoherence=async()=>{
+      const original=reader.detailWithFacts;
+      reader.detailWithFacts=async id=>{
+        const item=await original(id);
+        return {...item,maximalCoherence:item.record.witnesses.map(()=>'yes')};
+      };
+    };
+  }
+
   // Enable on demand for coherent/noncoherent searches. Do not load the
   // shared profile payload during ordinary reverse search or browsing.
   let sharedTask;
