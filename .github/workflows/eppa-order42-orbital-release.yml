@@ -118,7 +118,9 @@ jobs:
           done
           test -n "$DEPLOY_RUN"
           gh run watch "$DEPLOY_RUN" --exit-status
-          PAGES_URL=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
+          OWNER=${GITHUB_REPOSITORY%%/*}
+          NAME=${GITHUB_REPOSITORY#*/}
+          PAGES_URL="https://${OWNER}.github.io/${NAME}/"
           for i in $(seq 1 24); do
             if curl -fsSL "${PAGES_URL%/}/large-ordinary.json?release=$GITHUB_RUN_ID" -o /tmp/large.json && curl -fsSL "${PAGES_URL%/}/compact-catalogue/order42/manifest.json?release=$GITHUB_RUN_ID" -o /tmp/order42.json && python3 - <<'PY'
           import json
