@@ -1,3 +1,4 @@
+import {savedCoherence} from './shared-profile-reader.mjs';
 import {decode,encode,induced,findInduced,budget,Limit,orbitVariants,score,coherent,checkSelected,occupancyMinimum,MAX_CATALOGUE_ORDER,CLASSIFICATION_GROUPS,classificationGroups} from './core.mjs?v=manuscript-notation-1';
 
 import {recordParts,readDataJSON} from './catalogue-io.mjs';
@@ -9,6 +10,7 @@ function fraction(s){const a=s.trim().split('/').map(Number);if(a.length>2||a.so
 async function* indexedParts(d,n,Q){
   const reader=await openCompactOrder(d.compactRegistry,n);
   if(!reader)throw Error('Missing compact order');
+  if(d.coherence!=='all'&&reader.enableSharedCoherence)await reader.enableSharedCoherence();
   const classMask=CLASSIFICATION_GROUPS.reduce((m,k,i)=>m|((d.classification||CLASSIFICATION_GROUPS).includes(k)?1<<i:0),0);
   const q={...d,required:occupancyMinimum(d.ratio,n),querySize:Q?.length??null,classMask};
   if(d.mode==='host'){
@@ -75,7 +77,8 @@ async function search(d){
       const filterCoherence=(w)=>{
         if(d.coherence==='all')return 'yes';
         const certificate=annotation?.pairs?.[w.selected_vertices.join(',')]?.coherent_certificate;
-        const status=certificate?'yes':coherent(decode(r.host_graph6),w.query_embedding||w.selected_vertices,r.generators||[],true,budget(120,300000),10000).status;
+        const saved=savedCoherence(r,w,item.maximalCoherence);
+        const status=certificate?'yes':saved!=='unknown'?saved:coherent(decode(r.host_graph6),w.query_embedding||w.selected_vertices,r.generators||[],true,budget(120,300000),10000).status;
         // A single query embedding in a larger maximal witness need not
         // represent every possible query embedding. A failed filter
         // cannot establish nonexistence of a matching coherent copy.

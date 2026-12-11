@@ -1,3 +1,4 @@
+import {loadSharedProfiles} from './shared-profile-reader.mjs';
 import {matchInduced} from './auxiliary-query.mjs';
 // Versioned, checksummed auxiliary overlay. Ordinary archive IDs are unchanged.
 import {readPacked} from './compact-catalogue-reader.mjs';
@@ -139,6 +140,18 @@ export async function attachAuxiliary(reader,reg,n,fetcher=fetch){
   require(await digest(bytes)===aux.archive_manifest_sha256,'Archive changed since auxiliary index build');
   const base=auxBase(reg,n);
   await applyClassification(reader,spec,aux,base,fetcher);
+  // Enable on demand for coherent/noncoherent searches. Do not load the
+  // shared profile payload during ordinary reverse search or browsing.
+  let sharedTask;
+  if(aux.shared_profiles)reader.enableSharedCoherence=()=>sharedTask??=(async()=>{
+    const shared=await loadSharedProfiles(reader,aux,base,fetcher),original=reader.detailWithFacts;
+    reader.detailWithFacts=async id=>{
+      const item=await original(id);
+      return {...item,maximalCoherence:shared.statuses(id,item.record)};
+    };
+    return shared;
+  })().catch(e=>{sharedTask=null;throw e;});
+
   // Load the reverse payload lazily, only when an induced-graph query uses it.
   let task;
   reader.ensureReverse=()=>task??=(async()=>{

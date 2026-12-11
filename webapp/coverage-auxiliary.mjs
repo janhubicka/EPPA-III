@@ -15,12 +15,14 @@ export function renderAuxiliaryCoverage(catalogue,analysis,extra,registry){
   for(const k of ['Order','Host graphs','Ordinary','Reverse index','Theorem 1.2','Obstacles','Coherence']){const th=make('th',k);th.scope='col';tr.append(th);}
   head.append(tr);table.append(head);
   const tbody=make('tbody'),max=Math.max(...orders.keys());
-  let reverse=0,classified=0,obstacles=0;
+  let reverse=0,classified=0,obstacles=0,coherentHosts=0,coherentY=0,coherentN=0,coherentU=0;
   const fmt=n=>n.toLocaleString('en-US');
   for(let n=1;n<=max;n++){
     const o=orders.get(n),aux=registry?.orders[n]?.auxiliary,old=analysed.has(n);
     const rev=!!(o&&aux?.records===o.hosts&&aux.source_sha256===o.sha256);
     const cls=!!(o&&(old||(rev&&aux.classification?.complete===true)));
+    const shared=rev?aux.shared_profiles:null;
+    if(shared){coherentHosts+=shared.coherenceHosts;coherentY+=shared.maximalYes;coherentN+=shared.maximalNo;coherentU+=shared.maximalUnknown;}
     if(rev)reverse+=o.hosts;if(cls)classified+=o.hosts;if(old)obstacles+=o.hosts;
     const row=make('tr');row.dataset.order=String(n);
     const th=make('th');th.scope='row';
@@ -29,11 +31,11 @@ export function renderAuxiliaryCoverage(catalogue,analysis,extra,registry){
     const state=(label,yes)=>make('td',label,yes?'coverage-good':o?'coverage-gap':'muted');
     row.append(state(o?'Complete':'Not published',!!o),state(rev?'Complete':o?'Not published':'—',rev),
       state(cls?'Published':o?'Not published':'—',cls),state(old?'Published':o?'Not published':'—',old),
-      make('td',o?'On demand / certificates':'—','small'));
+      make('td',shared?(shared.coherenceComplete?'Complete':fmt(shared.coherenceHosts)+' / '+fmt(o.hosts)+' hosts complete')+(shared.maximalUnknown?' · '+fmt(shared.maximalUnknown)+' unresolved maximal orbits':''):o?'On demand / certificates':'—','small'));
     tbody.append(row);
   }
   table.append(tbody);scroll.append(table);section.append(scroll);
-  const summary=make('p','Reverse coverage: '+fmt(reverse)+' hosts · theorem annotations: '+fmt(classified)+' hosts · full obstacle analysis: '+fmt(obstacles)+' hosts. Coherence is not yet exhaustively annotated.','lesson-note');
+  const summary=make('p','Reverse coverage: '+fmt(reverse)+' hosts · theorem annotations: '+fmt(classified)+' hosts · full obstacle analysis: '+fmt(obstacles)+' hosts · full coherence profiles: '+fmt(coherentHosts)+' hosts. Published maximal orbits: '+fmt(coherentY)+' coherent, '+fmt(coherentN)+' noncoherent, '+fmt(coherentU)+' unknown. Unpublished orders remain on-demand.','lesson-note');
   summary.id='auxiliaryCoverageTotals';section.append(summary);
   const p=make('p',undefined,'small muted');
   const a=make('a','Auxiliary index manifest (JSON)');a.href='auxiliary/index.json';p.append(a);section.append(p);

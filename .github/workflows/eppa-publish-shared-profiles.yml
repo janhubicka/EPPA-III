@@ -1,0 +1,115 @@
+name: Publish verified shared coherence profiles for orders 1–27
+on:
+  push:
+    branches: [audit/full-obstacles-coherence-20261211]
+    paths: ['.github/workflows/eppa-publish-shared-profiles.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pin completed checkpoint artifacts and immutable publication base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          repo=os.environ['GITHUB_REPOSITORY']
+          for run,head,artifact,name,sha in [
+              (48786152653,'74c6cd0f531f1f6b167958972c4c1b515b9d4c8a',16524274636,'full-auxiliary-profiles-recovery-small','aeb87d8120108f1acd9917497cebc4a79eaa3afa0549d2d4e304dbffb389de89'),
+              (48789977398,'ac008f38175e6ea5bc7714d5a85084aaff9427f5',16525601507,'full-auxiliary-profiles-recovery-missing','52efa08dc6c8635eee9eb604ddf394e9e33f084cfb58b5d01392799be5287ec5')]:
+              r=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/{run}']))
+              assert r['status']=='completed' and r['head_sha']==head
+              a=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/artifacts/{artifact}']))
+              assert a['name']==name and not a['expired'] and a['digest']=='sha256:'+sha and a['workflow_run']['id']==run
+          PY
+          gh run download 48786152653 --name full-auxiliary-profiles-recovery-small --dir checkpoints/small
+          gh run download 48789977398 --name full-auxiliary-profiles-recovery-missing --dir checkpoints/missing
+          PAGES=9a19daae40398262e94351571e767f78536da2e0
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$PAGES"
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          test "$(git rev-parse FETCH_HEAD)" = "$PAGES"
+          git worktree add --detach site FETCH_HEAD
+      - name: Verify every profile, digest, locator weight, and maximal marked set
+        run: |
+          set -euo pipefail
+          node webapp/test-shared-profile-reader.mjs
+          python scripts/stage-shared-profiles.py site checkpoints/small checkpoints/missing
+          node --max-old-space-size=4096 scripts/verify-shared-profile-site.mjs site | tee /tmp/verified-profiles.log
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+          node webapp/test-coverage.mjs site
+          for f in site/*.mjs; do node --check "$f"; done
+      - name: Verify live browser coherent filter and coverage without slowing ordinary queries
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-shared-http.log 2>&1 &
+          expected=$(python -c 'import json;print(json.loads(open("/tmp/verified-profiles.log").read().strip().split(" ",1)[1])["noncoherentHosts26"])')
+          node webapp/shared-profile-browser-test.mjs "$expected"
+          node webapp/coverage-browser-test.mjs
+          node webapp/result-list-browser-test.mjs
+          node webapp/test-search-url.mjs
+      - name: Audit exactly the additive overlay
+        run: |
+          git -C site add -A
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess,shutil
+          changed=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
+          allowed={'compact-catalogue/index.json','auxiliary/index.json','whole-orbital-report.json','app.mjs','worker.mjs','index.html','coverage.html','coverage.mjs','coverage-auxiliary.mjs','compact-browse.mjs','auxiliary-reader.mjs','shared-profile-reader.mjs'}
+          extra={f'auxiliary/order{n:02d}/{f}' for n in range(1,28) for f in ['profiles.json.gz','profile-ids.bin.gz','transports.bin.gz']}
+          assert set(changed)==allowed|extra,(set(changed)-(allowed|extra),(allowed|extra)-set(changed))
+          assert not subprocess.check_output(['git','-C','site','diff','--cached','--diff-filter=D','--name-only']).strip()
+          root=Path('tested-overlay');root.mkdir()
+          for f in changed:
+              dst=root/f;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(Path('site')/f,dst)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-shared-profiles-overlay
+          path: tested-overlay/
+          retention-days: 30
+      - name: Fast-forward and verify deployed coherence metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = 9a19daae40398262e94351571e767f78536da2e0
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish audited shared coherence profiles for orders 1–27"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          BEFORE=$(gh run list --workflow deploy-eppa-pages.yml --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          DEPLOY_RUN=''
+          for i in $(seq 1 30); do
+            DEPLOY_RUN=$(gh run list --workflow deploy-eppa-pages.yml --event workflow_dispatch --branch main --limit 5 --json databaseId --jq "map(select(.databaseId != $BEFORE))[0].databaseId // empty")
+            [ -n "$DEPLOY_RUN" ] && break
+            sleep 2
+          done
+          test -n "$DEPLOY_RUN"
+          gh run watch "$DEPLOY_RUN" --exit-status
+          for i in $(seq 1 24); do
+            if curl -fsSL "https://janhubicka.github.io/EPPA-III/auxiliary/index.json?release=$GITHUB_RUN_ID" -o /tmp/live-shared.json && python - <<'PY'
+          import json
+          m=json.load(open('/tmp/live-shared.json'))
+          p=[x['shared_profiles'] for x in m['orders'] if 'shared_profiles' in x]
+          assert [x['order'] for x in p]==list(range(1,28))
+          assert sum(x['records'] for x in p)==25129
+          assert sum(x['maximalNo'] for x in p)==586
+          PY
+            then echo "SHARED_PROFILES_DEPLOYED $DEPLOY_RUN";exit 0;fi
+            sleep 5
+          done
+          exit 1
