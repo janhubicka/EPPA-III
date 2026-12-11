@@ -1,5 +1,5 @@
 name: Publish verified full reverse and theorem annotation indices
-# Rebased on deployed UI fixes; independently verified archive identity retained.
+# Rebased on deployed UI fixes; scope legacy coverage selectors to the original table.
 on:
   push:
     branches: [audit/full-auxiliary-20261211]
