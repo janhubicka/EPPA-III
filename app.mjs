@@ -166,13 +166,13 @@ function renderResults(){
   for(let i=start+parent.children.length;i<renderEnd;i++){
     const item=state.results[compactSession?i-start:i],r=item.record,b=document.createElement('button');b.type='button';b.className='result';
     b.dataset.host=r.host_graph6;
-    const text=document.createElement('div'),name=document.createElement('strong'),code=document.createElement('code'),detail=document.createElement('span');
+    const text=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('span');
+    text.className='result-copy';detail.className='result-size';
     const info=hostName(r.host_graph6),counts=r.order+' vertices · '+(r.edges??'?')+' edges';
     name.textContent=info?.name||counts;name.title=info?.aliases?.join(' · ')||'';
-    code.textContent=r.host_graph6;code.title=r.host_graph6;
     const sizes=item.matches.map(w=>w.selected_vertices.length);
-    detail.textContent=sizes.length?item.matches.length+' orbit'+(item.matches.length===1?'':'s')+' · max '+Math.max(...sizes)+(item.partial?' · partial matches':''):r.status==='complete'?'No selections at this coverage':r.status;
-    text.append(name);if(info){const stats=document.createElement('span');stats.textContent=counts;text.append(stats);}text.append(code,detail);
+    detail.textContent=sizes.length?item.matches.length+' orbit'+(item.matches.length===1?'':'s')+' · max '+Math.max(...sizes)+' vertices'+(item.partial?' · partial matches':''):r.status==='complete'?'No selections at this coverage':r.status;
+    text.append(name);if(info){const stats=document.createElement('span');stats.className='result-counts';stats.textContent=counts;text.append(stats);}text.append(detail);
     if(item.classification?.length){const tag=document.createElement('span');tag.className='result-class';tag.textContent=item.classification.map(k=>k==='other'?'Outside classification':k==='unknown'?'Classification unresolved':'Case '+k.replace(/^3([abc])$/,'3($1)')).join(' · ');text.append(tag);}
     b.append(mini(r),text);b.onclick=()=>open(item);parent.append(b);
   }
