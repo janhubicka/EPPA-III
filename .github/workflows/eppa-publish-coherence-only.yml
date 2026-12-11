@@ -1,0 +1,86 @@
+name: Publish verified coherence checkpoints for orders 41 42 45
+on:
+  push:
+    branches: [audit/full-obstacles-coherence-20261211]
+    paths: ['.github/workflows/eppa-publish-coherence-only.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore and validate source-bound completed checkpoints
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16565855467 --jq '.digest' | grep -Fx sha256:2ddb14f033640cd862d5ac28b076a82334aa96de5d13f256119044b61df0ad25
+          gh api repos/$GITHUB_REPOSITORY/actions/jobs/150270854270 --jq '.conclusion' | grep -Fx success
+          gh run download 48861781353 --name coherence-only-verified-orders --dir merged
+          PAGES=$(git ls-remote --heads origin gh-pages | cut -f1)
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          git worktree add --detach site FETCH_HEAD
+          echo "PAGES_BASE=$PAGES" >> "$GITHUB_ENV"
+          python scripts/stage-coherence-only.py site merged
+          node --max-old-space-size=4096 scripts/verify-coherence-only-orders.mjs site site/auxiliary 41 42 45
+          node webapp/test-coverage.mjs site
+          python scripts/verify_compact_site.py site --complete
+      - name: Check the coverage page presents all newly verified counts
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-coverage-http.log 2>&1 &
+          node webapp/coverage-browser-test.mjs
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import {chromium} from 'playwright';
+          const b=await chromium.launch({headless:true});
+          try {
+            const p=await b.newPage();await p.goto('http://127.0.0.1:8765/coverage.html');
+            await p.locator('#auxiliaryCoverage').waitFor({state:'visible'});
+            for(const [n,s] of [[41,'Complete'],[42,'4,878 unresolved maximal orbits'],[45,'7,763 unresolved maximal orbits']]){
+              assert((await p.locator('#auxiliaryCoverage tr[data-order="'+n+'"] td').last().innerText()).includes(s));
+            }
+          } finally {await b.close();}
+          JS
+      - name: Publish only the validated new data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$PAGES_BASE"
+          git -C site add -A
+          python - <<'PY'
+          import subprocess,json
+          changed=set(subprocess.check_output(['git','-C','site','diff','--cached','--name-only']).decode().splitlines())
+          allowed={'compact-catalogue/index.json','auxiliary/index.json','whole-orbital-report.json'}
+          allowed|={f'auxiliary/order{n}/{f}' for n in (41,42,45) for f in ('profiles.json.gz','profile-ids.bin.gz','coherence-statuses.json.gz')}
+          allowed|={f'auxiliary/order{n}/transports.bin.gz' for n in (41,45)}
+          assert changed==allowed,(changed-allowed,allowed-changed)
+          m=json.load(open('site/auxiliary/index.json'))
+          assert all(x.get('shared_profiles') or x.get('coherence_certificate') for x in m['orders'])
+          PY
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish the independently verified order 41 42 45 coherence census"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          RESPONSE=$(gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main)
+          echo "$RESPONSE"
+          DEPLOY_RUN=$(printf '%s\n' "$RESPONSE" | sed -nE 's#.*actions/runs/([0-9]+).*#\1#p' | head -1)
+          test -n "$DEPLOY_RUN"
+          gh run watch "$DEPLOY_RUN" --exit-status
+          for i in $(seq 1 60); do
+            if curl -fsSL "https://janhubicka.github.io/EPPA-III/auxiliary/index.json?release=$GITHUB_RUN_ID" -o /tmp/live-aux.json && cmp site/auxiliary/index.json /tmp/live-aux.json; then
+              echo "COHERENCE_41_42_45_DEPLOYED $DEPLOY_RUN";exit 0
+            fi
+            sleep 5
+          done
+          exit 1

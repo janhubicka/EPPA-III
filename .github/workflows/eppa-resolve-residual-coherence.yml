@@ -1,0 +1,153 @@
+name: Resolve only undecided coherent EPPA marked sets
+on:
+  push:
+    branches: [audit/full-obstacles-coherence-20261211]
+    paths: ['.github/workflows/eppa-resolve-residual-coherence.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-residual-coherence
+  cancel-in-progress: false
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test exact splitting and hereditary failure
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gap-core gap-libs gap-polycyclic
+          node scripts/test-residual-coherence-gap.mjs
+  retry:
+    needs: regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - order: 32
+            lane: 0
+            lanes: 4
+          - order: 32
+            lane: 1
+            lanes: 4
+          - order: 32
+            lane: 2
+            lanes: 4
+          - order: 32
+            lane: 3
+            lanes: 4
+          - order: 36
+            lane: 0
+            lanes: 4
+          - order: 36
+            lane: 1
+            lanes: 4
+          - order: 36
+            lane: 2
+            lanes: 4
+          - order: 36
+            lane: 3
+            lanes: 4
+          - order: 30
+            lane: 0
+            lanes: 2
+          - order: 30
+            lane: 1
+            lanes: 2
+          - order: 24
+            lane: 0
+            lanes: 2
+          - order: 24
+            lane: 1
+            lanes: 2
+          - order: 42
+            lane: 0
+            lanes: 2
+          - order: 42
+            lane: 1
+            lanes: 2
+          - order: 45
+            lane: 0
+            lanes: 3
+          - order: 45
+            lane: 1
+            lanes: 3
+          - order: 45
+            lane: 2
+            lanes: 3
+          - order: 28
+            lane: 0
+            lanes: 1
+          - order: 20
+            lane: 0
+            lanes: 1
+          - order: 21
+            lane: 0
+            lanes: 1
+          - order: 25
+            lane: 0
+            lanes: 1
+          - order: 27
+            lane: 0
+            lanes: 1
+          - order: 33
+            lane: 0
+            lanes: 1
+          - order: 34
+            lane: 0
+            lanes: 1
+          - order: 35
+            lane: 0
+            lanes: 1
+          - order: 38
+            lane: 0
+            lanes: 1
+          - order: 39
+            lane: 0
+            lanes: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install exact permutation-group backend
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gap-core gap-libs gap-polycyclic
+      - name: Pin only the immutable compressed source profiles
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ matrix.order }}
+        run: |
+          set -euo pipefail
+          PAGES=db7553b2e5556d44c4727fadb4a41e4ef0150403
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          test "$(git rev-parse FETCH_HEAD)" = "$PAGES"
+          mkdir -p site merged results
+          if [[ "$N" == 42 || "$N" == 45 ]]; then
+            git archive "$PAGES" auxiliary/index.json | tar -x -C site
+            gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16565855467 --jq '.digest' | grep -Fx sha256:2ddb14f033640cd862d5ac28b076a82334aa96de5d13f256119044b61df0ad25
+            gh run download 48861781353 --name coherence-only-verified-orders --dir merged
+          else
+            git archive "$PAGES" auxiliary/index.json "auxiliary/order$N/profiles.json.gz" | tar -x -C site
+          fi
+      - name: Retry unknown marks by action and checkpoint every completed group
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=4096 scripts/retry-residual-coherence.mjs site merged results ${{ matrix.order }} ${{ matrix.lane }} ${{ matrix.lanes }} 90000
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: residual-coherence-${{ matrix.order }}-${{ matrix.lane }}
+          path: results/*.json
+          if-no-files-found: warn
+          retention-days: 30
+          overwrite: true
