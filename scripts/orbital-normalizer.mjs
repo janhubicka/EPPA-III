@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {transversals,orbitals,transportPartition,inverse,compose,permutationKey,permutation,createAction,graphMask,lex,identity,bit,pairPos} from '../webapp/orbital-recipes.mjs';
-export function makeNormalizer(binary){
+export function makeNormalizer(binary,{maxTransientKeys=Infinity}={}){
   const cache=new Map(),partitionCache=new Map(),actions=new Map();
   let calls=0,hits=0;
   function canon(n,part){
@@ -19,7 +19,7 @@ export function makeNormalizer(binary){
       for(let j=1;j<n;j++)for(let i=0;i<j;i++)
         assert.equal(out.key.charCodeAt(pairPos(p[i],p[j]))-63,q[out.key.charCodeAt(pairPos(i,j))-63],'Wrong normalizer generator');
     }
-    calls++;partitionCache.set(part.key,out);return out;
+    calls++;if(partitionCache.size>=maxTransientKeys)partitionCache.clear();partitionCache.set(part.key,out);return out;
   }
   function normalize(n,gs){
     // BFS labels rapidly remove most differences in source labellings;
@@ -45,7 +45,7 @@ export function makeNormalizer(binary){
         if(action.all)assert(generators.every(g=>action.fullKeys.has(permutationKey(g))),'Canonical key merged different full actions');
         assert.equal(orbitals(n,generators).key,action.key,'Transported orbital partition differs');
       }
-      entry={map:c.vertices,action};cache.set(raw,entry);
+      entry={map:c.vertices,action};if(cache.size>=maxTransientKeys)cache.clear();cache.set(raw,entry);
     }else hits++;
     const order=entry.map.map(v=>bfs[v]);
     return {action:entry.action,order,back:inverse(order)};
