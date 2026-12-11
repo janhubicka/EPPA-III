@@ -86,7 +86,15 @@ for(const n of orders.map(Number)){
       const strict=strictness(A,p);
       // Native oracle expands labelled sets, so it has a hard timeout.
       // A skipped or timed-out comparison is not labelled independently verified.
-      try{independentDual(code,a,ws,p,strict);entry.nativeDual='verified';verified++;}
+      // A large-group labelled oracle can exhaust RAM before its timeout.
+      // Bound its possible orbit expansion using the sum of binomial sizes.
+      const maxSize=Math.max(...ws.map(count));
+      let combinations=1,upper=1;
+      for(let k=1;k<=Math.min(n,maxSize+1)&&upper<=300000;k++){
+        combinations=combinations*(n-k+1)/k;upper+=combinations;
+      }
+      if(!a.all&&maxSize!==n&&upper>300000){entry.nativeDual='not-attempted-large-labelled-expansion';oracleLimited++;}
+      else try{independentDual(code,a,ws,p,strict);entry.nativeDual='verified';verified++;}
       catch(e){if(!(e instanceof AuxiliaryBudget))throw e;entry.nativeDual='unknown';oracleLimited++;}
       entry.positive=p.positive.map(S=>S.toString(16));entry.obstacles=p.obstacles.map(S=>S.toString(16));
       entry.strictAtRepresentative=strict;
