@@ -13,8 +13,8 @@
 <nav class="theorem-nav" aria-label="Page navigation"><a href="index.html">← EPPA witness database</a><a href="eppa.html">Learn EPPA</a><a href="coverage.html">Census coverage</a><a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a></nav>
 <header class="numbers-hero">
   <div><p class="eyebrow">EPPA III · Reverse catalogue</p><h1>How small can a witness be?</h1>
-  <p class="theorem-subtitle">Exact EPPA numbers for small graphs</p>
-  <p>Choose the number of vertices of <em>G</em>. We take the smallest known EPPA witness <em>H</em> for each isomorphism type and distinguish proven minima from bounds. Missing host orders never count as negative results.</p></div>
+  <p class="theorem-subtitle">Ordinary and coherent EPPA numbers for small graphs</p>
+  <p>Choose the number of vertices of <em>G</em>. We take the smallest known EPPA witness <em>H</em> for each isomorphism type and distinguish proven minima from bounds. Missing host orders never count as negative results. Coherent EPPA bounds use exact checks of individual embeddings; unresolved checks never count as failures.</p></div>
   <div class="numbers-formula" aria-label="EPPA number is the minimum size of a witness">eppa(G) = min |H|<small>H is an EPPA witness for G</small></div>
 </header>
 <p id="numbersStatus" class="muted" role="status">Loading the verified reverse index…</p>
@@ -24,7 +24,7 @@
  <div class="number-filters">
   <label>Vertices of G<select id="graphOrder"></select></label>
   <label>Largest host order to include<select id="hostLimit"></select></label>
-  <label>Filter results<select id="numberFilter"><option value="all">All graph types</option><option value="exact">Proven minima</option><option value="unresolved">Unresolved exact numbers</option><option value="upper">Known upper bounds only</option><option value="missing">No witness found in range</option></select></label>
+  <label>Filter results<select id="numberFilter"><option value="all">All graph types</option><option value="exact">Proven minima</option><option value="unresolved">Unresolved exact numbers</option><option value="upper">Known upper bounds only</option><option value="missing">No witness found in range</option><option value="separated">Strict ordinary/coherent separation</option></select></label>
   <label>Graph6 (optional)<input id="graphQuery" type="text" spellcheck="false" autocomplete="off" placeholder="Any labelling"></label>
  </div>
  <div class="number-complements">
@@ -41,6 +41,7 @@
  </div>
  <p id="numberCoverage" class="lesson-note" role="status"></p>
  <p id="numberGaps" class="small muted"></p>
+ <p id="coherentSummary" class="lesson-note" role="status"></p>
 </section>
 <section class="panel lesson-section" id="extremalSection" hidden aria-labelledby="extremalTitle">
  <div class="section-head"><h2 id="extremalTitle">Extremal cases</h2><span id="extremalBound" class="number-bound"></span></div>
@@ -52,7 +53,7 @@
 <section class="panel lesson-section" id="numberResults" hidden>
  <div class="section-head"><h2>Graph-by-graph results</h2><span class="small muted" id="numberShown"></span></div>
  <div class="number-table-wrap" tabindex="0" role="region" aria-label="Graph results, scroll horizontally if needed">
-  <table class="number-table"><thead><tr><th scope="col">Graph G</th><th scope="col">Graph6</th><th scope="col">EPPA number</th><th scope="col">Where to look</th></tr></thead><tbody id="numberRows"></tbody></table>
+  <table class="number-table"><thead><tr><th scope="col">Graph G</th><th scope="col">Graph6</th><th scope="col">EPPA number</th><th scope="col">Coherent EPPA number</th><th scope="col">Where to look</th></tr></thead><tbody id="numberRows"></tbody></table>
  </div>
  <p class="small muted">A positive answer includes an actual embedded copy of G in H. The link labelled “Open witness” opens that exact vertex selection. “All witnesses” searches the original catalogue within the selected host range.</p>
 </section>
@@ -60,10 +61,12 @@
  <h2>Why these are exact</h2>
  <p>Every minimum EPPA witness is vertex-transitive: all vertices of G belong to one automorphism orbit of H, and the graph induced on that orbit is still a witness. Every induced subgraph of an EPPA selection has the same witness. Our complete enumeration of maximal selections therefore gives all graphs admitting each host order. We invert this enumeration in increasing order of |H|.</p>
  <p>When the first witness appears, its order is a true minimum only if every smaller feasible host order was exhaustively checked. Otherwise it is an upper bound. If no witness has appeared, the first unchecked feasible host order is a lower bound.</p>
+ <p>For coherent EPPA, every smaller coherent witness can likewise be restricted to a transitive orbit. The catalogue contains every ordinary maximal selection, and its subsets include every coherent candidate up to a host automorphism. A coherent upper bound comes from a verified coherent embedding. To increase the lower bound beyond the ordinary EPPA number we must rule out every candidate embedding at that host order; an unknown splitting test prevents a negative certificate. Coherence is preserved by complementation. A strict separation is displayed only when the coherent lower bound exceeds the ordinary upper bound.</p>
+ <p id="coherentProvenance" class="small muted"></p>
  <p id="numberProvenance" class="small muted"></p>
- <p><a href="eppa-numbers-data.json">Verified reverse index (JSON)</a> · <a href="coverage.html">Full census coverage and reproducibility</a></p>
+ <p><a href="eppa-numbers-data.json">Verified ordinary reverse index (JSON)</a> · <a href="coherent-numbers-data.json">Coherence audit (JSON)</a> · <a href="coverage.html">Full census coverage and reproducibility</a></p>
 </section>
 </main>
-<script type="module" src="eppa-numbers.mjs?v=3"></script>
+<script type="module" src="eppa-numbers.mjs?v=coherent-1"></script>
 </body>
 </html>
