@@ -122,7 +122,7 @@ for(const n of orders.map(Number)){
     }
     return actionIds.get(a);
   }
-  const trivial={n:1,gs:[[0]],ids:[],pairs:[],all:[[0]],mode:0,key:''};
+  const trivial={n:1,gs:[[0]],ids:[],pairs:[],all:[[0]],mode:0,key:'',cache:new Map()};
   function profileFor(a,ws,m,code){
     const aid=registerAction(a),maxima=sortedUnique(ws),key=aid+':'+maxima.join(',');
     assert(maxima.length===ws.length,'Duplicate maximal orbit after transport');
