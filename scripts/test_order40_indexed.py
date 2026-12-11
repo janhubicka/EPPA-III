@@ -66,7 +66,13 @@ def main():
         report=p/'results/order40-indexed-part-1/report.json'
         good=I.read(report);bad=json.loads(json.dumps(good));bad['updated'][0]['complete_pairs']-=1;I.write(report,bad)
         reject(lambda:I.merge(args));I.write(report,good)
+        malformed=json.loads(json.dumps(good));malformed['solver_sha256']='not-a-sha256';I.write(report,malformed)
+        reject(lambda:I.merge(args))
+        # Native builds on different runner CPU types legitimately differ
+        # under -march=native; accept distinct exact binary attestations.
+        cpu_specific=json.loads(json.dumps(good));cpu_specific['solver_sha256']='0'*64;I.write(report,cpu_specific)
         I.merge(args);summary=I.read(p/'data/summary.json');assert summary['complete_graphs']==8 and summary['pass']==1
+        assert summary['parallel_workers'][0]['solver_sha256']!=summary['parallel_workers'][1]['solver_sha256']
         assert summary['strata'][0]['complete'] and summary['strata'][2]['complete']
         reject(lambda:I.setup(args))
         saved={f.relative_to(p/'data'):f.read_bytes() for f in (p/'data').rglob('*.gz')}
