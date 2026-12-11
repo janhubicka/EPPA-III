@@ -140,7 +140,20 @@ def solve_shard(groups,rows,deadline,timeout):
     todo.sort(key=lambda g:g[0]["graph6"] in rows) # unattempted first
     def solve(g,cap):
         args=SimpleNamespace(threshold=Fraction(0),timeout=cap,solver="eppa",skip_disconnected=False,family_shortcuts=True)
-        result=C.safe_group(g,args)
+        # Only the two verified order-40 original source pairs use this
+        # subprocess; the generic frozen solver remains unchanged.
+        from order40_final_exact import BY_HOST
+        if g[0]["graph6"] in BY_HOST:
+            import subprocess,sys
+            try:
+                proc=subprocess.run([sys.executable,str(Path(__file__).with_name("order40_final_exact.py"))],input=json.dumps(g),encoding="utf8",stdout=subprocess.PIPE,timeout=cap,check=True)
+                result=json.loads(proc.stdout)
+            except subprocess.TimeoutExpired:
+                result=pending_rows(g,"timeout")
+            except subprocess.CalledProcessError:
+                raise ValueError("exact order-40 structural recovery failed regression or verification")
+        else:
+            result=C.safe_group(g,args)
         if len(result)!=2 or any("computed_from" not in r for r in result):
             why="; ".join(r.get("error","unexpected result") for r in result)
             result=pending_rows(g,"error")
