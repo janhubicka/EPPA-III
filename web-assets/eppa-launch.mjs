@@ -35,11 +35,32 @@ function graphTemplate(type){
     const pop=n=>{let c=0;while(n){n&=n-1;c++;}return c;};
     const sets=Array.from({length:32},(_,i)=>i).filter(i=>pop(i)%2===0);
     for(let i=0;i<16;i++)for(let j=i+1;j<16;j++)if(pop(sets[i]^sets[j])===4)edges.push([i,j]);
+  }else if(type==="Wagner"){
+    ring(8,94);cycle(8);for(let i=0;i<4;i++)edges.push([i,i+4]);
+  }else if(type==="Shrikhande"){
+    for(let i=0;i<16;i++)points.push([(i%4-1.5)*60,(Math.floor(i/4)-1.5)*60]);
+    for(let i=0;i<16;i++)for(let j=i+1;j<16;j++){
+      const a=(j%4-i%4+4)%4,b=(Math.floor(j/4)-Math.floor(i/4)+4)%4;
+      if((b===0&&(a===1||a===3))||(a===0&&(b===1||b===3))||(a===b&&(a===1||a===3)))edges.push([i,j]);
+    }
+  }else if(type==="Schläfli"){
+    // Disjointness graph of the 27 lines E_i,Q_i,L_ij on a cubic surface.
+    ring(6,94);ring(6,48,-Math.PI/2+Math.PI/6);ring(15,125);
+    const pairs=[];
+    for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)pairs.push([i,j]);
+    for(let i=0;i<27;i++)for(let j=i+1;j<27;j++){
+      let adj=false;
+      if(j<6||i>=6&&j<12)adj=true;
+      else if(i<6&&j<12)adj=i===j-6;
+      else if(i<12&&j>=12)adj=!pairs[j-12].includes(i%6);
+      else if(i>=12)adj=pairs[i-12].filter(k=>pairs[j-12].includes(k)).length===1;
+      if(adj)edges.push([i,j]);
+    }
   }else if(type==="K₅"){ring(5,87);for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)edges.push([i,j]);}
   else if(type==="C₇"){ring(7,87);cycle(7);}
   return {points,edges};
 }
-const GRAPH_TYPES=["C₅","K₄","Petersen","K₃,₃","Cube","Triangular prism","Octahedron","Icosahedron","3×3 rook graph","Clebsch","K₅","C₇"];
+const GRAPH_TYPES=["C₅","K₄","Petersen","K₃,₃","Cube","Triangular prism","Octahedron","Icosahedron","3×3 rook graph","Clebsch","K₅","C₇","Wagner","Shrikhande","Schläfli"];
 function simulation(W,H,seed=12345){
   let rng=seed>>>0;
   const random=()=>{rng=(Math.imul(1664525,rng)+1013904223)>>>0;return rng/4294967296};
@@ -48,7 +69,7 @@ function simulation(W,H,seed=12345){
   const ground=H-55, pad=ground-50;
   const rocket={x:W*.5,y:pad,oldY:pad,oldX:W*.5};
   const planes=[], shells=[], sparks=[], smoke=[], rings=[], stars=[], graphs=[], parachutes=[], captions=[];
-  const stats={rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0};
+  const stats={rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0,flown:0,departed:0};
   let t=0, wave=0, nextShell=1.05, nextPuff=0, burstNumber=0, volume=3, start=0, launched=false;
   const cycleDuration=19;
   let ignition=2.8;
@@ -64,15 +85,17 @@ function simulation(W,H,seed=12345){
     // First pilot crosses the rising rocket's corridor, but all crashes
     // require a real hit, not a scheduled explosion.
     const crossing=ignition+1.85;
-    const speed=i===0?(W*.5+55)/(crossing-schedule[0]):range(90,147)+W*.045;
-    const y=i===0?rocketY(crossing):range(H*.30,H*.70);
+    const crossingFlight=i===0&&(volume===3||volume%4===0);
+    const speed=crossingFlight?(W*.5+55)/(crossing-schedule[0]):range(90,147)+W*.045;
+    const y=crossingFlight?rocketY(crossing):range(H*.53,H*.72);
+    stats.flown++;
     planes.push({id:i,x,y,baseY:y,oldX:x,oldY:y,d,speed,phase:range(0,6.28),color:colors[i%colors.length],state:"flying",angle:0,vy:0,vx:0,crashedAt:0,banner:label()+" launch to arXiv"});
   }
   function burst(x,y,color,count=66,kind="firework"){
     rings.push({x,y,r:4,age:0,color});
     for(let i=0;i<count;i++){
-      const a=i*6.283185/count+range(-.13,.13), speed=range(35,145);
-      sparks.push({x,y,ox:x,oy:y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:range(.85,1.9),max:1.9,color,size:range(1.1,2.8),kind});
+      const a=i*6.283185/count+range(-.13,.13), speed=range(35,115);
+      sparks.push({x,y,ox:x,oy:y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:range(.75,1.65),max:1.65,color,size:range(1.1,2.8),kind});
     }
     if(kind==="firework"&&++burstNumber%2===0){
       const type=GRAPH_TYPES[(burstNumber/2-1)%GRAPH_TYPES.length];
@@ -106,6 +129,11 @@ function simulation(W,H,seed=12345){
     const u=len?Math.max(0,Math.min(1,-(x*dx+y*dy)/len)):0;
     return (x+u*dx)**2+(y+u*dy)**2<=r*r;
   }
+  function fireworkHit(s,p,r){
+    if(s.x<0||s.x>W)return false;
+    // Swept ellipse approximates the fuselage's actual narrow silhouette.
+    return hit(s.ox,s.oy*1.8,s.x,s.y*1.8,p.oldX,p.oldY*1.8,p.x,p.y*1.8,r);
+  }
   function rocketHit(p){
     // Cover the rocket's body and nose with overlapping collision circles.
     for(const offset of [-29,-10,12,28])
@@ -113,15 +141,15 @@ function simulation(W,H,seed=12345){
     return false;
   }
   function shell(){
-    const duration=range(.65,1.15);
-    const candidates=planes.filter(p=>p.state==="flying"&&p.x>W*.13&&p.x<W*.87);
+    const duration=range(.55,.95);
+    // Fireworks celebrate in the upper sky, never aim at the aeroplanes.
+    // Launch from outside the flight lanes and curve inward at altitude.
     const early=local()<ignition+1.7;
-    const target=!early&&candidates.length&&random()<.45?candidates[Math.floor(random()*candidates.length)]:null;
-    // Opening fireworks launch on the far side of the pad, leaving the
-    // first banner pilot's intended crossing physically possible.
-    const x=early?range(W*.77,W*.94):range(W*.1,W*.9);
-    const tx=early?range(W*.78,W*.94):target?Math.max(30,Math.min(W-30,target.x+target.d*target.speed*duration)):range(W*.10,W*.90);
-    const ty=early?range(H*.11,H*.20):target?target.baseY:range(H*.21,H*.64);
+    const low=!early&&random()<.06;
+    const side=random()<.5;
+    const x=side?-35:W+35;
+    const tx=early?range(W*.77,W*.94):range(W*.12,W*.88);
+    const ty=early?range(H*.12,H*.19):low?range(H*.34,H*.41):range(H*.11,H*.24);
     shells.push({x,y:ground,ox:x,oy:ground,sx:x,sy:ground,tx,ty,age:0,duration,color:colors[Math.floor(random()*colors.length)]});
   }
   function step(dt){
@@ -137,7 +165,7 @@ function simulation(W,H,seed=12345){
     rocket.x=rollX()+(age>ignition?Math.sin((age-ignition)*2.3)*Math.min(7,(age-ignition)*1.5):0);
     if(!launched&&age>=ignition){launched=true;stats.launches++;}
     while(wave<schedule.length&&age>=schedule[wave])plane(wave++);
-    if(t>=nextShell){shell();nextShell=t+range(.48,.86);}
+    if(t>=nextShell){shell();nextShell=t+range(.62,1.02);}
     if(age>ignition-.5&&rocket.y>-90&&t>=nextPuff){
       for(let i=0;i<5;i++)puff(rocket.x+range(-9,9),rocket.y+37,range(-27,27),range(25,100),i<2?"#ffbb58":"#92a2c0",range(5,13),range(.55,1.25));
       nextPuff=t+.033;
@@ -155,16 +183,16 @@ function simulation(W,H,seed=12345){
     }
     for(let i=shells.length-1;i>=0;i--){
       const s=shells[i];s.ox=s.x;s.oy=s.y;s.age+=dt;const u=Math.min(1,s.age/s.duration);
-      s.x=s.sx+(s.tx-s.sx)*u;s.y=s.sy+(s.ty-s.sy)*(1-(1-u)**2);
+      s.x=s.sx+(s.tx-s.sx)*u**4;s.y=s.sy+(s.ty-s.sy)*(1-(1-u)**2);
       let contact=false;
-      for(const p of planes)if(p.state==="flying"&&hit(s.ox,s.oy,s.x,s.y,p.oldX,p.oldY,p.x,p.y,16)){crash(p,"fireworks");contact=true;break;}
+      for(const p of planes)if(p.state==="flying"&&fireworkHit(s,p,13)){crash(p,"fireworks");contact=true;break;}
       if(contact||u>=1){burst(s.x,s.y,s.color);shells.splice(i,1);}
     }
     for(const s of sparks){
-      s.ox=s.x;s.oy=s.y;s.vy+=51*dt;s.vx*=Math.exp(-.6*dt);s.vy*=Math.exp(-.25*dt);
+      s.ox=s.x;s.oy=s.y;s.vy+=37*dt;s.vx*=Math.exp(-.6*dt);s.vy*=Math.exp(-.25*dt);
       s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
       if(s.kind==="firework"&&s.life>.12)for(const p of planes){
-        if(p.state==="flying"&&hit(s.ox,s.oy,s.x,s.y,p.oldX,p.oldY,p.x,p.y,15)){crash(p,"fireworks");s.life=0;break;}
+        if(p.state==="flying"&&fireworkHit(s,p,12)){crash(p,"fireworks");s.life=0;break;}
       }
     }
     for(let i=sparks.length-1;i>=0;i--)if(sparks[i].life<=0)sparks.splice(i,1);
@@ -186,7 +214,11 @@ function simulation(W,H,seed=12345){
       }
     }
     for(let i=parachutes.length-1;i>=0;i--)if(parachutes[i].age>18)parachutes.splice(i,1);
-    for(let i=planes.length-1;i>=0;i--){const p=planes[i];if(p.state==="landed"&&t-p.crashedAt>6||p.state==="flying"&&(p.d===1?p.x>W+280:p.x<-280)||p.state==="falling"&&(p.x<-100||p.x>W+100))planes.splice(i,1);}
+    for(let i=planes.length-1;i>=0;i--){
+      const p=planes[i],done=p.state==="flying"&&(p.d===1?p.x>W+280:p.x<-280);
+      if(done)stats.departed++;
+      if(done||p.state==="landed"&&t-p.crashedAt>6||p.state==="falling"&&(p.x<-100||p.x>W+100))planes.splice(i,1);
+    }
   }
   return {W,H,ground,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()}};
 }
@@ -394,7 +426,7 @@ function simulation(W,H,seed=12345){
       if(heading.textContent!==headline)heading.textContent=headline;
       if(kicker.textContent!==subtitle)kicker.textContent=subtitle;
       const s=world.stats;
-      const report="Launches: "+s.launches+" · Rocket hits: "+s.rocket+" · Firework hits: "+s.fireworks+" · Graph bursts: "+s.graphs+" · Proofs rescued: "+s.rescued;
+      const report="Launches: "+s.launches+" · Safe flights: "+s.departed+" · Mishaps: "+(s.rocket+s.fireworks)+" · Graph bursts: "+s.graphs+" · Proofs rescued: "+s.rescued;
       if(tally.textContent!==report)tally.textContent=report;
       if(status.textContent!==message)status.textContent=message;
       raf=requestAnimationFrame(frame);
