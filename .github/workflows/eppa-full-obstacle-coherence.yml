@@ -18,8 +18,8 @@ jobs:
       max-parallel: 1
       matrix:
         include:
-          - lane: recovery-small
-            orders: '1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27'
+          - lane: recovery-missing
+            orders: '1 24'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,7 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           rc=0
-          deadline=$((SECONDS+2400))
+          deadline=$((SECONDS+2700))
           for n in $ORDERS; do
             echo "START_AUXILIARY_ORDER $n"
             mkdir -p "reports/order$n"
@@ -88,6 +88,7 @@ jobs:
             if [ "$remaining" -le 15 ]; then echo "Lane time budget exhausted"; rc=1; break; fi
             seconds=120
             if [ "$n" -ge 20 ]; then seconds=240; fi
+            if [ "$n" -eq 24 ]; then seconds=2400; fi
             if [ "$remaining" -lt "$seconds" ]; then seconds=$remaining; fi
             if timeout --signal=TERM --kill-after=15s "${seconds}s" node --expose-gc --max-old-space-size=4096 scripts/build_full_auxiliary_profiles.mjs site "reports/order$n" "$PWD/eppa-tester/graph-index" /tmp/graph-set-index "$PWD/eppa-tester/action-index" /tmp/obstacle-index47 "$n" >"reports/order$n/build.log" 2>&1; then
               status=0
