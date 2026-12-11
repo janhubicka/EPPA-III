@@ -1,6 +1,6 @@
-import {coverageModel,coverageCSV,isDigest,isRevision} from './coverage-model.mjs';
+import {coverageModel,fullCoverageModel,coverageCSV,isDigest,isRevision} from './coverage-model.mjs?v=full-range-1';
 import {loadOrdinaryExtension,loadCompactRegistry} from './compact-browse.mjs?v=auxiliary-1';
-import {renderAuxiliaryCoverage} from './coverage-auxiliary.mjs?v=shared-profiles-2';
+import {renderAuxiliaryCoverage} from './coverage-auxiliary.mjs?v=full-range-1';
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US');
 const repo='https://github.com/janhubicka/EPPA-III';
 const orderHref=n=>'index.html?min='+n+'&max='+n+'#catalogueSearch';
@@ -26,15 +26,25 @@ try{
   const [catalogue,analysis,meta,storage]=await Promise.all([
     json('catalogue/index.json'),json('analysis/index.json'),json('site-meta.json'),json('site-storage.json',true)
   ]);
-  const model=coverageModel(catalogue,analysis),t=model.totals;
+  const legacy=coverageModel(catalogue,analysis);
+  let model=fullCoverageModel(legacy,[],null),extra=[],registry=null,extensionError=null;
+  try{
+    const additional=await loadOrdinaryExtension(location.href,catalogue);
+    const reg=await loadCompactRegistry(location.href,{...catalogue,orders:[...catalogue.orders,...additional]});
+    model=fullCoverageModel(legacy,additional,reg);
+    extra=additional;registry=reg;
+  }catch(e){extensionError=e.message;}
+  const t=model.totals;
   $('graphTotal').textContent=fmt(t.graphs);
   $('bothTotal').textContent=fmt(t.both);
   $('completePrefix').textContent=model.prefix?'1–'+model.prefix:'None';
-  $('publishedSummary').textContent=model.published.length+' published orders · largest '+model.largest;
   $('obstacleTotal').textContent=fmt(t.obstacles);
   $('strictTotal').textContent=fmt(t.strict);
   $('sensitiveTotal').textContent=fmt(t.sensitive);
-  $('gapNote').textContent=model.gaps.length?'Not published within orders 1–'+model.largest+': '+model.gaps.join(', ')+'. All other orders in this range are complete.':'Every order from 1 to '+model.largest+' is complete in this snapshot.';
+  $('gapNote').textContent=(model.gaps.length?'Ordinary census not published within orders 1–'+model.largest+': '+model.gaps.join(', ')+'. ':'Every ordinary census order from 1 to '+model.largest+' is complete. ')+'Complete obstacle analysis is published for '+model.analysed.length+' of '+model.published.length+' published orders; missing obstacle counts are shown as —, not zero.';
+  $('publishedSummary').textContent=model.published.length+' ordinary census orders · largest '+model.largest;
+  $('orderTableTitle').textContent='Counts by order (analysis coverage)';
+  $('obstacleScope').textContent='Complete obstacle analysis: '+model.analysed.length+' orders.';
   for(const r of model.rows){
     const complete=r.graphs!==undefined;
     const tile=complete?link(String(r.order),orderHref(r.order)):el('span',String(r.order),'unpublished');
@@ -42,14 +52,14 @@ try{
     tile.setAttribute('aria-label','Order '+r.order+': '+(complete?fmt(r.graphs)+' graphs, browse':'not published'));
     tile.title=complete?fmt(r.graphs)+' graphs H':'Not published';
     $('orderTiles').append(tile);
-    const tr=el('tr');tr.dataset.order=String(r.order);tr.dataset.status=complete?'complete':'unpublished';
+    const tr=el('tr');tr.dataset.order=String(r.order);tr.dataset.status=complete?r.status:'unpublished';
     const th=el('th');th.scope='row';
     th.append(complete?link(String(r.order),orderHref(r.order)):document.createTextNode(String(r.order)));
-    tr.append(th,el('td',complete?'Complete':'Not published',complete?'coverage-good':'coverage-gap'));
-    for(const k of ['graphs','both','obstacles','strict','sensitive'])tr.append(el('td',complete?fmt(r[k]):'—','coverage-number'));
+    tr.append(th,el('td',complete?(r.status==='complete'?'Complete':'Ordinary complete'):'Not published',complete?'coverage-good':'coverage-gap'));
+    for(const k of ['graphs','both','obstacles','strict','sensitive'])tr.append(el('td',r[k]!==undefined?fmt(r[k]):'—','coverage-number'));
     $('coverageRows').append(tr);
   }
-  const total=el('tr'),totalLabel=el('th','Published total');totalLabel.colSpan=2;totalLabel.scope='row';
+  const total=el('tr'),totalLabel=el('th','Published totals (available data)');totalLabel.colSpan=2;totalLabel.scope='row';
   total.append(totalLabel);
   for(const k of ['graphs','both','obstacles','strict','sensitive'])total.append(el('td',fmt(t[k]),'coverage-number'));
   $('coverageTotals').append(total);
@@ -77,36 +87,18 @@ try{
     const a=link('',url);a.download='eppa-census-coverage.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
   $('coverageData').hidden=false;
-  $('coverageStatus').textContent='Published manifests agree on order coverage and record counts.';
-  try{
-    const extra=await loadOrdinaryExtension(location.href,catalogue);
-    const registry=await loadCompactRegistry(location.href,{...catalogue,orders:[...catalogue.orders,...extra]});
+  if(extensionError){
+    $('coverageStatus').textContent='Showing the validated legacy analysis only. Ordinary extension unavailable: '+extensionError;
+  }else{
     renderAuxiliaryCoverage(catalogue,analysis,extra,registry);
     if(extra.length){
-      if(extra.some(o=>!registry?.orders[o.order]))throw Error('Missing ordinary extension registry');
       $('ordinaryExtension').hidden=false;
       for(const o of extra){
         const li=el('li');li.append(link('Order '+o.order,orderHref(o.order)),document.createTextNode(' — '+fmt(o.hosts)+' complete graph records; '+fmt(o.both_connected)+' connected and co-connected. '),link('Verified source checkpoint',repo+'/commit/'+o.source_commit),document.createTextNode(' (original checkpoint '+o.source_commit.slice(0,12)+')'));$('ordinaryOrders').append(li);
-        const tr=$('coverageRows').querySelector('[data-order="'+o.order+'"]');
-        if(tr){tr.dataset.status='ordinary-only';tr.children[1].textContent='Ordinary only';tr.children[2].textContent=fmt(o.hosts);tr.children[3].textContent=fmt(o.both_connected);tr.children[0].replaceChildren(link(String(o.order),orderHref(o.order)));}
       }
-      const included=[...model.published.map(x=>x.order),...extra.map(x=>x.order)].sort((a,b)=>a-b);
-      let prefix=0;while(included.includes(prefix+1))prefix++;
-      $('graphTotal').textContent=fmt(t.graphs+extra.reduce((s,o)=>s+o.hosts,0));
-      $('bothTotal').textContent=fmt(t.both+extra.reduce((s,o)=>s+o.both_connected,0));
-      $('completePrefix').textContent=prefix?'1–'+prefix:'None';
-      $('publishedSummary').textContent=included.length+' ordinary census orders · largest '+included.at(-1);
-      const gaps=Array.from({length:included.at(-1)},(_,i)=>i+1).filter(n=>!included.includes(n));
-      $('gapNote').textContent=(gaps.length?'Ordinary census not published at orders '+gaps.join(', ')+'. ':'All ordinary orders in this range are complete. ')+'Full obstacle analysis is published only for the original '+model.published.length+' orders. The table footer and CSV report that original analysis scope; the extra ordinary counts are shown separately.';
-      $('orderTableTitle').textContent='Counts by order (analysis coverage)';
-      $('coverageTotals').querySelector('th').textContent='Full analysis total';
-      $('downloadCoverage').textContent='Download analysis CSV';
-      for(const tile of $('orderTiles').children){
-        const o=extra.find(x=>x.order===Number(tile.textContent));if(o){const a=link(String(o.order),orderHref(o.order));a.className='coverage-order published';a.setAttribute('aria-label','Order '+o.order+': ordinary census complete; see the auxiliary coverage matrix');a.title='Ordinary EPPA census complete';tile.replaceWith(a);}
-      }
-      $('coverageStatus').textContent+=' Additional ordinary orders and their auxiliary coverage are listed separately.';
     }
-  }catch(e){$('coverageStatus').textContent+=' Ordinary extension unavailable: '+e.message;}
+    $('coverageStatus').textContent='Published manifests agree on order coverage and record counts.';
+  }
 }catch(e){
   $('coverageData').hidden=true;
   $('coverageStatus').className='coverage-gap';
