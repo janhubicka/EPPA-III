@@ -1,5 +1,6 @@
 import {coverageModel,coverageCSV,isDigest,isRevision} from './coverage-model.mjs';
-import {loadOrdinaryExtension,loadCompactRegistry} from './compact-browse.mjs';
+import {loadOrdinaryExtension,loadCompactRegistry} from './compact-browse.mjs?v=auxiliary-1';
+import {renderAuxiliaryCoverage} from './coverage-auxiliary.mjs?v=auxiliary-1';
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US');
 const repo='https://github.com/janhubicka/EPPA-III';
 const orderHref=n=>'index.html?min='+n+'&max='+n+'#catalogueSearch';
@@ -79,12 +80,13 @@ try{
   $('coverageStatus').textContent='Published manifests agree on order coverage and record counts.';
   try{
     const extra=await loadOrdinaryExtension(location.href,catalogue);
+    const registry=await loadCompactRegistry(location.href,{...catalogue,orders:[...catalogue.orders,...extra]});
+    renderAuxiliaryCoverage(catalogue,analysis,extra,registry);
     if(extra.length){
-      const registry=await loadCompactRegistry(location.href,{...catalogue,orders:[...catalogue.orders,...extra]});
       if(extra.some(o=>!registry?.orders[o.order]))throw Error('Missing ordinary extension registry');
       $('ordinaryExtension').hidden=false;
       for(const o of extra){
-        const li=el('li');li.append(link('Order '+o.order,orderHref(o.order)),document.createTextNode(' — '+fmt(o.hosts)+' complete graph records; '+fmt(o.both_connected)+' connected and co-connected. '),link('Verified paired archive',repo+'/tree/eppa-paired-data/order'+o.order),document.createTextNode(' (original checkpoint '+o.source_commit.slice(0,12)+')'));$('ordinaryOrders').append(li);
+        const li=el('li');li.append(link('Order '+o.order,orderHref(o.order)),document.createTextNode(' — '+fmt(o.hosts)+' complete graph records; '+fmt(o.both_connected)+' connected and co-connected. '),link('Verified source checkpoint',repo+'/commit/'+o.source_commit),document.createTextNode(' (original checkpoint '+o.source_commit.slice(0,12)+')'));$('ordinaryOrders').append(li);
         const tr=$('coverageRows').querySelector('[data-order="'+o.order+'"]');
         if(tr){tr.dataset.status='ordinary-only';tr.children[1].textContent='Ordinary only';tr.children[2].textContent=fmt(o.hosts);tr.children[3].textContent=fmt(o.both_connected);tr.children[0].replaceChildren(link(String(o.order),orderHref(o.order)));}
       }
@@ -100,9 +102,9 @@ try{
       $('coverageTotals').querySelector('th').textContent='Full analysis total';
       $('downloadCoverage').textContent='Download analysis CSV';
       for(const tile of $('orderTiles').children){
-        const o=extra.find(x=>x.order===Number(tile.textContent));if(o){const a=link(String(o.order),orderHref(o.order));a.className='coverage-order published';a.setAttribute('aria-label','Order '+o.order+': ordinary census complete, annotations unavailable');a.title='Ordinary EPPA census complete';tile.replaceWith(a);}
+        const o=extra.find(x=>x.order===Number(tile.textContent));if(o){const a=link(String(o.order),orderHref(o.order));a.className='coverage-order published';a.setAttribute('aria-label','Order '+o.order+': ordinary census complete; see the auxiliary coverage matrix');a.title='Ordinary EPPA census complete';tile.replaceWith(a);}
       }
-      $('coverageStatus').textContent+=' Additional ordinary-only orders are indexed separately.';
+      $('coverageStatus').textContent+=' Additional ordinary orders and their auxiliary coverage are listed separately.';
     }
   }catch(e){$('coverageStatus').textContent+=' Ordinary extension unavailable: '+e.message;}
 }catch(e){
