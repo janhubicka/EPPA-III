@@ -1,3 +1,4 @@
+import {matchInduced} from './auxiliary-query.mjs';
 // Read-only, indexed browsing of a complete published catalogue.
 // More expensive search modes use the same checked index in the search worker.
 import {openCompact} from './compact-catalogue-reader.mjs';
@@ -81,7 +82,7 @@ export async function compactBrowse(reg,d,onProgress=()=>{},signal){
           for(const w of record.witnesses){
             if(w.selected_vertices.length<(Q?Q.length:range.required))continue;
             if(!Q){matches.push(w);continue;}
-            try{const p=findInduced(Q,decode(w.subgraph_graph6),budget(2000,10000000));
+            try{const p=matchInduced(Q,decode(w.subgraph_graph6),budget(2000,10000000));
               if(p)matches.push({...w,query_embedding:p.map(i=>w.selected_vertices[i])});
             }catch(e){if(e instanceof Limit)limited=true;else throw e;}
           }
