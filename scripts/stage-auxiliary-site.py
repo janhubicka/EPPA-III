@@ -38,20 +38,24 @@ for r in reverse["orders"]:
         entry["classification"]=copy_payload(artifact/"classification",dest,a,"classification.json.gz")
     spec["auxiliary"]=entry;entries.append(entry)
 write(root/"index.json",registry)
-write(aux/"index.json",{"schema":"eppa-public-auxiliary-v1","source_pages":"30538e718f97fd2fddcd671e9d446edb552344ca","audit_run":48738296842,"orders":entries})
+write(aux/"index.json",{"schema":"eppa-public-auxiliary-v1","source_pages":"30538e718f97fd2fddcd671e9d446edb552344ca","publication_base":"d8a5fd59bb5040fd83570351b9be9d8ef54ff1e4","audit_run":48738296842,"orders":entries})
 # Preserve the legacy storage scope metadata: the new auxiliary index has
 # its own independent checksums and is an additive overlay.
-for f in ("orbital-reader.mjs","orbital-compact-adapter.mjs","compact-browse.mjs","coverage.mjs","auxiliary-reader.mjs","orbital-reverse.mjs","coverage-auxiliary.mjs"):
+for f in ("orbital-reader.mjs","orbital-compact-adapter.mjs","compact-browse.mjs","coverage.mjs","auxiliary-reader.mjs","auxiliary-query.mjs","orbital-reverse.mjs","coverage-auxiliary.mjs"):
     shutil.copyfile(web/f,site/f)
 def patch(name,old,new):
     p=site/name;s=p.read_text();assert old in s,(name,old);p.write_text(s.replace(old,new))
-patch("index.html","app.mjs?v=orbital-whole-1","app.mjs?v=auxiliary-1")
-patch("app.mjs","compact-browse.mjs?v=orbital-whole-1","compact-browse.mjs?v=auxiliary-1")
-patch("app.mjs","worker.mjs?v=orbital-whole-1","worker.mjs?v=auxiliary-1")
-patch("worker.mjs","from './compact-browse.mjs?v=orbital-whole-1'","from './compact-browse.mjs?v=auxiliary-1'")
-patch("coverage.html","coverage.mjs?v=paired-archive-2","coverage.mjs?v=auxiliary-1")
+patch("index.html","app.mjs?v=results-scroll-1","app.mjs?v=auxiliary-2")
+assert "style.css?v=results-scroll-1" in (site/"index.html").read_text()
+assert "text.className='result-copy';detail.className='result-size'" in (site/"app.mjs").read_text()
+css=(site/"style.css").read_bytes()
+assert hashlib.sha1(b"blob "+str(len(css)).encode()+b"\0"+css).hexdigest()=="57b421fe345892cdadd398990ac0382b102d8d74"
+patch("app.mjs","compact-browse.mjs?v=orbital-whole-1","compact-browse.mjs?v=auxiliary-2")
+patch("app.mjs","worker.mjs?v=orbital-whole-1","worker.mjs?v=auxiliary-2")
+patch("worker.mjs","from './compact-browse.mjs?v=orbital-whole-1'","from './compact-browse.mjs?v=auxiliary-2'")
+patch("coverage.html","coverage.mjs?v=paired-archive-2","coverage.mjs?v=auxiliary-2")
 patch("coverage.html","Theorem classification and minimal-obstacle annotations are not published. Unavailable annotations are not negative results.","See the full auxiliary coverage matrix for the separately published reverse indices, theorem annotations and obstacle analysis. Unavailable annotations are not negative results.")
-meta=read(site/"site-meta.json");meta["auxiliary_audit_run"]=48738296842;meta["auxiliary_source_pages"]="30538e718f97fd2fddcd671e9d446edb552344ca";write(site/"site-meta.json",meta)
+meta=read(site/"site-meta.json");meta["auxiliary_audit_run"]=48738296842;meta["auxiliary_source_pages"]="30538e718f97fd2fddcd671e9d446edb552344ca";meta["auxiliary_publication_base"]="d8a5fd59bb5040fd83570351b9be9d8ef54ff1e4";write(site/"site-meta.json",meta)
 whole=read(site/"whole-orbital-report.json")
 whole["auxiliaryBytes"]=sum(p.stat().st_size for p in aux.rglob("*") if p.is_file())
 whole["siteBytes"]=sum(p.stat().st_size for p in site.rglob("*") if p.is_file() and p.name!=".git")
