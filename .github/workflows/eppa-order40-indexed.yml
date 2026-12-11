@@ -209,7 +209,7 @@ jobs:
         with:
           name: order40-indexed-part-${{ matrix.part }}
           path: result/
-          retention-days: 14
+          retention-days: 3
   merge:
     needs: [index,compute]
     runs-on: ubuntu-24.04
