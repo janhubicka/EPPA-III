@@ -1,4 +1,4 @@
-import { drawCabaret } from "./eppa-launch-cabaret.mjs";
+import { drawCabaret, drawResearchCampus } from "./eppa-launch-cabaret.mjs";
 // EPPA III launch celebration and imaginary sequels — procedural Canvas 2D.
 // EPPA III is the actual milestone; IV and later are celebratory fiction.
 function roman(n){
@@ -68,17 +68,34 @@ function simulation(W,H,seed=12345){
   const range=(a,b)=>a+(b-a)*random();
   const colors=["#ffcf62","#ff6b99","#a58bff","#6cf1e2","#ff875b","#79caff","#fff5bb"];
   const ground=H-55, pad=ground-50;
-  const rocket={x:W*.5,y:pad,oldY:pad,oldX:W*.5};
+  const workshopX=W*.76;
+  const rocket={x:workshopX,y:pad,oldY:pad,oldX:workshopX};
   const planes=[], shells=[], sparks=[], smoke=[], rings=[], stars=[], graphs=[], parachutes=[], captions=[];
-  const stats={rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0,flown:0,departed:0,vertexPops:0,vertexSparks:0};
-  let t=0, wave=0, nextShell=.25, nextPuff=0, burstNumber=0, volume=3, start=0, launched=false;
-  // Give the authors time to write the next paper.
-  const cycleDuration=48,countdown=10,rolloutDuration=4,flightSpacing=3.4;
-  let ignition=countdown;
-  const schedule=Array.from({length:Math.floor(cycleDuration/flightSpacing)},(_,i)=>.15+i*flightSpacing);
+  const stats={rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0,flown:0,departed:0,vertexPops:0,vertexSparks:0,breakthroughs:0};
+  let t=0,wave=0,nextShell=5,nextPuff=0,burstNumber=0,volume=3,start=0,launched=false,breakthroughIndex=0;
+  // Quiet night, first rollout, countdown, celebration, and the long work
+  // of the next paper. No celebratory planes are spawned during research.
+  const cycleDuration=110,openingDuration=5,countdown=10,rolloutDuration=5,flightSpacing=3.4;
+  const assemblyStart=94,readyAt=106;
+  let ignition=openingDuration+rolloutDuration+countdown;
+  const schedule=Array.from({length:7},(_,i)=>.15+i*flightSpacing);
   const local=()=>t-start;
-  const roll=()=>volume===3?1:Math.min(1,local()/rolloutDuration);
-  const rollX=()=>W*.5+(W*.5+58)*(1-roll())**1.25;
+  const rolloutStart=()=>volume===3?openingDuration:0;
+  const rolloutEnd=()=>rolloutStart()+rolloutDuration;
+  const researchStart=()=>ignition+22;
+  const milestones=()=>[researchStart()+14,researchStart()+32,assemblyStart+8];
+  const phase=()=>{
+    const a=local();
+    if(a<rolloutStart())return "night";
+    if(a<rolloutEnd())return "rollout";
+    if(a<ignition)return "countdown";
+    if(a<researchStart())return "celebration";
+    if(a<assemblyStart)return "research";
+    if(a<readyAt)return "assembly";
+    return "ready";
+  };
+  const roll=()=>Math.max(0,Math.min(1,(local()-rolloutStart())/rolloutDuration));
+  const rollX=()=>W*.5+(workshopX-W*.5)*(1-roll())**1.25;
   const label=()=> "EPPA "+roman(volume);
   for(let i=0;i<110;i++)stars.push({x:random()*W,y:random()*ground,r:range(.45,1.65),phase:range(0,6.28)});
   function rocketY(at){const u=Math.max(0,at-ignition);return pad-20*u-27*u*u;}
@@ -87,20 +104,20 @@ function simulation(W,H,seed=12345){
     // First pilot crosses the rising rocket's corridor, but all crashes
     // require a real hit, not a scheduled explosion.
     const crossing=ignition+1.85;
-    const crossingFlight=i===Math.max(0,Math.floor((ignition-2-.15)/flightSpacing))&&(volume===3||volume%4===0);
-    const speed=crossingFlight?(W*.5+55)/(crossing-schedule[i]):range(90,147)+W*.045;
+    const crossingFlight=i===Math.max(0,Math.floor((ignition-rolloutStart()-2-.15)/flightSpacing))&&(volume===3||volume%4===0);
+    const speed=crossingFlight?(W*.5+55)/(crossing-rolloutStart()-schedule[i]):range(90,147)+W*.045;
     const y=crossingFlight?rocketY(crossing):range(H*.53,H*.72);
     stats.flown++;
     planes.push({id:i,x,y,baseY:y,oldX:x,oldY:y,d,speed,phase:range(0,6.28),color:colors[i%colors.length],state:"flying",angle:0,vy:0,vx:0,crashedAt:0,crossingFlight,banner:label()+" launch to arXiv"});
   }
-  function burst(x,y,color,count=66,kind="firework"){
+  function burst(x,y,color,count=66,kind="firework",forceGraph=false){
     rings.push({x,y,r:4,age:0,color});
     for(let i=0;i<count;i++){
       const a=i*6.283185/count+range(-.13,.13), speed=range(22,74);
       sparks.push({x,y,ox:x,oy:y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:range(1.8,3),max:3,color,size:range(1.1,2.8),kind});
     }
-    if(kind==="firework"&&++burstNumber%2===0){
-      const type=GRAPH_TYPES[(burstNumber/2-1)%GRAPH_TYPES.length];
+    if(kind==="firework"&&(++burstNumber%2===0||forceGraph)){
+      const type=GRAPH_TYPES[Math.floor((burstNumber-1)/2)%GRAPH_TYPES.length];
       const template=graphTemplate(type);
       const points=template.points.map(([vx,vy])=>{
         const p={x,y,ox:x,oy:y,vx:vx*.67,vy:vy*.67,life:3.4,max:3.4,color,size:3.1,kind:"firework",popAt:1.92+(template.points.length>=16?.24:0)+range(0,.28),popped:false};
@@ -158,7 +175,7 @@ function simulation(W,H,seed=12345){
       if(hit(rocket.oldX,rocket.oldY+offset,rocket.x,rocket.y+offset,p.oldX,p.oldY,p.x,p.y,25))return true;
     return false;
   }
-  function shell(){
+  function shell(breakthrough=false){
     // Classic screensaver ascent: nearly vertical, decelerating towards the
     // apex, without selecting aircraft as targets. Most blooms stay high.
     const duration=range(2.1,3.1);
@@ -166,12 +183,12 @@ function simulation(W,H,seed=12345){
     const tx=range(W*.15,W*.85),ty=low?range(H*.34,H*.40):range(H*.13,H*.23);
     const x=tx+range(-38,38);
     shells.push({x,y:ground,ox:x,oy:ground,sx:x,sy:ground,tx,ty,age:0,duration,
-      color:colors[Math.floor(random()*colors.length)],trail:[{x,y:ground}],nextTrail:.07});
+      color:breakthrough?"#ffdb83":colors[Math.floor(random()*colors.length)],trail:[{x,y:ground}],nextTrail:.07,breakthrough});
   }
   function step(dt){
     t+=dt;
     if(local()>=cycleDuration){
-      start+=cycleDuration;volume++;wave=0;ignition=rolloutDuration+countdown;launched=false;
+      start+=cycleDuration;volume++;wave=0;ignition=rolloutDuration+countdown;launched=false;breakthroughIndex=0;nextShell=t;
       // Re-stage without sweeping the collision volume across the screen.
       rocket.x=rocket.oldX=rollX();rocket.y=rocket.oldY=pad;
     }
@@ -180,8 +197,14 @@ function simulation(W,H,seed=12345){
     rocket.y=rocketY(age);
     rocket.x=rollX()+(age>ignition?Math.sin((age-ignition)*2.3)*Math.min(7,(age-ignition)*1.5):0);
     if(!launched&&age>=ignition){launched=true;stats.launches++;}
-    while(wave<schedule.length&&age>=schedule[wave])plane(wave++);
-    if(t>=nextShell){shell();nextShell=t+range(2,3.2);}
+    while(wave<schedule.length&&age>=rolloutStart()+schedule[wave])plane(wave++);
+    if(age>=rolloutStart()&&age<ignition+12&&t>=nextShell){
+      shell();nextShell=t+range(2,3.2);
+    }
+    const breakthroughs=milestones();
+    if(breakthroughIndex<breakthroughs.length&&age>=breakthroughs[breakthroughIndex]){
+      shell(true);breakthroughIndex++;stats.breakthroughs++;
+    }
     if(age>ignition-.5&&rocket.y>-90&&t>=nextPuff){
       for(let i=0;i<5;i++)puff(rocket.x+range(-9,9),rocket.y+37,range(-27,27),range(25,100),i<2?"#ffbb58":"#92a2c0",range(5,13),range(.55,1.25));
       nextPuff=t+.033;
@@ -203,7 +226,7 @@ function simulation(W,H,seed=12345){
       if(s.age>=s.nextTrail){s.trail.push({x:s.x,y:s.y});s.nextTrail+=.07;if(s.trail.length>20)s.trail.shift();}
       let contact=false;
       for(const p of planes)if(p.state==="flying"&&fireworkHit(s,p,7)){crash(p,"fireworks");contact=true;break;}
-      if(contact||u>=1){burst(s.x,s.y,s.color);shells.splice(i,1);}
+      if(contact||u>=1){burst(s.x,s.y,s.color,66,"firework",s.breakthrough);shells.splice(i,1);}
     }
     for(const s of sparks){
       s.ox=s.x;s.oy=s.y;s.vy+=15*dt;s.vx*=Math.exp(-.37*dt);s.vy*=Math.exp(-.29*dt);
@@ -247,11 +270,11 @@ function simulation(W,H,seed=12345){
       if(done||p.state==="landed"&&t-p.crashedAt>6||p.state==="falling"&&(p.x<-100||p.x>W+100))planes.splice(i,1);
     }
   }
-  return {W,H,ground,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,cycleDuration,countdown,rolloutDuration,get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()}};
+  return {W,H,ground,pad,workshopX,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,cycleDuration,countdown,rolloutDuration,openingDuration,assemblyStart,readyAt,get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()},get rolloutStart(){return rolloutStart()},get rolloutEnd(){return rolloutEnd()},get researchStart(){return researchStart()},get milestones(){return milestones()},get phase(){return phase()}};
 }
 (function install(simulation){
   "use strict";
-  const key="eppa-iii-launch-20261211-v7", title="EPPA III launch to arXiv";
+  const key="eppa-iii-launch-20261211-v8", title="EPPA III launch to arXiv";
   const style=document.createElement("style");
   style.textContent=`
   #eppaLaunchDialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#08152f;color:#fff;font-family:system-ui,sans-serif;box-sizing:border-box;z-index:2147483647}
@@ -330,43 +353,36 @@ function simulation(W,H,seed=12345){
     }
     // Four little co-author characters and honorary co-author Řehoř. Their feet,
     // arms and the trolley move with the same rollout clock as the rocket.
-    function crew(){
-      if(world.volume===3)return;
-      const a=world.age,rolling=a<world.rolloutDuration;
-      if(a>=world.ignition+1.4)return;
-      const retreat=Math.max(0,a-(world.ignition-2.2))*38;
-      const names=["Sofia","Honza","DBW","Peter","Řehoř"],shirts=["#ac68bf","#4da4c6","#cf8750","#5caa8e","#e7c65e"];
-      const spacing=Math.min(28,(world.W*.5-38)/4);
-      for(let i=0;i<names.length;i++){
-        const x=(rolling?world.rocket.x:world.W*.5)+30+i*spacing+retreat;
-        const y=world.ground-5, stride=Math.sin(world.t*11+i*1.4)*(rolling||retreat>0?5:0);
-        ctx.save();ctx.translate(x,y);ctx.scale(.88,.88);
-        line(-4,-18,-6+stride,-1,"#cfdaec",4);line(5,-18,7-stride,-1,"#aabbd3",4);
-        ctx.fillStyle=shirts[i];ctx.fillRect(-9,-38,18,20);
-        line(-8,-34,-18,-31+Math.sin(world.t*7+i)*3,"#ffd2a0",4);
-        line(8,-34,rolling?-15:13,rolling?-27:-44,"#ffd2a0",4);
-        if(i===0){circle(0,-48,11,"#56374a");circle(7,-39,6,"#56374a");}
-        circle(0,-48,8.5,i===4?"#c1d4e5":"#efc3a2");
-        ctx.fillStyle=i===0?"#543646":i===1?"#6c4d3f":i===2?"#9c755d":i===3?"#c7c4ba":"#6d8dab";
-        ctx.fillRect(-7,-56,14,5);
-        if(i===2||i===3){ctx.strokeStyle="#3c4258";ctx.lineWidth=1;ctx.strokeRect(-6,-51,5,4);ctx.strokeRect(1,-51,5,4);line(-1,-49,1,-49,"#3c4258");}
-        if(i===3){circle(0,-43,4,"#ddd4c9");}
-        circle(-3,-48,1,"#24314a");circle(3,-48,1,"#24314a");
-        if(i===4){circle(0,-29,6,"#fff0b0");text("Ř",0,-29,8,"#293c54",850);line(0,-56,0,-63,"#bbd1ec",2);circle(0,-64,2.5,"#ffe08a");}
-        text(names[i],0,i===4?-77:-66,11,"#ffebc9",800);
-        if(i===4)text("HON.",0,-66,8,"#ffdb7c",850);
-        ctx.restore();
+    function drawRocket(x,y,label,progress=1,flame=false){
+      const f=Math.max(0,Math.min(1,progress));
+      if(f<=0)return;
+      const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+      const body=ease(f/.34),nose=ease((f-.25)/.28),fins=ease((f-.48)/.26),finish=ease((f-.73)/.27);
+      ctx.save();ctx.translate(x,y);
+      if(flame){const l=20+Math.sin(world.t*36)*7;poly([[-9,32],[0,32+l+14],[9,32]],"#faaa4d");poly([[-4,32],[0,32+l],[4,32]],"#fff0aa");}
+      if(fins>0){
+        for(const d of [-1,1]){
+          ctx.save();ctx.translate(d*25*(1-fins),0);ctx.globalAlpha=fins;
+          poly([[d*10,16],[d*24,37],[d*10,32]],"#e75e5e","#79394a");ctx.restore();
+        }
       }
-      if(rolling){
-        const x=world.rocket.x,y=world.ground-10;
-        ctx.fillStyle="#65798c";ctx.fillRect(x-29,y-5,58,5);
-        for(const dx of [-19,19]){circle(x+dx,y+3,6,"#16273c");circle(x+dx,y+3,2,"#bdcadc");}
-      }
+      ctx.save();ctx.translate(0,27*(1-body));ctx.globalAlpha=body;
+      const grad=ctx.createLinearGradient(-13,0,13,0);grad.addColorStop(0,"#9ab4d1");grad.addColorStop(.42,"#f8f5ed");grad.addColorStop(1,"#c6d9e9");
+      ctx.beginPath();ctx.moveTo(-11,-31);ctx.lineTo(-13,-13);ctx.lineTo(-13,29);ctx.lineTo(13,29);ctx.lineTo(13,-13);ctx.lineTo(11,-31);ctx.closePath();
+      ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle="#526483";ctx.lineWidth=1;ctx.stroke();
+      ctx.restore();
+      if(nose>0){ctx.save();ctx.translate(0,-38*(1-nose));ctx.globalAlpha=nose;
+        ctx.beginPath();ctx.moveTo(0,-51);ctx.quadraticCurveTo(-8,-43,-11,-31);ctx.lineTo(11,-31);ctx.quadraticCurveTo(8,-43,0,-51);ctx.closePath();ctx.fillStyle="#e75e5e";ctx.fill();ctx.strokeStyle="#9d4656";ctx.stroke();ctx.restore();}
+      if(finish>0){ctx.save();ctx.globalAlpha=finish;
+        circle(0,-19,6,"#25486b");circle(-1,-20,3,"#9ce9ef");
+        ctx.translate(0,7);ctx.rotate(-Math.PI/2);text(label,0,0,Math.min(10,44/(label.length*.58)),"#263c59",850);ctx.restore();}
+      ctx.restore();
     }
     function draw(){
       const {W,H,ground,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,t}=world;
       ctx.setTransform(dpr,0,0,dpr,0,0);const w=canvas.width/dpr,h=canvas.height/dpr;
-      let sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#08132e");sky.addColorStop(.55,"#23315e");sky.addColorStop(1,"#875775");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+      const glow=world.phase==="night"||world.phase==="research"||world.phase==="assembly"||world.phase==="ready"?0:1;
+      let sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#08132e");sky.addColorStop(.55,glow?"#23315e":"#152747");sky.addColorStop(1,glow?"#875775":"#3b4964");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
       ctx.translate(offsetX,offsetY);ctx.scale(scale,scale);
       for(const s of stars){ctx.globalAlpha=.45+.35*Math.sin(s.phase+t*.8);circle(s.x,s.y,s.r,"#e6eeff");}ctx.globalAlpha=1;
       // Distant moon and silhouetted launch-site hills.
@@ -419,21 +435,16 @@ function simulation(W,H,seed=12345){
         ctx.fillStyle="#142b4bea";ctx.fillRect(cx-cw/2,cy-10,cw,20);
         text(c.text,cx,cy,size,"#ffe8ad",750);ctx.globalAlpha=1;
       }
-      crew();
-      if(rocket.y>-75){
-        ctx.save();ctx.translate(rocket.x,rocket.y);
-        if(world.age>world.ignition-.5){const f=20+Math.sin(t*36)*7;poly([[-9,32],[0,32+f+14],[9,32]],"#faaa4d");poly([[-4,32],[0,32+f],[4,32]],"#fff0aa");}
-        poly([[-10,16],[-24,37],[-10,32],[10,32],[24,37],[10,16]],"#e75e5e","#79394a");
-        const grad=ctx.createLinearGradient(-13,0,13,0);grad.addColorStop(0,"#9ab4d1");grad.addColorStop(.42,"#f8f5ed");grad.addColorStop(1,"#c6d9e9");
-        ctx.beginPath();ctx.moveTo(0,-51);ctx.bezierCurveTo(-13,-34,-13,-28,-13,-12);ctx.lineTo(-13,29);ctx.lineTo(13,29);ctx.lineTo(13,-12);ctx.bezierCurveTo(13,-28,13,-34,0,-51);ctx.closePath();ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle="#526483";ctx.lineWidth=1;ctx.stroke();
-        poly([[0,-51],[-10,-31],[10,-31]],"#e75e5e");
-        circle(0,-19,6,"#25486b");circle(-1,-20,3,"#9ce9ef");
-        ctx.save();ctx.translate(0,7);ctx.rotate(-Math.PI/2);text(world.label,0,0,Math.min(10,44/(world.label.length*.58)),"#263c59",850);ctx.restore();
-        ctx.restore();
+      // Draw the workshop and the researchers as a persistent ground scene.
+      drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket});
+      if(world.phase!=="night"&&rocket.y>-75){
+        drawRocket(rocket.x,rocket.y,world.label,1,world.age>world.ignition-.5);
       }
-      if(world.volume>3&&world.age<world.rolloutDuration)text("ROLLING OUT "+world.label,px,ground+25,16,"#ffe09b",800);
-      else if(world.age<world.ignition)text("T − "+Math.max(1,Math.ceil(world.ignition-world.age)),px,ground+25,20,"#ffe09b",800);
-      else text(world.age<world.ignition+5?"LIFTOFF!":"NEXT ROCKET IN "+Math.max(1,Math.ceil(world.cycleDuration-world.age))+" s",px,ground+25,16,"#ffe09b",750);
+      if(world.phase==="rollout")text("ROLLING OUT "+world.label,px,ground+25,14,"#ffe09b",800);
+      else if(world.phase==="countdown")text("T − "+Math.max(1,Math.ceil(world.ignition-world.age)),px,ground+25,20,"#ffe09b",800);
+      else if(world.phase==="celebration"&&world.age<world.ignition+5)text("LIFTOFF!",px,ground+25,16,"#ffe09b",750);
+      else if(world.phase==="research")text("MATHEMATICS IN PROGRESS",px,ground+25,12,"#b9cde7",700);
+      else if(world.phase==="assembly"||world.phase==="ready")text("BUILDING EPPA "+roman(world.volume+1),px,ground+25,12,"#ffe09b",700);
       // A separate SVG beside the score keeps the mascot visible on all screens.
       waveArm.setAttribute("transform","rotate("+ (18*Math.sin(t*5)) +" 64 58)");
       drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate});
@@ -449,21 +460,28 @@ function simulation(W,H,seed=12345){
       if(!last)last=now;acc+=Math.min(.15,(now-last)/1000);last=now;
       while(acc>=1/120){world.step(1/120);acc-=1/120;}
       draw();
-      const t=world.t;
-      const messages=["LIFTOFF! Clear the airspace!","All partial automorphisms cleared for takeoff.","Reviewer 2 has entered the airspace.","Lean verified the proofs, not the flight plan.","Honza typed c. Again.","The catalogue survived. Priorities!"];
-      const age=world.age,ignition=world.ignition;
-      const message=world.volume>3&&age<world.rolloutDuration?["Sofia: push! Honza: c. DBW: no more edits. Peter: splendid!","Řehoř: honorary co-author reporting for rocket duty!"][Math.min(1,Math.floor(2*age/world.rolloutDuration))]
-        :age<ignition?"Countdown: "+Math.max(1,Math.ceil(ignition-age))
-        :age<ignition+9?messages[Math.min(messages.length-1,Math.floor((age-ignition)/1.8))]
-        :world.label+" is on its way! Preparing "+ "EPPA "+roman(world.volume+1)+"…";
-      const headline=world.label+" launch to arXiv", subtitle=world.volume===3?"The EPPA III mission · real launch":"Imaginary EPPA sequels · the celebration continues";
+      const t=world.t,age=world.age,ignition=world.ignition,phase=world.phase;
+      const next="EPPA "+roman(world.volume+1);
+      const party=["LIFTOFF!","All partial automorphisms cleared for takeoff.","Lean verified the proofs, not the flight plan.","The catalogue survived. Priorities!","The next paper awaits."];
+      let message="",headline=world.label+" launch to arXiv";
+      if(phase==="night"){message="A quiet night at the institute. Even the stars are doing mathematics.";headline="The night before the EPPA III launch";}
+      else if(phase==="rollout"){message="Sofia, Honza, DBW, Peter and honorary co-author Řehoř: push!";}
+      else if(phase==="countdown"){message="Countdown: "+Math.max(1,Math.ceil(ignition-age));}
+      else if(phase==="celebration"){message=party[Math.min(party.length-1,Math.floor((age-ignition)/4))];}
+      else if(phase==="research"){
+        const q=age-world.researchStart;
+        headline=next+" · research in progress";
+        message=q<10?"The celebration is over. Back to the blackboard.":q<21?"A new idea! Can we extend it?":q<29?"DBW checks the proof. Peter suggests a prettier one.":q<39?"A second breakthrough! Řehořek is compiling.":"The lemmas are ready. Where is the rocket?";
+      }else if(phase==="assembly"){headline=next+" · under construction";message="A new paper is taking shape. Assemble the lemmas!";}
+      else{headline=next+" · ready for rollout";message="Proof checked. Bibliography checked. All five pushers accounted for.";}
+      const subtitle=world.volume===3&&(phase==="night"||phase==="rollout"||phase==="countdown"||phase==="celebration")?"The EPPA III mission · real launch":"Imaginary EPPA sequels · the celebration continues";
       if(heading.textContent!==headline)heading.textContent=headline;
       if(kicker.textContent!==subtitle)kicker.textContent=subtitle;
       const s=world.stats;
       const report="Launch "+s.launches+" · Flights "+s.departed+" · Mishaps "+(s.rocket+s.fireworks)+" · Graphs "+s.graphs+" · QED "+s.rescued;
       if(tally.textContent!==report)tally.textContent=report;
       if(status.textContent!==message)status.textContent=message;
-      const count=age<ignition&&(world.volume===3||age>=world.rolloutDuration);
+      const count=phase==="countdown";
       if(status.dataset.countdown!==String(count))status.dataset.countdown=String(count);
       raf=requestAnimationFrame(frame);
     }
@@ -472,7 +490,7 @@ function simulation(W,H,seed=12345){
     skip.addEventListener("click",stop);dialog.querySelector(".launch-enter").addEventListener("click",stop);
     let lastClick=-Infinity;
     dialog.addEventListener("click",e=>{
-      if(e.target!==dialog||!world||world.t-lastClick<.15)return;
+      if(e.target!==dialog||!world||world.phase==="night"||world.t-lastClick<.15)return;
       lastClick=world.t;
       const x=(e.clientX-offsetX)/scale,y=(e.clientY-offsetY)/scale;
       if(x>=0&&x<=world.W&&y>115&&y<world.ground-40)world.burst(x,y,"#ffe78a",55);

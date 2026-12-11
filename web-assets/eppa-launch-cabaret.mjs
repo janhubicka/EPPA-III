@@ -25,42 +25,60 @@ const episodes=[
  ["The EPPA number factory","1, 2, 4, 9, 27, 64, 224… Where is the next one?"],
  ["The comment-removal theorem","72 pages before. 72 pages after. Not a pixel out of place."]
 ];
-export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate}){
- const age=world.age,start=world.ignition+6,slots=5;
- if(age<start)return;
- const duration=(world.cycleDuration-start)/slots,elapsed=(age-start)/duration;
- const part=Math.min(slots-1,Math.max(0,Math.floor(elapsed))),u=Math.max(0,Math.min(1,elapsed-part));
- const i=((world.volume-3)*slots+part)%episodes.length;
- const W=340,H=178,z=Math.min(1.42,(world.W-16)/W),floor=130;
- const gold="#ffe39c",green="#a2e9cf",blue="#cce2f4";
- function actor(name,x,y,o={}){
-  const shirt=o.shirt||"#8ba6ca",sz=o.scale||1,walk=o.walk||0,pose=o.pose||"stand";
-  ctx.save();ctx.translate(x,y);ctx.scale(sz,sz);
-  if(pose==="sleep"){ctx.rotate(-Math.PI/2);ctx.translate(0,-7);}
-  const s=Math.sin(world.t*10+walk)*walk*2.5;
-  line(-4,-16,-6+s,0,"#c8d5e7",4);line(5,-16,7-s,0,"#aebed5",4);
-  ctx.fillStyle=shirt;ctx.fillRect(-10,-35,20,20);
-  line(-9,-30,-17,-24+(pose==="push"?0:s),"#efc5a4",3.8);
-  line(9,-30,pose==="push"?-18:18,pose==="push"?-22:-24-s,"#efc5a4",3.8);
-  if(name==="Sofia"){circle(0,-44,11,"#55354c");circle(7,-37,6,"#55354c");}
-  if(o.robot){
+// The same stylised cast is used on the research campus and the cabaret stage.
+const HAIR={Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed"};
+const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
+const SHIRTS={Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58"};
+const clamp=x=>Math.max(0,Math.min(1,x));
+const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
+ const shirt=o.shirt||SHIRTS[name]||"#8ba6ca",sz=o.scale||1,walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
+ const hair=HAIR[name]||"#6c5051",skin="#efc5a4",gold="#ffe39c";
+ ctx.save();ctx.translate(x,y);ctx.scale(sz*facing,sz);
+ if(pose==="sleep"){ctx.rotate(-Math.PI/2);ctx.translate(0,-7);}
+ const s=Math.sin(world.t*10+walk)*Math.min(2,walk)*2.5;
+ line(-4,-16,-6+s,0,"#c8d5e7",4);line(5,-16,7-s,0,"#aebed5",4);
+ ctx.fillStyle=shirt;ctx.fillRect(-10,-35,20,20);
+ line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
+ const armY=pose==="cheer"?-48:pose==="think"?-40:pose==="work"?-26+5*Math.sin(world.t*12):pose==="push"?-26:-24-s;
+ line(9,-30,pose==="push"?-22:18,armY,skin,3.8);
+ if(name==="Sofia"){circle(0,-44,11,hair);circle(7,-37,6,hair);}
+ if(robot){
    ctx.fillStyle="#c3d8eb";ctx.fillRect(-10,-54,20,18);
    ctx.fillStyle="#233b57";ctx.fillRect(-8,-51,16,10);
    circle(-4,-46,2,"#9bf2e5");circle(4,-46,2,"#9bf2e5");
    line(0,-54,0,-60,"#c5dbec",2);circle(0,-61,2.6,gold);
    text("Ř",0,-24,12,"#283b55",850);
-  }else{
-   circle(0,-45,9,"#efc5a4");
-   ctx.fillStyle=name==="Peter"?"#d8d5ca":name==="Sofia"?"#55354c":"#6c5051";
-   ctx.fillRect(-7,-53,14,5);
+ }else{
+   circle(0,-45,9,skin);
+   ctx.fillStyle=hair;ctx.fillRect(-7,-53,14,5);
    if(name==="DBW"||name==="Peter"){ctx.strokeStyle="#303e54";ctx.lineWidth=1;ctx.strokeRect(-6,-48,5,4);ctx.strokeRect(1,-48,5,4);line(-1,-46,1,-46,"#303e54");}
-   if(name==="Peter")circle(0,-40,4,"#e0d7c8");
+   if(name==="Peter")circle(0,-40,4,"#f5f3ed");
    if(o.spy){ctx.fillStyle="#28324c";ctx.fillRect(-13,-54,26,4);ctx.fillRect(-8,-63,16,11);ctx.fillRect(-8,-48,16,5);}
    else if(pose!=="sleep"){circle(-3,-45,1,"#233b57");circle(3,-45,1,"#233b57");}
-  }
-  ctx.restore();
-  text(name,x,y-(pose==="sleep"?36:65)*sz,10,"#ffebc9",800);
  }
+ if(pose==="read"||pose==="think"){
+   ctx.fillStyle="#fff0cc";ctx.fillRect(13,-31,13,18);
+   line(16,-25,23,-25,"#7d93aa",.8);line(16,-21,23,-21,"#7d93aa",.8);
+ }
+ if(pose==="work"){
+   line(17,armY,23,armY-9,"#d2dce7",2.5);
+   line(20,armY-9,25,armY-10,"#e1b971",2);
+ }
+ ctx.restore();
+ text(name,x,y-(pose==="sleep"?36:65)*sz,Math.max(9,10*sz),"#ffebc9",800);
+}
+export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate}){
+ const age=world.age,start=world.researchStart,slots=5;
+ if(age<start||age>=world.assemblyStart)return;
+ const duration=(world.assemblyStart-start)/slots,elapsed=(age-start)/duration;
+ const part=Math.min(slots-1,Math.max(0,Math.floor(elapsed))),raw=clamp(elapsed-part);
+ // Act out the joke during the first 55%; hold the payoff, then fade.
+ const u=clamp((raw-.06)/.52);
+ const i=((world.volume-3)*slots+part)%episodes.length;
+ const W=340,H=178,z=Math.min(1.42,(world.W-16)/W),floor=130;
+ const gold="#ffe39c",green="#a2e9cf",blue="#cce2f4";
+ function actor(name,x,y,o={}){drawCharacter(ctx,world,{line,circle,text},name,x,y,o);}
  function paper(x,y,caption,w=32,h=40,angle=0){
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
   ctx.fillStyle="#fff0cc";ctx.fillRect(-w/2,-h/2,w,h);
@@ -78,8 +96,8 @@ export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate
  const robot=(name,x,o={})=>actor(name,x,floor,{robot:true,shirt:"#dabc58",...o});
  const dbw=(x,o={})=>actor("DBW",x,floor,{shirt:"#cf8750",...o});
  const honza=(x,o={})=>actor("Honza",x,floor,{shirt:"#4da4c6",...o});
- ctx.save();ctx.translate(world.W*.5-W*z/2,world.ground-H*z-48);ctx.scale(z,z);
- ctx.globalAlpha=Math.min(1,u*12);
+ ctx.save();ctx.translate(world.W*.5-W*z/2,Math.max(135,Math.min(world.H*.30,world.ground-H*z-148)));ctx.scale(z,z);
+ ctx.globalAlpha=Math.min(1,raw/.07,(1-raw)/.06);
  ctx.fillStyle="#101f37ed";ctx.fillRect(0,0,W,H);
  ctx.strokeStyle="#c3a368";ctx.lineWidth=1.5;ctx.strokeRect(0,0,W,H);
  ctx.fillStyle="#243953";ctx.fillRect(1,1,W-2,27);
@@ -256,5 +274,118 @@ export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate
  }
  if(row)lines.push(row);
  for(let j=0;j<Math.min(3,lines.length);j++)text(lines[j],W/2,146+j*12,11,"#f1e9d7",600);
+ ctx.restore();
+}
+
+// Real ground scene, not a second overlay. No asset downloads or video.
+export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket}){
+ const {W,H,ground,workshopX,pad,phase,age,t}=world;
+ if(phase==="night")return;
+ const size=Math.max(.73,Math.min(1.03,W/600)),y=ground-12,boardX=W*.18,deskX=W*.39;
+ const bw=Math.min(114,W*.23),bh=54,by=ground-112;
+ const gold="#f4d99b",blue="#b5cee9",green="#9fe5c5",next="EPPA "+roman(world.volume+1);
+ const active=phase==="research"||phase==="assembly"||phase==="ready",building=phase==="assembly"||phase==="ready";
+ const progress=building?clamp((age-world.assemblyStart)/(world.readyAt-world.assemblyStart)):0;
+ const offsets=[-49,-26,29,53,77].map(x=>x*size);
+ const bound=x=>Math.max(18,Math.min(W-20,x));
+ const crewAt=(x,i)=>bound(x+offsets[i]);
+ const quiet=phase==="research"||building;
+ // A little blackboard, a writing desk and the permanent rocket workshop.
+ ctx.save();
+ if(quiet){
+   ctx.fillStyle="#202d42";ctx.fillRect(boardX-bw/2-3,by-3,bw+6,bh+6);
+   ctx.strokeStyle="#8d785c";ctx.strokeRect(boardX-bw/2-3,by-3,bw+6,bh+6);
+   ctx.fillStyle="#244742";ctx.fillRect(boardX-bw/2,by,bw,bh);
+   line(boardX-bw*.37,by+bh+3,boardX-bw*.43,ground-5,"#8b775d",3);
+   line(boardX+bw*.37,by+bh+3,boardX+bw*.43,ground-5,"#8b775d",3);
+   text("Theorem?",boardX,by+8,8,gold,750);
+   const g=graphTemplate(["C₅","Cube","Petersen","K₃,₃"][(world.volume-3)%4]);
+   const max=Math.max(1,...g.points.map(p=>Math.hypot(...p))),r=Math.min(17,bw*.25);
+   const pts=g.points.map(([x,y])=>[boardX+x*r/max,by+31+y*r/max]);
+   for(const [a,b] of g.edges)line(...pts[a],...pts[b],green,.8);
+   for(const p of pts)circle(p[0],p[1],1.4,gold);
+   // Desk and paper stacks.
+   ctx.fillStyle="#81694c";ctx.fillRect(deskX-25,ground-35,50,5);
+   line(deskX-18,ground-30,deskX-18,ground-6,"#81694c",3);
+   line(deskX+18,ground-30,deskX+18,ground-6,"#81694c",3);
+   for(let k=0;k<4;k++){ctx.fillStyle=k===3?"#fff2d3":"#c7c7bd";ctx.fillRect(deskX-11+(k%2)*3,ground-40-k*2,27,3);}
+   text("Overleaf",deskX,ground-48,8,blue,700);
+ }
+ const shopW=Math.min(121,W*.28),shopY=ground-137;
+ const left=workshopX-shopW/2,right=workshopX+shopW/2;
+ ctx.fillStyle="#192b43b8";ctx.fillRect(left,shopY,shopW,137);
+ line(left,shopY,left,ground-4,"#60748e",3);
+ line(right,shopY,right,ground-4,"#60748e",3);
+ line(left,shopY,right,shopY,"#7588a1",4);
+ line(left,shopY+7,right,shopY+7,"#425770",2);
+ text(quiet?"ROCKET WORKSHOP":"EPPA WORKSHOP",workshopX,shopY+13,8.5,blue,800);
+ if(building){
+   const built=progress>=.999;
+   text(built?"READY ✓":Math.round(progress*100)+"% assembled",workshopX,shopY+27,9,built?green:gold,750);
+   // Crane brings in the nose, then fins and the final title.
+   if(progress>.22&&progress<.57){
+     const z=smooth((progress-.25)/.28),tipY=pad-54-38*(1-z);
+     line(workshopX,shopY+28,workshopX,tipY,"#b9c9dd",1.2);
+   }
+   if(progress>.47&&progress<.75){
+     line(left+6,ground-24,workshopX-21,ground-24,"#b9c9dd",1.3);
+     line(right-6,ground-24,workshopX+21,ground-24,"#b9c9dd",1.3);
+   }
+   if(progress>.01){
+     ctx.fillStyle="#65798c";ctx.fillRect(workshopX-26,ground-14,52,5);
+     for(const dx of [-17,17]){circle(workshopX+dx,ground-6,5,"#16273c");circle(workshopX+dx,ground-6,1.7,"#bdcadc");}
+     drawRocket(workshopX,pad,next,progress,false);
+   }
+ }
+ if(phase==="rollout"){
+   const x=world.rocket.x;
+   ctx.fillStyle="#65798c";ctx.fillRect(x-26,ground-14,52,5);
+   for(const dx of [-17,17]){circle(x+dx,ground-6,5,"#16273c");circle(x+dx,ground-6,1.7,"#bdcadc");}
+ }
+ // Each researcher takes a route between genuine stations, with smooth stops
+ // for conversations. All paths end in the same workshop formation.
+ const safe=[.16,.30,.42,.63,.86];
+ const home=[.18,.39,.62,.30,.80];
+ const pairs=[.15,.25,.48,.59,.76];
+ const exchange=[.34,.19,.78,.59,.46];
+ const together=[.47,.59,.70,.77,.86];
+ const key=[0,.17,.34,.52,.76,1];
+ function route(i,q){
+   const nodes=[safe[i]*W,home[i]*W,pairs[i]*W,exchange[i]*W,together[i]*W,crewAt(workshopX,i)];
+   let j=0;while(j<key.length-2&&q>key[j+1])j++;
+   const a=clamp((q-key[j])/(key[j+1]-key[j])),f=smooth(a);
+   // Dwell at each station instead of constantly walking.
+   const dwell=smooth(clamp((a-.12)/.72));
+   return {x:bound(nodes[j]+(nodes[j+1]-nodes[j])*dwell),walking:a>.12&&a<.84,facing:nodes[j+1]<nodes[j]?-1:1};
+ }
+ for(let i=0;i<NAMES.length;i++){
+   const name=NAMES[i];let x,pose="stand",walk=0,facing=1;
+   if(phase==="rollout"){
+     x=crewAt(world.rocket.x,i);pose="push";walk=2;facing=i<2?-1:1;
+   }else if(phase==="countdown"){
+     const u=smooth((age-world.rolloutEnd)/Math.max(1,world.countdown-3));
+     x=bound(crewAt(W*.5,i)+(safe[i]*W-crewAt(W*.5,i))*u);walk=u>.02&&u<.98?1.5:0;pose="stand";
+   }else if(phase==="celebration"){
+     x=bound(safe[i]*W);pose=age<world.ignition+10?"cheer":"stand";
+   }else if(phase==="research"){
+     const q=clamp((age-world.researchStart)/(world.assemblyStart-world.researchStart));
+     const p=route(i,q);x=p.x;facing=p.facing;walk=p.walking?1.6:0;pose=p.walking?"read":"think";
+     const idea=world.milestones.some(s=>Math.abs(age-s)<2.2);
+     if(idea&&i===((world.volume-3+Math.floor(q*3))%4)){
+       pose="cheer";circle(x,y-83*size,7*size,"#ffe08c");
+       line(x,y-92*size,x,y-96*size,gold,1.3);
+       text("!",x,y-83*size,10,"#38415a",900);
+     }
+   }else{
+     x=crewAt(workshopX,i);pose=phase==="ready"?"cheer":"work";facing=i<2?1:-1;
+   }
+   drawCharacter(ctx,world,{line,circle,text},name,x,y-(i%2)*3,{scale:size,walk,pose,facing});
+ }
+ // Show a small proof bubble when a breakthrough has actually occurred.
+ if(phase==="research"){
+   const q=age-world.researchStart;
+   const k=q<14?"Read. Think. Discuss.":q<19?"New lemma!":q<32?"Check the proof…":q<37?"A second breakthrough!":"Time to assemble the paper.";
+   text(k,Math.max(75,Math.min(W-75,W*.49)),ground-143,Math.min(12,W*.027),gold,750);
+ }
  ctx.restore();
 }
