@@ -9,7 +9,7 @@
 </head>
 <body class="lesson-page coverage-page">
 <main class="theorem-main">
-  <nav class="theorem-nav" aria-label="Page navigation"><a href="index.html">← EPPA witness database</a><a href="classification.html">Theorem 1.2</a><a href="tours.html">Guided tours</a><a href="compression.html">Catalogue compression</a><a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a></nav>
+  <nav class="theorem-nav" aria-label="Page navigation"><a href="index.html">← EPPA witness database</a><a href="classification.html">Theorem 1.2</a><a href="eppa-numbers.html">EPPA numbers</a><a href="tours.html">Guided tours</a><a href="compression.html">Catalogue compression</a><a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a></nav>
   <div class="lesson-hero lesson-hero-illustrated">
     <div><p class="eyebrow">EPPA III · Computational companion</p><h1>Census coverage</h1><p class="theorem-subtitle">What has been computed, checked and published?</p><p>These figures describe the published snapshot, not a live job queue. We enumerate inclusion-maximal induced subgraphs G for which a vertex-transitive graph H is an EPPA witness, up to the automorphisms of H. Counts of graphs H include both complement orientations (a self-complementary graph is counted once).</p></div>
     <figure class="lesson-mascot lesson-art"><a href="rehorek-census.webp" target="_blank" rel="noopener" aria-label="View full illustration: The hedgehog auditor asks whether all graphs are accounted for; Řehořek asks him to define all, while a cat sleeps among the graph cards."><img src="rehorek-census.webp" width="1200" height="675" alt="The hedgehog auditor asks whether all graphs are accounted for; Řehořek asks him to define all, while a cat sleeps among the graph cards." decoding="async"></a><figcaption>“All graphs accounted for?” — “Define all.” The counts below specify exactly which orders are complete in the published snapshot. The cat has completed its nap audit. <span class="art-full-size">· Click for full size</span></figcaption></figure>
@@ -23,16 +23,16 @@
         <div><dt>Graphs H in the census</dt><dd id="graphTotal">—</dd><p>Complete enumeration for published orders</p></div>
         <div><dt>Connected &amp; co-connected</dt><dd id="bothTotal">—</dd><p>Both H and its complement connected</p></div>
         <div><dt>Consecutive complete orders</dt><dd id="completePrefix">—</dd><p id="publishedSummary"></p></div>
-        <div><dt>Minimal-obstacle orbits</dt><dd id="obstacleTotal">—</dd><p><span id="strictTotal">—</span> strict · <span id="sensitiveTotal">—</span> embedding-sensitive</p></div>
+        <div><dt>Minimal-obstacle orbits</dt><dd id="obstacleTotal">—</dd><p><span id="strictTotal">—</span> strict · <span id="sensitiveTotal">—</span> embedding-sensitive. <span id="obstacleScope"></span></p></div>
       </dl>
       <p class="lesson-note" id="gapNote"></p>
       <div id="orderTiles" class="coverage-orders" aria-label="Published and unpublished orders"></div>
       <p class="small muted">Select a published order to browse it in the catalogue. An unpublished order is not a negative result; nothing is asserted about computations in progress or their eventual completion.</p>
     </section>
-    <section class="panel lesson-section" id="ordinaryExtension" hidden aria-labelledby="ordinaryTitle"><p class="eyebrow">Additional ordinary EPPA census</p><h2 id="ordinaryTitle">Complete ordinary-only orders</h2><p>These orders include every graph and every maximal EPPA selection. Theorem classification and minimal-obstacle annotations are not published. Unavailable annotations are not negative results.</p><ul id="ordinaryOrders"></ul><p><a href="large-ordinary.json">Ordinary extension manifest (JSON)</a></p></section>
+    <section class="panel lesson-section" id="ordinaryExtension" hidden aria-labelledby="ordinaryTitle"><p class="eyebrow">Additional ordinary EPPA census</p><h2 id="ordinaryTitle">Additional complete ordinary census orders</h2><p>These orders include every graph and every maximal EPPA selection. The auxiliary coverage matrix reports which theorem, obstacle and coherence annotations are separately published. Unavailable annotations are not negative results.</p><ul id="ordinaryOrders"></ul><p><a href="large-ordinary.json">Ordinary extension manifest (JSON)</a></p></section>
     <section class="panel lesson-section" aria-labelledby="orderTableTitle">
       <div class="section-head"><h2 id="orderTableTitle">Counts by order</h2><button id="downloadCoverage" type="button">Download CSV</button></div>
-      <p>Obstacle counts are counts of orbits of inclusion-minimal failing vertex selections under Aut(H), summed over graphs H. The same abstract forbidden graph may occur in many different witnesses. The strict and embedding-sensitive counts partition these orbits.</p>
+      <p>Obstacle counts are counts of orbits of inclusion-minimal failing vertex selections under Aut(H), summed over graphs H. The same abstract forbidden graph may occur in many different witnesses. The strict and embedding-sensitive counts partition these orbits. Graph counts cover every published ordinary order; obstacle totals cover only orders with complete published obstacle analysis. A dash indicates unavailable data.</p>
       <div class="coverage-table-scroll" tabindex="0" role="region" aria-label="Per-order census counts, scroll horizontally if needed">
       <table class="coverage-table" id="coverageTable">
         <caption>One row for every order through the largest published order.</caption>
@@ -63,6 +63,6 @@
   </section>
   <footer>Companion to <em>Graphs with small EPPA witnesses</em> · <a href="index.html">Return to the catalogue</a></footer>
 </main>
-<script type="module" src="coverage.mjs?v=paired-archive-2"></script>
+<script type="module" src="coverage.mjs?v=full-range-1"></script>
 </body>
 </html>

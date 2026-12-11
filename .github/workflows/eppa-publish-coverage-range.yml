@@ -1,0 +1,76 @@
+name: Publish full census coverage dashboard
+on:
+  push:
+    branches: [audit/full-obstacles-coherence-20261211]
+    paths: ['.github/workflows/eppa-publish-coverage-range.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Overlay only the coverage dashboard on the current published archive
+        run: |
+          set -euo pipefail
+          PAGES=$(git ls-remote --heads origin gh-pages | cut -f1)
+          [[ "$PAGES" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          test "$(git rev-parse FETCH_HEAD)" = "$PAGES"
+          git worktree add --detach site FETCH_HEAD
+          echo "PAGES_BASE=$PAGES" >> "$GITHUB_ENV"
+          for f in coverage.html coverage.mjs coverage-model.mjs coverage-auxiliary.mjs; do
+            cp "webapp/$f" "site/$f"
+            git -C site add "$f"
+          done
+          git -C site diff --cached --stat
+          test "$(git -C site diff --cached --name-only | sort)" = "$(printf '%s\n' coverage-auxiliary.mjs coverage-model.mjs coverage.html coverage.mjs | sort)"
+          node webapp/test-coverage.mjs site
+      - name: Check every published and missing order, downloads and mobile layout
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-coverage-http.log 2>&1 &
+          node webapp/coverage-browser-test.mjs
+      - name: Publish and verify the exact Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$PAGES_BASE"
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Show all published orders and complete auxiliary obstacle counts in coverage"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          START=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          RESPONSE=$(gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main)
+          echo "$RESPONSE"
+          DEPLOY_RUN=$(printf '%s\n' "$RESPONSE" | sed -nE 's#.*actions/runs/([0-9]+).*#\1#p' | head -1)
+          if [ -z "$DEPLOY_RUN" ]; then
+            for i in $(seq 1 60); do
+              DEPLOY_RUN=$(gh run list --workflow deploy-eppa-pages.yml --event workflow_dispatch --branch main --limit 10 --json databaseId,createdAt --jq "map(select(.createdAt >= \"$START\"))[0].databaseId // empty")
+              [ -n "$DEPLOY_RUN" ] && break
+              sleep 2
+            done
+          fi
+          test -n "$DEPLOY_RUN"
+          echo "EXACT_PAGES_RUN $DEPLOY_RUN"
+          gh run watch "$DEPLOY_RUN" --exit-status
+          for i in $(seq 1 60); do
+            ok=true
+            for f in coverage.html coverage.mjs coverage-model.mjs coverage-auxiliary.mjs; do
+              if ! curl -fsSL "https://janhubicka.github.io/EPPA-III/$f?release=$GITHUB_RUN_ID" -o "/tmp/live-$f" || ! cmp "site/$f" "/tmp/live-$f"; then
+                ok=false
+              fi
+            done
+            if "$ok"; then echo "FULL_COVERAGE_DEPLOYED $DEPLOY_RUN";exit 0;fi
+            sleep 5
+          done
+          exit 1

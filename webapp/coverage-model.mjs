@@ -32,8 +32,31 @@ export function coverageModel(catalogue,analysis){
   require(Object.values(totals).every(nat),'Invalid aggregate count.');
   return {rows,published,gaps,prefix,largest:last,totals};
 }
+// Extend the validated legacy analysis with every published ordinary order.
+// Only a source-bound, complete obstacle profile contributes obstacle counts.
+export function fullCoverageModel(model,extra,registry){
+  const orders=new Map(model.published.map(r=>[r.order,{...r,status:'complete'}]));
+  for(const o of extra){
+    const entry=registry?.orders?.[o.order];
+    require(!orders.has(o.order)&&entry?.records===o.hosts&&entry.source_sha256===o.sha256&&entry.source_commit===o.source_commit,'Missing or mismatched ordinary extension registry at order '+o.order);
+    const r={order:o.order,graphs:o.hosts,both:o.both_connected,sha256:o.sha256,expansion:o.source_commit,status:'ordinary-only'};
+    const aux=entry.auxiliary,p=aux?.shared_profiles;
+    if(p?.obstaclesComplete===true){
+      require(aux.records===o.hosts&&aux.source_sha256===o.sha256&&p.records===o.hosts&&p.source_sha256===o.sha256&&p.obstacleHosts===o.hosts&&nat(p.obstacleOrbits)&&nat(p.strictOrbits)&&p.strictOrbits<=p.obstacleOrbits,'Invalid complete obstacle profile at order '+o.order);
+      Object.assign(r,{status:'complete',analysisSource:'shared-profiles',obstacles:p.obstacleOrbits,strict:p.strictOrbits,sensitive:p.obstacleOrbits-p.strictOrbits});
+    }
+    orders.set(o.order,r);
+  }
+  const published=[...orders.values()].sort((a,b)=>a.order-b.order),largest=published.at(-1).order;
+  const rows=Array.from({length:largest},(_,i)=>orders.get(i+1)??{order:i+1});
+  const gaps=rows.filter(r=>r.graphs===undefined).map(r=>r.order),prefix=gaps.length?gaps[0]-1:largest;
+  const analysed=published.filter(r=>r.obstacles!==undefined);
+  const totals={graphs:sum(published,'graphs'),both:sum(published,'both'),obstacles:sum(analysed,'obstacles'),strict:sum(analysed,'strict'),sensitive:sum(analysed,'sensitive')};
+  require(Object.values(totals).every(nat),'Invalid aggregate count.');
+  return {rows,published,gaps,prefix,largest,totals,analysed};
+}
 export function coverageCSV(model){
   const lines=['order,status,graphs,connected_and_coconnected,minimal_obstacle_orbits,strict_orbits,embedding_sensitive_orbits,catalogue_sha256'];
-  for(const r of model.rows)lines.push(r.graphs===undefined?[r.order,'unpublished','','','','','',''].join(','):[r.order,'complete',r.graphs,r.both,r.obstacles,r.strict,r.sensitive,r.sha256].join(','));
+  for(const r of model.rows)lines.push(r.graphs===undefined?[r.order,'unpublished','','','','','',''].join(','):[r.order,r.status??'complete',r.graphs,r.both,r.obstacles??'',r.strict??'',r.sensitive??'',r.sha256].join(','));
   return lines.join('\n')+'\n';
 }
