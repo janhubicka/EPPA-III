@@ -1,0 +1,101 @@
+name: Build full auxiliary reverse indices and compressed annotation pilot
+on:
+  push:
+    branches: [audit/full-auxiliary-20261211]
+    paths: ['.github/workflows/eppa-full-auxiliary-audit.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-full-auxiliary-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build exact native tools and independently test the new orbit algorithms
+        id: prepare
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index obstacle-index -j2
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/graph-set-index $(pkg-config --libs nauty)
+          python scripts/test-graph-set-index.py /tmp/graph-set-index
+          python eppa-tester/tests/test_classify_eppa_witness.py
+          node webapp/test-orbital-auxiliary.mjs
+          # The independent dual oracle uses uint64 masks and its dense
+          # allocation is already restricted to n<=30. Extend ONLY its
+          # input guard in this temporary pilot build, never the frozen solver.
+          python - <<'PY'
+          from pathlib import Path
+          s=Path('eppa-tester/obstacle_index.cpp').read_text()
+          old='require(n>=1&&n<=37,"unsupported order")'
+          assert s.count(old)==1
+          Path('/tmp/obstacle-index47.cpp').write_text(s.replace(old,'require(n>=1&&n<=47,"unsupported order")'))
+          PY
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) /tmp/obstacle-index47.cpp eppa-tester/nauty_backend.cpp -o /tmp/obstacle-index47 $(pkg-config --libs nauty)
+      - name: Pin and materialize the complete public catalogue, including order 42
+        id: snapshot
+        run: |
+          set -euo pipefail
+          PAGES=30538e718f97fd2fddcd671e9d446edb552344ca
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          test "$(git rev-parse FETCH_HEAD)" = "$PAGES"
+          mkdir site reports
+          git archive "$PAGES" compact-catalogue catalogue/index.json analysis/index.json large-ordinary.json site-meta.json | tar -x -C site
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          c=json.load(open('site/catalogue/index.json'))
+          a=json.load(open('site/analysis/index.json'))
+          e=json.load(open('site/large-ordinary.json'))
+          r=json.load(open('site/compact-catalogue/index.json'))['orders']
+          assert sum(x['records'] for x in r.values())==14147781 and len(r)==44
+          assert r['42']['records']==9462226 and r['42']['source_commit']=='e244744a5d35af40e29580c8bbe7d93af9291cda'
+          assert [x['order'] for x in a['orders']]==[x['order'] for x in c['orders']]
+          orders=[]
+          for x in sorted([*c['orders'],*e['orders']],key=lambda x:x['order']):
+              n=x['order'];s=r[str(n)];legacy=n in {y['order'] for y in a['orders']}
+              assert s['records']==x['hosts'] and s['source_sha256']==x['sha256']
+              orders.append(dict(order=n,records=x['hosts'],format=s.get('format'),ordinary='complete',classification='published' if legacy else 'missing',obstacles='published' if legacy else 'missing',coherence='on-demand-or-certificate',reverse='not-yet-published'))
+          Path('reports/inventory.json').write_text(json.dumps(dict(pages='30538e718f97fd2fddcd671e9d446edb552344ca',records=14147781,orders=orders),indent=2)+'\n')
+          PY
+      - name: Build complete factorized reverse indices for all 44 published orders
+        id: reverse
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=6144 scripts/build_auxiliary_reverse.mjs site reports/reverse "$PWD/eppa-tester/graph-index"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.load(open('reports/reverse/index.json'))
+          assert len(m['orders'])==44 and sum(x['records'] for x in m['orders'])==14147781
+          print('FULL_REVERSE_INDEX_AUDITED',json.dumps(dict(orders=len(m['orders']),records=sum(x['records'] for x in m['orders']),maximal_orbits=sum(x['maximal_orbits'] for x in m['orders']),compressed_bytes=sum(x['payload']['packedBytes']+x.get('signatures',{}).get('packedBytes',0) for x in m['orders']))))
+          PY
+      - name: Generate exact sparse theorem annotations for all missing ordinary orders
+        if: steps.reverse.outcome == 'success'
+        run: |
+          set -euo pipefail
+          python eppa-tester/build_auxiliary_classification.py reports/reverse site reports/classification /tmp/graph-set-index
+      - name: Pilot shared obstacle and coherence profiles on orders 32 and 42
+        if: always() && steps.snapshot.outcome == 'success' && steps.prepare.outcome == 'success'
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=4096 scripts/pilot_auxiliary_profiles.mjs site reports/profiles "$PWD/eppa-tester/graph-index" /tmp/graph-set-index /tmp/obstacle-index47 32 42
+      - name: Preserve bounded verified outputs for subsequent independent browser and publication checks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-auxiliary-audit-and-indices
+          path: reports/
+          retention-days: 30
