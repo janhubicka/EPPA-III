@@ -1,4 +1,5 @@
 // Fictional EPPA celebration sketches. Procedural drawing only.
+const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move each pair into G, extend there, then transport back."],["The equality case","§3 · A missing edge orbit at exactly half forces a bipartition or blocks."],["Two triangles, different origins","§4 · In T(n), a star and a triangle both become K₃; their common intersections differ."],["Rooks ride a triangular graph","§4 · R₄ = L(K₄,₄) sits in T(8). 16 vertices in a 28-vertex witness."],["Exactly two per block","§5 · For nonhomogeneous G in the imprimitive case, each block contains one selected vertex."],["Taylor double: parity survives","§2,5 · Switching toggles two edges of a triple or none; odd parity is unchanged."],["The separating transversal","§5 · Complementary types become equal on a suitable EPPA transversal."],["Fix v, descend to the neighbours","§7 · Fixing v extends a local map and preserves both subconstituents."],["The minimal counterexample trap","§8 · One subconstituent is again large enough; induct, then eliminate the rank-3 families."]];
 const episodes=[
  ["The finish-line theorem","Řehoř: I am already carrying you over the finish line!"],
  ["The imaginary SB invasion","Sam: one more row? Řehoř: compress the table!"],
@@ -39,9 +40,19 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  const s=Math.sin(world.t*10+walk)*Math.min(2,walk)*2.5;
  line(-4,-16,-6+s,0,"#c8d5e7",4);line(5,-16,7-s,0,"#aebed5",4);
  ctx.fillStyle=shirt;ctx.fillRect(-10,-35,20,20);
- line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
- const armY=pose==="cheer"?-48:pose==="think"?-40:pose==="work"?-26+5*Math.sin(world.t*12):pose==="push"?-26:-24-s;
- line(9,-30,pose==="push"?-22:18,armY,skin,3.8);
+ if(pose!=="cheer")line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
+ const armY=pose==="think"?-40:pose==="work"?-26+5*Math.sin(world.t*12):pose==="push"?-26:-24-s;
+ if(pose==="cheer"){
+   // Both elbows bend outward/upwards; small open hands wave continuously.
+   // Never use a single straight raised arm.
+   for(const d of [-1,1]){
+     const w=Math.sin(world.t*7+d*.8);
+     const ex=d*18,ey=-41,hx=d*(20+4*w),hy=-54+2*w;
+     line(d*9,-31,ex,ey,skin,3.8);line(ex,ey,hx,hy,skin,3.8);
+     circle(hx,hy,2.8,skin);
+     for(let f=-1;f<=1;f++)line(hx+f*1.5,hy-1,hx+f*2.1,hy-5,skin,1.2);
+   }
+ }else line(9,-30,pose==="push"?-22:18,armY,skin,3.8);
  if(name==="Sofia"){circle(0,-44,11,hair);circle(7,-37,6,hair);}
  if(robot){
    ctx.fillStyle="#c3d8eb";ctx.fillRect(-10,-54,20,18);
@@ -75,7 +86,13 @@ export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate
  const part=Math.min(slots-1,Math.max(0,Math.floor(elapsed))),raw=clamp(elapsed-part);
  // Act out the joke during the first 55%; hold the payoff, then fade.
  const u=clamp((raw-.06)/.52);
- const i=((world.volume-3)*slots+part)%episodes.length;
+ const sequence=(world.volume-3)*slots+part;
+ // Two mathematical scenes in each five-scene cycle, with the remaining
+ // three reserved for the original project cabaret.
+ const math=part===1||part===3;
+ const mi=((world.volume-3)*2+(part===3?1:0))%mathematicalEpisodes.length;
+ const i=((world.volume-3)*3+(part===0?0:part===2?1:2))%episodes.length;
+ const episode=math?mathematicalEpisodes[mi]:episodes[i];
  const W=340,H=178,z=Math.min(1.42,(world.W-16)/W),floor=130;
  const gold="#ffe39c",green="#a2e9cf",blue="#cce2f4";
  function actor(name,x,y,o={}){drawCharacter(ctx,world,{line,circle,text},name,x,y,o);}
@@ -101,10 +118,12 @@ export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate
  ctx.fillStyle="#101f37ed";ctx.fillRect(0,0,W,H);
  ctx.strokeStyle="#c3a368";ctx.lineWidth=1.5;ctx.strokeRect(0,0,W,H);
  ctx.fillStyle="#243953";ctx.fillRect(1,1,W-2,27);
- text(episodes[i][0],W/2,11,13,gold,850);
- text("FICTIONAL EPPA CABARET",W/2,22,7,"#a7c6df",700);
+ text(episode[0],W/2,11,13,gold,850);
+ text(math?"A PROOF IN MOTION":"FICTIONAL EPPA CABARET",W/2,22,7,"#a7c6df",700);
  line(14,floor,W-14,floor,"#71839e",1);
- if(i===0){
+ if(math){
+   drawProofScene(ctx,{line,poly,circle,text,graphTemplate},mi,u,gold,green,blue);
+ }else if(i===0){
   const finish=245;
   line(finish,floor-77,finish,floor,"#e9e6cf",2);
   for(let j=0;j<5;j++)for(let k=0;k<2;k++){ctx.fillStyle=(j+k)%2?"#f7e8cd":"#293950";ctx.fillRect(finish+k*7,floor-77+j*7,7,7);}
@@ -267,7 +286,7 @@ export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate
  }
  ctx.fillStyle="#243953";ctx.fillRect(1,137,W-2,40);
  ctx.font="600 11px system-ui";
- const words=episodes[i][1].split(" "),lines=[];let row="";
+ const words=episode[1].split(" "),lines=[];let row="";
  for(const word of words){
   const s=row?row+" "+word:word;
   if(row&&ctx.measureText(s).width>W-16){lines.push(row);row=word;}else row=s;
@@ -280,7 +299,6 @@ export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate
 // Real ground scene, not a second overlay. No asset downloads or video.
 export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket}){
  const {W,H,ground,workshopX,pad,phase,age,t}=world;
- if(phase==="night")return;
  const size=Math.max(.73,Math.min(1.03,W/600)),y=ground-12,boardX=W*.18,deskX=W*.39;
  const bw=Math.min(114,W*.23),bh=54,by=ground-112;
  const gold="#f4d99b",blue="#b5cee9",green="#9fe5c5",next="EPPA "+roman(world.volume+1);
@@ -292,13 +310,13 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  const quiet=phase==="research"||building;
  // A little blackboard, a writing desk and the permanent rocket workshop.
  ctx.save();
- if(quiet){
+ {
    ctx.fillStyle="#202d42";ctx.fillRect(boardX-bw/2-3,by-3,bw+6,bh+6);
    ctx.strokeStyle="#8d785c";ctx.strokeRect(boardX-bw/2-3,by-3,bw+6,bh+6);
    ctx.fillStyle="#244742";ctx.fillRect(boardX-bw/2,by,bw,bh);
    line(boardX-bw*.37,by+bh+3,boardX-bw*.43,ground-5,"#8b775d",3);
    line(boardX+bw*.37,by+bh+3,boardX+bw*.43,ground-5,"#8b775d",3);
-   text("Theorem?",boardX,by+8,8,gold,750);
+   text(quiet?"Theorem?":"EPPA institute",boardX,by+8,8,gold,750);
    const g=graphTemplate(["C₅","Cube","Petersen","K₃,₃"][(world.volume-3)%4]);
    const max=Math.max(1,...g.points.map(p=>Math.hypot(...p))),r=Math.min(17,bw*.25);
    const pts=g.points.map(([x,y])=>[boardX+x*r/max,by+31+y*r/max]);
@@ -311,18 +329,48 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    for(let k=0;k<4;k++){ctx.fillStyle=k===3?"#fff2d3":"#c7c7bd";ctx.fillRect(deskX-11+(k%2)*3,ground-40-k*2,27,3);}
    text("Overleaf",deskX,ground-48,8,blue,700);
  }
- const shopW=Math.min(121,W*.28),shopY=ground-137;
+ // Permanent research institute and garage. The door and lighting are
+ // continuous in time; the assembled next rocket occupies the exact same
+ // coordinates as the rocket that will roll out at the next cycle.
+ const shopW=Math.min(146,W*.29),shopY=ground-151;
  const left=workshopX-shopW/2,right=workshopX+shopW/2;
- ctx.fillStyle="#192b43b8";ctx.fillRect(left,shopY,shopW,137);
- line(left,shopY,left,ground-4,"#60748e",3);
- line(right,shopY,right,ground-4,"#60748e",3);
- line(left,shopY,right,shopY,"#7588a1",4);
- line(left,shopY+7,right,shopY+7,"#425770",2);
- text(quiet?"ROCKET WORKSHOP":"EPPA WORKSHOP",workshopX,shopY+13,8.5,blue,800);
+ const doorW=Math.min(76,shopW-18),doorLeft=workshopX-doorW/2,doorTop=shopY+29,doorH=ground-4-doorTop;
+ const instituteL=Math.max(8,left-Math.min(130,W*.22)),instituteR=left-3;
+ const open=phase==="night"?smooth((age-(world.rolloutStart-2.6))/2.6)
+    :phase==="rollout"?1
+    :phase==="countdown"?1-smooth((age-world.rolloutEnd)/3)
+    :phase==="assembly"?smooth((age-world.assemblyStart)/1.5)
+    :phase==="ready"?1:0;
+ // Side building and continuously lit windows.
+ ctx.fillStyle="#26344b";ctx.fillRect(instituteL,shopY+27,instituteR-instituteL,124);
+ poly([[instituteL-3,shopY+27],[instituteL+17,shopY+11],[instituteR-12,shopY+11],[instituteR+3,shopY+27]],"#354963","#718098");
+ const ww=(instituteR-instituteL-14)/2;
+ for(let j=0;j<2;j++){
+   const x=instituteL+4+j*(ww+5);
+   ctx.fillStyle="#1a283e";ctx.fillRect(x-2,shopY+42,ww+4,35);
+   ctx.fillStyle="#c9ad69";ctx.fillRect(x,shopY+44,ww,31);
+   ctx.fillStyle="#eed18c";ctx.fillRect(x+2,shopY+46,Math.max(0,ww-4),27);
+   line(x+ww/2,shopY+44,x+ww/2,shopY+75,"#766b59",1.5);
+   line(x,shopY+59,x+ww,shopY+59,"#766b59",1.5);
+ }
+ text("RESEARCH",instituteL+(instituteR-instituteL)/2,shopY+90,Math.min(9,(instituteR-instituteL)*.13),blue,750);
+ ctx.fillStyle="#374a60";ctx.fillRect(left,shopY,shopW,151);
+ poly([[left-5,shopY],[left+9,shopY-14],[right-9,shopY-14],[right+5,shopY]],"#465b70","#8998a8");
+ for(let y0=shopY+6;y0<ground;y0+=11)line(left+2,y0,right-2,y0,"#42556b",.7);
+ ctx.fillStyle="#25334a";ctx.fillRect(doorLeft-4,doorTop-4,doorW+8,doorH+5);
+ ctx.fillStyle="#101b2d";ctx.fillRect(doorLeft,doorTop,doorW,doorH);
+ // Warm spill from the opening. The rocket is fully behind the shutter
+ // until the first rollout, rather than appearing out of nowhere.
+ ctx.globalAlpha=.18*open;
+ poly([[doorLeft,ground-4],[doorLeft-17,ground+15],[doorLeft+doorW+17,ground+15],[doorLeft+doorW,ground-4]],"#fbd993");
+ ctx.globalAlpha=1;
+ if(phase==="night"){
+   ctx.save();ctx.beginPath();ctx.rect(doorLeft,doorTop,doorW,doorH);ctx.clip();
+   drawRocket(workshopX,pad,world.label,1,false);ctx.restore();
+ }
  if(building){
    const built=progress>=.999;
-   text(built?"READY ✓":Math.round(progress*100)+"% assembled",workshopX,shopY+27,9,built?green:gold,750);
-   // Crane brings in the nose, then fins and the final title.
+   text(built?"READY ✓":Math.round(progress*100)+"% assembled",workshopX,shopY+23,8.5,built?green:gold,750);
    if(progress>.22&&progress<.57){
      const z=smooth((progress-.25)/.28),tipY=pad-54-38*(1-z);
      line(workshopX,shopY+28,workshopX,tipY,"#b9c9dd",1.2);
@@ -337,6 +385,17 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      drawRocket(workshopX,pad,next,progress,false);
    }
  }
+ // Draw the sliding shutter over the interior, from top to bottom.
+ const closedH=doorH*(1-open);
+ if(closedH>0.01){
+   ctx.fillStyle="#54667a";ctx.fillRect(doorLeft,doorTop,doorW,closedH);
+   for(let sy=doorTop+5;sy<doorTop+closedH;sy+=7)line(doorLeft+1,sy,doorLeft+doorW-1,sy,"#7c8b9a",.8);
+   line(doorLeft,doorTop+closedH,doorLeft+doorW,doorTop+closedH,"#c5aa75",2);
+   if(closedH>28)text("EPPA",workshopX,doorTop+closedH*.60,Math.min(10,doorW*.23),blue,850);
+ }
+ ctx.fillStyle="#25364a";ctx.fillRect(left+3,shopY+4,shopW-6,15);
+ text("ROCKET WORKSHOP",workshopX,shopY+11,Math.min(8.5,shopW*.10),blue,800);
+ circle(left+8,doorTop-6,2.5,open>.95?"#9ae2ad":"#f2c277");
  if(phase==="rollout"){
    const x=world.rocket.x;
    ctx.fillStyle="#65798c";ctx.fillRect(x-26,ground-14,52,5);
@@ -360,7 +419,9 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  }
  for(let i=0;i<NAMES.length;i++){
    const name=NAMES[i];let x,pose="stand",walk=0,facing=1;
-   if(phase==="rollout"){
+   if(phase==="night"){
+     x=crewAt(workshopX,i);pose="stand";facing=i<2?-1:1;
+   }else if(phase==="rollout"){
      x=crewAt(world.rocket.x,i);pose="push";walk=2;facing=i<2?-1:1;
    }else if(phase==="countdown"){
      const u=smooth((age-world.rolloutEnd)/Math.max(1,world.countdown-3));
@@ -379,7 +440,10 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    }else{
      x=crewAt(workshopX,i);pose=phase==="ready"?"cheer":"work";facing=i<2?1:-1;
    }
+   ctx.save();
+   if(phase==="night")ctx.globalAlpha=smooth((age-(world.rolloutStart-2.5))/2.5);
    drawCharacter(ctx,world,{line,circle,text},name,x,y-(i%2)*3,{scale:size,walk,pose,facing});
+   ctx.restore();
  }
  // Show a small proof bubble when a breakthrough has actually occurred.
  if(phase==="research"){
@@ -388,4 +452,102 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    text(k,Math.max(75,Math.min(W-75,W*.49)),ground-143,Math.min(12,W*.027),gold,750);
  }
  ctx.restore();
+}
+
+// These are illustrations of particular proof steps, not a claim that
+// pictures alone establish the classification. Labels use section numbers.
+function drawProofScene(ctx,{line,poly,circle,text,graphTemplate},i,u,gold,green,blue){
+ const muted="#7a8ea8",edge="#b5cee9",hot="#f3aa80",ink="#1c2b42";
+ const ring=(cx,cy,n,r)=>Array.from({length:n},(_,k)=>[cx+r*Math.cos(-Math.PI/2+k*2*Math.PI/n),cy+r*Math.sin(-Math.PI/2+k*2*Math.PI/n)]);
+ function graph(p,e,selected=[],highlight=[],labels=[]){
+   const s=new Set(selected);
+   for(const [a,b] of e)line(...p[a],...p[b],highlight.some(([x,y])=>x===a&&y===b||x===b&&y===a)?gold:edge,1.3);
+   for(let j=0;j<p.length;j++){circle(...p[j],4.3,s.has(j)?green:muted);if(labels[j]!==undefined)text(labels[j],p[j][0],p[j][1]-9,8,"#fff1d4",750);}
+ }
+ function arrow(x,y,x2,y2,col=gold){
+   line(x,y,x2,y2,col,1.6);const a=Math.atan2(y2-y,x2-x);
+   poly([[x2,y2],[x2-6*Math.cos(a-.45),y2-6*Math.sin(a-.45)],[x2-6*Math.cos(a+.45),y2-6*Math.sin(a+.45)]],col);
+ }
+ function box(x,y,w,h,s,col=blue){
+   ctx.fillStyle="#30465c";ctx.fillRect(x-w/2,y-h/2,w,h);ctx.strokeStyle="#587189";ctx.strokeRect(x-w/2,y-h/2,w,h);text(s,x,y,10,col,750);
+ }
+ if(i===0){
+   const p=ring(79,84,5,33),q=ring(255,84,5,33),e=Array.from({length:5},(_,j)=>[j,(j+1)%5]);
+   graph(p,e,[0,1,2],[[3,4]]);graph(q,e,[0,1,2],u>.43?[[0,1]]:[]);
+   circle(...p[3],2.5,gold);circle(...p[4],2.5,gold);
+   arrow(119,83,211,83);text("rotate +2",165,67,9,gold,800);
+   if(u>.43){circle(...q[0],2.5,gold);circle(...q[1],2.5,gold);}
+   text("G = green",79,40,10,green,800);text("pair in G",255,40,10,gold,800);
+   text(u>.72?"2|H\\G| = 4 < 5":"H = C₅, |G| = 3",170,121,10,blue,750);
+ }else if(i===1){
+   const p=ring(80,83,6,36),e=Array.from({length:6},(_,j)=>[j,(j+1)%6]);
+   graph(p,e,[0,2,4],u>.35?e:[]);
+   text("Missing edge orbit E",80,38,9,gold,800);
+   arrow(126,82,172,82);
+   const l=[[204,52],[204,82],[204,112]],r=[[291,52],[291,82],[291,112]];
+   for(let j=0;j<3;j++)for(const k of [j,(j+2)%3])line(...l[j],...r[k],edge,1.2);
+   for(const pt of l)circle(...pt,5,green);for(const pt of r)circle(...pt,5,muted);
+   if(u>.62)text("Invariant blocks!",247,38,11,gold,850);
+   text("All E-edges cross the two halves",247,124,9,blue,750);
+ }else if(i===2){
+   const star=[[69,82],[37,53],[37,112],[106,82]],tri=ring(258,82,3,33);
+   graph(star,[[0,1],[0,2],[0,3]],[0],[],["1","2","3","4"]);
+   graph(tri,[[0,1],[1,2],[2,0]],[],[],["1","2","3"]);
+   text("12, 13, 14",73,37,10,blue,800);text("12, 23, 13",258,37,10,blue,800);
+   if(u>.30){const p=ring(167,79,3,20);graph(p,[[0,1],[1,2],[2,0]],[0,1,2]);text("K₃",167,79,9,ink,850);arrow(112,82,143,82);arrow(223,82,191,82);}
+   if(u>.64){text("common point 1",73,122,10,green,800);text("empty intersection",258,122,10,hot,800);}
+ }else if(i===3){
+   const left=Array.from({length:4},(_,k)=>[40,48+22*k]),right=Array.from({length:4},(_,k)=>[111,48+22*k]);
+   for(const p of left)for(const q of right)line(...p,...q,green,.9);
+   for(const p of [...left,...right])circle(...p,3.9,gold);
+   text("K₄,₄",75,35,10,blue,800);
+   arrow(125,81,175,81);
+   const p=Array.from({length:16},(_,k)=>[202+Math.floor(k/4)*25,48+(k%4)*22]);
+   const e=[];for(let a=0;a<16;a++)for(let b=a+1;b<16;b++)if(a%4===b%4||Math.floor(a/4)===Math.floor(b/4))e.push([a,b]);
+   if(u>.22)graph(p,e,Array.from({length:16},(_,k)=>k));
+   text("R₄ = L(K₄,₄)",240,35,10,gold,800);
+   if(u>.65)text("16 / 28 > 1/2",170,121,11,gold,850);
+ }else if(i===4){
+   const n=4,positions=Array.from({length:n},(_,k)=>60+k*73);
+   for(let k=0;k<n;k++){
+     const x=positions[k];ctx.strokeStyle="#8c9fb7";ctx.strokeRect(x-20,48,40,65);
+     circle(x,65,6,muted);circle(x,96,6,u>.25?green:muted);
+     text("block "+(k+1),x,39,8,blue,750);
+   }
+   if(u>.45)for(let k=0;k<n-1;k++)line(positions[k]+6,96,positions[k+1]-6,96,green,1.2);
+   text(u>.65?"4 selected / 8 total; no room for larger blocks":"At most one selected vertex per block",170,122,10,gold,800);
+ }else if(i===5){
+   const p=[[55,55],[30,108],[85,108]],q=[[258,55],[230,108],[287,108]],switched=u>.36;
+   graph(p,[[1,2]],[0],[],["a","b","c"]);
+   graph(q,switched?[[1,2],[0,1],[0,2]]:[[1,2]],[0],[],["a","b","c"]);
+   arrow(100,79,207,79);text("switch at a",153,65,10,gold,800);
+   text("1 edge",55,122,10,blue,800);text(switched?"3 edges":"1 edge",258,122,10,blue,800);
+   if(u>.6)text("odd = odd",162,111,11,green,850);
+ }else if(i===6){
+   const rows=[["a",[1,0,1]],["b",[0,1,0]]],after=[[1,1,0],[1,1,0]];
+   for(let j=0;j<2;j++){
+     const y=64+j*28;text(rows[j][0],27,y,10,gold,850);
+     for(let k=0;k<3;k++)box(49+k*28,y,23,22,String(rows[j][1][k]),rows[j][1][k]?green:muted);
+     text(rows[j][0],205,y,10,gold,850);
+     for(let k=0;k<3;k++)box(231+k*30,y,24,22,String(u>.36?after[j][k]:rows[j][1][k]),(u>.36?after[j][k]:rows[j][1][k])?green:muted);
+   }
+   for(let k=0;k<3;k++){text(["r","s","t"][k],49+k*28,45,9,blue,750);text(["r","s","t"][k],231+k*30,45,9,blue,750);}
+   arrow(119,80,190,80);text("switch",153,63,10,gold,800);
+   if(u>.65)text("same type over R → extends",170,123,10,green,850);
+ }else if(i===7){
+   const p=ring(76,82,5,38),e=Array.from({length:5},(_,k)=>[k,(k+1)%5]);
+   graph(p,e,[0,1,2]);circle(...p[0],6,gold);text("v",p[0][0],p[0][1]-10,10,gold,850);
+   arrow(119,82,173,82);
+   box(249,53,136,24,"H₁ = N(v)",green);
+   box(249,92,136,24,"H₂ = non-neighbours",blue);
+   if(u>.42)text("v fixed ⇒ both sets preserved",249,117,9,gold,800);
+   if(u>.72)text("κ(H) ≤ 1 + κ(H₁) + κ(H₂)",170,39,11,gold,850);
+ }else{
+   box(170,43,156,23,"Minimal counterexample H",gold);
+   arrow(170,55,80,70);arrow(170,55,259,70);
+   box(80,79,132,22,"Imprimitive: doubles",blue);
+   box(259,79,132,22,"Primitive rank 3",blue);
+   if(u>.30){arrow(259,91,259,104);box(259,116,144,22,"Smaller Hᵢ → induction",green);}
+   if(u>.66){text("classified ✓",80,113,11,green,850);text("No counterexample",170,129,10,gold,850);}
+ }
 }

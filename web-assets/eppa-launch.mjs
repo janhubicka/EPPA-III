@@ -274,7 +274,7 @@ function simulation(W,H,seed=12345){
 }
 (function install(simulation){
   "use strict";
-  const key="eppa-iii-launch-20261211-v8", title="EPPA III launch to arXiv";
+  const key="eppa-iii-launch-20261211-v9", title="EPPA III launch to arXiv";
   const style=document.createElement("style");
   style.textContent=`
   #eppaLaunchDialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#08152f;color:#fff;font-family:system-ui,sans-serif;box-sizing:border-box;z-index:2147483647}
@@ -381,8 +381,11 @@ function simulation(W,H,seed=12345){
     function draw(){
       const {W,H,ground,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,t}=world;
       ctx.setTransform(dpr,0,0,dpr,0,0);const w=canvas.width/dpr,h=canvas.height/dpr;
-      const glow=world.phase==="night"||world.phase==="research"||world.phase==="assembly"||world.phase==="ready"?0:1;
-      let sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#08132e");sky.addColorStop(.55,glow?"#23315e":"#152747");sky.addColorStop(1,glow?"#875775":"#3b4964");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+      const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
+      const glow=smooth((world.age-world.rolloutStart)/6)*(1-smooth((world.age-world.researchStart+9)/9));
+      const mix=(a,b)=>"rgb("+a.map((v,i)=>Math.round(v+(b[i]-v)*glow)).join(",")+")";
+      let sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#08132e");
+      sky.addColorStop(.55,mix([21,39,71],[35,49,94]));sky.addColorStop(1,mix([59,73,100],[135,87,117]));ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
       ctx.translate(offsetX,offsetY);ctx.scale(scale,scale);
       for(const s of stars){ctx.globalAlpha=.45+.35*Math.sin(s.phase+t*.8);circle(s.x,s.y,s.r,"#e6eeff");}ctx.globalAlpha=1;
       // Distant moon and silhouetted launch-site hills.
