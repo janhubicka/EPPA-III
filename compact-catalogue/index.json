@@ -332,6 +332,16 @@
       "source_commit": "860b2d30972bba534978908e4a0622969a8bcdba",
       "format": "orbital-v1",
       "legacyPages": "83cdd72783a6dfdf799b2af23d8ee61545920203"
+    },
+    "42": {
+      "order": 42,
+      "records": 9462226,
+      "source_sha256": "22fb285bc158b09a2736a7188a1e1c27f68ef9aaa134532cc71bdf36f3b0f0fd",
+      "file": "order42/manifest.json",
+      "scope": "ordinary-eppa-complete",
+      "source_commit": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+      "format": "orbital-v1",
+      "exactLookup": "wasm-v1"
     }
   }
 }

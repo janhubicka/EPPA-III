@@ -68,6 +68,17 @@
       "obstacles": "unavailable"
     },
     {
+      "order": 42,
+      "hosts": 9462226,
+      "complete": true,
+      "scope": "ordinary-eppa-complete",
+      "sha256": "22fb285bc158b09a2736a7188a1e1c27f68ef9aaa134532cc71bdf36f3b0f0fd",
+      "source_commit": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+      "both_connected": 9461632,
+      "classification": "unavailable",
+      "obstacles": "unavailable"
+    },
+    {
       "order": 43,
       "hosts": 99880,
       "complete": true,
@@ -79,17 +90,6 @@
       "obstacles": "unavailable"
     },
     {
-      "order": 47,
-      "hosts": 364724,
-      "complete": true,
-      "scope": "ordinary-eppa-complete",
-      "sha256": "30deee84a812b5aba0b49ee8336515696aab7f4c6490312dd3bfdb10f21ade8c",
-      "source_commit": "860b2d30972bba534978908e4a0622969a8bcdba",
-      "both_connected": 364722,
-      "classification": "unavailable",
-      "obstacles": "unavailable"
-    },
-    {
       "order": 45,
       "hosts": 399420,
       "complete": true,
@@ -97,6 +97,17 @@
       "sha256": "0bb8cdd79c3bcd3bf38b28418135fee5221279140d25c9c6c29e3424aa50093e",
       "source_commit": "353fe427d626a2f96ce241896e272332365412ff",
       "both_connected": 399310,
+      "classification": "unavailable",
+      "obstacles": "unavailable"
+    },
+    {
+      "order": 47,
+      "hosts": 364724,
+      "complete": true,
+      "scope": "ordinary-eppa-complete",
+      "sha256": "30deee84a812b5aba0b49ee8336515696aab7f4c6490312dd3bfdb10f21ade8c",
+      "source_commit": "860b2d30972bba534978908e4a0622969a8bcdba",
+      "both_connected": 364722,
       "classification": "unavailable",
       "obstacles": "unavailable"
     }
