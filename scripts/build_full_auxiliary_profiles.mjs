@@ -52,7 +52,7 @@ function typeDictionary(){
       });
     }
   }
-  return {types,fill,id:c=>{assert(cache.has(c));return cache.get(c);}};
+  return {types,fill,id:c=>{assert(cache.has(c));return cache.get(c);},trim:()=>{if(cache.size>50000)cache.clear();}};
 }
 function cluster(A,c=false){
   const edge=(i,j)=>i!==j&&A[i][j]!==c;
@@ -87,15 +87,25 @@ async function emit(dir,file,raw){
   return {file,bytes:raw.length,packedBytes:z.length,sha256:sha(raw)};
 }
 const reports=[];
+// Abort a bounded order cleanly before the V8 heap limit. An incomplete order
+// cannot emit an index certificate. The next order uses a fresh process.
+function memoryCheckpoint(n,where){
+  let u=process.memoryUsage();
+  if(u.heapUsed>2400*1024*1024&&global.gc){global.gc();u=process.memoryUsage();}
+  if(u.heapUsed>2800*1024*1024)throw new AuxiliaryBudget('Heap guard at order '+n+' '+where+' (MiB '+Math.round(u.heapUsed/1048576)+')');
+  if(where==='opened')console.log('AUXILIARY_MEMORY',n,where,JSON.stringify(u));
+}
 for(const n of orders.map(Number)){
   const spec=reg[n];assert(spec&&spec.auxiliary);
   const file=join(root,spec.file),url=pathToFileURL(file),base=new URL('.',url);
   assert.equal(sha(await readFile(file)),spec.auxiliary.archive_manifest_sha256);
   const semantic=spec.format==='orbital-v1';
+  console.log('OPEN_AUXILIARY_ORDER',n,spec.records,semantic?'semantic':'labelled');
   const reader=semantic?await openOrbital(url,local):await openCompact(url,local,spec.packedManifest??null);
+  memoryCheckpoint(n,'opened');
   assert.equal(reader.manifest.records,spec.records);
   const start=Date.now(),dir=join(out,'order'+String(n).padStart(2,'0'));await mkdir(dir);
-  const C=typeDictionary(),normalizer=semantic||n===1?null:makeNormalizer(actionIndex);
+  const C=typeDictionary(),normalizer=semantic||n===1?null:makeNormalizer(actionIndex,{maxTransientKeys:2048});
   const actions=[],actionIds=new Map(),profiles=[],profileMap=new Map(),coherenceCaches=[];
   const signatures=Buffer.alloc(4*(semantic?reader.manifest.groups:spec.records));
   // Labelled archive coordinates: canonical profile vertex -> original
@@ -117,6 +127,12 @@ for(const n of orders.map(Number)){
     const aid=registerAction(a),maxima=sortedUnique(ws),key=aid+':'+maxima.join(',');
     assert(maxima.length===ws.length,'Duplicate maximal orbit after transport');
     if(profileMap.has(key))return profiles[profileMap.get(key)];
+    memoryCheckpoint(n,'profile '+profiles.length);
+    // All three are optional memoization caches, not output certificates.
+    // Clear between complete profiles, never while a profile is being built.
+    a.cache?.clear();
+    if(coherenceCaches[aid].size>20000)coherenceCaches[aid].clear();
+    C.trim();
     const id=profiles.length,p={id,action:aid,maxima:maxima.map(S=>S.toString(16)),maximal_statuses:Array(maxima.length).fill('unknown'),hosts:0,status:'unknown',obstaclesComplete:false,coherenceComplete:false};
     profiles.push(p);profileMap.set(key,id);
     code=typeof code==='function'?code():code;
@@ -194,7 +210,11 @@ for(const n of orders.map(Number)){
     for(const s of p.coherence||[]){if(s==='yes')positiveYes+=weight;else if(s==='no')positiveNo+=weight;else positiveUnknown+=weight;}
   }
   if(semantic){
+    let previousAction=null;
     for(const c of reader.manifest.chunks){
+      memoryCheckpoint(n,'chunk '+c.first);
+      if(previousAction!==null&&previousAction!==c.action)reader.actions[previousAction].cache?.clear();
+      previousAction=c.action;
       const a=reader.actions[c.action],rows=decodeBlock(a,await readPacked(base,c,local));
       assert.equal(c.first,groups);assert.equal(rows.length,c.groups);
       const all=(1n<<BigInt(a.pairs.length))-1n;
@@ -213,6 +233,7 @@ for(const n of orders.map(Number)){
     assert.equal(groups,reader.manifest.groups);
   }else{
     for(let lo=0;lo<spec.records;lo+=128){
+      memoryCheckpoint(n,'record '+lo);
       const rows=await Promise.all(Array.from({length:Math.min(128,spec.records-lo)},(_,i)=>legacy.has(n)?reader.detailWithFacts(lo+i):reader.detail(lo+i)));
       for(const [i,item] of rows.entries()){
         const r=item.record??item,id=lo+i;assert.equal(records,id);
@@ -238,6 +259,7 @@ for(const n of orders.map(Number)){
     assert.equal(obstacleOrbits,legacy.get(n).obstacle_orbits,'Legacy obstacle orbit total differs');
     assert.equal(strictOrbits,legacy.get(n).strict_orbits,'Legacy strict orbit total differs');
   }
+  memoryCheckpoint(n,'serialize');
   const payload=await emit(dir,'profiles.json.gz',{schema:'eppa-shared-obstacles-coherence-v1',order:n,source_sha256:spec.source_sha256,
     archive_manifest_sha256:spec.auxiliary.archive_manifest_sha256,semantic,types:C.types,
     actions:actions.map(a=>({n:a.n,gs:a.gs,ids:Array.from(a.ids),mode:a.mode})),
