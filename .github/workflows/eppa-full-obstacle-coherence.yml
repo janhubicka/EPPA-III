@@ -12,16 +12,14 @@ concurrency:
 jobs:
   compute:
     runs-on: ubuntu-24.04
-    timeout-minutes: 175
+    timeout-minutes: 55
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 1
       matrix:
         include:
-          - lane: semantic
-            orders: '42 32 36 34 38 39 43 47'
-          - lane: labelled
-            orders: '41 45 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 33 35 37'
+          - lane: recovery-small
+            orders: '1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,17 +61,39 @@ jobs:
           assert set(r)=={str(x['order']) for x in m['orders']}
           for x in m['orders']: assert r[str(x['order'])]['auxiliary']==x
           PY
-      - name: Enumerate all profiles with bounded per-order checkpoints
+      - name: Recover diagnostic logs from the failed computation
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          run-id: 48759233114
+          github-token: ${{ github.token }}
+          pattern: full-auxiliary-profiles-*
+          path: previous-diagnostics
+      - name: Inspect retained diagnostics
+        run: |
+          if [ -d previous-diagnostics ]; then
+            find previous-diagnostics -name build.log -print -exec tail -n 35 {} \;
+          fi
+      - name: Enumerate small orders with bounded per-order checkpoints
         env:
           ORDERS: ${{ matrix.orders }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
           rc=0
+          deadline=$((SECONDS+2400))
           for n in $ORDERS; do
             echo "START_AUXILIARY_ORDER $n"
             mkdir -p "reports/order$n"
-            timeout --signal=TERM --kill-after=15s 30m node --max-old-space-size=4096 scripts/build_full_auxiliary_profiles.mjs site "reports/order$n" "$PWD/eppa-tester/graph-index" /tmp/graph-set-index "$PWD/eppa-tester/action-index" /tmp/obstacle-index47 "$n" >"reports/order$n/build.log" 2>&1
-            status=$?
+            remaining=$((deadline-SECONDS))
+            if [ "$remaining" -le 15 ]; then echo "Lane time budget exhausted"; rc=1; break; fi
+            seconds=120
+            if [ "$n" -ge 20 ]; then seconds=240; fi
+            if [ "$remaining" -lt "$seconds" ]; then seconds=$remaining; fi
+            if timeout --signal=TERM --kill-after=15s "${seconds}s" node --expose-gc --max-old-space-size=4096 scripts/build_full_auxiliary_profiles.mjs site "reports/order$n" "$PWD/eppa-tester/graph-index" /tmp/graph-set-index "$PWD/eppa-tester/action-index" /tmp/obstacle-index47 "$n" >"reports/order$n/build.log" 2>&1; then
+              status=0
+            else
+              status=$?
+            fi
             tail -n 25 "reports/order$n/build.log"
             echo "$n $status" >> reports/status.txt
             if [ "$status" -ne 0 ]; then rc=1; fi
