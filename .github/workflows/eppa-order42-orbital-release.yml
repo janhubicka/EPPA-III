@@ -1,0 +1,137 @@
+name: Publish independently verified order 42 orbital archive
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order42-orbital-release-request.json']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require the successful full audit, exact artifact and exclusive publication slot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          q=json.load(open('eppa-tester/order42-orbital-release-request.json'))
+          repo=os.environ['GITHUB_REPOSITORY']; current=int(os.environ['GITHUB_RUN_ID'])
+          def api(path): return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/{path}']))
+          run=api(f"actions/runs/{q['audit_run']}")
+          assert run['head_sha']==q['audit_head'] and run['name']=='Independently audit complete order 42 in orbital format'
+          assert run['status']=='completed' and run['conclusion']=='success'
+          artifacts=api(f"actions/runs/{q['audit_run']}/artifacts")['artifacts']
+          hits=[a for a in artifacts if a['id']==q['artifact_id']]
+          assert len(hits)==1,hits
+          a=hits[0]
+          assert a['name']=='order42-complete-orbital-verified' and not a['expired']
+          assert a['size_in_bytes']==q['artifact_bytes'] and a['digest']==q['artifact_digest']
+          def ref(name): return subprocess.check_output(['git','ls-remote','origin',f'refs/heads/{name}'],text=True).split()[0]
+          assert ref('eppa-order42-data')==q['source']
+          assert ref('gh-pages')==q['pages']
+          active=[]
+          for status in ('queued','in_progress'):
+              for item in api(f'actions/runs?status={status}&per_page=100')['workflow_runs']:
+                  if item['id']==current: continue
+                  name=(item.get('name') or '').lower()
+                  if 'publish' in name or 'pages' in name or 'order 42' in name or 'order42' in name:
+                      active.append((item['id'],item['name'],item['status']))
+          assert not active,active
+          PY
+          gh run download "$(python3 -c 'import json;print(json.load(open("eppa-tester/order42-orbital-release-request.json"))["audit_run"])')" --name order42-complete-orbital-verified --dir certified
+      - name: Revalidate bounded provenance and stage only the audited addition
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          q=json.load(open('eppa-tester/order42-orbital-release-request.json'))
+          full=json.load(open('certified/full-audit-report.json'))
+          audit=json.load(open('certified/audit42.json'))
+          pair=json.load(open('certified/pair-provenance/report.json'))
+          manifest=json.load(open('certified/order42/manifest.json'))
+          assert full['schema']=='eppa-order42-orbital-full-audit-v1' and full['source']==q['source'] and full['pages']==q['pages']
+          assert full['graphs']==manifest['records']==audit['graphs']==pair['records']==9462226
+          assert full['pairs']==manifest['groups']==pair['pairs']==4731113
+          assert full['orbital_bytes']==q['orbital_bytes'] and full['orbital_semantic_sha256']==q['semantic_sha256']
+          assert full['pair_source_sha256']==manifest['source_sha256']==audit['source']==pair['source_sha256']
+          assert full['byte_exact_full_restore'] and full['verified_both_orientations']
+          assert full['all_five_index_bytes_equal'] and full['all_source_ordinals_unique']
+          assert full['soft_capacity_gate'] and full['hard_capacity_gate'] and full['file_size_gate']
+          assert pair['both_connected']==9461632 and pair['fallback']==pair['rawFallback']==0
+          PY
+          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
+          SITE_BASE=$(git rev-parse FETCH_HEAD)
+          test "$SITE_BASE" = "$(python3 -c 'import json;print(json.load(open("eppa-tester/order42-orbital-release-request.json"))["pages"])')"
+          echo "SITE_BASE=$SITE_BASE" >> "$GITHUB_ENV"
+          git worktree add --detach site "$SITE_BASE"
+          cp webapp/compact-browse.mjs site/compact-browse.mjs
+          python3 scripts/stage-order42-orbital.py site certified/order42 certified/audit42.json certified/pair-provenance/report.json
+          python3 scripts/eppa_site_storage.py verify site
+          python3 scripts/verify_compact_site.py site --complete
+          node webapp/test-search-url.mjs
+      - name: Verify full search, exact labelled URLs, complement transport and capacity in Chromium
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory site >/tmp/eppa-order42-http.log 2>&1 &
+          node webapp/order42-orbital-site-browser-test.mjs site
+      - name: Publish the tested additive snapshot, deploy it and verify the live site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git -C site add -A
+          python3 - <<'PY'
+          import json,subprocess
+          files=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
+          allowed={'large-ordinary.json','compact-catalogue/index.json','compact-catalogue/report.json','site-meta.json','whole-orbital-report.json','compact-browse.mjs'}
+          assert files and all(path in allowed or path.startswith('compact-catalogue/order42/') for path in files),files
+          deleted=subprocess.check_output(['git','-C','site','diff','--cached','--diff-filter=D','--name-only']).decode().strip()
+          assert not deleted,deleted
+          whole=json.load(open('site/whole-orbital-report.json'))
+          assert whole['records']==14147781 and whole['orders']==44 and whole['siteBytes']<800_000_000
+          registry=json.load(open('site/compact-catalogue/index.json'))['orders']['42']
+          assert registry['format']=='orbital-v1' and registry['exactLookup']=='wasm-v1' and 'legacyPages' not in registry
+          PY
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$SITE_BASE"
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish independently verified 9,462,226 order-42 orbital records"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          BEFORE=$(gh run list --workflow deploy-eppa-pages.yml --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          DEPLOY_RUN=''
+          for i in $(seq 1 30); do
+            DEPLOY_RUN=$(gh run list --workflow deploy-eppa-pages.yml --event workflow_dispatch --branch main --limit 5 --json databaseId --jq "map(select(.databaseId != $BEFORE))[0].databaseId // empty")
+            [ -n "$DEPLOY_RUN" ] && break
+            sleep 2
+          done
+          test -n "$DEPLOY_RUN"
+          gh run watch "$DEPLOY_RUN" --exit-status
+          PAGES_URL=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
+          for i in $(seq 1 24); do
+            if curl -fsSL "${PAGES_URL%/}/large-ordinary.json?release=$GITHUB_RUN_ID" -o /tmp/large.json && curl -fsSL "${PAGES_URL%/}/compact-catalogue/order42/manifest.json?release=$GITHUB_RUN_ID" -o /tmp/order42.json && python3 - <<'PY'
+          import json
+          large=json.load(open('/tmp/large.json')); manifest=json.load(open('/tmp/order42.json'))
+          row=next((x for x in large['orders'] if x['order']==42),None)
+          assert row and row['hosts']==9462226 and row['source_commit']=='e244744a5d35af40e29580c8bbe7d93af9291cda'
+          assert manifest['schema']=='eppa-orbital-recipes-v1' and manifest['records']==9462226 and manifest['groups']==4731113
+          PY
+            then
+              echo "ORDER42_LIVE_DEPLOYMENT_VERIFIED $PAGES_URL $DEPLOY_RUN"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo 'The tested gh-pages snapshot was published but did not become visible within the bounded deployment check.'
+          exit 1
