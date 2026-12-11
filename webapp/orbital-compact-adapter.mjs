@@ -1,7 +1,7 @@
 // Public reader adapter. Keep the exact query's numbering, including saved
 // selected vertices and block-system preferences. Only ordinary large-order
 // records are represented by the semantic archive.
-import {openOrbital} from './orbital-reader.mjs';
+import {openOrbital} from './orbital-reader.mjs?v=auxiliary-1';
 import {lookupGraph6} from './orbital-lookup.mjs';
 import {wasmBackend} from './orbital-wasm-backend.mjs';
 import {decode,encode,induced,complement,validGenerator} from './core.mjs';
