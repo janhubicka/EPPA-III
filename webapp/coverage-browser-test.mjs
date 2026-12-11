@@ -27,7 +27,7 @@ try{
   assert.equal(await page.locator('.coverage-order.published').count(),c.orders.length+extra.filter(x=>x.order<=max).length);
   assert.equal(await page.locator('.coverage-order.unpublished').count(),(c.missing_orders??[]).filter(n=>!extraOrders.has(n)).length);
   for(const n of c.missing_orders??[]){
-    const row=page.locator('tr[data-order="'+n+'"]');
+    const row=page.locator('#coverageRows tr[data-order="'+n+'"]');
     assert.match(await row.innerText(),extraOrders.has(n)?/Ordinary only/:/Not published/);
     assert.equal(await row.locator('a').count(),extraOrders.has(n)?1:0);
   }
@@ -39,7 +39,7 @@ try{
   for(const width of [390,320]){
     await page.setViewportSize({width,height:844});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'coverage page overflow at '+width);
-    assert(await page.locator('.coverage-table-scroll').evaluate(e=>e.scrollWidth>e.clientWidth),'wide table should scroll internally');
+    for(const table of await page.locator('.coverage-table-scroll').all())assert(await table.evaluate(e=>e.scrollWidth>e.clientWidth),'wide table should scroll internally');
   }
   await page.setViewportSize({width:1280,height:900});
   await page.locator('.coverage-order.published').filter({hasText:/^5$/}).click();
