@@ -49,5 +49,10 @@ export function downwardProfile(n,maxima,keyBatch,{maxOrbits=10000,maxQueries=30
       for(const [i,[k,S]] of batch.entries())if(dk.slice(i*size,(i+1)*size).every(x=>positive[size-1].has(x)))put(bad,S,k,false);
     }
   }
-  return {positive:positive.flatMap(x=>[...x.values()]),obstacles:bad.flatMap(x=>[...x.values()]),queried,uniqueQueries:cache.size};
+  const ps=positive.flatMap(x=>[...x.values()]),bs=bad.flatMap(x=>[...x.values()]);
+  const ids=new Map();for(const [i,S] of ps.entries())ids.set(keys([S])[0],i);
+  const deletionParents=ps.map(S=>{const del=[];for(let b=S;b;b&=b-1n)del.push(S^(b&-b));
+    const indices=[...new Set(keys(del).map(k=>ids.get(k)))];
+    require(indices.every(Number.isInteger),'Positive orbit lacks a deletion parent');return indices;});
+  return {positive:ps,obstacles:bs,deletionParents,queried,uniqueQueries:cache.size};
 }
