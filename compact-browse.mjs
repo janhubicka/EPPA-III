@@ -3,7 +3,7 @@ import {matchInduced} from './auxiliary-query.mjs';
 // More expensive search modes use the same checked index in the search worker.
 import {openCompact} from './compact-catalogue-reader.mjs';
 import {openOrbitalCompact} from './orbital-compact-adapter.mjs?v=auxiliary-1';
-import {attachAuxiliary,reverseSearchRuns} from './auxiliary-reader.mjs?v=auxiliary-1';
+import {attachAuxiliary,reverseSearchRuns} from './auxiliary-reader.mjs?v=shared-profiles-1';
 import {indexAt} from './compact-catalogue.mjs';
 import {CLASSIFICATION_GROUPS,occupancyMinimum,MAX_CATALOGUE_ORDER,decode,findInduced,budget,Limit} from './core.mjs';
 const keys=['match','candidate','negative','excluded','unknown'];

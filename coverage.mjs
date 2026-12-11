@@ -1,6 +1,6 @@
 import {coverageModel,coverageCSV,isDigest,isRevision} from './coverage-model.mjs';
 import {loadOrdinaryExtension,loadCompactRegistry} from './compact-browse.mjs?v=auxiliary-1';
-import {renderAuxiliaryCoverage} from './coverage-auxiliary.mjs?v=auxiliary-1';
+import {renderAuxiliaryCoverage} from './coverage-auxiliary.mjs?v=shared-profiles-1';
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US');
 const repo='https://github.com/janhubicka/EPPA-III';
 const orderHref=n=>'index.html?min='+n+'&max='+n+'#catalogueSearch';
