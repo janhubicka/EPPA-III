@@ -1,4 +1,5 @@
 name: Publish verified full reverse and theorem annotation indices
+# Retry with exact versioned worker import fixed in staging (caf6077).
 on:
   push:
     branches: [audit/full-auxiliary-20261211]
