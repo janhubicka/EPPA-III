@@ -1,0 +1,120 @@
+name: Publish verified full reverse and theorem annotation indices
+on:
+  push:
+    branches: [audit/full-auxiliary-20261211]
+    paths: ['.github/workflows/eppa-publish-auxiliary.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pin verified artifact and exclusive publication snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          repo=os.environ['GITHUB_REPOSITORY'];current=int(os.environ['GITHUB_RUN_ID'])
+          def api(path):return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/{path}']))
+          r=api('actions/runs/48738296842')
+          assert r['status']=='completed' and r['conclusion']=='success' and r['head_sha']=='3db7b442cdc7e6e4e9f18d606622cc2e4b71a33b'
+          a=[x for x in api('actions/runs/48738296842/artifacts')['artifacts'] if x['id']==16498316557]
+          assert len(a)==1 and not a[0]['expired'] and a[0]['name']=='full-auxiliary-audit-and-indices' and a[0]['size_in_bytes']==486927 and a[0]['digest']=='sha256:28874c810978dfcb5f0fdfc8e65067ef67e47ae08a11074d110b72fa454cfa01'
+          for state in ('queued','in_progress','waiting','pending','requested'):
+              d=api(f'actions/runs?status={state}&per_page=100')
+              assert d['total_count']<=100
+              assert not any(x['id']!=current and ('publish' in x['name'].lower() or 'pages' in x['name'].lower()) for x in d['workflow_runs']),'Competing publication'
+          PY
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = 30538e718f97fd2fddcd671e9d446edb552344ca
+          gh run download 48738296842 --name full-auxiliary-audit-and-indices --dir certified
+          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
+          test "$(git rev-parse FETCH_HEAD)" = 30538e718f97fd2fddcd671e9d446edb552344ca
+          git worktree add --detach site FETCH_HEAD
+      - name: Build compact semantic signatures and verify all source identities
+        run: |
+          set -euo pipefail
+          node webapp/test-orbital-auxiliary.mjs
+          node --max-old-space-size=4096 scripts/build_reverse_signatures.mjs site certified/reverse
+          python scripts/stage-auxiliary-site.py site certified
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+          node webapp/test-coverage.mjs site
+          for f in site/*.mjs; do node --check "$f"; done
+      - name: Independently exercise browser reverse searches, theorem cases and historical links
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-auxiliary-http.log 2>&1 &
+          node webapp/full-auxiliary-browser-test.mjs site
+          node webapp/order42-orbital-site-browser-test.mjs site
+          node webapp/coverage-browser-test.mjs
+          node webapp/test-search-url.mjs
+      - name: Preserve tested additive payload and enforce no destructive changes
+        run: |
+          set -euo pipefail
+          git -C site add -A
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          changed=subprocess.check_output(['git','-C','site','diff','--cached','--name-only','-z']).decode().split('\0')[:-1]
+          allowed={'compact-catalogue/index.json','site-meta.json','whole-orbital-report.json','index.html','app.mjs','worker.mjs','coverage.html','coverage.mjs','coverage-auxiliary.mjs','compact-browse.mjs','orbital-reader.mjs','orbital-compact-adapter.mjs','auxiliary-reader.mjs','orbital-reverse.mjs'}
+          assert changed and all(x in allowed or x.startswith('auxiliary/') for x in changed),changed
+          assert not subprocess.check_output(['git','-C','site','diff','--cached','--diff-filter=D','--name-only']).strip()
+          m=json.load(open('site/auxiliary/index.json'))
+          assert len(m['orders'])==44 and sum(x['records'] for x in m['orders'])==14147781
+          assert all('signatures' in x for x in m['orders'])
+          assert sum('classification' in x for x in m['orders'])==10
+          whole=json.load(open('site/whole-orbital-report.json'))
+          assert whole['siteBytes']<800_000_000
+          import shutil
+          root=Path('tested-overlay');root.mkdir()
+          for f in changed:
+              dst=root/f;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(Path('site')/f,dst)
+          print('AUXILIARY_PUBLICATION_GATES',whole['auxiliaryBytes'],whole['siteBytes'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-full-auxiliary-overlay
+          path: tested-overlay/
+          retention-days: 30
+      - name: Fast-forward the independently tested snapshot and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = 30538e718f97fd2fddcd671e9d446edb552344ca
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish exact full-catalogue reverse indices and theorem annotations"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          BEFORE=$(gh run list --workflow deploy-eppa-pages.yml --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          DEPLOY_RUN=''
+          for i in $(seq 1 30); do
+            DEPLOY_RUN=$(gh run list --workflow deploy-eppa-pages.yml --event workflow_dispatch --branch main --limit 5 --json databaseId --jq "map(select(.databaseId != $BEFORE))[0].databaseId // empty")
+            [ -n "$DEPLOY_RUN" ] && break
+            sleep 2
+          done
+          test -n "$DEPLOY_RUN"
+          gh run watch "$DEPLOY_RUN" --exit-status
+          for i in $(seq 1 24); do
+            if curl -fsSL "https://janhubicka.github.io/EPPA-III/auxiliary/index.json?release=$GITHUB_RUN_ID" -o /tmp/live-aux.json && python - <<'PY'
+          import json
+          m=json.load(open('/tmp/live-aux.json'))
+          assert m['schema']=='eppa-public-auxiliary-v1' and m['audit_run']==48738296842
+          assert len(m['orders'])==44 and sum(x['records'] for x in m['orders'])==14147781
+          PY
+            then echo "FULL_AUXILIARY_DEPLOYED $DEPLOY_RUN";exit 0;fi
+            sleep 5
+          done
+          exit 1
