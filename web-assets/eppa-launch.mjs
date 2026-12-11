@@ -71,12 +71,13 @@ function simulation(W,H,seed=12345){
   const rocket={x:W*.5,y:pad,oldY:pad,oldX:W*.5};
   const planes=[], shells=[], sparks=[], smoke=[], rings=[], stars=[], graphs=[], parachutes=[], captions=[];
   const stats={rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0,flown:0,departed:0};
-  let t=0, wave=0, nextShell=1.05, nextPuff=0, burstNumber=0, volume=3, start=0, launched=false;
-  const cycleDuration=19;
-  let ignition=2.8;
-  const schedule=[.15,1.4,2.8,4.4,5.7,7.2,8.7,10.1,11.3,13.5,15.5,17.1];
+  let t=0, wave=0, nextShell=.25, nextPuff=0, burstNumber=0, volume=3, start=0, launched=false;
+  // Give the authors time to write the next paper.
+  const cycleDuration=48,countdown=10,rolloutDuration=4,flightSpacing=3.4;
+  let ignition=countdown;
+  const schedule=Array.from({length:Math.floor(cycleDuration/flightSpacing)},(_,i)=>.15+i*flightSpacing);
   const local=()=>t-start;
-  const roll=()=>volume===3?1:Math.min(1,local()/3.2);
+  const roll=()=>volume===3?1:Math.min(1,local()/rolloutDuration);
   const rollX=()=>W*.5+(W*.5+58)*(1-roll())**1.25;
   const label=()=> "EPPA "+roman(volume);
   for(let i=0;i<110;i++)stars.push({x:random()*W,y:random()*ground,r:range(.45,1.65),phase:range(0,6.28)});
@@ -86,23 +87,23 @@ function simulation(W,H,seed=12345){
     // First pilot crosses the rising rocket's corridor, but all crashes
     // require a real hit, not a scheduled explosion.
     const crossing=ignition+1.85;
-    const crossingFlight=i===0&&(volume===3||volume%4===0);
-    const speed=crossingFlight?(W*.5+55)/(crossing-schedule[0]):range(90,147)+W*.045;
+    const crossingFlight=i===Math.max(0,Math.floor((ignition-2-.15)/flightSpacing))&&(volume===3||volume%4===0);
+    const speed=crossingFlight?(W*.5+55)/(crossing-schedule[i]):range(90,147)+W*.045;
     const y=crossingFlight?rocketY(crossing):range(H*.53,H*.72);
     stats.flown++;
-    planes.push({id:i,x,y,baseY:y,oldX:x,oldY:y,d,speed,phase:range(0,6.28),color:colors[i%colors.length],state:"flying",angle:0,vy:0,vx:0,crashedAt:0,banner:label()+" launch to arXiv"});
+    planes.push({id:i,x,y,baseY:y,oldX:x,oldY:y,d,speed,phase:range(0,6.28),color:colors[i%colors.length],state:"flying",angle:0,vy:0,vx:0,crashedAt:0,crossingFlight,banner:label()+" launch to arXiv"});
   }
   function burst(x,y,color,count=66,kind="firework"){
     rings.push({x,y,r:4,age:0,color});
     for(let i=0;i<count;i++){
-      const a=i*6.283185/count+range(-.13,.13), speed=range(35,115);
-      sparks.push({x,y,ox:x,oy:y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:range(.75,1.65),max:1.65,color,size:range(1.1,2.8),kind});
+      const a=i*6.283185/count+range(-.13,.13), speed=range(22,74);
+      sparks.push({x,y,ox:x,oy:y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:range(1.8,3),max:3,color,size:range(1.1,2.8),kind});
     }
     if(kind==="firework"&&++burstNumber%2===0){
       const type=GRAPH_TYPES[(burstNumber/2-1)%GRAPH_TYPES.length];
       const template=graphTemplate(type);
       const points=template.points.map(([vx,vy])=>{
-        const p={x,y,ox:x,oy:y,vx,vy,life:2.5,max:2.5,color,size:3.4,kind:"firework"};
+        const p={x,y,ox:x,oy:y,vx:vx*.67,vy:vy*.67,life:3.4,max:3.4,color,size:3.1,kind:"firework"};
         sparks.push(p);return p;
       });
       graphs.push({points,edges:template.edges,type,color,age:0});stats.graphs++;
@@ -133,7 +134,7 @@ function simulation(W,H,seed=12345){
   function fireworkHit(s,p,r){
     if(s.x<0||s.x>W)return false;
     // Swept ellipse approximates the fuselage's actual narrow silhouette.
-    return hit(s.ox,s.oy*1.8,s.x,s.y*1.8,p.oldX,p.oldY*1.8,p.x,p.y*1.8,r);
+    return hit(s.ox,s.oy*2.0,s.x,s.y*2.0,p.oldX,p.oldY*2.0,p.x,p.y*2.0,r);
   }
   function rocketHit(p){
     // Cover the rocket's body and nose with overlapping collision circles.
@@ -142,21 +143,19 @@ function simulation(W,H,seed=12345){
     return false;
   }
   function shell(){
-    const duration=range(.55,.95);
-    // Fireworks celebrate in the upper sky, never aim at the aeroplanes.
-    // Launch from outside the flight lanes and curve inward at altitude.
-    const early=local()<ignition+1.7;
-    const low=!early&&random()<.06;
-    const side=random()<.5;
-    const x=side?-35:W+35;
-    const tx=early?range(W*.77,W*.94):range(W*.12,W*.88);
-    const ty=early?range(H*.12,H*.19):low?range(H*.34,H*.41):range(H*.11,H*.24);
-    shells.push({x,y:ground,ox:x,oy:ground,sx:x,sy:ground,tx,ty,age:0,duration,color:colors[Math.floor(random()*colors.length)]});
+    // Classic screensaver ascent: nearly vertical, decelerating towards the
+    // apex, without selecting aircraft as targets. Most blooms stay high.
+    const duration=range(2.1,3.1);
+    const low=random()<.025;
+    const tx=range(W*.15,W*.85),ty=low?range(H*.34,H*.40):range(H*.13,H*.23);
+    const x=tx+range(-38,38);
+    shells.push({x,y:ground,ox:x,oy:ground,sx:x,sy:ground,tx,ty,age:0,duration,
+      color:colors[Math.floor(random()*colors.length)],trail:[{x,y:ground}],nextTrail:.07});
   }
   function step(dt){
     t+=dt;
     if(local()>=cycleDuration){
-      start+=cycleDuration;volume++;wave=0;ignition=5.8;launched=false;
+      start+=cycleDuration;volume++;wave=0;ignition=rolloutDuration+countdown;launched=false;
       // Re-stage without sweeping the collision volume across the screen.
       rocket.x=rocket.oldX=rollX();rocket.y=rocket.oldY=pad;
     }
@@ -166,7 +165,7 @@ function simulation(W,H,seed=12345){
     rocket.x=rollX()+(age>ignition?Math.sin((age-ignition)*2.3)*Math.min(7,(age-ignition)*1.5):0);
     if(!launched&&age>=ignition){launched=true;stats.launches++;}
     while(wave<schedule.length&&age>=schedule[wave])plane(wave++);
-    if(t>=nextShell){shell();nextShell=t+range(.62,1.02);}
+    if(t>=nextShell){shell();nextShell=t+range(2,3.2);}
     if(age>ignition-.5&&rocket.y>-90&&t>=nextPuff){
       for(let i=0;i<5;i++)puff(rocket.x+range(-9,9),rocket.y+37,range(-27,27),range(25,100),i<2?"#ffbb58":"#92a2c0",range(5,13),range(.55,1.25));
       nextPuff=t+.033;
@@ -174,7 +173,7 @@ function simulation(W,H,seed=12345){
     for(const p of planes){
       p.oldX=p.x;p.oldY=p.y;
       if(p.state==="flying"){
-        p.x+=p.d*p.speed*dt;p.y=p.baseY+(p.id===0?0:Math.sin(t*1.7+p.phase)*6);
+        p.x+=p.d*p.speed*dt;p.y=p.baseY+(p.crossingFlight?0:Math.sin(t*1.7+p.phase)*6);
         if(age>=ignition&&rocket.y>-90&&rocketHit(p))crash(p,"rocket");
       }else if(p.state==="falling"){
         p.vy+=185*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.angle+=p.d*3.6*dt;
@@ -184,16 +183,17 @@ function simulation(W,H,seed=12345){
     }
     for(let i=shells.length-1;i>=0;i--){
       const s=shells[i];s.ox=s.x;s.oy=s.y;s.age+=dt;const u=Math.min(1,s.age/s.duration);
-      s.x=s.sx+(s.tx-s.sx)*u**4;s.y=s.sy+(s.ty-s.sy)*(1-(1-u)**2);
+      s.x=s.sx+(s.tx-s.sx)*u;s.y=s.sy+(s.ty-s.sy)*(1-(1-u)**1.55);
+      if(s.age>=s.nextTrail){s.trail.push({x:s.x,y:s.y});s.nextTrail+=.07;if(s.trail.length>20)s.trail.shift();}
       let contact=false;
-      for(const p of planes)if(p.state==="flying"&&fireworkHit(s,p,13)){crash(p,"fireworks");contact=true;break;}
+      for(const p of planes)if(p.state==="flying"&&fireworkHit(s,p,7)){crash(p,"fireworks");contact=true;break;}
       if(contact||u>=1){burst(s.x,s.y,s.color);shells.splice(i,1);}
     }
     for(const s of sparks){
-      s.ox=s.x;s.oy=s.y;s.vy+=37*dt;s.vx*=Math.exp(-.6*dt);s.vy*=Math.exp(-.25*dt);
+      s.ox=s.x;s.oy=s.y;s.vy+=15*dt;s.vx*=Math.exp(-.37*dt);s.vy*=Math.exp(-.29*dt);
       s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
       if(s.kind==="firework"&&s.life>.12)for(const p of planes){
-        if(p.state==="flying"&&fireworkHit(s,p,12)){crash(p,"fireworks");s.life=0;break;}
+        if(p.state==="flying"&&fireworkHit(s,p,8)){crash(p,"fireworks");s.life=0;break;}
       }
     }
     for(let i=sparks.length-1;i>=0;i--)if(sparks[i].life<=0)sparks.splice(i,1);
@@ -201,10 +201,10 @@ function simulation(W,H,seed=12345){
     for(const s of smoke){s.x+=s.vx*dt;s.y+=s.vy*dt;s.age+=dt;s.r+=12*dt;}
     for(let i=smoke.length-1;i>=0;i--)if(smoke[i].age>=smoke[i].life)smoke.splice(i,1);
     if(smoke.length>700)smoke.splice(0,smoke.length-700);
-    for(const r of rings){r.age+=dt;r.r+=115*dt;}
-    for(let i=rings.length-1;i>=0;i--)if(rings[i].age>.46)rings.splice(i,1);
+    for(const r of rings){r.age+=dt;r.r+=54*dt;}
+    for(let i=rings.length-1;i>=0;i--)if(rings[i].age>1.05)rings.splice(i,1);
     for(const g of graphs)g.age+=dt;
-    for(let i=graphs.length-1;i>=0;i--)if(graphs[i].age>2.5)graphs.splice(i,1);
+    for(let i=graphs.length-1;i>=0;i--)if(graphs[i].age>3.4)graphs.splice(i,1);
     for(const c of captions){c.age+=dt;c.y-=16*dt;}
     for(let i=captions.length-1;i>=0;i--)if(captions[i].age>captions[i].life)captions.splice(i,1);
     for(const p of parachutes){
@@ -221,11 +221,11 @@ function simulation(W,H,seed=12345){
       if(done||p.state==="landed"&&t-p.crashedAt>6||p.state==="falling"&&(p.x<-100||p.x>W+100))planes.splice(i,1);
     }
   }
-  return {W,H,ground,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()}};
+  return {W,H,ground,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,cycleDuration,countdown,rolloutDuration,get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()}};
 }
 (function install(simulation){
   "use strict";
-  const key="eppa-iii-launch-20261211-v5", title="EPPA III launch to arXiv";
+  const key="eppa-iii-launch-20261211-v6", title="EPPA III launch to arXiv";
   const style=document.createElement("style");
   style.textContent=`
   #eppaLaunchDialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#08152f;color:#fff;font-family:system-ui,sans-serif;box-sizing:border-box;z-index:2147483647}
@@ -235,9 +235,13 @@ function simulation(W,H,seed=12345){
   #eppaLaunchDialog .launch-kicker{font-size:clamp(10px,1.6vw,15px);letter-spacing:.24em;font-weight:750;color:#bceaff;text-transform:uppercase;margin:0 0 5px}
   #eppaLaunchDialog .launch-hud h2{font-size:clamp(24px,5.2vw,64px);line-height:1.05;margin:0;color:#fff8e5;font-weight:850;letter-spacing:-.035em}
   #eppaLaunchDialog .launch-status{font-size:clamp(13px,2vw,20px);font-weight:650;color:#ffe29b;margin:8px 0}
-  #eppaLaunchDialog .launch-score{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));color:#e5efff;background:#10223bd9;border:1px solid #536c93;border-radius:10px;padding:8px 10px;font-size:clamp(10px,1.5vw,13px);line-height:1.35;pointer-events:none;max-width:46%;box-sizing:border-box}
-  #eppaLaunchDialog .launch-score b{color:#ffe19a}
-  #eppaLaunchDialog .launch-controls{max-width:48%;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  #eppaLaunchDialog .launch-score{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;color:#e5efff;background:#10223be8;border:1px solid #536c93;border-radius:12px;padding:6px 10px 6px 5px;font-size:clamp(10px,1.5vw,13px);line-height:1.35;pointer-events:none;width:max-content;max-width:min(490px,58%);box-sizing:border-box}
+  #eppaLaunchDialog .launch-score b{color:#ffe19a;display:block}
+  #eppaLaunchDialog .launch-score svg{display:block;width:clamp(46px,7vw,82px);height:auto;flex:none;overflow:visible;filter:drop-shadow(0 2px 5px #071227)}
+  #eppaLaunchDialog .launch-score .score-copy{min-width:0;overflow-wrap:anywhere}
+  #eppaLaunchDialog .launch-status[data-countdown="true"]{font-variant-numeric:tabular-nums;font-size:clamp(18px,3.2vw,29px);letter-spacing:.035em}
+  @media(max-width:520px){#eppaLaunchDialog .launch-score{gap:5px;padding:4px 6px 4px 3px}#eppaLaunchDialog .launch-controls button{font-size:11px;padding:8px 9px;line-height:1.3}}
+  #eppaLaunchDialog .launch-controls{max-width:34%;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
   #eppaLaunchDialog button{background:#14294e;color:white;border:1px solid #b2ccee;border-radius:999px;padding:11px 16px;font:600 14px system-ui;cursor:pointer;box-shadow:0 2px 8px #08152f}
   #eppaLaunchDialog button:focus-visible,#eppaLaunchReplay:focus-visible{outline:3px solid #facc6a;outline-offset:3px}
   #eppaLaunchDialog .launch-end{display:none;position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);width:min(82%,520px);padding:24px 16px;border:1px solid #e3cb85;border-radius:14px;background:rgba(10,23,48,.92);box-shadow:0 0 36px #fbd06c38;text-align:center}
@@ -255,9 +259,9 @@ function simulation(W,H,seed=12345){
   function launch(){
     if(active)return;
     const dialog=document.createElement("dialog");dialog.id="eppaLaunchDialog";dialog.setAttribute("aria-label",title);
-    dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p></div><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><b>Řehořek · mission control</b><br><span class="launch-tally">All proofs on board.</span></div><div class="launch-controls"><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
+    dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p></div><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><svg viewBox="0 0 90 105" aria-hidden="true"><ellipse cx="43" cy="99" rx="29" ry="4" fill="#09152a"/><path d="M31 78L27 95H15M54 78L60 95H72" fill="none" stroke="#a9bad1" stroke-width="7" stroke-linecap="round"/><path d="M23 58L9 72" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><g class="launch-wave-arm"><path d="M64 58L80 44" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><circle cx="81" cy="43" r="6" fill="#e7c56c"/></g><rect x="23" y="48" width="40" height="33" rx="6" fill="#e7e8ea" stroke="#819dbd" stroke-width="2"/><rect x="16" y="13" width="54" height="37" rx="7" fill="#9eb3d1" stroke="#6c87a9" stroke-width="2"/><rect x="21" y="18" width="44" height="26" rx="5" fill="#243956"/><circle cx="33" cy="29" r="4" fill="#8af1e6"/><circle cx="53" cy="29" r="4" fill="#8af1e6"/><path d="M35 37Q43 43 51 37" stroke="#8af1e6" stroke-width="1.8" fill="none"/><path d="M43 13V5" stroke="#d1d9eb" stroke-width="3"/><circle cx="43" cy="5" r="4" fill="#ffe19a"/><text x="43" y="71" font-family="system-ui" font-size="24" font-weight="850" text-anchor="middle" fill="#203d61">Ř</text></svg><div class="score-copy"><b>Řehořek · mission control</b><span class="launch-tally">All proofs on board.</span></div></div><div class="launch-controls"><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
     document.body.append(dialog);
-    const canvas=dialog.querySelector("canvas"),ctx=canvas.getContext("2d"),status=dialog.querySelector(".launch-status"),heading=dialog.querySelector(".launch-hud h2"),kicker=dialog.querySelector(".launch-kicker"),end=dialog.querySelector(".launch-end"),skip=dialog.querySelector(".launch-skip"),tally=dialog.querySelector(".launch-tally");
+    const canvas=dialog.querySelector("canvas"),ctx=canvas.getContext("2d"),status=dialog.querySelector(".launch-status"),heading=dialog.querySelector(".launch-hud h2"),kicker=dialog.querySelector(".launch-kicker"),end=dialog.querySelector(".launch-end"),skip=dialog.querySelector(".launch-skip"),tally=dialog.querySelector(".launch-tally"),waveArm=dialog.querySelector(".launch-wave-arm");
     if(!ctx||typeof dialog.showModal!=="function"){dialog.remove();return;}
     let world=null,scale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,acc=0,closed=false;
     function resize(){
@@ -301,14 +305,14 @@ function simulation(W,H,seed=12345){
     // arms and the trolley move with the same rollout clock as the rocket.
     function crew(){
       if(world.volume===3)return;
-      const a=world.age,rolling=a<3.2;
+      const a=world.age,rolling=a<world.rolloutDuration;
       if(a>=world.ignition+1.4)return;
-      const retreat=Math.max(0,a-3.2)*29;
+      const retreat=Math.max(0,a-(world.ignition-2.2))*38;
       const names=["Sofia","Honza","DBW","Peter","Řehoř"],shirts=["#ac68bf","#4da4c6","#cf8750","#5caa8e","#e7c65e"];
       const spacing=Math.min(28,(world.W*.5-38)/4);
       for(let i=0;i<names.length;i++){
         const x=(rolling?world.rocket.x:world.W*.5)+30+i*spacing+retreat;
-        const y=world.ground-5, stride=Math.sin(world.t*11+i*1.4)*(rolling||a>3.2?5:0);
+        const y=world.ground-5, stride=Math.sin(world.t*11+i*1.4)*(rolling||retreat>0?5:0);
         ctx.save();ctx.translate(x,y);ctx.scale(.88,.88);
         line(-4,-18,-6+stride,-1,"#cfdaec",4);line(5,-18,7-stride,-1,"#aabbd3",4);
         ctx.fillStyle=shirts[i];ctx.fillRect(-9,-38,18,20);
@@ -351,13 +355,24 @@ function simulation(W,H,seed=12345){
       ctx.fillStyle="#45516b";ctx.fillRect(px-47,ground-9,94,9);ctx.fillRect(px-27,ground-14,54,5);
       for(let i=0;i<5;i++){line(px-46+i*18,ground-8,px-40+i*18,ground-1,"#e8bf73",3);}
       for(const s of smoke){ctx.globalAlpha=.42*(1-s.age/s.life);circle(s.x,s.y,s.r,s.color);}ctx.globalAlpha=1;
-      for(const r of rings){ctx.globalAlpha=.23*(1-r.age/.46);ctx.strokeStyle=r.color;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);ctx.stroke();}ctx.globalAlpha=1;
-      for(const s of shells){line(s.ox,s.oy,s.x,s.y,"#ffd5a0",2.5);circle(s.x,s.y,3,s.color);}
-      for(const s of sparks){ctx.globalAlpha=Math.min(1,Math.max(0,s.life/.45));line(s.ox,s.oy,s.x,s.y,s.color,s.size);circle(s.x,s.y,s.size*.65,s.color);}ctx.globalAlpha=1;
+      for(const r of rings){ctx.globalAlpha=.13*(1-r.age/1.05);ctx.strokeStyle=r.color;ctx.lineWidth=.8;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);ctx.stroke();}ctx.globalAlpha=1;
+      for(const s of shells){
+        for(let j=1;j<s.trail.length;j++){ctx.globalAlpha=.70*j/s.trail.length;line(s.trail[j-1].x,s.trail[j-1].y,s.trail[j].x,s.trail[j].y,s.color,.9+1.5*j/s.trail.length);}
+        ctx.globalAlpha=.85;line(s.ox,s.oy,s.x,s.y,"#ffefbe",1.7);
+        ctx.globalAlpha=.16;circle(s.x,s.y,7,s.color);
+        ctx.globalAlpha=1;circle(s.x,s.y,2,"#fff1d5");
+      }
+      for(const s of sparks){
+        const f=Math.max(0,Math.min(1,s.life/s.max)),twinkle=.8+.2*Math.sin(t*8+s.size*5);
+        ctx.globalAlpha=.19*f;line(s.x-s.vx*.21,s.y-s.vy*.21,s.x-s.vx*.08,s.y-s.vy*.08,s.color,.8);
+        ctx.globalAlpha=.57*Math.sqrt(f);line(s.x-s.vx*.08,s.y-s.vy*.08,s.x,s.y,s.color,Math.max(.8,s.size*.48));
+        ctx.globalAlpha=.12*f;circle(s.x,s.y,s.size*1.8,s.color);
+        ctx.globalAlpha=Math.sqrt(f)*twinkle;circle(s.x,s.y,Math.max(.65,s.size*.62),s.color);
+      }ctx.globalAlpha=1;
       for(const g of graphs){
         const live=g.points.filter(p=>p.life>0);
         if(live.length){
-          ctx.globalAlpha=Math.min(1,g.age/.22)*Math.max(0,Math.min(1,(2.5-g.age)/.9))*.9;
+          ctx.globalAlpha=Math.min(1,g.age/.45)*Math.max(0,Math.min(1,(3.4-g.age)/1.3))*.86;
           for(const [a,b] of g.edges){const p=g.points[a],q=g.points[b];if(p.life>0&&q.life>0)line(p.x,p.y,q.x,q.y,g.color,1.5);}
           const x=live.reduce((a,p)=>a+p.x,0)/live.length,y=live.reduce((a,p)=>a+p.y,0)/live.length;
           text(g.type,x,y,16,"#fff4d0",800);ctx.globalAlpha=1;
@@ -389,21 +404,11 @@ function simulation(W,H,seed=12345){
         ctx.save();ctx.translate(0,7);ctx.rotate(-Math.PI/2);text(world.label,0,0,Math.min(10,44/(world.label.length*.58)),"#263c59",850);ctx.restore();
         ctx.restore();
       }
-      if(world.volume>3&&world.age<3.2)text("ROLLING OUT "+world.label,px,ground+25,16,"#ffe09b",800);
+      if(world.volume>3&&world.age<world.rolloutDuration)text("ROLLING OUT "+world.label,px,ground+25,16,"#ffe09b",800);
       else if(world.age<world.ignition)text("T − "+Math.max(1,Math.ceil(world.ignition-world.age)),px,ground+25,20,"#ffe09b",800);
-      else text(world.age<world.ignition+5?"LIFTOFF!":"NEXT ROCKET IN "+Math.max(1,Math.ceil(19-world.age))+" s",px,ground+25,16,"#ffe09b",750);
-      // Mission control mascot, drawn entirely with canvas primitives.
-      const rx=Math.max(30,Math.min(76,W*.12)),ry=ground-18;
-      ctx.fillStyle="#9eb3d1";ctx.fillRect(rx-14,ry-30,28,22);
-      ctx.fillStyle="#243956";ctx.fillRect(rx-11,ry-27,22,14);
-      circle(rx-5,ry-20,2.3,"#8af1e6");circle(rx+5,ry-20,2.3,"#8af1e6");
-      line(rx,ry-30,rx,ry-38,"#d1d9eb",2);circle(rx,ry-39,3,"#ffe19a");
-      ctx.fillStyle="#e7e8ea";ctx.fillRect(rx-10,ry-8,20,16);text("Ř",rx,ry,13,"#203d61",850);
-      line(rx-8,ry+8,rx-12,ry+17,"#a9bad1",4);line(rx+8,ry+8,rx+12,ry+17,"#a9bad1",4);
-      const arm=8*Math.sin(t*6);
-      line(rx+10,ry-4,rx+22,ry-10+arm,"#d3deef",4);
-      text("c",rx+24,ry-15+arm,12,"#ffe19a",850);
-      text("Řehořek",rx,ground-61,10,"#f2e7c9",750);
+      else text(world.age<world.ignition+5?"LIFTOFF!":"NEXT ROCKET IN "+Math.max(1,Math.ceil(world.cycleDuration-world.age))+" s",px,ground+25,16,"#ffe09b",750);
+      // A separate SVG beside the score keeps the mascot visible on all screens.
+      waveArm.setAttribute("transform","rotate("+ (18*Math.sin(t*5)) +" 64 58)");
       drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate});
     }
     const previous=document.activeElement;
@@ -420,7 +425,7 @@ function simulation(W,H,seed=12345){
       const t=world.t;
       const messages=["LIFTOFF! Clear the airspace!","All partial automorphisms cleared for takeoff.","Reviewer 2 has entered the airspace.","Lean verified the proofs, not the flight plan.","Honza typed c. Again.","The catalogue survived. Priorities!"];
       const age=world.age,ignition=world.ignition;
-      const message=world.volume>3&&age<3.2?["Sofia: push! Honza: c. DBW: no more edits. Peter: splendid!","Řehoř: honorary co-author reporting for rocket duty!"][Math.floor(age/1.7)]
+      const message=world.volume>3&&age<world.rolloutDuration?["Sofia: push! Honza: c. DBW: no more edits. Peter: splendid!","Řehoř: honorary co-author reporting for rocket duty!"][Math.min(1,Math.floor(2*age/world.rolloutDuration))]
         :age<ignition?"Countdown: "+Math.max(1,Math.ceil(ignition-age))
         :age<ignition+9?messages[Math.min(messages.length-1,Math.floor((age-ignition)/1.8))]
         :world.label+" is on its way! Preparing "+ "EPPA "+roman(world.volume+1)+"…";
@@ -431,6 +436,8 @@ function simulation(W,H,seed=12345){
       const report="Launches: "+s.launches+" · Safe flights: "+s.departed+" · Mishaps: "+(s.rocket+s.fireworks)+" · Graph bursts: "+s.graphs+" · Proofs rescued: "+s.rescued;
       if(tally.textContent!==report)tally.textContent=report;
       if(status.textContent!==message)status.textContent=message;
+      const count=age<ignition&&(world.volume===3||age>=world.rolloutDuration);
+      if(status.dataset.countdown!==String(count))status.dataset.countdown=String(count);
       raf=requestAnimationFrame(frame);
     }
     dialog.addEventListener("cancel",e=>{e.preventDefault();stop();});
