@@ -38,7 +38,7 @@ for(let h=1;h<=39;h++){
    if(Date.now()>end){complete=false;break;}
    const k=5*id,max=reader.index[k];
    assert(reader.index[k+1]===1&&(reader.index[k+2]&1)&&max>=1&&max<=h);
-   if(active.every(r=>results.get(r.graph6)?.status==='yes')){examined=spec.records;break;}
+   if(active.every(r=>results.get(r.graph6)?.status==='yes')){break;}
    examined++;
    if(!active.some(r=>r.n<=max&&results.get(r.graph6)?.status!=='yes'))continue;
    const record=await reader.detail(id);
