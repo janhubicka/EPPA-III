@@ -48,7 +48,7 @@ def patch(name,old,new):
 patch("index.html","app.mjs?v=orbital-whole-1","app.mjs?v=auxiliary-1")
 patch("app.mjs","compact-browse.mjs?v=orbital-whole-1","compact-browse.mjs?v=auxiliary-1")
 patch("app.mjs","worker.mjs?v=orbital-whole-1","worker.mjs?v=auxiliary-1")
-patch("worker.mjs","from './compact-browse.mjs'","from './compact-browse.mjs?v=auxiliary-1'")
+patch("worker.mjs","from './compact-browse.mjs?v=orbital-whole-1'","from './compact-browse.mjs?v=auxiliary-1'")
 patch("coverage.html","coverage.mjs?v=paired-archive-2","coverage.mjs?v=auxiliary-1")
 patch("coverage.html","Theorem classification and minimal-obstacle annotations are not published. Unavailable annotations are not negative results.","See the full auxiliary coverage matrix for the separately published reverse indices, theorem annotations and obstacle analysis. Unavailable annotations are not negative results.")
 meta=read(site/"site-meta.json");meta["auxiliary_audit_run"]=48738296842;meta["auxiliary_source_pages"]="30538e718f97fd2fddcd671e9d446edb552344ca";write(site/"site-meta.json",meta)
