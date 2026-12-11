@@ -238,8 +238,8 @@
       }
     ]
   },
-  "complete_graphs": 12669352,
-  "complete_pairs": 6334676,
+  "complete_graphs": 13104166,
+  "complete_pairs": 6552083,
   "complete": false,
   "strata": [
     {
@@ -1833,10 +1833,10 @@
       "degree": 19,
       "complement_degree": 20,
       "source_pairs": 1351999,
-      "complete_pairs": 1134590,
+      "complete_pairs": 1351997,
       "complete": false,
       "statuses": {
-        "complete": 2269180,
+        "complete": 2703994,
         "timeout": 4
       },
       "indexed": true,
@@ -2118,19 +2118,73 @@
         272,
         273,
         274,
-        276
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283,
+        284,
+        285,
+        286,
+        287,
+        288,
+        289,
+        290,
+        291,
+        292,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        299,
+        300,
+        301,
+        302,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309,
+        310,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316,
+        317,
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
+        325,
+        326,
+        327,
+        328,
+        329,
+        330
       ]
     }
   ],
   "pass_number_note": "pass is the completed census request number",
-  "pass": 20,
+  "pass": 21,
   "shard_pairs": 4096,
   "large_shard_pairs": 4096,
-  "base_commit": "b921c6cbe6340363bb4e190fc1ad057797caf1d5",
+  "base_commit": "d501103275dd56ad52dd2c5308b13e97752da26d",
   "parallel_workers": [
     {
       "schema": "eppa-order40-sharded-v1",
-      "base": "b921c6cbe6340363bb4e190fc1ad057797caf1d5",
+      "base": "d501103275dd56ad52dd2c5308b13e97752da26d",
       "index_commit": "cb47313f842cf9d3007cf18210415df19c2ecc6b",
       "part": 0,
       "request": {
@@ -2139,10 +2193,10 @@
         "runners": 2,
         "seconds": 2400,
         "host_timeout": 90,
-        "checkpoint": "b921c6cbe6340363bb4e190fc1ad057797caf1d5",
+        "checkpoint": "d501103275dd56ad52dd2c5308b13e97752da26d",
         "index_checkpoint": "cb47313f842cf9d3007cf18210415df19c2ecc6b",
-        "minimum_checkpoint_graphs": 12152852,
-        "pass": 20,
+        "minimum_checkpoint_graphs": 12669352,
+        "pass": 21,
         "parts": [
           [
             [
@@ -2151,265 +2205,225 @@
             ],
             [
               19,
-              211
+              277
             ],
             [
               19,
-              215
+              279
             ],
             [
               19,
-              219
+              281
             ],
             [
               19,
-              221
+              283
             ],
             [
               19,
-              223
+              285
             ],
             [
               19,
-              225
+              287
             ],
             [
               19,
-              227
+              289
             ],
             [
               19,
-              229
+              291
             ],
             [
               19,
-              231
+              293
             ],
             [
               19,
-              233
+              295
             ],
             [
               19,
-              235
+              297
             ],
             [
               19,
-              237
+              299
             ],
             [
               19,
-              239
+              301
             ],
             [
               19,
-              241
+              303
             ],
             [
               19,
-              243
+              305
             ],
             [
               19,
-              245
+              307
             ],
             [
               19,
-              247
+              309
             ],
             [
               19,
-              249
+              311
             ],
             [
               19,
-              251
+              313
             ],
             [
               19,
-              253
+              315
             ],
             [
               19,
-              255
+              317
             ],
             [
               19,
-              257
+              319
             ],
             [
               19,
-              259
+              321
             ],
             [
               19,
-              261
+              323
             ],
             [
               19,
-              263
+              325
             ],
             [
               19,
-              265
+              327
             ],
             [
               19,
-              267
-            ],
-            [
-              19,
-              269
-            ],
-            [
-              19,
-              271
-            ],
-            [
-              19,
-              273
-            ],
+              329
+            ]
+          ],
+          [
             [
               19,
               275
             ],
             [
               19,
-              277
-            ]
-          ],
-          [
-            [
-              19,
-              209
+              278
             ],
             [
               19,
-              213
+              280
             ],
             [
               19,
-              217
+              282
             ],
             [
               19,
-              218
+              284
             ],
             [
               19,
-              220
+              286
             ],
             [
               19,
-              222
+              288
             ],
             [
               19,
-              224
+              290
             ],
             [
               19,
-              226
+              292
             ],
             [
               19,
-              228
+              294
             ],
             [
               19,
-              230
+              296
             ],
             [
               19,
-              232
+              298
             ],
             [
               19,
-              234
+              300
             ],
             [
               19,
-              236
+              302
             ],
             [
               19,
-              238
+              304
             ],
             [
               19,
-              240
+              306
             ],
             [
               19,
-              242
+              308
             ],
             [
               19,
-              244
+              310
             ],
             [
               19,
-              246
+              312
             ],
             [
               19,
-              248
+              314
             ],
             [
               19,
-              250
+              316
             ],
             [
               19,
-              252
+              318
             ],
             [
               19,
-              254
+              320
             ],
             [
               19,
-              256
+              322
             ],
             [
               19,
-              258
+              324
             ],
             [
               19,
-              260
+              326
             ],
             [
               19,
-              262
+              328
             ],
             [
               19,
-              264
-            ],
-            [
-              19,
-              266
-            ],
-            [
-              19,
-              268
-            ],
-            [
-              19,
-              270
-            ],
-            [
-              19,
-              272
-            ],
-            [
-              19,
-              274
-            ],
-            [
-              19,
-              276
+              330
             ]
           ]
         ]
@@ -2432,7 +2446,7 @@
         },
         {
           "degree": 19,
-          "id": 211,
+          "id": 277,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2443,7 +2457,7 @@
         },
         {
           "degree": 19,
-          "id": 215,
+          "id": 279,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2454,7 +2468,7 @@
         },
         {
           "degree": 19,
-          "id": 219,
+          "id": 281,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2465,7 +2479,7 @@
         },
         {
           "degree": 19,
-          "id": 221,
+          "id": 283,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2476,7 +2490,7 @@
         },
         {
           "degree": 19,
-          "id": 223,
+          "id": 285,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2487,7 +2501,7 @@
         },
         {
           "degree": 19,
-          "id": 225,
+          "id": 287,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2498,7 +2512,7 @@
         },
         {
           "degree": 19,
-          "id": 227,
+          "id": 289,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2509,7 +2523,7 @@
         },
         {
           "degree": 19,
-          "id": 229,
+          "id": 291,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2520,7 +2534,7 @@
         },
         {
           "degree": 19,
-          "id": 231,
+          "id": 293,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2531,7 +2545,7 @@
         },
         {
           "degree": 19,
-          "id": 233,
+          "id": 295,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2542,7 +2556,7 @@
         },
         {
           "degree": 19,
-          "id": 235,
+          "id": 297,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2553,7 +2567,7 @@
         },
         {
           "degree": 19,
-          "id": 237,
+          "id": 299,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2564,7 +2578,7 @@
         },
         {
           "degree": 19,
-          "id": 239,
+          "id": 301,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2575,7 +2589,7 @@
         },
         {
           "degree": 19,
-          "id": 241,
+          "id": 303,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2586,7 +2600,7 @@
         },
         {
           "degree": 19,
-          "id": 243,
+          "id": 305,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2597,7 +2611,7 @@
         },
         {
           "degree": 19,
-          "id": 245,
+          "id": 307,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2608,7 +2622,7 @@
         },
         {
           "degree": 19,
-          "id": 247,
+          "id": 309,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2619,7 +2633,7 @@
         },
         {
           "degree": 19,
-          "id": 249,
+          "id": 311,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2630,7 +2644,7 @@
         },
         {
           "degree": 19,
-          "id": 251,
+          "id": 313,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2641,7 +2655,7 @@
         },
         {
           "degree": 19,
-          "id": 253,
+          "id": 315,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2652,7 +2666,7 @@
         },
         {
           "degree": 19,
-          "id": 255,
+          "id": 317,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2663,7 +2677,7 @@
         },
         {
           "degree": 19,
-          "id": 257,
+          "id": 319,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2674,7 +2688,7 @@
         },
         {
           "degree": 19,
-          "id": 259,
+          "id": 321,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2685,7 +2699,7 @@
         },
         {
           "degree": 19,
-          "id": 261,
+          "id": 323,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2696,7 +2710,7 @@
         },
         {
           "degree": 19,
-          "id": 263,
+          "id": 325,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2707,7 +2721,7 @@
         },
         {
           "degree": 19,
-          "id": 265,
+          "id": 327,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2718,7 +2732,7 @@
         },
         {
           "degree": 19,
-          "id": 267,
+          "id": 329,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -2726,40 +2740,261 @@
             "complete": 8192
           },
           "complete": true
-        },
-        {
-          "degree": 19,
-          "id": 269,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "degree": 19,
-          "id": 271,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "degree": 19,
-          "id": 273,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
+        }
+      ],
+      "solver_sha256": "0b985c3a4e05ab9070613fdf658f450bc54944466bd1f48fa0d7e0dab4473a67",
+      "elapsed_seconds": 1481.494
+    },
+    {
+      "schema": "eppa-order40-sharded-v1",
+      "base": "d501103275dd56ad52dd2c5308b13e97752da26d",
+      "index_commit": "cb47313f842cf9d3007cf18210415df19c2ecc6b",
+      "part": 1,
+      "request": {
+        "order": 40,
+        "mode": "indexed-multidegree",
+        "runners": 2,
+        "seconds": 2400,
+        "host_timeout": 90,
+        "checkpoint": "d501103275dd56ad52dd2c5308b13e97752da26d",
+        "index_checkpoint": "cb47313f842cf9d3007cf18210415df19c2ecc6b",
+        "minimum_checkpoint_graphs": 12669352,
+        "pass": 21,
+        "parts": [
+          [
+            [
+              19,
+              194
+            ],
+            [
+              19,
+              277
+            ],
+            [
+              19,
+              279
+            ],
+            [
+              19,
+              281
+            ],
+            [
+              19,
+              283
+            ],
+            [
+              19,
+              285
+            ],
+            [
+              19,
+              287
+            ],
+            [
+              19,
+              289
+            ],
+            [
+              19,
+              291
+            ],
+            [
+              19,
+              293
+            ],
+            [
+              19,
+              295
+            ],
+            [
+              19,
+              297
+            ],
+            [
+              19,
+              299
+            ],
+            [
+              19,
+              301
+            ],
+            [
+              19,
+              303
+            ],
+            [
+              19,
+              305
+            ],
+            [
+              19,
+              307
+            ],
+            [
+              19,
+              309
+            ],
+            [
+              19,
+              311
+            ],
+            [
+              19,
+              313
+            ],
+            [
+              19,
+              315
+            ],
+            [
+              19,
+              317
+            ],
+            [
+              19,
+              319
+            ],
+            [
+              19,
+              321
+            ],
+            [
+              19,
+              323
+            ],
+            [
+              19,
+              325
+            ],
+            [
+              19,
+              327
+            ],
+            [
+              19,
+              329
+            ]
+          ],
+          [
+            [
+              19,
+              275
+            ],
+            [
+              19,
+              278
+            ],
+            [
+              19,
+              280
+            ],
+            [
+              19,
+              282
+            ],
+            [
+              19,
+              284
+            ],
+            [
+              19,
+              286
+            ],
+            [
+              19,
+              288
+            ],
+            [
+              19,
+              290
+            ],
+            [
+              19,
+              292
+            ],
+            [
+              19,
+              294
+            ],
+            [
+              19,
+              296
+            ],
+            [
+              19,
+              298
+            ],
+            [
+              19,
+              300
+            ],
+            [
+              19,
+              302
+            ],
+            [
+              19,
+              304
+            ],
+            [
+              19,
+              306
+            ],
+            [
+              19,
+              308
+            ],
+            [
+              19,
+              310
+            ],
+            [
+              19,
+              312
+            ],
+            [
+              19,
+              314
+            ],
+            [
+              19,
+              316
+            ],
+            [
+              19,
+              318
+            ],
+            [
+              19,
+              320
+            ],
+            [
+              19,
+              322
+            ],
+            [
+              19,
+              324
+            ],
+            [
+              19,
+              326
+            ],
+            [
+              19,
+              328
+            ],
+            [
+              19,
+              330
+            ]
+          ]
+        ]
+      },
+      "index_manifests": {
+        "19": "9ac39d8de6877df060e5535192cfda4c58cc44afa177b49f972bd7d7e730f137"
+      },
+      "updated": [
         {
           "degree": 19,
           "id": 275,
@@ -2771,304 +3006,10 @@
             "timeout": 2
           },
           "complete": false
-        }
-      ],
-      "solver_sha256": "1d8f0441ba14e9e697071f5eaa1bca3e72d7728d500207b4c8809dd8b0973ffc",
-      "elapsed_seconds": 2402.525
-    },
-    {
-      "schema": "eppa-order40-sharded-v1",
-      "base": "b921c6cbe6340363bb4e190fc1ad057797caf1d5",
-      "index_commit": "cb47313f842cf9d3007cf18210415df19c2ecc6b",
-      "part": 1,
-      "request": {
-        "order": 40,
-        "mode": "indexed-multidegree",
-        "runners": 2,
-        "seconds": 2400,
-        "host_timeout": 90,
-        "checkpoint": "b921c6cbe6340363bb4e190fc1ad057797caf1d5",
-        "index_checkpoint": "cb47313f842cf9d3007cf18210415df19c2ecc6b",
-        "minimum_checkpoint_graphs": 12152852,
-        "pass": 20,
-        "parts": [
-          [
-            [
-              19,
-              194
-            ],
-            [
-              19,
-              211
-            ],
-            [
-              19,
-              215
-            ],
-            [
-              19,
-              219
-            ],
-            [
-              19,
-              221
-            ],
-            [
-              19,
-              223
-            ],
-            [
-              19,
-              225
-            ],
-            [
-              19,
-              227
-            ],
-            [
-              19,
-              229
-            ],
-            [
-              19,
-              231
-            ],
-            [
-              19,
-              233
-            ],
-            [
-              19,
-              235
-            ],
-            [
-              19,
-              237
-            ],
-            [
-              19,
-              239
-            ],
-            [
-              19,
-              241
-            ],
-            [
-              19,
-              243
-            ],
-            [
-              19,
-              245
-            ],
-            [
-              19,
-              247
-            ],
-            [
-              19,
-              249
-            ],
-            [
-              19,
-              251
-            ],
-            [
-              19,
-              253
-            ],
-            [
-              19,
-              255
-            ],
-            [
-              19,
-              257
-            ],
-            [
-              19,
-              259
-            ],
-            [
-              19,
-              261
-            ],
-            [
-              19,
-              263
-            ],
-            [
-              19,
-              265
-            ],
-            [
-              19,
-              267
-            ],
-            [
-              19,
-              269
-            ],
-            [
-              19,
-              271
-            ],
-            [
-              19,
-              273
-            ],
-            [
-              19,
-              275
-            ],
-            [
-              19,
-              277
-            ]
-          ],
-          [
-            [
-              19,
-              209
-            ],
-            [
-              19,
-              213
-            ],
-            [
-              19,
-              217
-            ],
-            [
-              19,
-              218
-            ],
-            [
-              19,
-              220
-            ],
-            [
-              19,
-              222
-            ],
-            [
-              19,
-              224
-            ],
-            [
-              19,
-              226
-            ],
-            [
-              19,
-              228
-            ],
-            [
-              19,
-              230
-            ],
-            [
-              19,
-              232
-            ],
-            [
-              19,
-              234
-            ],
-            [
-              19,
-              236
-            ],
-            [
-              19,
-              238
-            ],
-            [
-              19,
-              240
-            ],
-            [
-              19,
-              242
-            ],
-            [
-              19,
-              244
-            ],
-            [
-              19,
-              246
-            ],
-            [
-              19,
-              248
-            ],
-            [
-              19,
-              250
-            ],
-            [
-              19,
-              252
-            ],
-            [
-              19,
-              254
-            ],
-            [
-              19,
-              256
-            ],
-            [
-              19,
-              258
-            ],
-            [
-              19,
-              260
-            ],
-            [
-              19,
-              262
-            ],
-            [
-              19,
-              264
-            ],
-            [
-              19,
-              266
-            ],
-            [
-              19,
-              268
-            ],
-            [
-              19,
-              270
-            ],
-            [
-              19,
-              272
-            ],
-            [
-              19,
-              274
-            ],
-            [
-              19,
-              276
-            ]
-          ]
-        ]
-      },
-      "index_manifests": {
-        "19": "9ac39d8de6877df060e5535192cfda4c58cc44afa177b49f972bd7d7e730f137"
-      },
-      "updated": [
+        },
         {
           "degree": 19,
-          "id": 209,
+          "id": 278,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3079,7 +3020,7 @@
         },
         {
           "degree": 19,
-          "id": 213,
+          "id": 280,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3090,7 +3031,7 @@
         },
         {
           "degree": 19,
-          "id": 217,
+          "id": 282,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3101,7 +3042,7 @@
         },
         {
           "degree": 19,
-          "id": 218,
+          "id": 284,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3112,7 +3053,7 @@
         },
         {
           "degree": 19,
-          "id": 220,
+          "id": 286,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3123,7 +3064,7 @@
         },
         {
           "degree": 19,
-          "id": 222,
+          "id": 288,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3134,7 +3075,7 @@
         },
         {
           "degree": 19,
-          "id": 224,
+          "id": 290,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3145,7 +3086,7 @@
         },
         {
           "degree": 19,
-          "id": 226,
+          "id": 292,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3156,7 +3097,7 @@
         },
         {
           "degree": 19,
-          "id": 228,
+          "id": 294,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3167,7 +3108,7 @@
         },
         {
           "degree": 19,
-          "id": 230,
+          "id": 296,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3178,7 +3119,7 @@
         },
         {
           "degree": 19,
-          "id": 232,
+          "id": 298,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3189,7 +3130,7 @@
         },
         {
           "degree": 19,
-          "id": 234,
+          "id": 300,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3200,7 +3141,7 @@
         },
         {
           "degree": 19,
-          "id": 236,
+          "id": 302,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3211,7 +3152,7 @@
         },
         {
           "degree": 19,
-          "id": 238,
+          "id": 304,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3222,7 +3163,7 @@
         },
         {
           "degree": 19,
-          "id": 240,
+          "id": 306,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3233,7 +3174,7 @@
         },
         {
           "degree": 19,
-          "id": 242,
+          "id": 308,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3244,7 +3185,7 @@
         },
         {
           "degree": 19,
-          "id": 244,
+          "id": 310,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3255,7 +3196,7 @@
         },
         {
           "degree": 19,
-          "id": 246,
+          "id": 312,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3266,7 +3207,7 @@
         },
         {
           "degree": 19,
-          "id": 248,
+          "id": 314,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3277,7 +3218,7 @@
         },
         {
           "degree": 19,
-          "id": 250,
+          "id": 316,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3288,7 +3229,7 @@
         },
         {
           "degree": 19,
-          "id": 252,
+          "id": 318,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3299,7 +3240,7 @@
         },
         {
           "degree": 19,
-          "id": 254,
+          "id": 320,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3310,7 +3251,7 @@
         },
         {
           "degree": 19,
-          "id": 256,
+          "id": 322,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3321,7 +3262,7 @@
         },
         {
           "degree": 19,
-          "id": 258,
+          "id": 324,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3332,7 +3273,7 @@
         },
         {
           "degree": 19,
-          "id": 260,
+          "id": 326,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3343,7 +3284,7 @@
         },
         {
           "degree": 19,
-          "id": 262,
+          "id": 328,
           "source_pairs": 4096,
           "complete_pairs": 4096,
           "stored_graphs": 8192,
@@ -3354,84 +3295,18 @@
         },
         {
           "degree": 19,
-          "id": 264,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
+          "id": 330,
+          "source_pairs": 319,
+          "complete_pairs": 319,
+          "stored_graphs": 638,
           "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "degree": 19,
-          "id": 266,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "degree": 19,
-          "id": 268,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "degree": 19,
-          "id": 270,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "degree": 19,
-          "id": 272,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "degree": 19,
-          "id": 274,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
-          },
-          "complete": true
-        },
-        {
-          "degree": 19,
-          "id": 276,
-          "source_pairs": 4096,
-          "complete_pairs": 4096,
-          "stored_graphs": 8192,
-          "statuses": {
-            "complete": 8192
+            "complete": 638
           },
           "complete": true
         }
       ],
       "solver_sha256": "0b985c3a4e05ab9070613fdf658f450bc54944466bd1f48fa0d7e0dab4473a67",
-      "elapsed_seconds": 1624.112
+      "elapsed_seconds": 1453.505
     }
   ]
 }
