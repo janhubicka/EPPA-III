@@ -53,7 +53,8 @@ def verify(site, complete=False):
                         m["source_sha256"] == s["source_sha256"] == legacy[n]["sha256"] and
                         m["source_commit"] == s["source_commit"] == extra[n]["source_commit"] and
                         s["scope"] == extra[n]["scope"] == "ordinary-eppa-complete" and
-                        (re.fullmatch(r"[0-9a-f]{40}", s.get("legacyPages", "")) or\n                         (s.get("exactLookup") == "wasm-v1" and "legacyPages" not in s)), "orbital source/coverage")
+                        (re.fullmatch(r"[0-9a-f]{40}", s.get("legacyPages", "")) or
+                         (s.get("exactLookup") == "wasm-v1" and "legacyPages" not in s)), "orbital source/coverage")
                 require(m["browse"]["file"] == "search.bin.gz" and m["browse"]["bytes"] == 5*count and
                         m["dictionary"]["file"] == "actions.bin.gz" and m["sourceOrdinals"]["file"] == "source-ordinals.bin.gz",
                         "orbital payload names and browse size")
