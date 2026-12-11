@@ -70,7 +70,7 @@ function simulation(W,H,seed=12345){
   const ground=H-55, pad=ground-50;
   const rocket={x:W*.5,y:pad,oldY:pad,oldX:W*.5};
   const planes=[], shells=[], sparks=[], smoke=[], rings=[], stars=[], graphs=[], parachutes=[], captions=[];
-  const stats={rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0,flown:0,departed:0};
+  const stats={rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0,flown:0,departed:0,vertexPops:0,vertexSparks:0};
   let t=0, wave=0, nextShell=.25, nextPuff=0, burstNumber=0, volume=3, start=0, launched=false;
   // Give the authors time to write the next paper.
   const cycleDuration=48,countdown=10,rolloutDuration=4,flightSpacing=3.4;
@@ -103,11 +103,27 @@ function simulation(W,H,seed=12345){
       const type=GRAPH_TYPES[(burstNumber/2-1)%GRAPH_TYPES.length];
       const template=graphTemplate(type);
       const points=template.points.map(([vx,vy])=>{
-        const p={x,y,ox:x,oy:y,vx:vx*.67,vy:vy*.67,life:3.4,max:3.4,color,size:3.1,kind:"firework"};
+        const p={x,y,ox:x,oy:y,vx:vx*.67,vy:vy*.67,life:3.4,max:3.4,color,size:3.1,kind:"firework",popAt:1.92+(template.points.length>=16?.24:0)+range(0,.28),popped:false};
         sparks.push(p);return p;
       });
       graphs.push({points,edges:template.edges,type,color,age:0});stats.graphs++;
       if(graphs.length>18)graphs.splice(0,graphs.length-18);
+    }
+  }
+  // A graph is visible as a coherent drawing before its vertices turn into
+  // little starbursts. Each vertex pops once, with a short stagger.
+  function popVertex(p,n){
+    const count=n<=6?8:n<=12?6:5;
+    const base=range(0,Math.PI*2);
+    stats.vertexPops++;
+    for(let j=0;j<count&&sparks.length<2000;j++){
+      const a=base+j*2*Math.PI/count+range(-.14,.14);
+      const speed=range(13,36)*(n<=6?1.13:1);
+      const life=range(1.05,1.85);
+      sparks.push({x:p.x,y:p.y,ox:p.x,oy:p.y,
+        vx:p.vx*.32+Math.cos(a)*speed,vy:p.vy*.32+Math.sin(a)*speed,
+        life,max:life,color:j===0?"#fff1c5":p.color,size:range(1.2,2.3),kind:"vertexburst"});
+      stats.vertexSparks++;
     }
   }
   function puff(x,y,vx,vy,color,r=5,life=.8){
@@ -192,8 +208,8 @@ function simulation(W,H,seed=12345){
     for(const s of sparks){
       s.ox=s.x;s.oy=s.y;s.vy+=15*dt;s.vx*=Math.exp(-.37*dt);s.vy*=Math.exp(-.29*dt);
       s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
-      if(s.kind==="firework"&&s.life>.12)for(const p of planes){
-        if(p.state==="flying"&&fireworkHit(s,p,8)){crash(p,"fireworks");s.life=0;break;}
+      if((s.kind==="firework"||s.kind==="vertexburst")&&s.life>.12)for(const p of planes){
+        if(p.state==="flying"&&fireworkHit(s,p,s.kind==="vertexburst"?5:8)){crash(p,"fireworks");s.life=0;break;}
       }
     }
     for(let i=sparks.length-1;i>=0;i--)if(sparks[i].life<=0)sparks.splice(i,1);
@@ -203,7 +219,17 @@ function simulation(W,H,seed=12345){
     if(smoke.length>700)smoke.splice(0,smoke.length-700);
     for(const r of rings){r.age+=dt;r.r+=54*dt;}
     for(let i=rings.length-1;i>=0;i--)if(rings[i].age>1.05)rings.splice(i,1);
-    for(const g of graphs)g.age+=dt;
+    for(const g of graphs){
+      g.age+=dt;
+      for(const p of g.points){
+        if(!p.popped&&p.life>0&&g.age>=p.popAt){
+          p.popped=true;
+          popVertex(p,g.points.length);
+          // Remove the original vertex and its incident luminous edges.
+          p.life=0;
+        }
+      }
+    }
     for(let i=graphs.length-1;i>=0;i--)if(graphs[i].age>3.4)graphs.splice(i,1);
     for(const c of captions){c.age+=dt;c.y-=16*dt;}
     for(let i=captions.length-1;i>=0;i--)if(captions[i].age>captions[i].life)captions.splice(i,1);
@@ -225,7 +251,7 @@ function simulation(W,H,seed=12345){
 }
 (function install(simulation){
   "use strict";
-  const key="eppa-iii-launch-20261211-v6", title="EPPA III launch to arXiv";
+  const key="eppa-iii-launch-20261211-v7", title="EPPA III launch to arXiv";
   const style=document.createElement("style");
   style.textContent=`
   #eppaLaunchDialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#08152f;color:#fff;font-family:system-ui,sans-serif;box-sizing:border-box;z-index:2147483647}
@@ -235,12 +261,13 @@ function simulation(W,H,seed=12345){
   #eppaLaunchDialog .launch-kicker{font-size:clamp(10px,1.6vw,15px);letter-spacing:.24em;font-weight:750;color:#bceaff;text-transform:uppercase;margin:0 0 5px}
   #eppaLaunchDialog .launch-hud h2{font-size:clamp(24px,5.2vw,64px);line-height:1.05;margin:0;color:#fff8e5;font-weight:850;letter-spacing:-.035em}
   #eppaLaunchDialog .launch-status{font-size:clamp(13px,2vw,20px);font-weight:650;color:#ffe29b;margin:8px 0}
-  #eppaLaunchDialog .launch-score{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;color:#e5efff;background:#10223be8;border:1px solid #536c93;border-radius:12px;padding:6px 10px 6px 5px;font-size:clamp(10px,1.5vw,13px);line-height:1.35;pointer-events:none;width:max-content;max-width:min(490px,58%);box-sizing:border-box}
-  #eppaLaunchDialog .launch-score b{color:#ffe19a;display:block}
-  #eppaLaunchDialog .launch-score svg{display:block;width:clamp(46px,7vw,82px);height:auto;flex:none;overflow:visible;filter:drop-shadow(0 2px 5px #071227)}
+  /* Keep the entire control box strictly to the left of the launch corridor. */
+  #eppaLaunchDialog .launch-score{position:absolute;bottom:max(6px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));display:flex;align-items:center;gap:5px;color:#e5efff;background:#10223bdb;border:1px solid #536c93;border-radius:7px;padding:3px 5px;font-size:clamp(9px,1.05vw,11px);line-height:1.18;pointer-events:none;width:max-content;max-width:min(176px,calc(50% - 48px));box-sizing:border-box}
+  #eppaLaunchDialog .launch-score b{color:#ffe19a;display:block;font-size:inherit}
+  #eppaLaunchDialog .launch-score svg{display:block;width:clamp(23px,3vw,34px);height:auto;flex:none;overflow:visible;filter:drop-shadow(0 1px 2px #071227)}
   #eppaLaunchDialog .launch-score .score-copy{min-width:0;overflow-wrap:anywhere}
   #eppaLaunchDialog .launch-status[data-countdown="true"]{font-variant-numeric:tabular-nums;font-size:clamp(18px,3.2vw,29px);letter-spacing:.035em}
-  @media(max-width:520px){#eppaLaunchDialog .launch-score{gap:5px;padding:4px 6px 4px 3px}#eppaLaunchDialog .launch-controls button{font-size:11px;padding:8px 9px;line-height:1.3}}
+  @media(max-width:520px){#eppaLaunchDialog .launch-score{gap:3px;padding:3px}#eppaLaunchDialog .launch-controls button{font-size:11px;padding:8px 9px;line-height:1.3}}
   #eppaLaunchDialog .launch-controls{max-width:34%;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
   #eppaLaunchDialog button{background:#14294e;color:white;border:1px solid #b2ccee;border-radius:999px;padding:11px 16px;font:600 14px system-ui;cursor:pointer;box-shadow:0 2px 8px #08152f}
   #eppaLaunchDialog button:focus-visible,#eppaLaunchReplay:focus-visible{outline:3px solid #facc6a;outline-offset:3px}
@@ -259,7 +286,7 @@ function simulation(W,H,seed=12345){
   function launch(){
     if(active)return;
     const dialog=document.createElement("dialog");dialog.id="eppaLaunchDialog";dialog.setAttribute("aria-label",title);
-    dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p></div><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><svg viewBox="0 0 90 105" aria-hidden="true"><ellipse cx="43" cy="99" rx="29" ry="4" fill="#09152a"/><path d="M31 78L27 95H15M54 78L60 95H72" fill="none" stroke="#a9bad1" stroke-width="7" stroke-linecap="round"/><path d="M23 58L9 72" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><g class="launch-wave-arm"><path d="M64 58L80 44" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><circle cx="81" cy="43" r="6" fill="#e7c56c"/></g><rect x="23" y="48" width="40" height="33" rx="6" fill="#e7e8ea" stroke="#819dbd" stroke-width="2"/><rect x="16" y="13" width="54" height="37" rx="7" fill="#9eb3d1" stroke="#6c87a9" stroke-width="2"/><rect x="21" y="18" width="44" height="26" rx="5" fill="#243956"/><circle cx="33" cy="29" r="4" fill="#8af1e6"/><circle cx="53" cy="29" r="4" fill="#8af1e6"/><path d="M35 37Q43 43 51 37" stroke="#8af1e6" stroke-width="1.8" fill="none"/><path d="M43 13V5" stroke="#d1d9eb" stroke-width="3"/><circle cx="43" cy="5" r="4" fill="#ffe19a"/><text x="43" y="71" font-family="system-ui" font-size="24" font-weight="850" text-anchor="middle" fill="#203d61">Ř</text></svg><div class="score-copy"><b>Řehořek · mission control</b><span class="launch-tally">All proofs on board.</span></div></div><div class="launch-controls"><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
+    dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p></div><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><svg viewBox="0 0 90 105" aria-hidden="true"><ellipse cx="43" cy="99" rx="29" ry="4" fill="#09152a"/><path d="M31 78L27 95H15M54 78L60 95H72" fill="none" stroke="#a9bad1" stroke-width="7" stroke-linecap="round"/><path d="M23 58L9 72" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><g class="launch-wave-arm"><path d="M64 58L80 44" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><circle cx="81" cy="43" r="6" fill="#e7c56c"/></g><rect x="23" y="48" width="40" height="33" rx="6" fill="#e7e8ea" stroke="#819dbd" stroke-width="2"/><rect x="16" y="13" width="54" height="37" rx="7" fill="#9eb3d1" stroke="#6c87a9" stroke-width="2"/><rect x="21" y="18" width="44" height="26" rx="5" fill="#243956"/><circle cx="33" cy="29" r="4" fill="#8af1e6"/><circle cx="53" cy="29" r="4" fill="#8af1e6"/><path d="M35 37Q43 43 51 37" stroke="#8af1e6" stroke-width="1.8" fill="none"/><path d="M43 13V5" stroke="#d1d9eb" stroke-width="3"/><circle cx="43" cy="5" r="4" fill="#ffe19a"/><text x="43" y="71" font-family="system-ui" font-size="24" font-weight="850" text-anchor="middle" fill="#203d61">Ř</text></svg><div class="score-copy"><b>Řehořek</b><span class="launch-tally">All proofs on board.</span></div></div><div class="launch-controls"><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
     document.body.append(dialog);
     const canvas=dialog.querySelector("canvas"),ctx=canvas.getContext("2d"),status=dialog.querySelector(".launch-status"),heading=dialog.querySelector(".launch-hud h2"),kicker=dialog.querySelector(".launch-kicker"),end=dialog.querySelector(".launch-end"),skip=dialog.querySelector(".launch-skip"),tally=dialog.querySelector(".launch-tally"),waveArm=dialog.querySelector(".launch-wave-arm");
     if(!ctx||typeof dialog.showModal!=="function"){dialog.remove();return;}
@@ -433,7 +460,7 @@ function simulation(W,H,seed=12345){
       if(heading.textContent!==headline)heading.textContent=headline;
       if(kicker.textContent!==subtitle)kicker.textContent=subtitle;
       const s=world.stats;
-      const report="Launches: "+s.launches+" · Safe flights: "+s.departed+" · Mishaps: "+(s.rocket+s.fireworks)+" · Graph bursts: "+s.graphs+" · Proofs rescued: "+s.rescued;
+      const report="Launch "+s.launches+" · Flights "+s.departed+" · Mishaps "+(s.rocket+s.fireworks)+" · Graphs "+s.graphs+" · QED "+s.rescued;
       if(tally.textContent!==report)tally.textContent=report;
       if(status.textContent!==message)status.textContent=message;
       const count=age<ignition&&(world.volume===3||age>=world.rolloutDuration);
