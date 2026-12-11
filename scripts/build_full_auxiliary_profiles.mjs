@@ -2,7 +2,9 @@
 // Full-archive profile builder. Every record receives a profile locator;
 // unresolved profiles and coherence checks remain explicit, never negative.
 import assert from 'node:assert/strict';
-import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,mkdtemp,rm} from 'node:fs/promises';
+import {openSync,closeSync,writeSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -16,6 +18,7 @@ import {downwardProfile,AuxiliaryBudget} from '../webapp/orbital-auxiliary.mjs';
 import {selectionPattern,strictCounter,reconstructObstacles} from '../webapp/auxiliary-obstacle-patterns.mjs';
 import {makeNormalizer} from './orbital-normalizer.mjs';
 import {sharedCoherence} from './shared_coherence.mjs';
+import {emitProfilePayload} from './stream_auxiliary_profiles.mjs';
 
 const [site,out,native,setIndex,actionIndex,obstacle,...orders]=process.argv.slice(2);
 assert(site&&out&&native&&setIndex&&actionIndex&&obstacle&&orders.length);
@@ -106,7 +109,29 @@ for(const n of orders.map(Number)){
   assert.equal(reader.manifest.records,spec.records);
   const start=Date.now(),dir=join(out,'order'+String(n).padStart(2,'0'));await mkdir(dir);
   const C=typeDictionary(),normalizer=semantic||n===1?null:makeNormalizer(actionIndex,{maxTransientKeys:2048});
-  const actions=[],actionIds=new Map(),profiles=[],profileMap=new Map(),coherenceCaches=[];
+  const actions=[],actionIds=new Map(),profiles=[],profileMap=new Map(),coherenceCaches=new Map();
+  const scratch=await mkdtemp(join(tmpdir(),'eppa-profiles-')),spool=join(scratch,'profiles.ndjson'),spoolFd=openSync(spool,'w');
+  function coherenceCache(aid){
+    let c=coherenceCaches.get(aid);
+    if(c){coherenceCaches.delete(aid);if(c.size>20000)c.clear();}
+    else c=new Map();
+    coherenceCaches.set(aid,c);
+    while(coherenceCaches.size>8)coherenceCaches.delete(coherenceCaches.keys().next().value);
+    return c;
+  }
+  function totals(xs){
+    const t={yes:0,no:0,unknown:0};
+    for(const st of xs) {assert(Object.hasOwn(t,st));t[st]++;}
+    return t;
+  }
+  function finishProfile(p,a){
+    const {strict,...stored}=p;
+    writeSync(spoolFd,JSON.stringify(stored)+'\n');
+    a.cache?.clear();
+    const summary={id:p.id,hosts:0,obstaclesComplete:p.obstaclesComplete,coherenceComplete:p.coherenceComplete,
+      obstacleCount:p.obstacles?.length??0,strict,maximal:totals(p.maximal_statuses),positive:totals(p.coherence??[])};
+    profiles[p.id]=summary;return summary;
+  }
   const signatures=Buffer.alloc(4*(semantic?reader.manifest.groups:spec.records));
   // Labelled archive coordinates: canonical profile vertex -> original
   // vertex. This is needed to show the actual marked obstruction.
@@ -118,7 +143,7 @@ for(const n of orders.map(Number)){
   const limits={maxOrbits:12000,maxQueries:350000,deadlineMs:25000};
   function registerAction(a){
     if(!actionIds.has(a)){
-      actionIds.set(a,actions.length);actions.push(a);coherenceCaches.push(new Map());
+      actionIds.set(a,actions.length);actions.push(a);
     }
     return actionIds.get(a);
   }
@@ -131,7 +156,7 @@ for(const n of orders.map(Number)){
     // All three are optional memoization caches, not output certificates.
     // Clear between complete profiles, never while a profile is being built.
     a.cache?.clear();
-    if(coherenceCaches[aid].size>20000)coherenceCaches[aid].clear();
+    const restrictionCache=coherenceCache(aid);
     C.trim();
     const id=profiles.length,p={id,action:aid,maxima:maxima.map(S=>S.toString(16)),maximal_statuses:Array(maxima.length).fill('unknown'),hosts:0,status:'unknown',obstaclesComplete:false,coherenceComplete:false};
     profiles.push(p);profileMap.set(key,id);
@@ -143,7 +168,7 @@ for(const n of orders.map(Number)){
     if(homogeneous&&(cluster(A)||cluster(A,true))){
       Object.assign(p,{status:'homogeneous-structural',obstaclesComplete:true,coherenceComplete:true,allPositiveCoherent:true,
         maximal_statuses:['yes'],positive:[],obstacles:[],strict:()=>0});
-      return p;
+      return finishProfile(p,a);
     }
     const keyBatch=a.all?ss=>ss.map(S=>canonicalSelection(a,S).toString(16)):ss=>orbitKeys(code,ss);
     try{
@@ -154,7 +179,7 @@ for(const n of orders.map(Number)){
       for(const row of [...positive,...bad]){row.types=row.codes.map(c=>c===null?null:C.id(c));delete row.codes;}
       p.positive=positive;p.obstacles=bad;p.strict=strictCounter(p);p.obstaclesComplete=true;
       const gapStart=Date.now();
-      const coh=sharedCoherence(a,A,q,coherenceCaches[aid],{gap:gapSpent<240000,gapTimeout:5000,maxGapSets:64});
+      const coh=sharedCoherence(a,A,q,restrictionCache,{gap:gapSpent<240000,gapTimeout:5000,maxGapSets:64});
       gapSpent+=Date.now()-gapStart;
       const byKey=new Map(keyBatch(q.positive).map((k,i)=>[k,i]));
       p.maximal_statuses=keyBatch(maxima).map(k=>{assert(byKey.has(k));return coh.status[byKey.get(k)];});
@@ -195,25 +220,27 @@ for(const n of orders.map(Number)){
       // coherence result. The complete ordinary census remains unchanged.
     }
     if(id%100===0)console.log('PROFILE_PROGRESS',n,id+1,actions.length,records,profileUnknown,Date.now()-start);
-    return p;
+    return finishProfile(p,a);
   }
   function account(p,m,weight,legacyCount=null){
     p.hosts+=weight;records+=weight;
     if(p.obstaclesComplete){
-      obstacleHosts+=weight;obstacleOrbits+=weight*p.obstacles.length;
-      const strict=p.strict(m);assert(strict>=0&&strict<=p.obstacles.length);
+      obstacleHosts+=weight;obstacleOrbits+=weight*p.obstacleCount;
+      const strict=p.strict(m);assert(strict>=0&&strict<=p.obstacleCount);
       strictOrbits+=weight*strict;
-      if(legacyCount!==null){assert.equal(p.obstacles.length,legacyCount,'Legacy per-host obstacle count differs');auditedLegacy++;}
+      if(legacyCount!==null){assert.equal(p.obstacleCount,legacyCount,'Legacy per-host obstacle count differs');auditedLegacy++;}
     }
     if(p.coherenceComplete)coherenceHosts+=weight;
-    for(const s of p.maximal_statuses){if(s==='yes')maximalYes+=weight;else if(s==='no')maximalNo+=weight;else maximalUnknown+=weight;}
-    for(const s of p.coherence||[]){if(s==='yes')positiveYes+=weight;else if(s==='no')positiveNo+=weight;else positiveUnknown+=weight;}
+    maximalYes+=weight*p.maximal.yes;maximalNo+=weight*p.maximal.no;maximalUnknown+=weight*p.maximal.unknown;
+    positiveYes+=weight*p.positive.yes;positiveNo+=weight*p.positive.no;positiveUnknown+=weight*p.positive.unknown;
   }
   if(semantic){
     let previousAction=null;
     for(const c of reader.manifest.chunks){
       memoryCheckpoint(n,'chunk '+c.first);
-      if(previousAction!==null&&previousAction!==c.action)reader.actions[previousAction].cache?.clear();
+      if(previousAction!==null&&previousAction!==c.action){
+        const previous=reader.actions[previousAction];previous.cache?.clear();delete previous.prepared;
+      }
       previousAction=c.action;
       const a=reader.actions[c.action],rows=decodeBlock(a,await readPacked(base,c,local));
       assert.equal(c.first,groups);assert.equal(rows.length,c.groups);
@@ -260,10 +287,11 @@ for(const n of orders.map(Number)){
     assert.equal(strictOrbits,legacy.get(n).strict_orbits,'Legacy strict orbit total differs');
   }
   memoryCheckpoint(n,'serialize');
-  const payload=await emit(dir,'profiles.json.gz',{schema:'eppa-shared-obstacles-coherence-v1',order:n,source_sha256:spec.source_sha256,
+  closeSync(spoolFd);
+  const payload=await emitProfilePayload(dir,spool,{schema:'eppa-shared-obstacles-coherence-v1',order:n,source_sha256:spec.source_sha256,
     archive_manifest_sha256:spec.auxiliary.archive_manifest_sha256,semantic,types:C.types,
-    actions:actions.map(a=>({n:a.n,gs:a.gs,ids:Array.from(a.ids),mode:a.mode})),
-    profiles:profiles.map(({strict,...p})=>p)});
+    actions:actions.map(a=>({n:a.n,gs:a.gs,ids:Array.from(a.ids),mode:a.mode}))},profiles);
+  await rm(scratch,{recursive:true,force:true});
   const locators=await emit(dir,'profile-ids.bin.gz',signatures);
   const transport=transports?await emit(dir,'transports.bin.gz',transports):null;
   const entry={order:n,records,source_sha256:spec.source_sha256,archive_manifest_sha256:spec.auxiliary.archive_manifest_sha256,format:spec.format,

@@ -12,14 +12,22 @@ concurrency:
 jobs:
   compute:
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 2
       matrix:
         include:
-          - lane: recovery-missing
-            orders: '1 24'
+          - lane: labelled-medium
+            orders: '29 31 33 35 37 28 30'
+          - lane: semantic-odd
+            orders: '39 43 47'
+          - lane: labelled-large
+            orders: '41 45'
+          - lane: semantic-medium
+            orders: '34 32 38'
+          - lane: semantic-large
+            orders: '36 42'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,6 +50,7 @@ jobs:
           PY
           g++ -O3 -std=c++17 $(pkg-config --cflags nauty) /tmp/obstacle-index47.cpp eppa-tester/nauty_backend.cpp -o /tmp/obstacle-index47 $(pkg-config --libs nauty)
           node webapp/test-orbital-auxiliary.mjs
+          node scripts/test-stream-auxiliary-profiles.mjs
           node webapp/test-auxiliary-obstacles-coherence.mjs
       - name: Materialize immutable public archive and verify reverse index scope
         id: snapshot
@@ -74,28 +83,27 @@ jobs:
           if [ -d previous-diagnostics ]; then
             find previous-diagnostics -name build.log -print -exec tail -n 35 {} \;
           fi
-      - name: Enumerate small orders with bounded per-order checkpoints
+      - name: Enumerate remaining orders with bounded per-order checkpoints
         env:
           ORDERS: ${{ matrix.orders }}
         run: |
           set -euo pipefail
           rc=0
-          deadline=$((SECONDS+2700))
+          deadline=$((SECONDS+6000))
           for n in $ORDERS; do
             echo "START_AUXILIARY_ORDER $n"
             mkdir -p "reports/order$n"
             remaining=$((deadline-SECONDS))
             if [ "$remaining" -le 15 ]; then echo "Lane time budget exhausted"; rc=1; break; fi
-            seconds=120
-            if [ "$n" -ge 20 ]; then seconds=240; fi
-            if [ "$n" -eq 24 ]; then seconds=2400; fi
+            seconds=900
+            case "$n" in 28|30|32|34|36|38|41|42|45|47) seconds=2400;; esac
             if [ "$remaining" -lt "$seconds" ]; then seconds=$remaining; fi
             if timeout --signal=TERM --kill-after=15s "${seconds}s" node --expose-gc --max-old-space-size=4096 scripts/build_full_auxiliary_profiles.mjs site "reports/order$n" "$PWD/eppa-tester/graph-index" /tmp/graph-set-index "$PWD/eppa-tester/action-index" /tmp/obstacle-index47 "$n" >"reports/order$n/build.log" 2>&1; then
               status=0
             else
               status=$?
             fi
-            tail -n 25 "reports/order$n/build.log"
+            tail -n 35 "reports/order$n/build.log"
             echo "$n $status" >> reports/status.txt
             if [ "$status" -ne 0 ]; then rc=1; fi
           done
