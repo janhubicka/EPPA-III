@@ -4,7 +4,7 @@ import {fromMask,count} from './core.mjs';
 export class AuxiliaryBudget extends Error{}
 const require=(ok,msg)=>{if(!ok)throw Error(msg);};
 
-export function downwardProfile(n,maxima,keyBatch,{maxOrbits=10000,maxQueries=300000,deadlineMs=20000}={}){
+export function downwardProfile(n,maxima,keyBatch,{maxOrbits=10000,maxQueries=300000,deadlineMs=20000,computeObstacles=true}={}){
   require(maxima.length>0&&maxima.every(S=>typeof S==='bigint'&&S>0n&&S<(1n<<BigInt(n))),'Invalid maximal selections');
   let queried=0;const start=Date.now(),cache=new Map();
   function tick(k){queried+=k;if(queried>maxQueries||Date.now()-start>deadlineMs)throw new AuxiliaryBudget('Profile budget exceeded');}
@@ -33,7 +33,7 @@ export function downwardProfile(n,maxima,keyBatch,{maxOrbits=10000,maxQueries=30
     keys(del).forEach((k,i)=>put(positive,del[i],k,true));
   }
   require(positive[0].size===1,'Missing empty selection');
-  for(let size=1;size<=n;size++){
+  if(computeObstacles)for(let size=1;size<=n;size++){
     const candidates=new Map(),ext=[];
     for(const S of positive[size-1].values())for(let b=full^S;b;b&=b-1n)ext.push(S|(b&-b));
     keys(ext).forEach((k,i)=>{if(!positive[size].has(k)&&!candidates.has(k))candidates.set(k,ext[i]);});
