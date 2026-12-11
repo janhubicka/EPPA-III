@@ -1,0 +1,78 @@
+name: Publish readable independently scrolling EPPA result cards
+on:
+  push:
+    branches: [ui/catalogue-results-scroll-20261211]
+    paths: ['.github/workflows/eppa-result-list-ui.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pin existing public snapshot and stage presentation-only changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          current=int(os.environ['GITHUB_RUN_ID']);repo=os.environ['GITHUB_REPOSITORY']
+          for state in ('queued','in_progress','pending','waiting','requested'):
+              r=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs?status={state}&per_page=100']))
+              assert r['total_count']<=100
+              assert not any(x['id']!=current and ('publish' in x['name'].lower() or 'pages' in x['name'].lower()) for x in r['workflow_runs']),'Competing publication'
+          PY
+          git fetch --depth=1 --filter=blob:none origin refs/heads/gh-pages
+          SITE_BASE=$(git rev-parse FETCH_HEAD)
+          test "$SITE_BASE" = 30538e718f97fd2fddcd671e9d446edb552344ca
+          echo "SITE_BASE=$SITE_BASE" >> "$GITHUB_ENV"
+          git worktree add --detach site "$SITE_BASE"
+          python scripts/stage-result-list-ui.py site
+          node --check site/app.mjs
+          git -C site add app.mjs style.css index.html
+          python - <<'PY'
+          import subprocess
+          assert set(subprocess.check_output(['git','-C','site','diff','--cached','--name-only']).decode().splitlines())=={'app.mjs','style.css','index.html'}
+          PY
+      - name: Verify actual result-list scrolling and readable cards in Chromium
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/result-list-http.log 2>&1 &
+          node webapp/result-list-browser-test.mjs
+      - name: Publish verified UI-only patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$SITE_BASE"
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Remove graph6 from result cards and restore independent scrolling"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          BEFORE=$(gh run list --workflow deploy-eppa-pages.yml --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+          DEPLOY_RUN=''
+          for i in $(seq 1 30); do
+            DEPLOY_RUN=$(gh run list --workflow deploy-eppa-pages.yml --event workflow_dispatch --branch main --limit 5 --json databaseId --jq "map(select(.databaseId != $BEFORE))[0].databaseId // empty")
+            [ -n "$DEPLOY_RUN" ] && break
+            sleep 2
+          done
+          test -n "$DEPLOY_RUN"
+          gh run watch "$DEPLOY_RUN" --exit-status
+          for i in $(seq 1 24); do
+            if curl -fsSL "https://janhubicka.github.io/EPPA-III/?release=$GITHUB_RUN_ID" -o /tmp/live-result-ui.html && grep -Fq 'app.mjs?v=results-scroll-1' /tmp/live-result-ui.html && grep -Fq 'style.css?v=results-scroll-1' /tmp/live-result-ui.html; then
+              echo "RESULT_UI_DEPLOYED $DEPLOY_RUN"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
