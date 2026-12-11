@@ -27,7 +27,14 @@ html=page.read_text(encoding="utf-8")
 def install_launch_celebration(html):
     """Install the launch module after data validation; never modify data."""
     launch=assets/"eppa-launch.mjs"
-    name="eppa-launch-"+hashlib.sha256(launch.read_bytes()).hexdigest()[:12]+".mjs"
+    cabaret=assets/"eppa-launch-cabaret.mjs"
+    cabaret_name="eppa-launch-cabaret-"+hashlib.sha256(cabaret.read_bytes()).hexdigest()[:12]+".mjs"
+    source=launch.read_bytes()
+    dependency=b'"./eppa-launch-cabaret.mjs"'
+    if source.count(dependency)!=1:
+        raise ValueError("expected exactly one cabaret import")
+    source=source.replace(dependency,('"./'+cabaret_name+'"').encode("ascii"),1)
+    name="eppa-launch-"+hashlib.sha256(source).hexdigest()[:12]+".mjs"
     tag=f'<script type="module" src="{name}"></script>'
     clean=re.sub(r'<script type="module" src="eppa-launch-[0-9a-f]{12}\\.mjs"></script>\\n?', '', html)
     if clean.count("</body>")!=1:
@@ -35,7 +42,8 @@ def install_launch_celebration(html):
     result=clean.replace("</body>",tag+"\\n</body>",1)
     assert result.replace(tag+"\\n","",1)==clean
     assert result.count(tag)==1
-    shutil.copyfile(launch,site/name)
+    shutil.copyfile(cabaret,site/cabaret_name)
+    (site/name).write_bytes(source)
     return result
 
 # The refreshed catalogue header is already part of the tested snapshot.

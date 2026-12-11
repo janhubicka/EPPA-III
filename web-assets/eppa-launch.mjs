@@ -1,3 +1,4 @@
+import { drawCabaret } from "./eppa-launch-cabaret.mjs";
 // EPPA III launch celebration and imaginary sequels — procedural Canvas 2D.
 // EPPA III is the actual milestone; IV and later are celebratory fiction.
 function roman(n){
@@ -224,7 +225,7 @@ function simulation(W,H,seed=12345){
 }
 (function install(simulation){
   "use strict";
-  const key="eppa-iii-launch-20261211-v4", title="EPPA III launch to arXiv";
+  const key="eppa-iii-launch-20261211-v5", title="EPPA III launch to arXiv";
   const style=document.createElement("style");
   style.textContent=`
   #eppaLaunchDialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#08152f;color:#fff;font-family:system-ui,sans-serif;box-sizing:border-box;z-index:2147483647}
@@ -403,6 +404,7 @@ function simulation(W,H,seed=12345){
       line(rx+10,ry-4,rx+22,ry-10+arm,"#d3deef",4);
       text("c",rx+24,ry-15+arm,12,"#ffe19a",850);
       text("Řehořek",rx,ground-61,10,"#f2e7c9",750);
+      drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate});
     }
     const previous=document.activeElement;
     function stop(){
