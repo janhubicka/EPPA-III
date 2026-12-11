@@ -1,0 +1,133 @@
+name: Recover verified order-40 worker artifacts and merge
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order40-merge-recovery-request.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-order40-census
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin failed merge, successful workers, artifacts and immutable branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          q=json.load(open('eppa-tester/order40-merge-recovery-request.json'))
+          assert q['order']==40 and q['run']==48668404054
+          assert q['head']=='b6c944ab031b327992826cd0f46f1f64f520a744'
+          assert q['base']=='513f9e82f2f578bda6e650e5c372dc0bc79c6a1c'
+          assert q['index']=='b95867781bba8b9aaa74eb580508833f7781546b'
+          repo=os.environ['GITHUB_REPOSITORY'];current=int(os.environ['GITHUB_RUN_ID'])
+          def api(path):
+              return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/{path}']))
+          run=api(f"actions/runs/{q['run']}")
+          assert run['head_sha']==q['head'] and run['name']=='Bounded indexed order-40 exact census'
+          assert run['status']=='completed' and run['conclusion']=='failure'
+          jobs=api(f"actions/runs/{q['run']}/jobs?per_page=100")['jobs']
+          got={j['name']:j['conclusion'] for j in jobs}
+          assert got=={'index':'success','compute (0)':'success','compute (1)':'success','merge':'failure'},got
+          arts=api(f"actions/runs/{q['run']}/artifacts?per_page=100")['artifacts']
+          got={a['name']:{'id':a['id'],'size':a['size_in_bytes'],'digest':a['digest'],'expired':a['expired']} for a in arts}
+          assert got==q['artifacts'],got
+          assert not any(a['expired'] for a in arts)
+          def ref(name):
+              return subprocess.check_output(['git','ls-remote','--heads','origin',f'refs/heads/{name}'],text=True).split()[0]
+          assert ref('eppa-order40-data')==q['base'] and ref('eppa-order40-index-data')==q['index']
+          for state in ('queued','in_progress','waiting','requested','pending'):
+              d=api(f'actions/runs?status={state}&per_page=100')
+              assert d['total_count']<=100
+              assert not any(r['id']!=current and any(s in r['name'].lower() for s in ('order-40','order 40','order40')) for r in d['workflow_runs'])
+          PY
+      - name: Recover successful artifacts without rerunning workers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN=$(python3 -c 'import json;print(json.load(open("eppa-tester/order40-merge-recovery-request.json"))["run"])')
+          gh run download "$RUN" --pattern 'order40-indexed-part-*' --dir results
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          roots=sorted(p for p in Path('results').iterdir() if p.is_dir())
+          assert [p.name for p in roots]==['order40-indexed-part-0','order40-indexed-part-1']
+          reports=[json.load(open(p/'report.json')) for p in roots]
+          assert [r['part'] for r in reports]==[0,1]
+          assert all(r['base']=='513f9e82f2f578bda6e650e5c372dc0bc79c6a1c' for r in reports)
+          assert all(r['index_commit']=='b95867781bba8b9aaa74eb580508833f7781546b' for r in reports)
+          assert all(type(r['solver_sha256']) is str and len(r['solver_sha256'])==64 for r in reports)
+          assert reports[0]['solver_sha256']!=reports[1]['solver_sha256']
+          print('ORDER40_WORKER_ARTIFACTS_RECOVERED',[(r['part'],len(r['updated']),r['elapsed_seconds'],r['solver_sha256']) for r in reports])
+          PY
+      - name: Restore exact predecessor and assigned immutable index shards
+        run: |
+          set -euo pipefail
+          BASE=$(python3 -c 'import json;print(json.load(open("eppa-tester/order40-merge-recovery-request.json"))["base"])')
+          INDEX=$(python3 -c 'import json;print(json.load(open("eppa-tester/order40-merge-recovery-request.json"))["index"])')
+          git fetch --depth=1 --filter=blob:none origin "$BASE"
+          git fetch --depth=1 --filter=blob:none origin "$INDEX"
+          git worktree add --detach --no-checkout /tmp/eppa40-data "$BASE"
+          git -C /tmp/eppa40-data read-tree "$BASE"
+          python3 - <<'PY'
+          import json
+          q=json.load(open('eppa-tester/order40-indexed-request.json'))
+          assert q['pass']==1 and q['checkpoint'] is None and q['minimum_checkpoint_graphs']==0
+          q['checkpoint']='513f9e82f2f578bda6e650e5c372dc0bc79c6a1c'
+          open('resolved40.json','w').write(json.dumps(q,indent=2)+'\n')
+          PY
+          python scripts/restore-order40-shards.py --request resolved40.json --base "$BASE" --index-commit "$INDEX" --root /tmp/eppa40-data/order40 --index indexed40
+      - name: Regress CPU-specific attestations and build independent canonicalizer
+        run: |
+          set -euo pipefail
+          gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          git fetch --depth=1 --filter=blob:none origin "$gate"
+          mkdir -p /tmp/eppa40-frozen
+          git archive "$gate" eppa-tester | tar -x -C /tmp/eppa40-frozen
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa40-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          PYTHONPATH=/tmp/eppa40-frozen/eppa-tester python scripts/test_order40_indexed.py
+      - name: Independently verify and monotonically merge recovered results
+        run: |
+          set -euo pipefail
+          BASE=513f9e82f2f578bda6e650e5c372dc0bc79c6a1c
+          INDEX=b95867781bba8b9aaa74eb580508833f7781546b
+          PYTHONPATH=/tmp/eppa40-frozen/eppa-tester python scripts/order40_indexed.py merge --request resolved40.json --root /tmp/eppa40-data/order40 --index indexed40 --results results --base "$BASE" --index-commit "$INDEX"
+          python3 - <<'PY'
+          import json
+          s=json.load(open('/tmp/eppa40-data/order40/summary.json'))
+          assert s['pass']==1 and s['base_commit']=='513f9e82f2f578bda6e650e5c372dc0bc79c6a1c'
+          assert s['complete_graphs']==2*s['complete_pairs']>0
+          assert len(s['parallel_workers'])==2
+          assert s['parallel_workers'][0]['solver_sha256']!=s['parallel_workers'][1]['solver_sha256']
+          open('recovery-summary.json','w').write(json.dumps(s,indent=2)+'\n')
+          print('ORDER40_RECOVERED_MERGE_VERIFIED',s['complete_graphs'],s['complete_pairs'])
+          PY
+      - name: Fast-forward recovered checkpoint only
+        run: |
+          set -euo pipefail
+          BASE=513f9e82f2f578bda6e650e5c372dc0bc79c6a1c
+          test "$(git ls-remote --heads origin refs/heads/eppa-order40-data | cut -f1)" = "$BASE"
+          cd /tmp/eppa40-data
+          find order40 -type f -print0 | xargs -0 git add --
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Recover and verify successful order-40 pass-1 worker artifacts"
+          git push origin HEAD:refs/heads/eppa-order40-data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order40-merge-recovery-report
+          path: recovery-summary.json
+          retention-days: 14
