@@ -30,7 +30,7 @@ export async function loadCompactRegistry(base,manifest){
   require(reg.schema==='eppa-compact-registry-v1'&&reg.orders&&typeof reg.orders==='object','Bad compact registry');
   for(const [k,s] of Object.entries(reg.orders)){
     const o=manifest.orders.find(x=>String(x.order)===k);
-    require(o&&s.order===o.order&&s.source_sha256===o.sha256&&s.records===o.hosts&&s.file==='order'+k.padStart(2,'0')+'/manifest.json'&&(!s.format||s.format==='orbital-labelled-v2'||(s.format==='orbital-v1'&&o.scope==='ordinary-eppa-complete'&&/^[0-9a-f]{40}$/.test(s.legacyPages)))&&(!o.scope||(o.scope===s.scope&&o.source_commit===s.source_commit)),'Compact registry differs from census');
+    require(o&&s.order===o.order&&s.source_sha256===o.sha256&&s.records===o.hosts&&s.file==='order'+k.padStart(2,'0')+'/manifest.json'&&(!s.format||s.format==='orbital-labelled-v2'||(s.format==='orbital-v1'&&o.scope==='ordinary-eppa-complete'&&(/^[0-9a-f]{40}$/.test(s.legacyPages)||(s.exactLookup==='wasm-v1'&&!('legacyPages' in s)))))&&(!o.scope||(o.scope===s.scope&&o.source_commit===s.source_commit)),'Compact registry differs from census');
   }
   return {url,orders:reg.orders};
 }
@@ -87,13 +87,13 @@ export async function openCompactOrder(reg,n,fetcher=fetch){
   let reader;
   if(spec.format==='orbital-v1'){
     let legacyTask;
-    const legacyLookup=async code=>{
+    const legacyLookup=spec.legacyPages?async code=>{
       if(!legacyTask){const oldURL=new URL('https://raw.githubusercontent.com/janhubicka/EPPA-III/'+spec.legacyPages+'/compact-catalogue/'+spec.file);
         legacyTask=openCompact(oldURL,fetcher,spec.legacyPackedManifest??null).then(old=>{
           require(old.manifest.order===n&&old.manifest.source_sha256===spec.source_sha256&&old.manifest.source_commit===spec.source_commit&&old.manifest.records===spec.records,'Legacy archive identity mismatch');return old;
         }).catch(e=>{legacyTask=null;throw e;});}
       const old=await legacyTask,id=await old.exactId(code);return id===null?null:old.detailWithFacts(id);
-    };
+    }:null;
     reader=await openOrbitalCompact(new URL(spec.file,reg.url),fetcher,undefined,legacyLookup);
   }else reader=await openCompact(new URL(spec.file,reg.url),fetcher,spec.packedManifest??null);
   require(reader.manifest.order===n&&reader.manifest.source_sha256===spec.source_sha256&&reader.manifest.records===spec.records&&(!spec.scope||((reader.orbital?reader.manifest.scope==='complete-semantic'&&spec.scope==='ordinary-eppa-complete':reader.manifest.scope===spec.scope)&&reader.manifest.source_commit===spec.source_commit)),'Compact order differs from census');
