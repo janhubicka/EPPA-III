@@ -1,0 +1,11 @@
+{
+  "schema": "eppa-release-candidate-v1",
+  "status": "pre-review candidate; not the final arxiv-v1 release",
+  "integrated_source_parent": "2d50e44462b7ec51d18b2c5be388b4017aa73115",
+  "verified_obstruction_proof_commit": "a039e6eefc5cce4d4f344bc4af197cbeedf1816e",
+  "obstruction_ci_run": 46182993591,
+  "mathlib": "5bd58ac291422a21f412ae354c91e7d172255a2c",
+  "catalogue_candidate": "73357a10b366fd9c6204c9ffa58220938ea1bf83",
+  "licence": "Apache-2.0 for original software; retain external licences",
+  "audit_scope": "fresh build, complete visible project axiom inventory, named declarations, kernel replay, source hygiene, dependency pins and regressions"
+}
