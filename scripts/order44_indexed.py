@@ -141,7 +141,7 @@ def check_prior(i,m,groups,rows,old):
     if str(i) in old["shards"]:require(info==old["shards"][str(i)],"prior shard summary mismatch")
     else:require(not rows,"unregistered prior shard")
     return info
-ORDER44_ROOK_HOST="k~aK[]Nb{^p~b~b~h?@O@E?LC?aC@IA@L?_fOCHy?PNg?c~O?h~O?X~c_A_?g?W@G_C_G\`?P?h@?\`@X?__\`[_GOGnG@C@Jx?C_D^c?I?L~C_A_E?COAOD?aC@CAOW__O_aFCAAACG{OCGCORw_COC_Vw_AOA_N{"
+ORDER44_ROOK_HOST="k~aK[]Nb{^p~b~b~h?@O@E?LC?aC@IA@L?_fOCHy?PNg?c~O?h~O?X~c_A_?g?W@G_C_G`?P?h@?`@X?__`[_GOGnG@C@Jx?C_D^c?I?L~C_A_E?COAOD?aC@CAOW__O_aFCAAACG{OCGCORw_COC_Vw_AOA_N{"
 ORDER44_ROOK_COMPLEMENT="k~zfFB_wF?W?v|vzZze|wv^BZ{EnwE^wA_B~f~?D~j~v|v}nvv{nnz{Vn}}Dv~v_l~~[An~}oC~v~_B~j~n|~m~z}^vv~^b|~^|{Nn}~zo]~}~z_\\~~^|_L~~v~OA~v~~w?N~~r~_@_B~^~~y~w@^~~p~~~_B~o"
 
 def exact_rectangular_rook_group(g):
