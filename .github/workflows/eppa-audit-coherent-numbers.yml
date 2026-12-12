@@ -1,0 +1,54 @@
+name: Audit coherent EPPA numbers and minimal witnesses
+on:
+  push:
+    branches: [audit/coherent-eppa-numbers-20261211]
+    paths: ['.github/workflows/eppa-audit-coherent-numbers.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-coherent-numbers-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Regression and exact group backend
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y --no-install-recommends gap-core gap-libs gap-polycyclic
+          node webapp/test-coherent-numbers.mjs
+          node webapp/test-eppa-numbers.mjs
+          node scripts/test-residual-coherence-gap.mjs
+      - name: Restore the pinned ordinary archive and audited coherence overlay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SOURCE=2a3107396467d92348a41905c87fcbe67e3480b4
+          git fetch --depth=1 --filter=blob:none origin "$SOURCE"
+          git worktree add --detach site "$SOURCE"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16608613855 --jq '.digest' | grep -Fx sha256:6cdb59ebfa282422408a1fa1343a7eadcd5d03515c8552ac192eb48ceff61447
+          gh run download 48955378169 --name audited-residual-coherence-candidate --dir candidate
+          python scripts/stage-residual-coherence.py site candidate
+          mkdir -p audited
+      - name: Recompute ordinary numbers including newly published orders 40 and 42
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=4096 scripts/build_eppa_numbers.mjs site audited/eppa-numbers-data.json 2a3107396467d92348a41905c87fcbe67e3480b4
+      - name: Invert exact marked selections for coherent numbers and strict separations
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=4096 scripts/build-coherent-numbers.mjs site audited/eppa-numbers-data.json audited/coherent-eppa-numbers-data.json 2a3107396467d92348a41905c87fcbe67e3480b4 3300
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audited-coherent-eppa-numbers
+          path: audited/
+          retention-days: 30
