@@ -90,7 +90,7 @@ export function createResearchDirector(seed,W,counts){
    });
    const visitBegin=Math.max(volume===3?61:0,start+duration*range(.38,.41));
    const visitor={begin:visitBegin,end:visitBegin+Math.min(9,duration*.19),side:rng()<.5?-1:1};
-   const plan={volume,start,end,duration,safe,routes,meetings,deliveries,order,antics,visitor,points:0,bonusRate:0,activePairs:[],
+   const plan={guestSeed:Math.imul((seed^0x71F3A205)>>>0,16777619)+Math.imul(volume,2654435761)>>>0,volume,start,end,duration,safe,routes,meetings,deliveries,order,antics,visitor,points:0,bonusRate:0,activePairs:[],
      activeGroups:[],lastTick:start,nextThreshold:20,lastBreakthrough:-Infinity,lastJoint:false,discoveries:[],
      effects:[],lastMeetingKey:"",meetingCount:0,drinks:0,refused:0,collabSeconds:0};
    plan.anticAt=age=>{
@@ -199,3 +199,4 @@ export function createResearchDirector(seed,W,counts){
  }
  return {next,advance};
 }
+

@@ -1,4 +1,4 @@
-import { drawCabaret, drawResearchCampus, CABARET_COUNTS } from "./eppa-launch-cabaret.mjs";
+import { drawCabaret, drawResearchCampus, drawRocketGuest, CABARET_COUNTS } from "./eppa-launch-cabaret.mjs";
 import { createResearchDirector } from "./eppa-launch-research.mjs";
 // EPPA III launch celebration and imaginary sequels — procedural Canvas 2D.
 // EPPA III is the actual milestone; IV and later are celebratory fiction.
@@ -468,6 +468,7 @@ if(typeof document!=="undefined")(function install(simulation){
       if(world.phase!=="night"&&rocket.y>-75){
         drawRocket(rocket.x,rocket.y,world.label,1,world.age>world.ignition-.5);
       }
+      drawRocketGuest(ctx,world,{line,circle,text});
       if(world.phase==="rollout")text("ROLLING OUT "+world.label,px,ground+25,14,"#ffe09b",800);
       else if(world.phase==="countdown")text("T − "+Math.max(1,Math.ceil(world.ignition-world.age)),px,ground+25,20,"#ffe09b",800);
       else if(world.phase==="celebration"&&world.age<world.ignition+5)text("LIFTOFF!",px,ground+25,16,"#ffe09b",750);

@@ -3,7 +3,11 @@ const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move 
 mathematicalEpisodes.push(
  ["Wagner's Hadamard passport","§6 · A twisted connection matrix gives the Wagner graph; the cube fails a partial-map test."],
  ["Factorial cliques outrun classical groups","§8 · Permuting s cliques requires at least s! automorphisms; compare with classical group bounds."],
- ["Two five-cliques and an extra symmetry","§9 · An octahedral symmetry extends a local map; Schläfli has inequivalent five-cliques."]
+ ["Two five-cliques and an extra symmetry","§9 · An octahedral symmetry extends a local map; Schläfli has inequivalent five-cliques."],
+ ["Schläfli: the two subconstituents","Fix a vertex: its 16 neighbours induce the halved 5-cube; the other 10 induce K₁₀ minus a perfect matching."],
+ ["The double-six disappearing act","Remove E₁,…,E₆ and Q₁,…,Q₆: the 15 remaining lines Lᵢⱼ induce T(6), with 60 edges."],
+ ["The one-in, two-out surgery","Schläfli subgraph 08: from the 16-neighbour pole, remove two nonadjacent vertices and add one outside vertex. Fifteen vertices, 66 edges."],
+ ["Triangular subconstituents","At a vertex of T(6), the adjacent pairs form two K₄s joined by a matching; the non-neighbours induce T(4)."]
 );
 const episodes=[
  ["The finish-line theorem","Řehoř: I am already carrying you over the finish line!"],
@@ -50,7 +54,24 @@ const episodes=[
  ["The q = 2 polar danger zone","Asymptotics have left the building. The small cases demand a separate argument."],
  ["The nested-proof smiley","The inner proof gets a smile. The outer theorem gets a square."],
  ["Jumbík's UPS firewall","Jumbík intercepts the deadline panic. No speech. Full battery."],
- ["Malá Strana versus Karlín","One delegation wants the graphs, the other wants the groups. Sofia delivers the theorem."]
+ ["Malá Strana versus Karlín","One delegation wants the graphs, the other wants the groups. Sofia delivers the theorem."],
+ ["Aranda and the missing keys","A. Aranda · Structural Ramsey Theory Applied to Finding My Lost Keys. Every copy contains… another key."],
+ ["A Polish space at passport control","A. Bartoš · I Swear This Topological Space is Polish, It Has a Passport. The border officer requests a complete metric."],
+ ["Fink's dried-out third colour","J. Fink · Coloring Graphs with Only Two Colors Because the Third One Dried Out. The triangle files a complaint."],
+ ["Cameron's Schläfli dream","P. Cameron · The Schläfli Graph Spoke to Me in a Dream. Twenty-seven vertices, each with sixteen opinions."],
+ ["Kubiś and the arrow to an arrow","W. Kubiś · An Arrow Pointing to Another Arrow That I Forgot Why I Drew. It commutes, but nobody knows where."],
+ ["Pultr's forgetful functor","A. Pultr · Every Functor is Forgetful If You Give It Enough Time. First the operation, then the label, then the coffee."],
+ ["Ihringer's sandbox geometry","F. Ihringer · Finite Geometries That I Built in My Sandbox. Beautiful incidence structure. One extremely non-collinear sandcastle."],
+ ["Ragosta's hyperfinite dumplings","M. Ragosta · Non-standard Set Theory of Meat-Filled Dumplings. A hyperfinite plate; a delicious standard part."],
+ ["Konečný's rabbit isomorphism","M. Konečný · Isomorphism Classes of Graphs That Look Like Rabbits. The ears are invariants. The carrot is not."],
+ ["Valtr's pizza theorem","P. Valtr · Sharing Pizza with My Students. Extremal result: the pizza disappears before the proof."],
+ ["Schläfli versus the laptop","L. Schläfli · I Discovered This Graph Before Computers Existed, Leave Me Alone. The quill wins the first round."],
+ ["Řehoř's intense visual proof","Řehoř the AI · Solving the EPPA Problem by Just Looking at It Really Hard. Staring is not a certificate. Sofia requests a proof."],
+ ["Taylor's double-cover optician","D. E. Taylor · Double Covers That Will Make You See Double. Every vertex gets a twin; the optician checks parity."],
+ ["Clebsch's vertex budget","A. Clebsch · 16 Vertices is Enough for Anybody. Schläfli offers eleven more. The garage has no room."],
+ ["Juhász's overheated computation","P. Juhász · My Computer is Hotter Than the Sun and I Am Only Halfway Done. The cooling fan submits its own paper."],
+ ["Sofia's subconstituent hotel","Section 8 · Fix v. The neighbours check into a 16-room hotel; ten non-neighbours refuse to share a room with their matched partner."],
+ ["Peter's Schläfli customs office","A partial map presents two identical five-clique passports. Peter checks the sixth vertex. One passport cannot be extended."]
 ];
 // Temporarily keep the KTIML–Algebra sketch out of the public rotation.
 // Set this to true when it is appropriate to bring it back.
@@ -58,20 +79,21 @@ const ENABLE_KTIML_ALGEBRA_SKETCH=false;
 const activeJokes=episodes.map((_,i)=>i).filter(i=>ENABLE_KTIML_ALGEBRA_SKETCH||i!==44);
 export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:activeJokes.length};
 // The same stylised cast is used on the research campus and the cabaret stage.
-const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758"};
+const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
-const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842"};
+const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5"};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
- const shirt=o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(name==="Sofia"?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
+ const shirt=o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(["Sofia","Mariaclara"].includes(name)?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
  const hair=HAIR[name]||"#6c5051",skin="#efc5a4",gold="#ffe39c";
  ctx.save();ctx.translate(x,y);ctx.scale(sz*facing,sz);
  if(pose==="sleep"){ctx.rotate(-Math.PI/2);ctx.translate(0,-7);}
  const s=Math.sin(world.t*10+walk)*Math.min(2,walk)*2.5;
- line(-4,-16,-6+s,0,"#c8d5e7",4);line(5,-16,7-s,0,"#aebed5",4);
+ const stride=pose==="run"?s*1.55:s, leg=name==="Max"?"#171923":"#c8d5e7";
+ line(-4,-16,-6+stride,0,leg,4);line(5,-16,7-stride,0,name==="Max"?leg:"#aebed5",4);
  ctx.fillStyle=shirt;ctx.fillRect(-10,-35,20,20);
- if(pose!=="cheer"&&pose!=="avoid")line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
+ if(!["cheer","avoid","run","stars","ride"].includes(pose))line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
  const armY=pose==="think"?-40:pose==="work"?-26+5*Math.sin(world.t*12):pose==="push"?-26:pose==="lecture"?-40:-24-s;
  if(pose==="cheer"){
    // Both elbows bend outward/upwards; small open hands wave continuously.
@@ -83,6 +105,15 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
      circle(hx,hy,2.8,skin);
      for(let f=-1;f<=1;f++)line(hx+f*1.5,hy-1,hx+f*2.1,hy-5,skin,1.2);
    }
+ }else if(pose==="ride"){
+   // Left hand visibly grips the rocket; the right hand waves to the stars.
+   line(-9,-31,-16,-34,skin,3.8);line(-16,-34,-16,-46,skin,3.8);circle(-16,-46,2.8,skin);
+   const w=Math.sin(world.t*8);line(9,-31,17,-40,skin,3.8);line(17,-40,21+3*w,-53,skin,3.8);circle(21+3*w,-53,2.8,skin);
+ }else if(pose==="run"){
+   const a=Math.sin(world.t*13)*7;line(-9,-31,-17,-24,skin,3.8);line(-17,-24,-23,-32-a,skin,3.8);
+   line(9,-31,19,-26,skin,3.8);line(19,-26,23,-36+a,skin,3.8);
+ }else if(pose==="stars"){
+   line(-9,-30,-14,-23,skin,3.8);line(9,-30,16,-38,skin,3.8);line(16,-38,22,-52,skin,3.8);circle(22,-52,2.4,skin);
  }else if(pose==="avoid"){
    // Open palms in front of the body, declining the offered mug.
    for(const d of [-1,1]){line(d*9,-30,d*17,-26,skin,3.8);line(d*17,-26,d*20,-40,skin,3.8);circle(d*20,-41,3,skin);}
@@ -90,6 +121,7 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    line(9,-30,18,-24,skin,3.8);line(18,-24,24,-43,skin,3.8);circle(24,-43,2.6,skin);
  }else line(9,-30,pose==="push"?-22:18,armY,skin,3.8);
  if(name==="Sofia"){circle(0,-44,11,hair);circle(7,-37,6,hair);}
+ if(name==="Mariaclara"){circle(0,-46,11,hair);circle(-7,-35,6,hair);circle(7,-35,6,hair);}
  if(name==="Štěpán"){ctx.fillStyle="#f0e8d5";ctx.fillRect(-7,-33,14,16);line(-7,-33,-4,-40,"#d1c5b5",2);line(7,-33,4,-40,"#d1c5b5",2);}
  if(robot){
    ctx.fillStyle="#c3d8eb";ctx.fillRect(-10,-54,20,18);
@@ -110,7 +142,9 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    if(o.parka){circle(0,-45,14,"#d9d1bb");circle(0,-45,11,shirt);}
    circle(0,-45,9,skin);
    ctx.fillStyle=hair;ctx.fillRect(-7,-53,14,5);
-   if(name==="John"){
+   if(name==="Max"){
+     ctx.beginPath();ctx.moveTo(-9,-48);ctx.quadraticCurveTo(-11,-59,0,-57);ctx.quadraticCurveTo(10,-58,9,-48);ctx.lineTo(4,-52);ctx.lineTo(-5,-50);ctx.closePath();ctx.fill();
+   }else if(name==="John"){
      // Black, rounded Stone Age cartoon quiff with a distinctive scalloped fringe.
      ctx.beginPath();ctx.moveTo(-9,-47);ctx.lineTo(-10,-53);ctx.quadraticCurveTo(-8,-60,0,-57);ctx.quadraticCurveTo(8,-61,12,-53);ctx.lineTo(7,-49);ctx.lineTo(3,-53);ctx.lineTo(-1,-49);ctx.lineTo(-5,-52);ctx.closePath();ctx.fill();
    }else if(name==="Andy"||name==="Jumbík"){
@@ -121,6 +155,12 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    if(o.spy){ctx.fillStyle="#28324c";ctx.fillRect(-13,-54,26,4);ctx.fillRect(-8,-63,16,11);ctx.fillRect(-8,-48,16,5);}
    else if(o.shades){ctx.fillStyle="#232833";ctx.fillRect(-7,-49,14,5);line(-8,-48,-10,-49,"#232833",1.5);line(8,-48,10,-49,"#232833",1.5);}
    else if(pose!=="sleep"){circle(-3,-45,1,"#233b57");circle(3,-45,1,"#233b57");if(o.happy||pose==="cheer"){line(-3,-40,0,-38,"#974f43",1);line(0,-38,3,-40,"#974f43",1);}}
+   if(name==="Max"){
+     // Full ginger beard ending in a long tied plait (cop), over a white shirt.
+     ctx.fillStyle=hair;ctx.beginPath();ctx.moveTo(-8,-43);ctx.quadraticCurveTo(-10,-35,-4,-29);ctx.lineTo(-4,-23);ctx.quadraticCurveTo(0,-18,4,-23);ctx.lineTo(4,-29);ctx.quadraticCurveTo(10,-35,8,-43);ctx.lineTo(4,-40);ctx.lineTo(-4,-40);ctx.closePath();ctx.fill();
+     for(let k=0;k<5;k++){const yy=-31+k*2.5;line(-3.8,yy,3.8,yy+2,"#f29b50",1.8);line(3.8,yy,-3.8,yy+2,"#8e4124",1.1);}
+     line(-4,-20,4,-20,"#1b2436",2);circle(0,-17,3.2,hair);
+   }
    if(o.ups){line(-8,-35,0,-24,"#9aafbd",1);line(8,-35,0,-24,"#9aafbd",1);ctx.fillStyle="#8de4bf";ctx.fillRect(2,-31,7,8);text("⚡",5.5,-27,7,"#263847",900);}
    if(o.parka){line(-8,-35,0,-25,"#d9d1bb",2);line(8,-35,0,-25,"#d9d1bb",2);}
    if(o.conference){text("MCW",0,-28,6,"#f0e9d5",900);for(const d of [-1,1])line(d*4,-25,0,-20,"#e6ca83",.7);circle(0,-20,1.7,"#e6ca83");}
@@ -344,8 +384,10 @@ export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate
   text(u>.5?"=":"diff",173,85,25,gold,850);
   text("0 changed pixels",173,39,11,green,800);
   if(u>.5)text("comments removed",173,125,9,gold,750);
- }else{
+ }else if(i<45){
   drawExpansionScene(ctx,world,{line,poly,circle,text,actor,paper,graph},i-24,u,gold,green,blue);
+ }else{
+  drawBibliographyScene(ctx,world,{line,poly,circle,text,actor,paper,graph,graphTemplate},i-45,u,gold,green,blue);
  }
  ctx.fillStyle="#243953";ctx.fillRect(1,137,W-2,40);
  ctx.font="600 11px system-ui";
@@ -567,6 +609,203 @@ function drawExpansionScene(ctx,world,{line,poly,circle,text,actor,paper,graph},
  }
 }
 
+// Parody titles from the supplied schlafli.tex bibliography, not actual papers.
+// All author actions below are fictional, playful illustrations of wordplay.
+function drawBibliographyScene(ctx,world,{line,poly,circle,text,actor,paper,graph,graphTemplate},i,u,gold,green,blue){
+ const floor=130,f=smooth(u/.82),done=u>.72,red="#f5a18b",purple="#d6b1ee",ink="#29354b";
+ const person=(name,x,o={})=>actor(name,x,floor,{scale:.74,pose:done?"cheer":"work",happy:true,...o});
+ const box=(x,y,w,h,label,col=blue,fill="#304860")=>{ctx.fillStyle=fill;ctx.fillRect(x-w/2,y-h/2,w,h);ctx.strokeStyle="#889db2";ctx.strokeRect(x-w/2,y-h/2,w,h);text(label,x,y,Math.min(10,w*1.45/Math.max(1,label.length)),col,750);};
+ const key=(x,y,c=gold)=>{ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.stroke();line(x+4,y,x+15,y,c,2);line(x+11,y,x+11,y+4,c,2);line(x+15,y,x+15,y+4,c,2);};
+ const arrow=(x,y,X,Y,c=gold)=>{line(x,y,X,Y,c,1.3);const a=Math.atan2(Y-y,X-x);poly([[X,Y],[X-5*Math.cos(a-.55),Y-5*Math.sin(a-.55)],[X-5*Math.cos(a+.55),Y-5*Math.sin(a+.55)]],c);};
+ const stamp=s=>{if(done){ctx.fillStyle="#192d40";ctx.fillRect(82,118,176,14);text(s,170,125,8.3,green,850);}};
+ switch(i){
+ case 0:{
+   person("A. Aranda",36+52*f,{walk:done?0:2,pose:done?"cheer":"think"});
+   const p=[[120,55],[175,43],[229,55],[140,89],[200,89],[253,94]];
+   for(let a=0;a<p.length;a++)for(let b=a+1;b<p.length;b++)line(...p[a],...p[b],(a+b)%2?red:blue,.8);
+   for(const [k,q] of p.entries())circle(...q,3.5,k%2?red:blue);
+   for(let k=0;k<Math.floor(f*8);k++)key(113+(k%4)*39,95+Math.floor(k/4)*14,k===6?green:gold);
+   paper(298,80,"RAMSEY",41,46);stamp("EVERY COPY CONTAINS KEYS");break;
+ }
+ case 1:{
+   person("A. Bartoš",50+52*f,{walk:done?0:2});person("Border control",285,{pose:"lecture"});
+   box(211,48,97,20,"POLISH SPACE");box(211,82,44,49,"PASSPORT",gold,"#713747");
+   text("d complete?",211,111,10,gold,800);
+   if(done){box(154,62,68,24,"SEPARABLE ✓",green);box(154,90,68,23,"COMPLETE ✓",green);}
+   stamp("ADMITTED TO THE TOPOLOGY");break;
+ }
+ case 2:{
+   person("J. Fink",45,{pose:done?"think":"work"});
+   const p=[[155,51],[124,105],[186,105]];for(let k=0;k<3;k++)line(...p[k],...p[(k+1)%3],blue,2);
+   for(let k=0;k<3;k++)circle(...p[k],9,k===0?red:k===1?blue:done?red:gold);
+   for(let k=0;k<3;k++){box(268,53+25*k,43,18,k===2&&u>.3?"DRY!":["RED","BLUE","GOLD"][k],k===0?red:k===1?blue:gold);}
+   if(done){line(...p[0],...p[2],red,3);text("×",175,79,16,gold,850);}
+   stamp("K₃ APPEALS THE DECISION");break;
+ }
+ case 3:{
+   person("P. Cameron",57,{pose:done?"lecture":"sleep"});
+   ctx.fillStyle="#546985";ctx.fillRect(15,111,83,8);
+   for(let k=0;k<3;k++)circle(92+k*12,87-k*12,3+k,"#8298b2");
+   graph("Schläfli",209,77,46,blue,f*.38);text("27 vertices",209,35,10,gold,800);
+   if(done)box(269,114,118,18,"16 opinions each",green);
+   break;
+ }
+ case 4:{
+   person("W. Kubiś",42);
+   for(let k=0;k<Math.floor(2+f*8);k++){const x=104+(k%4)*56,y=46+Math.floor(k/4)*25;circle(x,y,3.5,blue);if(k%4)arrow(x-48,y,x-5,y,green);if(k>=4)arrow(x,y-19,x,y-5,purple);}
+   if(u>.35)arrow(111,58,158,79,red);if(done){arrow(122,42,132,58,red);box(292,49,60,20,"WHY?",gold);}
+   stamp("THE ARROWS NOW HAVE ARROWS");break;
+ }
+ case 5:{
+   person("A. Pultr",42,{pose:done?"think":"lecture"});
+   const labels=["object + operation","underlying set","just a label","…"];
+   for(let k=0;k<4;k++){const x=107+63*k,active=f*4>=k;box(x,64,59,41,active?labels[k]:"?",active?green:blue);if(k)arrow(x-35,87,x-9,87);}
+   if(done)text("☕ ?",286,105,18,gold,850);
+   stamp("FORGOT THE COFFEE, TOO");break;
+ }
+ case 6:{
+   person("F. Ihringer",39+26*f);
+   poly([[91,88],[259,88],[288,116],[74,116]],"#caa36e");
+   for(let k=0;k<5;k++){const a=-Math.PI+k*Math.PI/4,X=177+65*Math.cos(a),Y=90+36*Math.sin(a),n=Math.floor(f*6);if(k<n){line(177,90,X,Y,blue,2);circle(X,Y,4,gold);circle((177+X)/2,(90+Y)/2,3,gold);}}
+   circle(177,90,4,red);if(done){poly([[249,106],[258,78],[267,106]],"#e6c38a");text("GQ",258,72,10,gold,800);}
+   stamp("SANDCASTLE: NON-COLLINEAR");break;
+ }
+ case 7:{
+   person("Mariaclara",43,{pose:done?"cheer":"lecture"});
+   ctx.fillStyle="#c0d5e4";ctx.beginPath();ctx.ellipse(172,90,78,27,0,0,Math.PI*2);ctx.fill();
+   for(let k=0;k<Math.floor(4+f*20);k++){let x=109+(k%8)*17,y=73+Math.floor(k/8)*13;circle(x,y,7,"#e9c08c");line(x-4,y-2,x+4,y-2,"#b18b69",1.4);}
+   text("N ∈ *N",172,42,13,gold,850);if(done)box(282,76,73,24,"st(plate) = ∅",green);
+   stamp("A HYPERFINITE APPETITE");break;
+ }
+ case 8:{
+   person("M. Konečný",37,{pose:"lecture"});
+   const rabbit=(x,y,m)=>{const p=[[x,y-18],[x-10,y-40],[x+10,y-40],[x-12,y+2],[x+12,y+2],[x+23,y-4]];for(const [a,b] of [[0,1],[0,2],[0,3],[0,4],[3,4],[4,5]])line(...p[a],...p[b],blue,1.7);for(const q of p)circle(...q,4,m);};
+   rabbit(131,99,green);rabbit(252,99,gold);arrow(166,80,218,80);
+   if(done){poly([[267,109],[283,100],[276,119]],"#ff9454");text("≅",192,52,19,gold,800);}
+   stamp("CARROT NOT IN THE SIGNATURE");break;
+ }
+ case 9:{
+   person("P. Valtr",49);person("Students",294,{pose:"cheer"});
+   const n=8-Math.floor(f*8);for(let k=0;k<n;k++){const a=k*Math.PI/4,b=a+Math.PI/4;poly([[171,78],[171+36*Math.cos(a+.04),78+36*Math.sin(a+.04)],[171+36*Math.cos((a+b)/2),78+36*Math.sin((a+b)/2)],[171+36*Math.cos(b-.04),78+36*Math.sin(b-.04)]],"#eab777","#a77c4b");circle(171+24*Math.cos((a+b)/2),78+24*Math.sin((a+b)/2),3.2,red);}
+   if(done)text("0 slices left",171,78,12,gold,850);else text(n+" slices",171,38,10,gold,800);
+   stamp("PROOF BY EXHAUSTION");break;
+ }
+ case 10:{
+   person("L. Schläfli",40,{pose:"lecture"});person("Řehořek",300,{pose:done?"think":"work"});
+   graph("Schläfli",156,77,47,gold,-.11*f);line(63,93,93,64,"#e8ddc1",3);box(258,66,56,29,done?"1858!":"RUNNING…",green);
+   stamp("QUILL 1 · COMPUTER 0");break;
+ }
+ case 11:{
+   person("Řehoř",52,{pose:"think"});person("Sofia",290,{pose:done?"lecture":"read"});
+   graph("Schläfli",169,77,42,blue,.03*f);for(let k=0;k<6;k++)line(73,88-k*2,129,62+k*6,purple,.9);
+   if(done){paper(243,85,"CERT?",37,43);text("?",169,77,24,gold,850);}
+   stamp("PLEASE PROVIDE A CERTIFICATE");break;
+ }
+ case 12:{
+   person("D. E. Taylor",36,{pose:"lecture"});
+   const p=[[108,52],[161,43],[205,70],[146,92]];
+   for(let k=0;k<p.length;k++){const [x,y]=p[k],d=8+15*f;circle(x-d,y,4,blue);circle(x+d,y,4,green);line(x-d,y,x+d,y,"#7b93a9",.8);text(String(k+1),x,y-11,8,gold,750);}
+   circle(273,71,22,"#a0d1e444");circle(311,71,22,"#a0d1e444");line(290,71,294,71,gold,3);
+   stamp("ONE PAIR PER VERTEX");break;
+ }
+ case 13:{
+   person("A. Clebsch",33,{pose:"lecture"});person("L. Schläfli",300,{pose:"push"});
+   for(let k=0;k<16;k++)circle(93+(k%4)*13,50+Math.floor(k/4)*15,4,green);
+   for(let k=0;k<Math.floor(11*f);k++)circle(258-(k%4)*15-55*f,56+Math.floor(k/4)*17,4,gold);
+   text("16",113,115,11,green,800);text("+11",221,115,11,gold,800);
+   stamp("27 WON'T FIT IN THE GARAGE");break;
+ }
+ case 14:{
+   person("P. Juhász",46,{pose:"work"});box(170,76,87,56,"COMPUTING",green);
+   ctx.fillStyle="#101b2d";ctx.fillRect(132,93,76,8);ctx.fillStyle=green;ctx.fillRect(132,93,38+3*f,8);text("50%",170,97,7,gold,750);
+   for(let k=0;k<7;k++){const x=128+k*14;line(x,48-Math.sin(world.t*4+k)*3,x+3,35-7*f,red,2);}
+   circle(265,68,22,"#2e435a");for(let k=0;k<3;k++){const a=world.t*8+k*2*Math.PI/3;line(265,68,265+17*Math.cos(a),68+17*Math.sin(a),blue,6);}
+   if(done)paper(276,111,"FAN et al.",45,27);stamp("FAN DESERVES CO-AUTHORSHIP");break;
+ }
+ case 15:{
+   person("Sofia",39,{pose:"lecture"});
+   box(125,55,112,18,"N(v): 16",green);box(261,55,127,18,"outside: 10",blue);
+   for(let k=0;k<16;k++)circle(88+(k%4)*24,73+Math.floor(k/4)*12,3.1,green);
+   for(let k=0;k<5;k++){const x=218+21*k;line(x,76,x,109,red,1.2);circle(x,76,3.1,blue);circle(x,109,3.1,blue);if(done)text("×",x,92,9,red,850);}
+   circle(183,67,5,gold);text("v",183,67,7,ink,850);
+   stamp("FIVE MISSING ROOMMATE EDGES");break;
+ }
+ case 16:{
+   person("Peter",36,{pose:"lecture"});
+   const p=Array.from({length:5},(_,k)=>[125+24*Math.cos(k*2*Math.PI/5),79+24*Math.sin(k*2*Math.PI/5)]);
+   const q=p.map(([x,y])=>[x+130,y]);
+   for(const points of [p,q]){for(let a=0;a<5;a++)for(let b=a+1;b<5;b++)line(...points[a],...points[b],blue,.8);for(const z of points)circle(...z,3.3,blue);}
+   text("K₅",125,79,10,gold,850);text("K₅",255,79,10,gold,850);
+   if(u>.36){for(const z of p)line(125,40,...z,green,.8);circle(125,40,4,green);text("✓",155,44,15,green,850);}
+   if(done)text("×",255,41,19,red,850);
+   stamp("THE SIXTH VERTEX IS THE CLUE");break;
+ }
+ default:throw new RangeError("Unknown bibliography scene "+i);
+ }
+}
+
+// Guests are deterministic per mission. This is presentation-only state:
+// no influence on discoveries, proof decks, simulation or catalogue data.
+export function campusGuests(world){
+ const {W,ground,age,ignition,researchStart,assemblyStart,volume,rocket}=world;
+ const choice=(world.research.guestSeed??(volume*2654435761>>>0))%6;
+ const size=Math.max(.73,Math.min(1.03,W/600));
+ let maria=null,max=null;
+ // Two in six missions: enter from the edge under the stars, spot the
+ // rocket, dash and jump aboard. After boarding, exactly follow rocket.y.
+ if(choice<2){
+   const begin=world.rolloutEnd+.25,stop=W*.5+Math.min(94,W*.27),edge=W+45;
+   const run=ignition-3.25,jump=ignition-1.45,board=ignition-.45;
+   if(age>=begin&&age<board){
+     const arrive=smooth((age-begin)/2.4);
+     if(age<run)maria={x:edge+(stop-edge)*arrive,y:ground-8,pose:arrive<.999?"stand":"stars",walk:arrive<.999?1.7:0,facing:arrive<.999?-1:1};
+     else if(age<jump){const f=smooth((age-run)/(jump-run));maria={x:stop+(rocket.x+45*size-stop)*f,y:ground-8,pose:"run",walk:2.5,facing:-1};}
+     else{const f=smooth((age-jump)/(board-jump));maria={x:rocket.x+(45-24*f)*size,y:(ground-8)+(rocket.y+25-(ground-8))*f-14*Math.sin(Math.PI*f),pose:"cheer",walk:0,facing:1};}
+   }else if(age>=board&&rocket.y>-90&&age<researchStart)maria={x:rocket.x+21*size,y:rocket.y+25,pose:"cheer",walk:0,facing:1,riding:true};
+ }else if(choice<5){
+   // Other appearances are quiet strolls; she stops to stargaze, then
+   // walks away. These visits do not manufacture an extra launch.
+   const begin=researchStart+3,end=begin+10,edge=W+40,stop=W*.94;
+   if(age>=begin&&age<end){const f=(age-begin)/(end-begin),a=smooth(f/.3),d=smooth((f-.68)/.32);
+     maria={x:edge+(stop-edge)*a*(1-d),y:ground-8,pose:f<.3||f>.68?"stand":"stars",walk:f<.3||f>.68?1.7:0,facing:f>.68?1:-1};}
+ }
+ // Max's entrance and exit are independent of the star visits; after he
+ // leaves, his chalkboard remains intact through the rest of research.
+ if(choice%2===0||choice===5){
+   const begin=researchStart+(assemblyStart-researchStart)*.27,end=begin+12;
+   const target=W*.18+Math.min(114,W*.23)*.35;
+   if(age>=begin&&age<end){const f=(age-begin)/12,arrival=smooth(f/.22),departure=smooth((f-.81)/.19);
+     max={x:-45+(target+45)*arrival*(1-departure),y:ground-8-(f>.22&&f<.81?10*Math.sin(Math.PI*smooth((f-.22)/.59)):0),
+       pose:f<.22?"run":f<.42?"lecture":f<.77?"work":f<.81?"cheer":"run",walk:f<.22||f>.81?2:0,facing:f>.81?-1:1,
+       erase:smooth((f-.22)/.16),write:clamp((f-.42)/.32),triumph:f>=.77};
+   }
+   return {maria,max,boardErase:age>=end?1:max?.erase??0,boardWrite:age>=end?1:max?.write??0};
+ }
+ return {maria,max,boardErase:0,boardWrite:0};
+}
+export function openingCrewAt(world,i){
+ const {W,age,workshopX,rocket,volume,rolloutStart,phase}=world;
+ const size=Math.max(.73,Math.min(1.03,W/600)),offset=[-49,-26,29,53,77][i]*size;
+ const target=Math.max(18,Math.min(W-20,(phase==="night"?workshopX:rocket.x)+offset));
+ // On the first launch everybody runs in from outside the right edge,
+ // staggered, at full opacity. Subsequent launches use the assembled crew.
+ const enter=rolloutStart-2.6+i*.20,join=rolloutStart+.50+i*.17;
+ const f=volume===3?smooth((age-enter)/(join-enter)):1;
+ return {x:W+55+i*23+(target-(W+55+i*23))*f,running:f<.999,progress:f};
+}
+
+function drawCategoryBoard(ctx,{line,circle,text,poly},x,y,w,h,progress){
+ const chalk="#d9f3da",violet="#d9b8ee";
+ const P=[[.10,.25],[.38,.25],[.67,.25],[.90,.25],[.10,.70],[.38,.70],[.67,.70],[.90,.70]];
+ const pos=P.map(([a,b])=>[x-w/2+a*w,y+b*h]);
+ const arr=(a,b,c=chalk)=>{const [X,Y]=pos[a],[U,V]=pos[b],dx=U-X,dy=V-Y,L=Math.hypot(dx,dy),ex=U-5*dx/L,ey=V-5*dy/L,sx=X+5*dx/L,sy=Y+5*dy/L,theta=Math.atan2(dy,dx);line(sx,sy,ex,ey,c,.7);poly([[ex,ey],[ex-3*Math.cos(theta-.6),ey-3*Math.sin(theta-.6)],[ex-3*Math.cos(theta+.6),ey-3*Math.sin(theta+.6)]],c);};
+ const edges=[[0,1],[1,2],[2,3],[4,5],[5,6],[6,7],[0,4],[1,5],[2,6],[3,7],[0,5],[1,6],[1,4],[2,7]];
+ for(let k=0;k<Math.ceil(progress*edges.length);k++)arr(...edges[k],k>=10?violet:chalk);
+ for(let k=0;k<Math.ceil(progress*8);k++)text(["A","B","C","D","FA","FB","FC","FD"][k],...pos[k],Math.min(6,w*.07),chalk,750);
+ if(progress>.55)text("η : F ⇒ G",x,y+h*.48,Math.min(6.5,w*.075),violet,750);
+ if(progress>.87)text("Gf ∘ ηₐ = ηᵦ ∘ Ff",x,y+h*.91,Math.min(6,w*.065),chalk,750);
+}
+
 // Real ground scene, not a second overlay. No asset downloads or video.
 export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket}){
  const {W,H,ground,workshopX,pad,phase,age,t}=world;
@@ -579,6 +818,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  const bound=x=>Math.max(18,Math.min(W-20,x));
  const crewAt=(x,i)=>bound(x+offsets[i]);
  const quiet=phase==="research"||building;
+ const guests=campusGuests(world);
  // A little blackboard, a writing desk and the permanent rocket workshop.
  ctx.save();
  {
@@ -593,6 +833,10 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    const pts=g.points.map(([x,y])=>[boardX+x*r/max,by+31+y*r/max]);
    for(const [a,b] of g.edges)line(...pts[a],...pts[b],green,.8);
    for(const p of pts)circle(p[0],p[1],1.4,gold);
+   if(guests.boardErase>0){
+     ctx.fillStyle="#244742";ctx.fillRect(boardX-bw/2,by,bw*guests.boardErase,bh);
+     if(guests.boardErase===1)drawCategoryBoard(ctx,{line,circle,text,poly},boardX,by,bw,bh,guests.boardWrite);
+   }
    // Desk and paper stacks.
    ctx.fillStyle="#81694c";ctx.fillRect(deskX-25,ground-35,50,5);
    line(deskX-18,ground-30,deskX-18,ground-6,"#81694c",3);
@@ -723,13 +967,35 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
        walk=gag.f<.52?1.8:0;
      }
    }
+   if(world.volume===3&&(phase==="night"||phase==="rollout")){
+     const entrance=openingCrewAt(world,i);
+     if(entrance.running){x=entrance.x;pose="run";walk=2.6;facing=-1;happy=true;jump=3*Math.abs(Math.sin(t*13+i));}
+   }
    const ay=y-(i%2)*3-jump;
    castPositions.push({x,y:ay,event,pose});
    ctx.save();
-   if(phase==="night")ctx.globalAlpha=smooth((age-(world.rolloutStart-2.5))/2.5);
    if(jump>1){ctx.globalAlpha=.30;circle(x,y+1,5+2*jump/18,"#172338");ctx.globalAlpha=1;}
    drawCharacter(ctx,world,{line,circle,text},name,x,ay,{scale:size,walk,pose,facing,happy,axe:gag?.kind==="proofreading"&&gag.chase&&gag.blend>.1&&i===0});
    ctx.restore();
+ }
+ if(guests.max){
+   const m=guests.max;
+   drawCharacter(ctx,world,{line,circle,text},"Max",m.x,m.y,{scale:size,pose:m.pose,walk:m.walk,facing:m.facing,happy:true});
+   if(m.erase>0&&m.erase<1){
+     const ex=boardX-bw/2+bw*m.erase;line(m.x-12*size,m.y-43*size,ex,by+bh*.55,"#d3d8d7",1.6);
+     ctx.fillStyle="#d7ba8b";ctx.fillRect(ex-5,by+bh*.55-3,10,6);
+   }
+   if(m.write>0&&m.write<1)line(m.x-13*size,m.y-42*size,boardX+bw*.40,by+bh*.55,"#e8f0d5",1.2);
+   if(m.triumph)text("Q.E.D.!",m.x,Math.max(by-15,m.y-78*size),10,gold,850);
+ }
+ if(guests.maria&&!guests.maria.riding){
+   const m=guests.maria;
+   drawCharacter(ctx,world,{line,circle,text},"Mariaclara",m.x,m.y,{scale:size,pose:m.pose,walk:m.walk,facing:m.facing,happy:true});
+   if(m.pose==="stars"){
+     const x=m.x+m.facing*24*size,y=m.y-73*size;
+     for(let k=0;k<3;k++){const xx=x+k*m.facing*8,yy=y-k*8;line(xx-3,yy,xx+3,yy,gold,1);line(xx,yy-3,xx,yy+3,gold,1);}
+     text("★",x+m.facing*25,y-25,12,gold,850);
+   }
  }
  if(phase==="research"){
    if(gag)drawResearchAntic(ctx,world,{line,poly,circle,text,graphTemplate},castPositions,gag);
@@ -753,6 +1019,14 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    }
  }
  ctx.restore();
+}
+
+export function drawRocketGuest(ctx,world,{line,circle,text}){
+ const m=campusGuests(world).maria;
+ if(!m?.riding)return;
+ const size=Math.max(.73,Math.min(1.03,world.W/600));
+ drawCharacter(ctx,world,{line,circle,text},"Mariaclara",m.x,m.y,{scale:size,pose:"ride",happy:true});
+ if(world.age<world.ignition+1.5)text("To the stars!",Math.min(world.W-44,m.x+32),m.y-82*size,10,"#ffe39c",800);
 }
 
 // Brief research-campus comedy, not a statement of a mathematical result.
@@ -982,6 +1256,64 @@ function drawProofScene(ctx,{line,poly,circle,text,graphTemplate},i,u,gold,green
    if(u>.4){const v=[187,46];for(const p of a)line(...v,...p,green,.8);circle(...v,4.4,green);text("+1",187,37,8,green,850);text("×",279,44,15,hot,900);}
    text("extendable",187,107,8,green,800);text("maximal",279,107,8,hot,800);
    gag("Same K₅. Very different extension paperwork.");
+ }else if(i>=12&&i<=14){
+   // Actual induced Schläfli graph selections in the cubic-surface model.
+   // Vertices E_0...E_5,Q_0...Q_5,L_01...L_45 are indexed 0...26.
+   const G=graphTemplate("Schläfli"),N=[1,2,3,4,5,6,17,18,19,20,21,22,23,24,25,26],
+     B=[7,8,9,10,11,12,13,14,15,16];
+   const A=i===14?[7]:[],D=i===14?[1,6]:[];
+   const moved=smooth((u-.12)/.58);
+   const q=new Map(N.map((v,k)=>[v,[39+(k%4)*24,48+Math.floor(k/4)*21]]));
+   B.forEach((v,k)=>q.set(v,[221+(k%5)*23,58+Math.floor(k/5)*36]));
+   q.set(0,[166,78]);
+   if(i===12){
+     text("N(v) · 16 vertices",75,36,9,green,800);text("anti-N(v) · 10 vertices",265,36,9,blue,800);
+     for(const [a,b] of G.edges)if(N.includes(a)&&N.includes(b)||B.includes(a)&&B.includes(b))line(...q.get(a),...q.get(b),"#859bb7",.52);
+     circle(...q.get(0),7,gold);text("v",166,78,8,ink,850);
+     for(const v of N)circle(...q.get(v),3.2,green);for(const v of B)circle(...q.get(v),3.5,blue);
+     if(u>.45){text("80 edges",75,117,9,green,800);text("40 edges",265,117,9,blue,800);}
+     gag("Two offices, one fixed vertex: no departmental transfers.");
+   }else if(i===13){
+     text("Double six · 12 lines",89,36,9,gold,800);text("15 remaining lines Lij",253,36,9,green,800);
+     const ds=Array.from({length:12},(_,k)=>[32+(k%6)*22,59+Math.floor(k/6)*36]);
+     const remaining=Array.from({length:15},(_,k)=>[215+(k%5)*20,55+Math.floor(k/5)*25]);
+     // Two K6s plus a matching in the disjointness graph.
+     ctx.save();ctx.globalAlpha=1-moved*.87;
+     for(const [a,b] of G.edges)if(a<12&&b<12)line(...ds[a],...ds[b],blue,.65);
+     for(let k=0;k<12;k++)circle(ds[k][0],ds[k][1]+moved*22,3.3,hot);
+     ctx.restore();
+     text("E",15,59,9,blue,800);text("Q",15,95,9,blue,800);
+     for(const [a,b] of G.edges)if(a>=12&&b>=12)line(...remaining[a-12],...remaining[b-12],moved>.7?green:"#728ca9",.55);
+     for(const p of remaining)circle(...p,3,green);
+     if(u>.42)text("T(6): 15 vertices, 60 edges",250,114,8.8,green,800);
+     gag("The double six has left the chat.");
+   }else{
+     const S=N.filter(v=>!D.includes(v)).concat(A);
+     text("16-neighbour pole",75,36,9,green,800);text("add 1 · remove 2",253,36,10,gold,800);
+     for(const [a,b] of G.edges)if(N.includes(a)&&N.includes(b)){
+       if(!D.includes(a)&&!D.includes(b)||moved<.5)line(...q.get(a),...q.get(b),"#7990ab",.55);
+     }
+     for(const v of N){const [x,y]=q.get(v);if(D.includes(v)){
+       circle(x,y+28*moved,Math.max(.1,3.5*(1-moved)),hot);
+     }else circle(x,y,3.4,green);}
+     for(const v of B){const [x,y]=q.get(v);const k=A.indexOf(v);
+       if(k<0)circle(x,y,3,muted);
+       else{const r=[x+(154-x)*moved,y+(49+k*14-y)*moved];q.set(v,r);circle(...r,4,gold);}
+     }
+     if(moved>.9)for(const [a,b] of G.edges)if(S.includes(a)&&S.includes(b)&&(A.includes(a)||A.includes(b)))line(...q.get(a),...q.get(b),gold,.6);
+     text("No. 08 · 15 vertices · 66 edges",236,115,8.5,green,800);
+     gag("One arrived. Two left. The witness survived.");
+   }
+ }else if(i===15){
+   // The two subconstituents of T(6) at {1,2}. The adjacent pairs
+   // {1,i},{2,i} form two K4s with a matching; the others form T(4).
+   const p=Array.from({length:8},(_,k)=>[34+(k%4)*31,55+Math.floor(k/4)*48]);
+   const e=[];for(let a=0;a<8;a++)for(let b=a+1;b<8;b++)if((a<4)===(b<4)||b-a===4)e.push([a,b]);
+   graph(p,e,Array.from({length:8},(_,i)=>i));text("N(12) · two matched K₄s",81,36,9,green,800);
+   const r=ring(255,82,6,34),s=[];for(let a=0;a<6;a++)for(let b=a+1;b<6;b++)if(b-a!==3)s.push([a,b]);
+   graph(r,s,[]);text("outside N(12): T(4)",255,36,9,blue,800);
+   if(u>.35){box(170,74,42,26,"12",gold);arrow(148,74,132,74);arrow(192,74,212,74);}
+   gag("The triangular graph has two smaller departments."); 
  }else{
    throw new RangeError("Unknown proof scene "+i);
  }
