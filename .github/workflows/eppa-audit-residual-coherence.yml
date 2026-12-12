@@ -1,0 +1,57 @@
+name: Audit recovered residual coherence patches
+on:
+  push:
+    branches: [audit/full-obstacles-coherence-20261211]
+    paths: ['.github/workflows/eppa-audit-residual-coherence.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-residual-coherence-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regression and pin all recovered artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python scripts/audit-residual-coherence.py --test
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48868908939" > /tmp/retry-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48868908939/artifacts?per_page=100" > /tmp/retry-artifacts.json
+          python - <<'PY'
+          import json
+          p=json.load(open('eppa-tester/residual-coherence-audit-request.json'))
+          r=json.load(open('/tmp/retry-run.json'))
+          a=json.load(open('/tmp/retry-artifacts.json'))
+          assert r['head_sha']==p['head'] and r['conclusion']=='success'
+          assert a['total_count']==27
+          assert sorted((x['id'],x['name'],x['digest']) for x in a['artifacts'] if not x['expired'])==sorted((x['id'],x['name'],x['digest']) for x in p['artifacts'])
+          PY
+          mkdir -p recovered
+          gh run download 48868908939 --pattern 'residual-coherence-*' --dir recovered
+          test "$(find recovered -name 'order*-lane*.json' | wc -l)" = 27
+      - name: Restore only the source-bound compressed published profiles
+        run: |
+          set -euo pipefail
+          PAGES=2a3107396467d92348a41905c87fcbe67e3480b4
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          mkdir site
+          git archive "$PAGES" auxiliary/index.json compact-catalogue/index.json | tar -x -C site
+          for n in 20 21 24 25 27 28 30 32 33 34 35 36 38 39 42 45; do
+            git archive "$PAGES" "auxiliary/order$n/profiles.json.gz" | tar -x -C site
+          done
+      - name: Verify disjoint patches and monotonically update only undecided marked sets
+        run: |
+          set -euo pipefail
+          python scripts/audit-residual-coherence.py --site site --results recovered --out candidate
+          cat candidate/report.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audited-residual-coherence-candidate
+          path: candidate/
+          retention-days: 30
