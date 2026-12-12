@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ordinary vs coherent EPPA numbers · EPPA III</title>
+<link rel="icon" href="favicon.png"><link rel="stylesheet" href="style.css?v=coverage-1"><link rel="stylesheet" href="eppa-numbers.css?v=3"></head>
+<body class="lesson-page numbers-page"><main class="theorem-main">
+<nav class="theorem-nav" aria-label="Page navigation"><a href="index.html">← EPPA witness database</a><a href="eppa-numbers.html">EPPA numbers</a><a href="coverage.html">Census coverage</a></nav>
+<header><p class="eyebrow">EPPA III · Separation tracker</p><h1>When does coherence cost extra vertices?</h1><p class="theorem-subtitle">Graphs G with eppa(G) &lt; ceppa(G)</p>
+<p>The coherent EPPA number is the minimum order of a coherent EPPA witness. It is at least the ordinary EPPA number. This page tracks strict inequalities certified purely from the catalogue, separately from examples where just one particular ordinary witness is non-coherent.</p></header>
+<section class="panel lesson-section"><h2>Certified separations</h2><p id="separationStatus" role="status">Loading the catalogue and coherence metadata…</p>
+<div id="separationControls" hidden><label>Show <select id="separationFilter"><option value="strict">Proven strict inequalities</option><option value="equal">Proven equal minima</option><option value="open">Not yet distinguished</option><option value="all">All graph types</option></select></label></div>
+<div class="number-table-wrap" tabindex="0" role="region" aria-label="Ordinary and coherent bounds"><table class="number-table"><thead><tr><th>Vertices</th><th>Graph6</th><th>eppa(G)</th><th>ceppa(G)</th><th>Conclusion</th><th>Witnesses</th></tr></thead><tbody id="separationRows"></tbody></table></div>
+<p id="separationProvenance" class="small muted"></p></section>
+<section class="panel lesson-section"><h2>What counts as a separation?</h2>
+<p>A certified ordinary witness of order u gives eppa(G) ≤ u. A certified coherent lower bound l &gt; u gives a strict inequality, even if the precise coherent number is still unknown. To improve the coherent lower bound beyond the ordinary lower bound, every ordinary candidate embedding at the excluded host order must be ruled out as coherent. This includes nonmaximal selections; checking only maximal ordinary selections or a single embedding per graph type is insufficient.</p>
+<p>Coherence tests that time out, missing host orders, incomplete metadata and untested embeddings are never treated as negatives. Both parameters are invariant under complementation; complementary graph types are displayed separately here. The current ordinary reverse index covers all graph types on at most six vertices.</p>
+<p><a href="eppa-numbers-data.json">Ordinary reverse index</a> · <a href="coverage.html">Catalogue completeness and metadata coverage</a></p></section>
+</main><script type="module" src="eppa-separations.mjs?v=1"></script></body></html>
