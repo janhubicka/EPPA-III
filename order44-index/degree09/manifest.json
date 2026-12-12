@@ -1,0 +1,71 @@
+{
+  "schema": "eppa-order44-pair-index-v1",
+  "order": 44,
+  "degree": 9,
+  "complement_degree": 34,
+  "source_archive_sha256": "68df5068656130c9fec27837a43f8acb9c25bb6c34e468bfb639ba11b442b18a",
+  "source_degrees": [
+    {
+      "degree": 9,
+      "count": 22814,
+      "sha256": "719dfc393e8360412e51f6f3eb9d1f32d41a58ffb667b6294fc28609231d3c89"
+    },
+    {
+      "degree": 34,
+      "count": 22814,
+      "sha256": "52ce68d6ddf1e63dbf68770442e641240ad445b971b5d3585fa671151fe84e37"
+    }
+  ],
+  "pairs": 22814,
+  "shard_pairs": 4096,
+  "shards": [
+    {
+      "id": 0,
+      "start": 0,
+      "pairs": 4096,
+      "file": "shard0000.jsonl.gz",
+      "raw_sha256": "c93b14e4d4ca966643a00c35b85966452528b63400bf47317bc9535f68dee126",
+      "packed_sha256": "312fc051bf7b2427852611e7f5acbeaaa47688340d063dbe57b44b2e65720073"
+    },
+    {
+      "id": 1,
+      "start": 4096,
+      "pairs": 4096,
+      "file": "shard0001.jsonl.gz",
+      "raw_sha256": "c0104d15f2fe0744de2073c7f70737b2809c14bf2c8f88d7f4b1a543e38fabe8",
+      "packed_sha256": "b477c30a92ab7074cfa03cb43c05ca91ad1be4f4da2e858b0fac40ccde142d8b"
+    },
+    {
+      "id": 2,
+      "start": 8192,
+      "pairs": 4096,
+      "file": "shard0002.jsonl.gz",
+      "raw_sha256": "d2436ee2c3c972ad155f874d4391d4c60261dbb4d453a9d63ec7b7c7dc5068f8",
+      "packed_sha256": "d4d7d58c6bcbc642d718ae50f7d67239f023311e0ef7f61ad01487bf36ebe7bf"
+    },
+    {
+      "id": 3,
+      "start": 12288,
+      "pairs": 4096,
+      "file": "shard0003.jsonl.gz",
+      "raw_sha256": "6da27f40fe1b6ee76edf7e8fb6cbf65e395b486ded7cc9ca3401612bb9e68b63",
+      "packed_sha256": "55444b6e47e4b1f9f0a5e923a3fc9e2a135b08dfcb2a2e6abc8c420c6b3c1e22"
+    },
+    {
+      "id": 4,
+      "start": 16384,
+      "pairs": 4096,
+      "file": "shard0004.jsonl.gz",
+      "raw_sha256": "18edd4d0509cf71557823648da250d6d95f5aaf5aa4365df19599645eb74af1c",
+      "packed_sha256": "b62b79c9309aeb46f0be3fd72079b94807f40280901d6df1695c4f97d5bf7ed4"
+    },
+    {
+      "id": 5,
+      "start": 20480,
+      "pairs": 2334,
+      "file": "shard0005.jsonl.gz",
+      "raw_sha256": "ede2c85269b661eb334b800229e0ab7f412104b90e2678e57e2962fd59cc5d30",
+      "packed_sha256": "19dc0a7045cc34dc4042708f87fa46f08e03bec8161b2186fb2d913d17808a26"
+    }
+  ]
+}

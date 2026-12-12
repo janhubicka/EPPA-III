@@ -1,0 +1,31 @@
+{
+  "schema": "eppa-order44-pair-index-v1",
+  "order": 44,
+  "degree": 6,
+  "complement_degree": 37,
+  "source_archive_sha256": "68df5068656130c9fec27837a43f8acb9c25bb6c34e468bfb639ba11b442b18a",
+  "source_degrees": [
+    {
+      "degree": 6,
+      "count": 974,
+      "sha256": "3f3275bbbf5427307e81c5bb539cc1f39ea553c043fe76f8e530f00e945f50e7"
+    },
+    {
+      "degree": 37,
+      "count": 974,
+      "sha256": "4276d729648676e8f035032e241d03398b41d3371ef7dc2dda3932cd5d1f7308"
+    }
+  ],
+  "pairs": 974,
+  "shard_pairs": 4096,
+  "shards": [
+    {
+      "id": 0,
+      "start": 0,
+      "pairs": 974,
+      "file": "shard0000.jsonl.gz",
+      "raw_sha256": "2266979892bd5cbe8bac023abf4f08867978d8798e87b715a9eb2bf805d43927",
+      "packed_sha256": "a4e14f5c3d9007269e11505bb872b0839cd957c35e7e70ee1514b8e359e5493b"
+    }
+  ]
+}
