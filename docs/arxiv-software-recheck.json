@@ -1,0 +1,7 @@
+{
+  "schema": "eppa-software-recheck-v1",
+  "status": "pre-review candidate",
+  "source_parent": "9b6eb207ab339e35b7910f2fed94f4b76e25c5b7",
+  "required_certificate": "checks/section8_binary_negative_certificate.txt.gz",
+  "scope": "Package original software and certificate; extracted archive certificate checker and portable computation regressions; no Lean build or new census"
+}
