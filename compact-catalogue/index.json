@@ -1485,14 +1485,14 @@
           "obstacleOrbits": 16096,
           "strictOrbits": 7156,
           "obstaclesComplete": true,
-          "coherenceHosts": 1196,
-          "coherenceComplete": false,
-          "maximalYes": 9640,
+          "coherenceHosts": 1214,
+          "coherenceComplete": true,
+          "maximalYes": 9690,
           "maximalNo": 106,
-          "maximalUnknown": 50,
-          "positiveYes": 15738,
+          "maximalUnknown": 0,
+          "positiveYes": 16078,
           "positiveNo": 134,
-          "positiveUnknown": 340,
+          "positiveUnknown": 0,
           "dualVerified": 64,
           "dualSkipped": 23,
           "coherenceRegression": 500,
@@ -1500,9 +1500,9 @@
           "types": 205,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 1257213,
-            "packedBytes": 58480,
-            "sha256": "250c2a8f1241d2a96b0e31962fea80bd84f3364b400f491834edb676f666e19b"
+            "bytes": 1259009,
+            "packedBytes": 65107,
+            "sha256": "63838e3573c2d99ac673915011ee66398d53a357eafc1191b986f7f30b1eabf2"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -1517,7 +1517,13 @@
             "sha256": "34afbc04c81b6294c30d665e58f8bcde19e4aac793fce7205273ff4ca80ea43c"
           },
           "packedBytes": 72816,
-          "seconds": 155.149
+          "seconds": 155.149,
+          "coherence_payload": {
+            "file": "coherence-statuses.json.gz",
+            "bytes": 75754,
+            "packedBytes": 8004,
+            "sha256": "aa7fab6409655cdb83beb9fc98da8db43dce082c5ec459f6dc7a348bb06cb907"
+          }
         }
       }
     },
@@ -1561,14 +1567,14 @@
           "obstacleOrbits": 5566,
           "strictOrbits": 924,
           "obstaclesComplete": true,
-          "coherenceHosts": 238,
-          "coherenceComplete": false,
-          "maximalYes": 1562,
+          "coherenceHosts": 240,
+          "coherenceComplete": true,
+          "maximalYes": 1572,
           "maximalNo": 4,
-          "maximalUnknown": 10,
-          "positiveYes": 3551,
+          "maximalUnknown": 0,
+          "positiveYes": 3644,
           "positiveNo": 8,
-          "positiveUnknown": 93,
+          "positiveUnknown": 0,
           "dualVerified": 64,
           "dualSkipped": 4,
           "coherenceRegression": 500,
@@ -1576,9 +1582,9 @@
           "types": 222,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 482494,
-            "packedBytes": 20713,
-            "sha256": "eb287d85bf3758607defb5cc3fa6757e2613427cbf5ccb5e3f3a64ddaeece401"
+            "bytes": 483103,
+            "packedBytes": 22757,
+            "sha256": "dfa7b3bf780c6431144929d7ce1b4c7a9e8c853fedfae0b5c8f3683f4bea9877"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -1593,7 +1599,13 @@
             "sha256": "484e4d38a032bde68dd69fbde923b35a4dfb88bbd0f5a04f282be5db4b224cc6"
           },
           "packedBytes": 23876,
-          "seconds": 16.219
+          "seconds": 16.219,
+          "coherence_payload": {
+            "file": "coherence-statuses.json.gz",
+            "bytes": 25282,
+            "packedBytes": 2662,
+            "sha256": "513d1cc17d80c544353ab98ac3b209623fb2e0370d11ed68dabb6b2758fab766"
+          }
         }
       }
     },
@@ -1789,14 +1801,14 @@
           "obstacleOrbits": 252882,
           "strictOrbits": 106436,
           "obstaclesComplete": true,
-          "coherenceHosts": 14756,
+          "coherenceHosts": 15469,
           "coherenceComplete": false,
-          "maximalYes": 154301,
-          "maximalNo": 314,
-          "maximalUnknown": 4729,
-          "positiveYes": 206396,
-          "positiveNo": 536,
-          "positiveUnknown": 12768,
+          "maximalYes": 158916,
+          "maximalNo": 326,
+          "maximalUnknown": 102,
+          "positiveYes": 218743,
+          "positiveNo": 560,
+          "positiveUnknown": 397,
           "dualVerified": 0,
           "dualSkipped": 249,
           "coherenceRegression": 500,
@@ -1804,9 +1816,9 @@
           "types": 202,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 9516557,
-            "packedBytes": 526267,
-            "sha256": "0311659aaf5b6228f594013021dd562ae84b1252cab13ea7d52bd152f8057152"
+            "bytes": 9575190,
+            "packedBytes": 583768,
+            "sha256": "1f34bb9e9e5cfae5ed27a307c608bc6830fcf3a3d12b43090c41dd998f633a54"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -1821,7 +1833,13 @@
             "sha256": "f5ba8cfa6cbf0dae63e3c77a2df11eb7f01cafbf9d57d67f98204b172df35230"
           },
           "packedBytes": 755575,
-          "seconds": 341.929
+          "seconds": 341.929,
+          "coherence_payload": {
+            "file": "coherence-statuses.json.gz",
+            "bytes": 522286,
+            "packedBytes": 51409,
+            "sha256": "4c9d0738d1ec16c675761b210f3ae3a4cc0a64852d2e9c9571fc06e01885c3cc"
+          }
         }
       }
     },
@@ -1865,14 +1883,14 @@
           "obstacleOrbits": 19554,
           "strictOrbits": 6824,
           "obstaclesComplete": true,
-          "coherenceHosts": 462,
-          "coherenceComplete": false,
-          "maximalYes": 3937,
+          "coherenceHosts": 464,
+          "coherenceComplete": true,
+          "maximalYes": 3948,
           "maximalNo": 0,
-          "maximalUnknown": 11,
-          "positiveYes": 9216,
+          "maximalUnknown": 0,
+          "positiveYes": 9294,
           "positiveNo": 0,
-          "positiveUnknown": 78,
+          "positiveUnknown": 0,
           "dualVerified": 64,
           "dualSkipped": 6,
           "coherenceRegression": 500,
@@ -1880,9 +1898,9 @@
           "types": 228,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 2037934,
-            "packedBytes": 63648,
-            "sha256": "44e1097acd77e043f9949585f3279972531964fc2f3ceaf86b3a5f2b1365bcb0"
+            "bytes": 2038434,
+            "packedBytes": 70809,
+            "sha256": "7e354c19f1ef0b5ac55406513b6c80d886f4d22ae84aba929bfb46883da94ced"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -1897,7 +1915,13 @@
             "sha256": "09ac2223ce3c73caf3a81f12f6548ee4acf72ea0bf560b6b11acb54965f8924e"
           },
           "packedBytes": 71416,
-          "seconds": 22.569
+          "seconds": 22.569,
+          "coherence_payload": {
+            "file": "coherence-statuses.json.gz",
+            "bytes": 72260,
+            "packedBytes": 6023,
+            "sha256": "a813ef0e5ea53aad07941aea394ca0abb696df868a3a165f013cc177f4a555e2"
+          }
         }
       }
     },
@@ -2017,14 +2041,14 @@
           "obstacleOrbits": 59478,
           "strictOrbits": 8268,
           "obstaclesComplete": true,
-          "coherenceHosts": 1422,
+          "coherenceHosts": 1432,
           "coherenceComplete": false,
-          "maximalYes": 12425,
+          "maximalYes": 12446,
           "maximalNo": 0,
-          "maximalUnknown": 65,
-          "positiveYes": 26616,
+          "maximalUnknown": 44,
+          "positiveYes": 27924,
           "positiveNo": 0,
-          "positiveUnknown": 2142,
+          "positiveUnknown": 834,
           "dualVerified": 64,
           "dualSkipped": 60,
           "coherenceRegression": 500,
@@ -2032,9 +2056,9 @@
           "types": 2176,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 4716513,
-            "packedBytes": 195874,
-            "sha256": "4722d833236163c60916612c9ebf56fd9f092d6f1a310524f43176f801516a01"
+            "bytes": 4721300,
+            "packedBytes": 218021,
+            "sha256": "5e7dcd350c535a32299dd9210516ea28a494752870c60a295935c819280662ed"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -2049,7 +2073,13 @@
             "sha256": "a796e312b289e81307023e4fbb5d19931d07e0d86a58b2f5b1a882f203a2f8d4"
           },
           "packedBytes": 221302,
-          "seconds": 115.57
+          "seconds": 115.57,
+          "coherence_payload": {
+            "file": "coherence-statuses.json.gz",
+            "bytes": 167092,
+            "packedBytes": 13221,
+            "sha256": "5d23ec2c92a81fea9ea026d4479019a2d836fbfe60c7531885a54fec30564c1d"
+          }
         }
       }
     },
@@ -2093,14 +2123,14 @@
           "obstacleOrbits": 520976,
           "strictOrbits": 239830,
           "obstaclesComplete": true,
-          "coherenceHosts": 25448,
+          "coherenceHosts": 25822,
           "coherenceComplete": false,
-          "maximalYes": 365575,
-          "maximalNo": 50,
-          "maximalUnknown": 2887,
-          "positiveYes": 433848,
-          "positiveNo": 58,
-          "positiveUnknown": 7078,
+          "maximalYes": 368380,
+          "maximalNo": 58,
+          "maximalUnknown": 74,
+          "positiveYes": 440592,
+          "positiveNo": 66,
+          "positiveUnknown": 326,
           "dualVerified": 64,
           "dualSkipped": 80,
           "coherenceRegression": 500,
@@ -2108,9 +2138,9 @@
           "types": 952,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 20708957,
-            "packedBytes": 729319,
-            "sha256": "96a8a319061b21c7cd59a66dac24a49350caa7969a4c724450cc9e08f32870a3"
+            "bytes": 20739135,
+            "packedBytes": 822342,
+            "sha256": "25631ec8984d0919aa34a3824dd3185a8c5d2b425479117580fae19a20a3de73"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -2128,9 +2158,9 @@
           "seconds": 312.612,
           "coherence_payload": {
             "file": "coherence-statuses.json.gz",
-            "bytes": 731470,
-            "packedBytes": 43145,
-            "sha256": "ef4b5d683eb7d1293222e1c3ece9a0ea5624014eb8c09a679b29a712725f9c25"
+            "bytes": 722392,
+            "packedBytes": 47400,
+            "sha256": "f3247cc2fc23b8dc0cab7a5469bd32e77fec67bb49896a657dc6580a4396699a"
           }
         }
       }
@@ -2257,14 +2287,14 @@
           "obstacleOrbits": 856626,
           "strictOrbits": 96168,
           "obstaclesComplete": true,
-          "coherenceHosts": 45528,
+          "coherenceHosts": 46230,
           "coherenceComplete": false,
-          "maximalYes": 600355,
-          "maximalNo": 524,
-          "maximalUnknown": 5497,
-          "positiveYes": 765940,
-          "positiveNo": 662,
-          "positiveUnknown": 17558,
+          "maximalYes": 605588,
+          "maximalNo": 590,
+          "maximalUnknown": 198,
+          "positiveYes": 781959,
+          "positiveNo": 806,
+          "positiveUnknown": 1395,
           "dualVerified": 0,
           "dualSkipped": 249,
           "coherenceRegression": 500,
@@ -2272,9 +2302,9 @@
           "types": 334,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 19476269,
-            "packedBytes": 782127,
-            "sha256": "b517171036309252b210e45854db3e95a442242667b33f815b033a292ad54b46"
+            "bytes": 19560833,
+            "packedBytes": 875961,
+            "sha256": "3a448d9fc29cca7b2eb9101ac3880a15b32ee3203b9e2ceb668a1a1b0ce3db75"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -2292,9 +2322,9 @@
           "seconds": 393.994,
           "coherence_payload": {
             "file": "coherence-statuses.json.gz",
-            "bytes": 767271,
-            "packedBytes": 52324,
-            "sha256": "5ea2b7c36027f2a38ab3a7e4682ab063c231e6dcc0e30e9500aa1260a5451935"
+            "bytes": 747186,
+            "packedBytes": 56267,
+            "sha256": "8f3a0ba00f99e03a09c940aceb7fadb07aa858989ec71cfb11e4b9438aa42106"
           }
         }
       }
@@ -2446,14 +2476,14 @@
           "obstacleOrbits": 19586048,
           "strictOrbits": 13139708,
           "obstaclesComplete": true,
-          "coherenceHosts": 671468,
+          "coherenceHosts": 677096,
           "coherenceComplete": false,
-          "maximalYes": 10338904,
-          "maximalNo": 42616,
-          "maximalUnknown": 52710,
-          "positiveYes": 11915054,
-          "positiveNo": 47188,
-          "positiveUnknown": 128120,
+          "maximalYes": 10388930,
+          "maximalNo": 44108,
+          "maximalUnknown": 1192,
+          "positiveYes": 12037824,
+          "positiveNo": 49596,
+          "positiveUnknown": 2942,
           "dualVerified": 64,
           "dualSkipped": 0,
           "coherenceRegression": 500,
@@ -2461,9 +2491,9 @@
           "types": 511,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 124010379,
-            "packedBytes": 2997911,
-            "sha256": "2f55732ea8926027f45f121946ed5a5bbfe5d2bb794aceae6d6f17a5d041ada8"
+            "bytes": 124328456,
+            "packedBytes": 3400582,
+            "sha256": "cf4f93437b32b194da13f2023c07dd4c84f7735bb5c20a3977c19fee5586ceb2"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -2475,9 +2505,9 @@
           "seconds": 1108.95,
           "coherence_payload": {
             "file": "coherence-statuses.json.gz",
-            "bytes": 5134871,
-            "packedBytes": 296092,
-            "sha256": "9785a31f1989c77b0cf0a52f0c8a80ab8c25c048e1c653a7cb38ba7032ce929d"
+            "bytes": 5035639,
+            "packedBytes": 318305,
+            "sha256": "125908beeba98db3ca8464500b7bf31931bd01fc77af61972bfa0b443a9a7edd"
           }
         }
       }
@@ -2522,14 +2552,14 @@
           "obstacleOrbits": 541774,
           "strictOrbits": 74818,
           "obstaclesComplete": true,
-          "coherenceHosts": 6754,
+          "coherenceHosts": 6759,
           "coherenceComplete": false,
-          "maximalYes": 82500,
+          "maximalYes": 82550,
           "maximalNo": 0,
-          "maximalUnknown": 62,
-          "positiveYes": 171267,
+          "maximalUnknown": 12,
+          "positiveYes": 171510,
           "positiveNo": 0,
-          "positiveUnknown": 255,
+          "positiveUnknown": 12,
           "dualVerified": 64,
           "dualSkipped": 26,
           "coherenceRegression": 500,
@@ -2537,9 +2567,9 @@
           "types": 159,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 28616379,
-            "packedBytes": 1050684,
-            "sha256": "1d4d6d22b3cc86e6c6d4f9f2511aeac54d656c67192df64bbc1b25d420a0604f"
+            "bytes": 28617875,
+            "packedBytes": 1181099,
+            "sha256": "72319f1756db2474f83f806344b38cdcec7c03c4d64f8bfcc9631b68d692525b"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -2557,9 +2587,9 @@
           "seconds": 131.527,
           "coherence_payload": {
             "file": "coherence-statuses.json.gz",
-            "bytes": 735528,
-            "packedBytes": 38948,
-            "sha256": "1f9d68eb3a1c7401424462bbd993e6afb0e6f3f8dab86da0fa8f4e1585e62f82"
+            "bytes": 735328,
+            "packedBytes": 42313,
+            "sha256": "a26357c57ad7690e658708d5da18997872d5e6490683e8b8b7a0b67306ebb73b"
           }
         }
       }
@@ -2629,14 +2659,14 @@
           "obstacleOrbits": 2377546,
           "strictOrbits": 466994,
           "obstaclesComplete": true,
-          "coherenceHosts": 132512,
-          "coherenceComplete": false,
-          "maximalYes": 2192254,
+          "coherenceHosts": 132580,
+          "coherenceComplete": true,
+          "maximalYes": 2192508,
           "maximalNo": 920,
-          "maximalUnknown": 254,
-          "positiveYes": 2510960,
+          "maximalUnknown": 0,
+          "positiveYes": 2511214,
           "positiveNo": 920,
-          "positiveUnknown": 254,
+          "positiveUnknown": 0,
           "dualVerified": 64,
           "dualSkipped": 0,
           "coherenceRegression": 500,
@@ -2644,9 +2674,9 @@
           "types": 177,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 50650241,
-            "packedBytes": 1180261,
-            "sha256": "9f2b12bed082921f8de9596f8a3750f13c398a38d36bb0b2af9829faa85a609e"
+            "bytes": 50650588,
+            "packedBytes": 1372403,
+            "sha256": "ac3f3f68c65b804b46dd5d06682f8783f79eef0f52412a63f5a694b979539eae"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -2658,9 +2688,9 @@
           "seconds": 262.05,
           "coherence_payload": {
             "file": "coherence-statuses.json.gz",
-            "bytes": 1330481,
-            "packedBytes": 49943,
-            "sha256": "3eb5ca421a36628e3e9a57777e991bb42b48ed0c469eea93baf2e986c933901f"
+            "bytes": 1329973,
+            "packedBytes": 55571,
+            "sha256": "4ce5b3b3408748aa5c5456798462b564ff5d9e0c2d2b1deeded8144979933f2c"
           }
         }
       }
@@ -2705,14 +2735,14 @@
           "obstacleOrbits": 1021718,
           "strictOrbits": 326414,
           "obstaclesComplete": true,
-          "coherenceHosts": 11136,
+          "coherenceHosts": 11142,
           "coherenceComplete": false,
-          "maximalYes": 141222,
+          "maximalYes": 141256,
           "maximalNo": 40,
-          "maximalUnknown": 46,
-          "positiveYes": 305081,
+          "maximalUnknown": 12,
+          "positiveYes": 305935,
           "positiveNo": 212,
-          "positiveUnknown": 937,
+          "positiveUnknown": 83,
           "dualVerified": 0,
           "dualSkipped": 253,
           "coherenceRegression": 500,
@@ -2720,9 +2750,9 @@
           "types": 963,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 75324437,
-            "packedBytes": 2640098,
-            "sha256": "252620366779970620bb38a6dcf2fc041b8cd428321597efd9ff86838e07fb58"
+            "bytes": 75330273,
+            "packedBytes": 2984865,
+            "sha256": "1a0c25b74f981128f575977598267a8efcc539a5a9a1ec7a3fccdb1056861e32"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -2740,9 +2770,9 @@
           "seconds": 254.22,
           "coherence_payload": {
             "file": "coherence-statuses.json.gz",
-            "bytes": 1729935,
-            "packedBytes": 92375,
-            "sha256": "4755f6f6deeea3e47eeeae3538ee1921ada115a3763d8501a35bfdc81c9da4a6"
+            "bytes": 1729799,
+            "packedBytes": 99648,
+            "sha256": "11855f7a1bcf6559ff61bb4326dc140a8c4540565eed2a39f6351a168b63031a"
           }
         }
       }
@@ -2818,14 +2848,14 @@
           "obstacleOrbits": 40989096,
           "strictOrbits": 17179818,
           "obstaclesComplete": true,
-          "coherenceHosts": 1955802,
+          "coherenceHosts": 1962470,
           "coherenceComplete": false,
-          "maximalYes": 33633538,
-          "maximalNo": 6004,
-          "maximalUnknown": 63270,
-          "positiveYes": 37086002,
-          "positiveNo": 7150,
-          "positiveUnknown": 175320,
+          "maximalYes": 33694258,
+          "maximalNo": 6334,
+          "maximalUnknown": 2220,
+          "positiveYes": 37249724,
+          "positiveNo": 7810,
+          "positiveUnknown": 10938,
           "dualVerified": 64,
           "dualSkipped": 52,
           "coherenceRegression": 500,
@@ -2833,9 +2863,9 @@
           "types": 5021,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 283041963,
-            "packedBytes": 6273302,
-            "sha256": "7ec80499ddd6e3fd36cb443e2721e80197c967c48d7df23c5bd0e483e46cd20f"
+            "bytes": 283476914,
+            "packedBytes": 7495169,
+            "sha256": "5bcbb0977c54277aa6821ab0954e9e52bd4290c35932dc3a653069fb358b0eb2"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -2847,9 +2877,9 @@
           "seconds": 1857.247,
           "coherence_payload": {
             "file": "coherence-statuses.json.gz",
-            "bytes": 8657299,
-            "packedBytes": 360699,
-            "sha256": "aa7141166b795b05cbbc04aa561d93a54e08376dca0994fcaa85c2d80aa8d855"
+            "bytes": 8541035,
+            "packedBytes": 396677,
+            "sha256": "c49833b6bdb8aaf63ec314ec823d78c1d191d99a59603a4075dea6657a7696fb"
           }
         }
       }
@@ -3001,14 +3031,14 @@
           "obstacleOrbits": 13251534,
           "strictOrbits": 2011630,
           "obstaclesComplete": true,
-          "coherenceHosts": 814096,
+          "coherenceHosts": 814104,
           "coherenceComplete": false,
-          "maximalYes": 15269096,
+          "maximalYes": 15269250,
           "maximalNo": 0,
-          "maximalUnknown": 582,
-          "positiveYes": 16804632,
+          "maximalUnknown": 428,
+          "positiveYes": 16804894,
           "positiveNo": 0,
-          "positiveUnknown": 690,
+          "positiveUnknown": 428,
           "dualVerified": 64,
           "dualSkipped": 0,
           "coherenceRegression": 500,
@@ -3016,9 +3046,9 @@
           "types": 217,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 249935150,
-            "packedBytes": 5659019,
-            "sha256": "5cb0d1af70ca5feea708e4a51fed9e4208c2346cc175b23f90ad277c4d5fa0c3"
+            "bytes": 249935755,
+            "packedBytes": 7024873,
+            "sha256": "7227bfa18fb06982a7e89fae73a47d87ce0c84920f57caa2a63786db58ae830a"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -3030,9 +3060,9 @@
           "seconds": 679.253,
           "coherence_payload": {
             "file": "coherence-statuses.json.gz",
-            "bytes": 5843065,
-            "packedBytes": 187306,
-            "sha256": "7ff75c17cee519010ddc6c076f6fd788a6cfbcf483919b1b6a23f42c816ce432"
+            "bytes": 5842757,
+            "packedBytes": 210096,
+            "sha256": "9f7ba5335875ef703c65ac80d376d220d38bfe972c1929fc514282caeccd440f"
           }
         }
       }
@@ -3102,14 +3132,14 @@
           "obstacleOrbits": 5194336,
           "strictOrbits": 750492,
           "obstaclesComplete": true,
-          "coherenceHosts": 48436,
+          "coherenceHosts": 48438,
           "coherenceComplete": false,
-          "maximalYes": 651316,
+          "maximalYes": 651358,
           "maximalNo": 0,
-          "maximalUnknown": 104,
-          "positiveYes": 1343198,
+          "maximalUnknown": 62,
+          "positiveYes": 1343532,
           "positiveNo": 0,
-          "positiveUnknown": 478,
+          "positiveUnknown": 144,
           "dualVerified": 64,
           "dualSkipped": 0,
           "coherenceRegression": 500,
@@ -3117,9 +3147,9 @@
           "types": 239,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 187642009,
-            "packedBytes": 5283035,
-            "sha256": "6def43a9fed0f44913193159125d656d62d7021671d1793c0dea4b004d83e767"
+            "bytes": 187643093,
+            "packedBytes": 6271039,
+            "sha256": "66bf301625d47f7085d1fdf6294003fee079865cc4e3822c0cca80221857640d"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -3131,9 +3161,9 @@
           "seconds": 402.382,
           "coherence_payload": {
             "file": "coherence-statuses.json.gz",
-            "bytes": 3980290,
-            "packedBytes": 167277,
-            "sha256": "204382ff4e235523cd67cd9af71e767ba5b326b34a8ce32c11dff3cfa101a4e3"
+            "bytes": 3980206,
+            "packedBytes": 182145,
+            "sha256": "2ab629c4985b41966bcc795ab05d5452641996a35851788407d2a4a74ff4fc52"
           }
         }
       }
@@ -3398,10 +3428,10 @@
           "source_sha256": "0bb8cdd79c3bcd3bf38b28418135fee5221279140d25c9c6c29e3424aa50093e",
           "archive_manifest_sha256": "a10a1a1cd35a938d17e650a68b2db409cd086ae95d89a8799cd10fd82f85c39e",
           "records": 399420,
-          "coherenceHosts": 398568,
-          "maximalYes": 6693407,
-          "maximalNo": 52,
-          "maximalUnknown": 7763,
+          "coherenceHosts": 399305,
+          "maximalYes": 6700737,
+          "maximalNo": 88,
+          "maximalUnknown": 397,
           "coherenceRegression": 1024,
           "coherenceOnly": true,
           "positiveCountsAvailable": false,
@@ -3422,9 +3452,9 @@
           "positiveUnknown": 0,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 101528238,
-            "packedBytes": 4487404,
-            "sha256": "2f07418f5e0e081b613d894890128c80bc49d1ba887724e5e2e3cd21e66d6425"
+            "bytes": 101497658,
+            "packedBytes": 4850257,
+            "sha256": "4cec10b261b4f7e02c7f1b60600d17ec33b54c0b61bcd5deb9b1b901d1870e00"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -3476,9 +3506,9 @@
           ],
           "coherence_payload": {
             "file": "coherence-statuses.json.gz",
-            "bytes": 71246877,
-            "packedBytes": 3909754,
-            "sha256": "15816795c7f702bc39b3908bc559047a8740b2120a5c4ffd6b66a69ffa5d1c22"
+            "bytes": 71217925,
+            "packedBytes": 4263215,
+            "sha256": "8965fbe5676d2ba64ca548808348f10c1b2cabe598929f58677597fca80fe454"
           }
         }
       }
@@ -3624,10 +3654,10 @@
           "source_sha256": "22fb285bc158b09a2736a7188a1e1c27f68ef9aaa134532cc71bdf36f3b0f0fd",
           "archive_manifest_sha256": "0a418b09d47a0a89d11f181ea51be26d6e530541ee2394370791c879f77989bf",
           "records": 9462226,
-          "coherenceHosts": 9461104,
-          "maximalYes": 186435178,
-          "maximalNo": 398,
-          "maximalUnknown": 4878,
+          "coherenceHosts": 9461612,
+          "maximalYes": 186437650,
+          "maximalNo": 412,
+          "maximalUnknown": 2392,
           "coherenceRegression": 422,
           "coherenceOnly": true,
           "positiveCountsAvailable": false,
@@ -3648,9 +3678,9 @@
           "positiveUnknown": 0,
           "payload": {
             "file": "profiles.json.gz",
-            "bytes": 36183404,
-            "packedBytes": 866917,
-            "sha256": "a6c27792b4486a41ebaa8ba1f48972115b6c166059c5326c72ab6b4908ad692a"
+            "bytes": 36178778,
+            "packedBytes": 998664,
+            "sha256": "99ad5fa6285021ad9b96773a713ea442e8fb8fe49eca8ed8e9e5df551c145c31"
           },
           "locators": {
             "file": "profile-ids.bin.gz",
@@ -3684,9 +3714,9 @@
           ],
           "coherence_payload": {
             "file": "coherence-statuses.json.gz",
-            "bytes": 25548022,
-            "packedBytes": 682011,
-            "sha256": "af22f1e36403e99bc57fd3168cba9d98a2c5a41a4786674dc50ec11c8b82fe1e"
+            "bytes": 25543855,
+            "packedBytes": 778980,
+            "sha256": "d777f4b08e8038f7cfc8fda37c9c5f7d23877078784f5780ba90f7ff8654db20"
           }
         }
       }
