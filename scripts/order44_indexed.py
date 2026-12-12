@@ -6,7 +6,7 @@ bijection of exact complementary canonical classes; only original graph6
 labellings are written to the immutable index. Subsequent jobs re-index
 only their selected shards, and independently check every saved pair.
 """
-import argparse,gzip,hashlib,json,sqlite3,tarfile,time
+import argparse,gzip,hashlib,json,sqlite3,tarfile,time,sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor,wait,FIRST_COMPLETED
 from fractions import Fraction
@@ -17,6 +17,13 @@ import order32_pilot as P
 import odd_census as O
 import build_eppa_catalogue as C
 from extend_order import pending_rows
+
+# Load only the separately proved structural reduction from the current
+# census branch.  C, pending_rows, graph-index and the solver above remain
+# imported from the unchanged frozen gate selected by the workflow.
+_CURRENT_TESTER=Path(__file__).resolve().parents[1]/"eppa-tester"
+sys.path.insert(0,str(_CURRENT_TESTER))
+import exact_rectangular_rook as R
 
 N=44
 SHARD=4096
@@ -134,13 +141,49 @@ def check_prior(i,m,groups,rows,old):
     if str(i) in old["shards"]:require(info==old["shards"][str(i)],"prior shard summary mismatch")
     else:require(not rows,"unregistered prior shard")
     return info
+ORDER44_ROOK_HOST="k~aK[]Nb{^p~b~b~h?@O@E?LC?aC@IA@L?_fOCHy?PNg?c~O?h~O?X~c_A_?g?W@G_C_G\`?P?h@?\`@X?__\`[_GOGnG@C@Jx?C_D^c?I?L~C_A_E?COAOD?aC@CAOW__O_aFCAAACG{OCGCORw_COC_Vw_AOA_N{"
+ORDER44_ROOK_COMPLEMENT="k~zfFB_wF?W?v|vzZze|wv^BZ{EnwE^wA_B~f~?D~j~v|v}nvv{nnz{Vn}}Dv~v_l~~[An~}oC~v~_B~j~n|~m~z}^vv~^b|~^|{Nn}~zo]~}~z_\\~~^|_L~~v~OA~v~~w?N~~r~_@_B~^~~y~w@^~~p~~~_B~o"
+
+def exact_rectangular_rook_group(g):
+    """Source-pinned exact recovery for the sole repeated degree-13 timeout."""
+    require(len(g)==2 and [x["graph6"] for x in g]==[ORDER44_ROOK_HOST,ORDER44_ROOK_COMPLEMENT],
+            "unexpected order-44 rectangular-rook source labels")
+    require(g[0]["canonical"]==g[1]["complement_canonical"] and
+            g[1]["canonical"]==g[0]["complement_canonical"],
+            "rectangular-rook source pair is not an exact complement match")
+    model=R.solve(C.read(g[0]["graph6"]))
+    require(model is not None and model["dimensions"]==[4,11] and not model["complement"] and
+            model["labelled_maxima"]==4201025 and
+            Counter(len(w["selected_vertices"]) for w in model["witnesses"])==Counter({11:27,4:4}),
+            "pinned host failed the exact K4 square K11 certificate")
+    rows=pending_rows(g,"complete")
+    from benchmarks.profile_complement_pairs import equal_orbits,marked_keys
+    for x,r in zip(g,rows):
+        r["method"]=model["method"]
+        r["witnesses"]=sorted(C.transport(g[0],x,model["witnesses"]),
+                              key=lambda w:(-len(w["selected_vertices"]),w["selected_vertices"]))
+        direct=R.solve(C.read(x["graph6"]))
+        require(direct is not None and direct["dimensions"]==[4,11] and
+                direct["complement"]==(x["graph6"]==ORDER44_ROOK_COMPLEMENT) and
+                direct["labelled_maxima"]==4201025,
+                "independent rectangular-rook complement recognition failed")
+        require(equal_orbits(x["graph6"],r["witnesses"],direct["witnesses"]) and
+                len(marked_keys(x["graph6"],r["witnesses"]))==31,
+                "rectangular-rook source-label transport changed a marked orbit")
+        H=C.read(x["graph6"])
+        require(all(C.induced(H,w["selected_vertices"])==w["subgraph_graph6"]
+                    for w in r["witnesses"]),
+                "rectangular-rook witness graph6 is not induced in the source label")
+    return rows
+
 def solve_shard(groups,rows,deadline,timeout):
     done,_=validate(groups,rows)
     todo=[g for g in groups if g[0]["graph6"] not in done]
     todo.sort(key=lambda g:g[0]["graph6"] in rows) # unattempted first
     def solve(g,cap):
         args=SimpleNamespace(threshold=Fraction(0),timeout=cap,solver="eppa",skip_disconnected=False,family_shortcuts=True)
-        result=C.safe_group(g,args)
+        result=(exact_rectangular_rook_group(g)
+                if g[0]["graph6"]==ORDER44_ROOK_HOST else C.safe_group(g,args))
         if len(result)!=2 or any("computed_from" not in r for r in result):
             why="; ".join(r.get("error","unexpected result") for r in result)
             result=pending_rows(g,"error")
