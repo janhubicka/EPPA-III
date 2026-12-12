@@ -52,7 +52,11 @@ const episodes=[
  ["Jumbík's UPS firewall","Jumbík intercepts the deadline panic. No speech. Full battery."],
  ["Malá Strana versus Karlín","One delegation wants the graphs, the other wants the groups. Sofia delivers the theorem."]
 ];
-export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:episodes.length};
+// Temporarily keep the KTIML–Algebra sketch out of the public rotation.
+// Set this to true when it is appropriate to bring it back.
+const ENABLE_KTIML_ALGEBRA_SKETCH=false;
+const activeJokes=episodes.map((_,i)=>i).filter(i=>ENABLE_KTIML_ALGEBRA_SKETCH||i!==44);
+export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:activeJokes.length};
 // The same stylised cast is used on the research campus and the cabaret stage.
 const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
@@ -148,7 +152,7 @@ export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate
  const u=clamp((raw-.06)/.52);
  const slot=world.research.order[part];
  const math=slot.kind==="math";
- const mi=math?slot.index:0,i=math?0:slot.index;
+ const mi=math?slot.index:0,i=math?0:activeJokes[slot.index];
  const episode=math?mathematicalEpisodes[mi]:episodes[i];
  const W=340,H=178,z=Math.min(1.42,(world.W-16)/W),floor=130;
  const gold="#ffe39c",green="#a2e9cf",blue="#cce2f4";
