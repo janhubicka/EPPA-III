@@ -10,7 +10,7 @@ function roman(n){
   }
   return s;
 }
-function graphTemplate(type){
+export function graphTemplate(type){
   const points=[],edges=[];
   const ring=(n,r,offset=-Math.PI/2)=>{
     for(let i=0;i<n;i++)points.push([r*Math.cos(offset+i*2*Math.PI/n),r*Math.sin(offset+i*2*Math.PI/n)]);
@@ -19,6 +19,10 @@ function graphTemplate(type){
   if(type==="C₅"){ring(5,85);cycle(5);}
   else if(type==="K₄"){ring(4,85);for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)edges.push([i,j]);}
   else if(type==="Petersen"){ring(5,93);ring(5,42);cycle(5);for(let i=0;i<5;i++)edges.push([i,i+5],[i+5,5+(i+2)%5]);}
+  else if(type==="Triangular T(5)"){
+    const pairs=[];for(let a=0;a<5;a++)for(let b=a+1;b<5;b++)pairs.push([a,b]);
+    ring(10,94);for(let i=0;i<10;i++)for(let j=i+1;j<10;j++)if(pairs[i].some(v=>pairs[j].includes(v)))edges.push([i,j]);
+  }
   else if(type==="K₃,₃"){ring(6,85);for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)if(i%2!==j%2)edges.push([i,j]);}
   else if(type==="Cube"||type==="Triangular prism"){
     const n=type==="Cube"?4:3;ring(n,94);ring(n,45);cycle(n);cycle(n,n);for(let i=0;i<n;i++)edges.push([i,n+i]);
@@ -544,3 +548,4 @@ if(typeof document!=="undefined")(function install(simulation){
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(!seen&&!reduced&&!location.search&&!location.hash)launch();
 })(simulation);
+

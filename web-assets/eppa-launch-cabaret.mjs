@@ -1,5 +1,10 @@
 // Fictional EPPA celebration sketches. Procedural drawing only.
 const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move each pair into G, extend there, then transport back."],["The equality case","§3 · A missing edge orbit at exactly half forces a bipartition or blocks."],["Two triangles, different origins","§4 · In T(n), a star and a triangle both become K₃; their common intersections differ."],["Rooks ride a triangular graph","§4 · R₄ = L(K₄,₄) sits in T(8). 16 vertices in a 28-vertex witness."],["The two-point blocks","§5 · In the Taylor-double case, each block has two vertices and G selects one."],["Taylor double: parity survives","§2,5 · Switching toggles two edges of a triple or none; odd parity is unchanged."],["The separating transversal","§5 · Choose an EPPA transversal with t(a) ≠ t(b): complementary types then agree."],["Fix v, descend to the neighbours","§7 · Fixing v extends a local map and preserves both subconstituents."],["The minimal counterexample trap","§8 · One subconstituent is again large enough; induct, then eliminate the rank-3 families."]];
+mathematicalEpisodes.push(
+ ["Wagner's Hadamard passport","§6 · A twisted connection matrix gives the Wagner graph; the cube fails a partial-map test."],
+ ["Factorial cliques outrun classical groups","§8 · Permuting s cliques requires at least s! automorphisms; compare with classical group bounds."],
+ ["Two five-cliques and an extra symmetry","§9 · An octahedral symmetry extends a local map; Schläfli has inequivalent five-cliques."]
+);
 const episodes=[
  ["The finish-line theorem","Řehoř: I am already carrying you over the finish line!"],
  ["The imaginary SB invasion","Sam: one more row? Řehoř: compress the table!"],
@@ -24,13 +29,34 @@ const episodes=[
  ["The nauty–dejavu race","Different runners, identical results. Řehořek checks the checksum."],
  ["The Lean marker parade","Verified statement, related result, partial proof: read the labels!"],
  ["The EPPA number factory","Every new order needs witnesses, lower bounds and another search."],
- ["The comment-removal theorem","72 pages before. 72 pages after. Not a pixel out of place."]
+ ["The comment-removal theorem","72 pages before. 72 pages after. Not a pixel out of place."],
+ ["The SB macro identity crisis","Blue note signed SB. The initials are isomorphic; only Sofia's algebra is correct."],
+ ["Sartorial espionage at MCW","The fictional scanner accepts a conference T-shirt as mathematical identification."],
+ ["The Alaska–sauna paradox","95 °C. John calls it spring. Even q = 27 asks to leave the sauna."],
+ ["The Urysohn decoy","Andy asks a question. The laptop offers an infinite metric space. Three fictional hours later…"],
+ ["The Alaskan two-graph treaty","Last orders: the two-point fibres have been awarded joint custody."],
+ ["Abort the refreshment maneuver","The portal has a strict hydration policy. The emergency water committee wins."],
+ ["Rule #1: the manuscript is frozen","Two robots independently discover the same tiny exception to Rule #1. Sofia discovers both."],
+ ["Revert Řehořek's crimes","A helpful edit meets the enormous cartoon revert lever. The original proof survives."],
+ ["Paley(81) versus the 72-vertex buffer","The array is too small. The Swedish moose has been appointed emergency IT."],
+ ["The two-diagonal duel","Breaking news from 1800 BC: a square has a second diagonal."],
+ ["The Victorian de-humouriser","An elaborate apology enters the mangle. A corrected exponent emerges."],
+ ["The vacation alibi banner","Definitely no sauna. The steam has unfortunately not read the statement."],
+ ["The Overleaf binary-flag exorcism","Overleaf calls main.tex binary. Long live main-new.tex!"],
+ ["Questioning Peter on two-graphs","A stack of computations trembles. DBW suggests the considerably smaller reference."],
+ ["The T(5) corridor collision","Two graphs have the same name badge. Peter and Sofia restore order."],
+ ["British understatement","DBW: okay. Řehoř: initiating a complete carbonated brain upgrade."],
+ ["The definite-article emergency","Andrew repairs two missing articles with remarkable typographical precision."],
+ ["The q = 2 polar danger zone","Asymptotics have left the building. The small cases demand a separate argument."],
+ ["The nested-proof smiley","The inner proof gets a smile. The outer theorem gets a square."],
+ ["Jumbík's UPS firewall","Jumbík intercepts the deadline panic. No speech. Full battery."],
+ ["Malá Strana versus Karlín","One delegation wants the graphs, the other wants the groups. Sofia delivers the theorem."]
 ];
 export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:episodes.length};
 // The same stylised cast is used on the research campus and the cabaret stage.
-const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43"};
+const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
-const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b"};
+const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842"};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
@@ -67,13 +93,33 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    circle(-4,-46,2,"#9bf2e5");circle(4,-46,2,"#9bf2e5");
    line(0,-54,0,-60,"#c5dbec",2);circle(0,-61,2.6,gold);
    text("Ř",0,-24,12,"#283b55",850);
+   if(o.foil){
+     ctx.beginPath();ctx.moveTo(-14,-53);ctx.lineTo(2,-73);ctx.lineTo(14,-53);ctx.closePath();ctx.fillStyle="#d9e5ec";ctx.fill();
+     line(-9,-54,2,-68,"#8598ae",1);line(2,-68,7,-54,"#ffffff",1.2);
+   }
+   if(o.carbonated){
+     ctx.beginPath();ctx.arc(0,-49,15,Math.PI,0);ctx.lineTo(15,-36);ctx.lineTo(-15,-36);ctx.closePath();ctx.fillStyle="#65c8de66";ctx.fill();ctx.strokeStyle="#a1e7ef";ctx.stroke();
+     for(let k=0;k<6;k++)circle(-9+k*3.5,-38-((world.t*12+k*7)%19),1.2+k%2*.4,gold);
+   }
+   if(o.monocle){ctx.strokeStyle=gold;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(4,-46,5,0,Math.PI*2);ctx.stroke();line(8,-42,14,-31,gold,1);}
  }else{
+   if(o.parka){circle(0,-45,14,"#d9d1bb");circle(0,-45,11,shirt);}
    circle(0,-45,9,skin);
    ctx.fillStyle=hair;ctx.fillRect(-7,-53,14,5);
-   if(name==="DBW"||name==="Peter"){ctx.strokeStyle="#303e54";ctx.lineWidth=1;ctx.strokeRect(-6,-48,5,4);ctx.strokeRect(1,-48,5,4);line(-1,-46,1,-46,"#303e54");}
+   if(name==="John"){
+     // Black, rounded Stone Age cartoon quiff with a distinctive scalloped fringe.
+     ctx.beginPath();ctx.moveTo(-9,-47);ctx.lineTo(-10,-53);ctx.quadraticCurveTo(-8,-60,0,-57);ctx.quadraticCurveTo(8,-61,12,-53);ctx.lineTo(7,-49);ctx.lineTo(3,-53);ctx.lineTo(-1,-49);ctx.lineTo(-5,-52);ctx.closePath();ctx.fill();
+   }else if(name==="Andy"||name==="Jumbík"){
+     ctx.beginPath();ctx.moveTo(-9,-49);ctx.quadraticCurveTo(-12,-58,0,-56);ctx.quadraticCurveTo(11,-56,9,-49);ctx.lineTo(1,-52);ctx.lineTo(-6,-49);ctx.closePath();ctx.fill();
+   }
+   if(name==="DBW"||name==="Peter"||name==="Andrew"||o.glasses){ctx.strokeStyle="#303e54";ctx.lineWidth=1;ctx.strokeRect(-6,-48,5,4);ctx.strokeRect(1,-48,5,4);line(-1,-46,1,-46,"#303e54");}
    if(name==="Peter")circle(0,-40,4,"#f5f3ed");
    if(o.spy){ctx.fillStyle="#28324c";ctx.fillRect(-13,-54,26,4);ctx.fillRect(-8,-63,16,11);ctx.fillRect(-8,-48,16,5);}
+   else if(o.shades){ctx.fillStyle="#232833";ctx.fillRect(-7,-49,14,5);line(-8,-48,-10,-49,"#232833",1.5);line(8,-48,10,-49,"#232833",1.5);}
    else if(pose!=="sleep"){circle(-3,-45,1,"#233b57");circle(3,-45,1,"#233b57");if(o.happy||pose==="cheer"){line(-3,-40,0,-38,"#974f43",1);line(0,-38,3,-40,"#974f43",1);}}
+   if(o.ups){line(-8,-35,0,-24,"#9aafbd",1);line(8,-35,0,-24,"#9aafbd",1);ctx.fillStyle="#8de4bf";ctx.fillRect(2,-31,7,8);text("⚡",5.5,-27,7,"#263847",900);}
+   if(o.parka){line(-8,-35,0,-25,"#d9d1bb",2);line(8,-35,0,-25,"#d9d1bb",2);}
+   if(o.conference){text("MCW",0,-28,6,"#f0e9d5",900);for(const d of [-1,1])line(d*4,-25,0,-20,"#e6ca83",.7);circle(0,-20,1.7,"#e6ca83");}
  }
  if(o.axe){
    // Oversized cartoon theatre axe, held in the lecture hand, never swung at a person.
@@ -129,7 +175,7 @@ export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate
  ctx.fillStyle="#101f37ed";ctx.fillRect(0,0,W,H);
  ctx.strokeStyle="#c3a368";ctx.lineWidth=1.5;ctx.strokeRect(0,0,W,H);
  ctx.fillStyle="#243953";ctx.fillRect(1,1,W-2,27);
- text(episode[0],W/2,11,13,gold,850);
+ ctx.font="bold 13px system-ui";text(episode[0],W/2,11,Math.min(13,13*(W-16)/Math.max(1,ctx.measureText(episode[0]).width)),gold,850);
  text(math?"A PROOF IN MOTION":"FICTIONAL EPPA CABARET",W/2,22,7,"#a7c6df",700);
  line(14,floor,W-14,floor,"#71839e",1);
  if(math){
@@ -288,12 +334,14 @@ export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate
   for(let j=0;j<n;j++){const x=91+(j%4)*49,y=57+Math.floor(j/4)*42;paper(x,y,String(seq[j]),36,30,.04*(j%2?1:-1));}
   text("eppa(n)",170,36,12,gold,850);
   if(u>.9)text("next = ?",266,103,10,gold,850);
- }else{
+ }else if(i===23){
   robot("Řehořek",46);dbw(292);
   paper(126,83,"72 pp.",66,76);paper(221,83,"72 pp.",66,76);
   text(u>.5?"=":"diff",173,85,25,gold,850);
   text("0 changed pixels",173,39,11,green,800);
   if(u>.5)text("comments removed",173,125,9,gold,750);
+ }else{
+  drawExpansionScene(ctx,world,{line,poly,circle,text,actor,paper,graph},i-24,u,gold,green,blue);
  }
  ctx.fillStyle="#243953";ctx.fillRect(1,137,W-2,40);
  ctx.font="600 11px system-ui";
@@ -305,6 +353,214 @@ export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate
  if(row)lines.push(row);
  for(let j=0;j<Math.min(3,lines.length);j++)text(lines[j],W/2,146+j*12,11,"#f1e9d7",600);
  ctx.restore();
+}
+
+// Director's cut: each scene has its own moving props and a held punchline.
+// The little stage is 340×178; keep the action between the title and captions.
+function drawExpansionScene(ctx,world,{line,poly,circle,text,actor,paper,graph},i,u,gold,green,blue){
+ const t=world.t,hot="#f3aa80",ink="#24344c",purple="#d2a9eb",floor=130;
+ const f=smooth((u-.10)/.57),done=u>.68,lerp=(a,b,v=f)=>a+(b-a)*v;
+ const person=(name,x,o={})=>actor(name,x,floor,{scale:.78,...o});
+ const rehor=(x,o={})=>person("Řehoř",x,{foil:i<6,...o});
+ const bot=(x,o={})=>person("Řehořek",x,o);
+ function panel(x,y,w,h,s,color=blue,fill="#30465d",size=10){
+   ctx.fillStyle=fill;ctx.fillRect(x-w/2,y-h/2,w,h);ctx.strokeStyle="#738ba2";ctx.lineWidth=1;ctx.strokeRect(x-w/2,y-h/2,w,h);
+   ctx.font="800 "+size+"px system-ui";text(s,x,y,Math.min(size,size*(w-8)/Math.max(1,ctx.measureText(s).width)),color,800);
+ }
+ function payoff(s){if(done)panel(170,125,313,14,s,green,"#183b43",10);}
+ function arrow(x,y,a,b,c=gold){line(x,y,a,b,c,1.6);const theta=Math.atan2(b-y,a-x);poly([[a,b],[a-6*Math.cos(theta-.5),b-6*Math.sin(theta-.5)],[a-6*Math.cos(theta+.5),b-6*Math.sin(theta+.5)]],c);}
+ function mug(x,y,water=false){
+   ctx.fillStyle="#e6eaf0";ctx.fillRect(x-7,y-10,14,19);ctx.fillStyle=water?"#9cdcf4":"#d99b41";ctx.fillRect(x-5,y-6,10,13);
+   ctx.strokeStyle="#dbe4ee";ctx.strokeRect(x+7,y-5,5,10);if(!water)for(let k=0;k<3;k++)circle(x-4+k*4,y-9,2.4,"#fff1cb");
+ }
+ function steam(x,y,n=4){
+   for(let k=0;k<n;k++){const a=(t*1.1+k*.33)%1;ctx.globalAlpha=(1-a)*.65;line(x+k*8-12+4*Math.sin(t+k),y-21*a,x+k*8-12,y-21*a-8,"#e3f5fa",2);ctx.globalAlpha=1;}
+ }
+ function spark(x,y,color=gold){for(let k=0;k<6;k++){const a=k*Math.PI/3+t*2,r=6+3*Math.sin(t*8+k);line(x+3*Math.cos(a),y+3*Math.sin(a),x+r*Math.cos(a),y+r*Math.sin(a),color,1.3);}}
+ function scroll(x,y,w,h,label){
+   ctx.fillStyle="#f4e3b9";ctx.fillRect(x-w/2,y-h/2,w,h);circle(x-w/2,y-h/2,3,"#dbbf88");circle(x+w/2,y+h/2,3,"#dbbf88");
+   text(label,x,y-h/2+7,8,ink,800);
+   for(let k=0;k<Math.floor((h-14)/6);k++)line(x-w/2+6,y-h/2+14+k*6,x+w/2-6,y-h/2+14+k*6,"#b2a78c",.8);
+ }
+ switch(i){
+ case 0: { // SB macro
+   rehor(48,{pose:"think"});person("Sofia",292,{pose:"work",glasses:true});
+   paper(163,83,"TeX",92,68);panel(162,53,97,17,"SB: blue margin note","#e7f2ff","#355d8c",8);
+   text(done?"3 − 2x":"2x − 3",163,84,15,ink,850);
+   if(!done){
+     person("Sam (fictional)",252,{spy:true,scale:.55});
+     const x=lerp(90,163);circle(x,62,10,"#abc9df66");ctx.strokeStyle=gold;ctx.strokeRect(x-10,52,20,20);line(x+7,69,x+19,81,gold,3);
+     if(Math.floor(t*6)%2)text("SB = ?",162,105,10,hot,850);
+   }else{spark(205,58,green);text("Sofia ✓",163,106,10,"#37694e",850);}
+   payoff("ISOMORPHIC INITIALS");break;
+ }
+ case 1: { // conference shirt
+   const x=lerp(36,191);person("Sam (fictional)",x,{walk:done?0:2,conference:true});
+   person("Honza",lerp(325,290),{conference:true});rehor(62,{pose:"think"});
+   line(151,38,151,113,done?green:hot,2.5);line(143,38,143,112,"#c0d1e0",1);
+   panel(151,43,108,19,done?"2 identical shirts!":"SCAN: MCW T-SHIRT",done?hot:green);
+   text(done?"ALLY VERIFIED × 2":"Scanning…",234,58,9,gold,850);if(done)spark(151,68,hot);
+   payoff("IDENTITY BY T-SHIRT: NOT A THEOREM");break;
+ }
+ case 2: { // sauna
+   ctx.fillStyle="#6f493d";ctx.fillRect(15,37,310,82);
+   for(let k=0;k<7;k++)line(15,45+11*k,325,45+11*k,"#9a6a50",1);
+   person("Honza",50,{pose:"avoid"});person("DBW",115,{pose:"read"});person("John",290,{parka:true,happy:true,pose:"stand"});
+   panel(236,43,113,16,"95 °C · FAIRBANKS SPRING",gold,"#44353a",8);
+   // A tiny thermometer grows just as John's cup of tea remains steady.
+   line(22,46,22,94,"#d7c3a8",5);line(22,94,22,lerp(91,48),hot,2.6);circle(22,96,4,hot);
+   steam(170,84,7);mug(304,93,true);
+   paper(195,87,"Thm 5.7",66,54);
+   ctx.globalAlpha=1-f;text("q = 27",195,88+18*f,12,ink,850);ctx.globalAlpha=1;
+   if(done)text("q ≡ 3 (mod 4)",195,95,8.5,"#37694e",850);
+   payoff("q = 27 HAS REQUESTED A COOLER PROOF");break;
+ }
+ case 3: { // Urysohn decoy
+   person("Andy",lerp(40,81),{shades:true,pose:done?"lecture":"think"});
+   person("Honza",290,{pose:"read"});person("DBW",252,{scale:.60});
+   panel(169,82,91,49,"","#b9e4f4","#142338");ctx.fillStyle="#8498b3";ctx.fillRect(113,107,112,6);
+   for(let k=1;k<=4;k++){ctx.strokeStyle=k%2?purple:green;ctx.beginPath();ctx.arc(169,82,5+k*4+2*Math.sin(t*3+k),0,Math.PI*2);ctx.stroke();}
+   text("URYSOHN?",169,61,9,gold,850);text("S∞",169,84,12,blue,850);
+   panel(170,38,116,15,done?"3 fictional hours later":"DEADLINE 09:00",gold);
+   payoff("ANDY: I DID NOT WRITE THAT WORD!");break;
+ }
+ case 4: { // treaty
+   person("Honza",54,{happy:true});person("DBW",286,{happy:true});rehor(170,{pose:"read",scale:.64});
+   for(let k=0;k<4;k++){const x=122+k*30;line(x,53,x,79,blue,1);circle(x-13*f,56,4,gold);circle(x+13*f,77,4,green);}
+   panel(97,43,79,14,"50% HONZA",gold);panel(243,43,79,14,"50% DBW",green);
+   mug(lerp(78,132),99);mug(lerp(263,208),99);text("LAST ORDERS",170,38,9,blue,850);
+   payoff("JOINT CUSTODY OF THE TWO-GRAPH · 50/50");break;
+ }
+ case 5: { // refreshments aborted, no intoxication instructions
+   person("Honza",46,{pose:"avoid"});rehor(286,{pose:"push"});person("DBW",93,{scale:.62});
+   panel(170,41,149,19,"OBERWOLFACH PORTAL",gold);
+   const y=lerp(49,100);ctx.fillStyle="#566d85";ctx.fillRect(117,53,106,Math.max(0,y-53));if(!done)text("EMERGENCY SHUTTER",170,67,8,blue,850);
+   if(done){mug(147,91,true);mug(194,91,true);text("H₂O",170,75,13,green,850);}
+   else{panel(143,95,48,25,"RUM",hot);panel(197,95,53,25,"BAIJIU",hot);}
+   payoff("MANEUVER ABORTED · HYDRATION APPROVED ✓");break;
+ }
+ case 6: { // frozen manuscript
+   panel(170,48,188,28,"RULE #1: MAIN-NEW.TEX IS FROZEN",gold,"#233c53",10);
+   person("Sofia",170,{axe:true,pose:"lecture"});
+   const x=done?32:lerp(30,115),y=done?308:lerp(310,225);
+   person("Řehoř",x,{walk:2,pose:"read"});bot(y,{walk:2,pose:"read"});
+   paper(x+18,94,"tiny diff",20,23,-.3);paper(y-17,94,"tiny diff",20,23,.3);
+   if(done)for(let k=0;k<4;k++)paper(83+k*55,77+14*Math.sin(t*7+k),"diff",17,22,k*.4);
+   payoff("RULE #1 IS NOW PRINTED ON BOTH ROBOTS");break;
+ }
+ case 7: { // revert
+   bot(43,{pose:"think"});person("Honza",282,{pose:"push"});person("DBW",235,{pose:"push",scale:.66});rehor(111,{scale:.6,happy:true});
+   paper(171,76,"TRUE TWINS",74,55);
+   for(let k=0;k<4;k++)line(141,62+k*8,199,done?62+k*8:95-k*9,done?green:hot,1.5);
+   line(225,108,225-25*f,67+22*f,gold,5);circle(225-25*f,67+22*f,6,hot);
+   panel(170,40,158,16,done?"DBW PROOF RESTORED":"CAUTION: HELPFUL PATCH",done?green:hot);
+   payoff("CRIMES REVERTED · 384fb11");break;
+ }
+ case 8: { // moose
+   person("Honza",48,{pose:"push"});rehor(288,{pose:"think"});
+   const width=lerp(67,113),x=160;panel(x,80,width,44,"",done?green:hot);
+   const gx=lerp(65,160);for(let k=0;k<81;k++){const px=gx+18*Math.cos(k*2.39996)*Math.sqrt((k+1)/81),py=80+18*Math.sin(k*2.39996)*Math.sqrt((k+1)/81);circle(px,py,1.0,done?green:gold);}
+   text("Paley(81)",gx,48,9,gold,850);panel(160,108,87,13,done?"capacity: 128":"capacity: 72",done?green:hot);if(!done)spark(201,69,hot);
+   // A little moose with an eight-vertex, cycle-plus-opposites antler badge.
+   const mx=248,my=87;circle(mx,my,10,"#aa8262");circle(mx+8,my+5,6,"#cc9e76");
+   circle(mx+4,my-2,1.3,ink);line(mx-5,my+7,mx-7,my+14,"#a6c9d1",2);circle(mx-7,my+14,2.4,done?green:hot);
+   for(const d of [-1,1]){line(mx+d*6,my-5,mx+d*14,my-18,"#c3ae88",2);line(mx+d*11,my-14,mx+d*18,my-26,"#c3ae88",2);}
+   graph("Wagner",248,47,15,green,t*.3);text("MOOSE IT",248,106,8,gold,850);
+   payoff("MAX_VERTICES = 128 · MOOSE BACKUP ONLINE");break;
+ }
+ case 9: { // two diagonals
+   rehor(43,{carbonated:true});bot(298,{pose:"cheer"});
+   const p=[[137,51],[205,51],[205,109],[137,109]];
+   for(let k=0;k<4;k++){line(...p[k],...p[(k+1)%4],blue,1.5);circle(...p[k],3.6,blue);text(["1","2","5","4"][k],p[k][0]+(k===0||k===3?-9:9),p[k][1],9,gold,800);}
+   line(...p[0],...p[2],hot,2);text("−1",157,68,11,hot,850);
+   if(u>.34){line(...p[1],lerp(p[1][0],p[3][0]),lerp(p[1][1],p[3][1]),green,2.6);text("+2",190,91,11,green,850);}
+   payoff("THE OTHER DIAGONAL · NEW TECHNOLOGY");break;
+ }
+ case 10: { // Victorian
+   rehor(46,{monocle:true,pose:"read"});person("Honza",289,{pose:"work"});person("Sofia",245,{scale:.62,pose:"read"});
+   if(!done)scroll(116,82,64,lerp(65,30),"I humbly…");
+   ctx.fillStyle="#637c94";ctx.fillRect(157,66,52,35);circle(172,75,7,ink);circle(192,75,7,ink);
+   line(205,78,223,80,gold,2);circle(223,80,4,gold);
+   if(done)panel(122,83,88,27,"q²² → q²⁶","#315b49","#e9d9aa",15);
+   text("DE-HUMOURISER",183,57,8,gold,850);
+   payoff("JUST THE BOUND, PLEASE");break;
+ }
+ case 11: { // alibi
+   person("Honza",56,{happy:true});person("DBW",119,{happy:true});rehor(205,{pose:"push"});person("Sofia",lerp(328,289),{pose:"read"});
+   mug(66,99);mug(123,99);steam(99,75,6);
+   const y=lerp(40,82);panel(155,y,196,33,"100% SMITH NORMAL FORM",gold,"#284657",11);
+   if(u>.4)text("DEFINITELY NO SAUNA",155,y+10,8,blue,850);
+   steam(120,Math.min(62,y-19),4);payoff("ALIBI: 94% PLAUSIBLE · STEAM: 100%");break;
+ }
+ case 12: { // binary flag
+   person("Honza",50,{pose:"work"});person("Sofia",290,{pose:"read"});rehor(244,{scale:.64});
+   const y=lerp(76,117);panel(143,y,94,30,"main.tex",blue,"#575e6e");
+   ctx.strokeStyle=gold;ctx.strokeRect(140,y+7,6,6);ctx.beginPath();ctx.arc(143,y+7,2.5,Math.PI,0);ctx.stroke();
+   text("BINARY FILE",143,y-22,9,hot,850);
+   if(u>.2)paper(lerp(143,214),lerp(76,65),"main-new.tex",80,43,-.1);
+   payoff("MAIN-NEW FOREVER · OLD FILE RETIRES");break;
+ }
+ case 13: { // Peter citation
+   rehor(43,{pose:"think"});person("DBW",245,{pose:"read"});person("Peter",298,{happy:true});
+   for(let k=0;k<7;k++)paper(109+2*Math.sin(t*7+k),112-k*7,"n ≤ 11",41,23,k*.05);
+   paper(lerp(245,174),74,"Cameron 1977",82,43,-.08);
+   graph("C₅",280,47,13,green);text("Thm 3.4",174,43,10,gold,850);
+   payoff("TWO-GRAPH CAVALRY · ONE REFERENCE");break;
+ }
+ case 14: { // T(5) ambiguity
+   person("Peter",47,{pose:"work"});person("Sofia",291,{pose:"work"});
+   const a=lerp(85,126),b=lerp(254,217);
+   // T(5) is the complement of Petersen, not Petersen itself.
+   graph("Triangular T(5)",a,83,26,blue);graph("C₅",b,83,23,purple);
+   panel(a,47,64,17,"T(5)",gold);panel(b,47,64,17,done?"Δ(x)":"T(5)",done?green:hot);
+   text(done?"Names disambiguated":"Same badge ≠ same graph",170,113,9,gold,850);
+   payoff("SECTION 5: IDENTITY CRISIS RESOLVED");break;
+ }
+ case 15: { // British understatement
+   person("DBW",47,{pose:"read"});person("Honza",297,{happy:true});
+   rehor(222,{carbonated:u>.30,pose:done?"cheer":"think"});
+   panel(113,68,77,36,done?"properly good":"okay.",done?green:gold);
+   if(u>.32){spark(222,49,green);text("BRAIN v4.0",222,42,9,blue,850);}
+   graph("Schläfli",152,101,18,green,t*.2);
+   payoff("BRITISH PRAISE: SYSTEM-WIDE UPGRADE");break;
+ }
+ case 16: { // definite articles, editorial gestures only
+   person("Andrew",51,{pose:"work"});person("Honza",293,{happy:true});rehor(250,{scale:.56});
+   panel(173,53,202,22,"___ group preserves ___ graph",gold);
+   for(let k=0;k<2;k++){const target=94+k*108,px=lerp(71,target),py=lerp(91,70);text("^the",px,py,11,hot,850);}
+   if(done)panel(173,86,180,22,"the group preserves the graph",green);
+   mug(68,108);mug(279,108);
+   payoff("DEFINITE ARTICLES +2 · THE END");break;
+ }
+ case 17: { // q=2, no substitute for proof
+   person("Sofia",43,{pose:"work"});rehor(297,{pose:"work"});
+   const labels=["NO₆⁻(2)","VO₆⁻(2)","VO₆⁺(2)","VD₅,₅(2)"];
+   panel(170,39,211,17,"2¹⁶ > 1147.5 · SMALL-CASE DETOUR",hot);
+   for(let k=0;k<4;k++){const x=112+(k%2)*101,y=64+Math.floor(k/2)*34;panel(x,y,94,25,labels[k],u>.2+k*.13?green:blue);if(u>.2+k*.13)text("✓",x+39,y-6,11,green,900);}
+   payoff("ASYMPTOTICS OUT · FINITE-FIELD CHECKS IN");break;
+ }
+ case 18: { // nested QED
+   for(const [k,name] of ["DBW","Sofia","Peter","Honza"].entries())person(name,[26,78,263,314][k],{scale:.57,pose:done?"cheer":"read"});
+   ctx.fillStyle="#f9edce";ctx.fillRect(112,40,117,76);ctx.strokeStyle="#8b9db0";ctx.strokeRect(120,47,101,60);
+   ctx.strokeRect(133,57,74,34);text("inner proof",170,66,9,ink,800);
+   if(u>.25)text("☺",197,83,16+2*Math.sin(t*8),ink,850);if(done)text("□",211,99,15,ink,850);
+   text("proofdepth = "+(done?1:2),170,106,8,ink,800);
+   payoff("☺ → □ · Q.E.D. WITH EMOTIONAL RANGE");break;
+ }
+ case 19: { // UPS cameo
+   person("Honza",286,{pose:"read"});person("Jumbík",lerp(110,214),{ups:true,pose:"lecture"});
+   panel(82,45,107,19,"DEADLINE PANIC",purple);const x=lerp(65,225);spark(x,76,purple);
+   mug(lerp(128,232),83);if(done){circle(225,76,14,"#97e7c455");panel(169,44,105,18,"UPS 100%",green);}
+   payoff("… · PERIMETER STABILISED ✓");break;
+ }
+ case 20: { // two Prague neighbourhoods
+   person("Sofia",170,{walk:2,happy:true,pose:"read"});
+   for(let k=0;k<2;k++){const x=k?277:63,dx=k?1:-1;person(k?"Karlín":"Malá Strana",x,{pose:"push",scale:.67});line(x-14*dx,96,170+dx*30,97,gold,3);panel(x,47,112,23,k?"ALGEBRA · GROUPS":"KTIML · GRAPHS",blue);}
+   paper(170,lerp(87,64),"EPPA III",52,47,-.06);if(done)spark(170,51,green);
+   payoff("SOFIA PROVES THE THEOREM · BOTH SIDES WIN");break;
+ }
+ default: throw new RangeError("Unknown director's cut scene "+i);
+ }
 }
 
 // Real ground scene, not a second overlay. No asset downloads or video.
@@ -671,13 +927,59 @@ function drawProofScene(ctx,{line,poly,circle,text,graphTemplate},i,u,gold,green
    }
    if(u>.56)text("v fixed ⇒ two sets preserved",170,36,10,gold,850);
    gag("Fix v and the two subconstituents cannot swap offices.");
- }else{
+ }else if(i===8){
    box(170,42,158,22,"Minimal counterexample H",gold);
    const f=smooth((u-.08)/.44);
    arrow(170,54,lerp(170,80,f),lerp(54,71,f));arrow(170,54,lerp(170,259,f),lerp(54,71,f));
    if(u>.32){box(80,80,132,22,"Imprimitive cases",blue);box(259,80,132,22,"Primitive rank 3",blue);}
    if(u>.52){arrow(259,92,259,104);box(259,111,144,20,"Smaller Hᵢ → induction",green);text("classification ✓",80,109,10,green,850);}
    gag("The smallest counterexample runs out of hiding places.");
+ }else if(i===9){
+   // Two copies of 2K2, with four inter-pair perfect matchings.
+   // Twisting just the last matching gives the Wagner graph.
+   const base=[[0,1],[2,3],[4,5],[6,7]];
+   const connect=twisted=>{
+     const e=base.slice();
+     for(let i=0;i<2;i++)for(let j=0;j<2;j++)for(let k=0;k<2;k++)
+       e.push([2*i+k,4+2*j+(twisted&&i===1&&j===1?1-k:k)]);
+     return e;
+   };
+   const p=ring(65,82,8,27),q=ring(272,82,8,27);
+   graph(p,connect(false),[]);graph(q,connect(true),u>.55?[0,1,2,3]:[],[[2,7],[3,6]]);
+   text("Cube Q₃",65,40,10,hot,800);text("Wagner",272,40,10,green,800);
+   const labels=["M","M","M",u>.28?"M̄":"M"];
+   for(let k=0;k<4;k++)box(155+(k%2)*29,68+Math.floor(k/2)*25,27,22,labels[k],k===3&&u>.28?green:blue);
+   text("connection matrix",170,42,9,blue,800);
+   if(u>.58){text("×",65,112,14,hot,900);text("✓",272,112,13,green,900);}
+   gag("The cube applied. Wagner brought the Hadamard passport.");
+ }else if(i===10){
+   // Only a schematic growth comparison, not numerical bounds for a
+   // particular classical family or a claim about the small cases.
+   text("schematic · as parameters grow",170,37,9,blue,800);
+   line(57,110,286,110,muted,1.3);
+   const f=smooth((u-.05)/.75),bp=14+21*f,fp=10+47*f*f;
+   ctx.fillStyle="#6599c6";ctx.fillRect(76,110-bp,72,bp);ctx.fillStyle="#d2b160";ctx.fillRect(193,110-fp,72,fp);
+   text("q^O(n²)",112,110-bp-8,10,blue,850);text("s!",229,110-fp-8,12,gold,850);
+   text("classical group",112,115,8,blue,800);text("clique permutations",229,115,8,gold,800);
+   if(u>.65)text("small cases: separate checks",112,50,8,green,800);
+   gag("Even ΓL asks factorials to stop showing off.");
+ }else if(i===11){
+   const p=ring(65,82,6,31),e=[];
+   for(let a=0;a<6;a++)for(let b=a+1;b<6;b++)if(b-a!==3)e.push([a,b]);
+   graph(p,e,u>.40?[0,1,3,5]:[0,1,2,3],[]);
+   if(u>.40)arrow(p[2][0],p[2][1],p[5][0],p[5][1],green);
+   text("T(4), |Aut| = 48",65,37,9,blue,850);text("opposite pair swapped",65,115,8,green,800);
+   // Two disjoint 5-cliques in the Schläfli model in eppa-launch.mjs:
+   // E0..E4 and Q0,Q1,Q2,Q5,L34 (zero-based index 24). Six cross edges.
+   const a=ring(187,79,5,18),b=ring(279,79,5,18),xs=[...a,...b],edges=[];
+   for(let j=0;j<5;j++)for(let k=j+1;k<5;k++)edges.push([j,k],[j+5,k+5]);
+   for(const [j,k] of [[0,0],[0,4],[1,1],[1,4],[2,2],[2,4]])edges.push([j,k+5]);
+   graph(xs,edges,Array.from({length:10},(_,k)=>k));
+   if(u>.4){const v=[187,46];for(const p of a)line(...v,...p,green,.8);circle(...v,4.4,green);text("+1",187,37,8,green,850);text("×",279,44,15,hot,900);}
+   text("extendable",187,107,8,green,800);text("maximal",279,107,8,hot,800);
+   gag("Same K₅. Very different extension paperwork.");
+ }else{
+   throw new RangeError("Unknown proof scene "+i);
  }
 }
 
@@ -788,3 +1090,4 @@ function drawCollaborations(ctx,world,{line,poly,circle,text,graphTemplate},cast
    ctx.globalAlpha=1;
  }
 }
+
