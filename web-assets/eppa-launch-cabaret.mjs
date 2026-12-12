@@ -1,5 +1,5 @@
 // Fictional EPPA celebration sketches. Procedural drawing only.
-const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move each pair into G, extend there, then transport back."],["The equality case","§3 · A missing edge orbit at exactly half forces a bipartition or blocks."],["Two triangles, different origins","§4 · In T(n), a star and a triangle both become K₃; their common intersections differ."],["Rooks ride a triangular graph","§4 · R₄ = L(K₄,₄) sits in T(8). 16 vertices in a 28-vertex witness."],["Exactly two per block","§5 · For nonhomogeneous G in the imprimitive case, each block contains one selected vertex."],["Taylor double: parity survives","§2,5 · Switching toggles two edges of a triple or none; odd parity is unchanged."],["The separating transversal","§5 · Complementary types become equal on a suitable EPPA transversal."],["Fix v, descend to the neighbours","§7 · Fixing v extends a local map and preserves both subconstituents."],["The minimal counterexample trap","§8 · One subconstituent is again large enough; induct, then eliminate the rank-3 families."]];
+const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move each pair into G, extend there, then transport back."],["The equality case","§3 · A missing edge orbit at exactly half forces a bipartition or blocks."],["Two triangles, different origins","§4 · In T(n), a star and a triangle both become K₃; their common intersections differ."],["Rooks ride a triangular graph","§4 · R₄ = L(K₄,₄) sits in T(8). 16 vertices in a 28-vertex witness."],["The two-point blocks","§5 · In the Taylor-double case, each block has two vertices and G selects one."],["Taylor double: parity survives","§2,5 · Switching toggles two edges of a triple or none; odd parity is unchanged."],["The separating transversal","§5 · Choose an EPPA transversal with t(a) ≠ t(b): complementary types then agree."],["Fix v, descend to the neighbours","§7 · Fixing v extends a local map and preserves both subconstituents."],["The minimal counterexample trap","§8 · One subconstituent is again large enough; induct, then eliminate the rank-3 families."]];
 const episodes=[
  ["The finish-line theorem","Řehoř: I am already carrying you over the finish line!"],
  ["The imaginary SB invasion","Sam: one more row? Řehoř: compress the table!"],
@@ -23,13 +23,14 @@ const episodes=[
  ["The one-third expedition","Below one half, the classification theorem cannot save you."],
  ["The nauty–dejavu race","Different runners, identical results. Řehořek checks the checksum."],
  ["The Lean marker parade","Verified statement, related result, partial proof: read the labels!"],
- ["The EPPA number factory","1, 2, 4, 9, 27, 64, 224… Where is the next one?"],
+ ["The EPPA number factory","Every new order needs witnesses, lower bounds and another search."],
  ["The comment-removal theorem","72 pages before. 72 pages after. Not a pixel out of place."]
 ];
+export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:episodes.length};
 // The same stylised cast is used on the research campus and the cabaret stage.
-const HAIR={Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed"};
+const HAIR={Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
-const SHIRTS={Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58"};
+const SHIRTS={Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b"};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
@@ -40,8 +41,8 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  const s=Math.sin(world.t*10+walk)*Math.min(2,walk)*2.5;
  line(-4,-16,-6+s,0,"#c8d5e7",4);line(5,-16,7-s,0,"#aebed5",4);
  ctx.fillStyle=shirt;ctx.fillRect(-10,-35,20,20);
- if(pose!=="cheer")line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
- const armY=pose==="think"?-40:pose==="work"?-26+5*Math.sin(world.t*12):pose==="push"?-26:-24-s;
+ if(pose!=="cheer"&&pose!=="avoid")line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
+ const armY=pose==="think"?-40:pose==="work"?-26+5*Math.sin(world.t*12):pose==="push"?-26:pose==="lecture"?-40:-24-s;
  if(pose==="cheer"){
    // Both elbows bend outward/upwards; small open hands wave continuously.
    // Never use a single straight raised arm.
@@ -52,8 +53,14 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
      circle(hx,hy,2.8,skin);
      for(let f=-1;f<=1;f++)line(hx+f*1.5,hy-1,hx+f*2.1,hy-5,skin,1.2);
    }
+ }else if(pose==="avoid"){
+   // Open palms in front of the body, declining the offered mug.
+   for(const d of [-1,1]){line(d*9,-30,d*17,-26,skin,3.8);line(d*17,-26,d*20,-40,skin,3.8);circle(d*20,-41,3,skin);}
+ }else if(pose==="lecture"){
+   line(9,-30,18,-24,skin,3.8);line(18,-24,24,-43,skin,3.8);circle(24,-43,2.6,skin);
  }else line(9,-30,pose==="push"?-22:18,armY,skin,3.8);
  if(name==="Sofia"){circle(0,-44,11,hair);circle(7,-37,6,hair);}
+ if(name==="Štěpán"){ctx.fillStyle="#f0e8d5";ctx.fillRect(-7,-33,14,16);line(-7,-33,-4,-40,"#d1c5b5",2);line(7,-33,4,-40,"#d1c5b5",2);}
  if(robot){
    ctx.fillStyle="#c3d8eb";ctx.fillRect(-10,-54,20,18);
    ctx.fillStyle="#233b57";ctx.fillRect(-8,-51,16,10);
@@ -66,7 +73,7 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    if(name==="DBW"||name==="Peter"){ctx.strokeStyle="#303e54";ctx.lineWidth=1;ctx.strokeRect(-6,-48,5,4);ctx.strokeRect(1,-48,5,4);line(-1,-46,1,-46,"#303e54");}
    if(name==="Peter")circle(0,-40,4,"#f5f3ed");
    if(o.spy){ctx.fillStyle="#28324c";ctx.fillRect(-13,-54,26,4);ctx.fillRect(-8,-63,16,11);ctx.fillRect(-8,-48,16,5);}
-   else if(pose!=="sleep"){circle(-3,-45,1,"#233b57");circle(3,-45,1,"#233b57");}
+   else if(pose!=="sleep"){circle(-3,-45,1,"#233b57");circle(3,-45,1,"#233b57");if(o.happy||pose==="cheer"){line(-3,-40,0,-38,"#974f43",1);line(0,-38,3,-40,"#974f43",1);}}
  }
  if(pose==="read"||pose==="think"){
    ctx.fillStyle="#fff0cc";ctx.fillRect(13,-31,13,18);
@@ -86,12 +93,9 @@ export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate
  const part=Math.min(slots-1,Math.max(0,Math.floor(elapsed))),raw=clamp(elapsed-part);
  // Act out the joke during the first 55%; hold the payoff, then fade.
  const u=clamp((raw-.06)/.52);
- const sequence=(world.volume-3)*slots+part;
- // Two mathematical scenes in each five-scene cycle, with the remaining
- // three reserved for the original project cabaret.
- const math=part===1||part===3;
- const mi=((world.volume-3)*2+(part===3?1:0))%mathematicalEpisodes.length;
- const i=((world.volume-3)*3+(part===0?0:part===2?1:2))%episodes.length;
+ const slot=world.research.order[part];
+ const math=slot.kind==="math";
+ const mi=math?slot.index:0,i=math?0:slot.index;
  const episode=math?mathematicalEpisodes[mi]:episodes[i];
  const W=340,H=178,z=Math.min(1.42,(world.W-16)/W),floor=130;
  const gold="#ffe39c",green="#a2e9cf",blue="#cce2f4";
@@ -403,20 +407,9 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  }
  // Each researcher takes a route between genuine stations, with smooth stops
  // for conversations. All paths end in the same workshop formation.
- const safe=[.16,.30,.42,.63,.86];
- const home=[.18,.39,.62,.30,.80];
- const pairs=[.15,.25,.48,.59,.76];
- const exchange=[.34,.19,.78,.59,.46];
- const together=[.47,.59,.70,.77,.86];
- const key=[0,.17,.34,.52,.76,1];
- function route(i,q){
-   const nodes=[safe[i]*W,home[i]*W,pairs[i]*W,exchange[i]*W,together[i]*W,crewAt(workshopX,i)];
-   let j=0;while(j<key.length-2&&q>key[j+1])j++;
-   const a=clamp((q-key[j])/(key[j+1]-key[j])),f=smooth(a);
-   // Dwell at each station instead of constantly walking.
-   const dwell=smooth(clamp((a-.12)/.72));
-   return {x:bound(nodes[j]+(nodes[j+1]-nodes[j])*dwell),walking:a>.12&&a<.84,facing:nodes[j+1]<nodes[j]?-1:1};
- }
+ const safe=world.research.safe;
+ const plan=world.research;
+ const castPositions=[];
  for(let i=0;i<NAMES.length;i++){
    const name=NAMES[i];let x,pose="stand",walk=0,facing=1;
    if(phase==="night"){
@@ -430,8 +423,8 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      x=bound(safe[i]*W);pose=age<world.ignition+10?"cheer":"stand";
    }else if(phase==="research"){
      const q=clamp((age-world.researchStart)/(world.assemblyStart-world.researchStart));
-     const p=route(i,q);x=p.x;facing=p.facing;walk=p.walking?1.6:0;pose=p.walking?"read":"think";
-     const idea=world.milestones.some(s=>Math.abs(age-s)<2.2);
+     const p=plan.position(i,age);x=p.x;facing=p.facing;walk=p.walking?1.6:0;pose=p.walking?"read":"think";
+     const idea=age-plan.lastBreakthrough>=0&&age-plan.lastBreakthrough<2.2;
      if(idea&&i===((world.volume-3+Math.floor(q*3))%4)){
        pose="cheer";circle(x,y-83*size,7*size,"#ffe08c");
        line(x,y-92*size,x,y-96*size,gold,1.3);
@@ -440,16 +433,29 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    }else{
      x=crewAt(workshopX,i);pose=phase==="ready"?"cheer":"work";facing=i<2?1:-1;
    }
+   let jump=0,happy=false;
+   const event=phase==="research"?plan.reactionAt(i,age):null;
+   if(event){
+     const f=age-event.arrival;
+     happy=event.reaction!=="refuse";
+     if(event.reaction==="sofiaCoffee"){
+       jump=Math.abs(Math.sin(f*5.8))*Math.max(3,18-f*1.6);pose=f<2.6?"cheer":"work";walk=0;
+     }else if(event.reaction==="refuse"){pose="avoid";walk=0;}
+     else if(event.reaction==="honzaMath"){pose=f<1.7?"cheer":"work";}
+     else if(event.reaction==="lecture"){pose="lecture";walk=0;}
+     else if(event.reaction==="happy"){pose=f<2.5?"cheer":"read";jump=Math.abs(Math.sin(f*4))*Math.max(0,6-f);}
+   }
+   const ay=y-(i%2)*3-jump;
+   castPositions.push({x,y:ay,event,pose});
    ctx.save();
    if(phase==="night")ctx.globalAlpha=smooth((age-(world.rolloutStart-2.5))/2.5);
-   drawCharacter(ctx,world,{line,circle,text},name,x,y-(i%2)*3,{scale:size,walk,pose,facing});
+   if(jump>1){ctx.globalAlpha=.30;circle(x,y+1,5+2*jump/18,"#172338");ctx.globalAlpha=1;}
+   drawCharacter(ctx,world,{line,circle,text},name,x,ay,{scale:size,walk,pose,facing,happy});
    ctx.restore();
  }
- // Show a small proof bubble when a breakthrough has actually occurred.
  if(phase==="research"){
-   const q=age-world.researchStart;
-   const k=q<14?"Read. Think. Discuss.":q<19?"New lemma!":q<32?"Check the proof…":q<37?"A second breakthrough!":"Time to assemble the paper.";
-   text(k,Math.max(75,Math.min(W-75,W*.49)),ground-143,Math.min(12,W*.027),gold,750);
+   drawCollaborations(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
+   drawRefreshments(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
  }
  ctx.restore();
 }
@@ -459,6 +465,9 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
 function drawProofScene(ctx,{line,poly,circle,text,graphTemplate},i,u,gold,green,blue){
  const muted="#7a8ea8",edge="#b5cee9",hot="#f3aa80",ink="#1c2b42";
  const ring=(cx,cy,n,r)=>Array.from({length:n},(_,k)=>[cx+r*Math.cos(-Math.PI/2+k*2*Math.PI/n),cy+r*Math.sin(-Math.PI/2+k*2*Math.PI/n)]);
+ const lerp=(a,b,f)=>a+(b-a)*f;
+ const mix=(a,b,f)=>[lerp(a[0],b[0],f),lerp(a[1],b[1],f)];
+ const eCycle=n=>Array.from({length:n},(_,j)=>[j,(j+1)%n]);
  function graph(p,e,selected=[],highlight=[],labels=[]){
    const s=new Set(selected);
    for(const [a,b] of e)line(...p[a],...p[b],highlight.some(([x,y])=>x===a&&y===b||x===b&&y===a)?gold:edge,1.3);
@@ -471,83 +480,220 @@ function drawProofScene(ctx,{line,poly,circle,text,graphTemplate},i,u,gold,green
  function box(x,y,w,h,s,col=blue){
    ctx.fillStyle="#30465c";ctx.fillRect(x-w/2,y-h/2,w,h);ctx.strokeStyle="#587189";ctx.strokeRect(x-w/2,y-h/2,w,h);text(s,x,y,10,col,750);
  }
+ function gag(s){
+   if(u<.72)return;
+   ctx.globalAlpha=smooth((u-.72)/.14);
+   ctx.fillStyle="#14263c";ctx.fillRect(8,120,324,15);
+   text(s,170,127,9.2,gold,800);ctx.globalAlpha=1;
+ }
  if(i===0){
-   const p=ring(79,84,5,33),q=ring(255,84,5,33),e=Array.from({length:5},(_,j)=>[j,(j+1)%5]);
-   graph(p,e,[0,1,2],[[3,4]]);graph(q,e,[0,1,2],u>.43?[[0,1]]:[]);
-   circle(...p[3],2.5,gold);circle(...p[4],2.5,gold);
-   arrow(119,83,211,83);text("rotate +2",165,67,9,gold,800);
-   if(u>.43){circle(...q[0],2.5,gold);circle(...q[1],2.5,gold);}
-   text("G = green",79,40,10,green,800);text("pair in G",255,40,10,gold,800);
-   text(u>.72?"2|H\\G| = 4 < 5":"H = C₅, |G| = 3",170,121,10,blue,750);
+   const p=ring(77,79,5,31),q=ring(253,79,5,31),e=eCycle(5);
+   graph(p,e,[0,1,2],[[3,4]]);graph(q,e,[0,1,2]);
+   arrow(118,78,208,78);text("rotate +2",165,63,10,gold,800);
+   // A genuine cyclic permutation moves 3→0 and 4→1.
+   const f=smooth((u-.08)/.55);
+   const pair=[3,4].map(k=>[253+31*Math.cos(-Math.PI/2+(k+2*f)*2*Math.PI/5),79+31*Math.sin(-Math.PI/2+(k+2*f)*2*Math.PI/5)]);
+   line(...pair[0],...pair[1],gold,2.8);for(const v of pair)circle(...v,4.5,gold);
+   text("G = green",77,38,10,green,800);text("move the pair into G",253,38,9,gold,800);
+   if(u>.55)text("2|H \\ G| = 4 < 5",170,108,10,blue,750);
+   gag("All pairs must fit. This is mathematics, not airline luggage.");
  }else if(i===1){
-   const p=ring(80,83,6,36),e=Array.from({length:6},(_,j)=>[j,(j+1)%6]);
-   graph(p,e,[0,2,4],u>.35?e:[]);
-   text("Missing edge orbit E",80,38,9,gold,800);
-   arrow(126,82,172,82);
-   const l=[[204,52],[204,82],[204,112]],r=[[291,52],[291,82],[291,112]];
-   for(let j=0;j<3;j++)for(const k of [j,(j+2)%3])line(...l[j],...r[k],edge,1.2);
-   for(const pt of l)circle(...pt,5,green);for(const pt of r)circle(...pt,5,muted);
-   if(u>.62)text("Invariant blocks!",247,38,11,gold,850);
-   text("All E-edges cross the two halves",247,124,9,blue,750);
+   const p=ring(75,79,6,31),e=eCycle(6);
+   graph(p,e,[0,2,4],e);text("No E-edge in G",75,37,9,gold,800);
+   arrow(114,79,163,79);
+   const start=ring(247,79,6,34),target=Array.from({length:6},(_,k)=>[k%2?287:207,49+Math.floor(k/2)*29]);
+   const f=smooth((u-.05)/.60),q=start.map((p,k)=>mix(p,target[k],f));
+   graph(q,e,[0,2,4],e);
+   if(u>.58){ctx.strokeStyle=green;ctx.strokeRect(193,36,28,89);ctx.strokeStyle=muted;ctx.strokeRect(273,36,28,89);}
+   gag("At equality: no passport, no edge inside the green half.");
  }else if(i===2){
-   const star=[[69,82],[37,53],[37,112],[106,82]],tri=ring(258,82,3,33);
-   graph(star,[[0,1],[0,2],[0,3]],[0],[],["1","2","3","4"]);
-   graph(tri,[[0,1],[1,2],[2,0]],[],[],["1","2","3"]);
-   text("12, 13, 14",73,37,10,blue,800);text("12, 23, 13",258,37,10,blue,800);
-   if(u>.30){const p=ring(167,79,3,20);graph(p,[[0,1],[1,2],[2,0]],[0,1,2]);text("K₃",167,79,9,ink,850);arrow(112,82,143,82);arrow(223,82,191,82);}
-   if(u>.64){text("common point 1",73,122,10,green,800);text("empty intersection",258,122,10,hot,800);}
+   const star=[[69,79],[35,51],[35,107],[105,79]],tri=ring(262,79,3,31);
+   const se=[[0,1],[0,2],[0,3]],te=eCycle(3);
+   graph(star,se,[0],[],["1","2","3","4"]);graph(tri,te,[],[],["1","2","3"]);
+   text("12, 13, 14",70,37,10,blue,800);text("12, 23, 13",262,37,10,blue,800);
+   const dest=ring(166,79,3,17),f=smooth((u-.08)/.52);
+   for(let k=0;k<3;k++){
+     const a=se[k],b=te[k];
+     const s=mix(star[a[0]],star[a[1]],.5),v=mix(tri[b[0]],tri[b[1]],.5);
+     circle(...mix(s,dest[k],f),3,gold);circle(...mix(v,dest[k],f),3,green);
+   }
+   if(u>.56){graph(dest,eCycle(3),[0,1,2]);text("K₃",166,79,8,ink,850);}
+   if(u>.57){text("common point",70,111,9,green,800);text("empty intersection",262,111,9,hot,800);}
+   gag("Identical uniforms. Completely different birth certificates!");
  }else if(i===3){
-   const left=Array.from({length:4},(_,k)=>[40,48+22*k]),right=Array.from({length:4},(_,k)=>[111,48+22*k]);
-   for(const p of left)for(const q of right)line(...p,...q,green,.9);
-   for(const p of [...left,...right])circle(...p,3.9,gold);
-   text("K₄,₄",75,35,10,blue,800);
-   arrow(125,81,175,81);
-   const p=Array.from({length:16},(_,k)=>[202+Math.floor(k/4)*25,48+(k%4)*22]);
-   const e=[];for(let a=0;a<16;a++)for(let b=a+1;b<16;b++)if(a%4===b%4||Math.floor(a/4)===Math.floor(b/4))e.push([a,b]);
-   if(u>.22)graph(p,e,Array.from({length:16},(_,k)=>k));
-   text("R₄ = L(K₄,₄)",240,35,10,gold,800);
-   if(u>.65)text("16 / 28 > 1/2",170,121,11,gold,850);
+   const l=Array.from({length:4},(_,k)=>[35,49+20*k]),r=Array.from({length:4},(_,k)=>[98,49+20*k]);
+   for(const p of l)for(const q of r)line(...p,...q,green,.8);
+   for(const p of [...l,...r])circle(...p,3.3,gold);
+   text("K₄,₄",65,35,10,blue,800);arrow(111,79,169,79);
+   const p=Array.from({length:16},(_,k)=>[190+Math.floor(k/4)*37,49+(k%4)*20]);
+   const edges=[];for(let a=0;a<16;a++)for(let b=a+1;b<16;b++)if(a%4===b%4||Math.floor(a/4)===Math.floor(b/4))edges.push([a,b]);
+   const f=smooth((u-.04)/.48),tokens=p.map((v,k)=>mix(mix(l[Math.floor(k/4)],r[k%4],.5),v,f));
+   if(u>.50){
+     ctx.globalAlpha=smooth((u-.50)/.2);graph(p,edges,Array.from({length:16},(_,k)=>k));ctx.globalAlpha=1;
+   }else for(const v of tokens)circle(...v,2.8,gold);
+   text("R₄ = L(K₄,₄)",245,35,10,gold,800);
+   if(u>.58)text("16 / 28 > 1/2",70,115,9,gold,850);
+   gag("Rooks demand union membership: rows and columns only.");
  }else if(i===4){
-   const n=4,positions=Array.from({length:n},(_,k)=>60+k*73);
-   for(let k=0;k<n;k++){
-     const x=positions[k];ctx.strokeStyle="#8c9fb7";ctx.strokeRect(x-20,48,40,65);
-     circle(x,65,6,muted);circle(x,96,6,u>.25?green:muted);
-     text("block "+(k+1),x,39,8,blue,750);
+   const positions=[57,132,207,282],f=smooth((u-.06)/.52);
+   for(let k=0;k<positions.length;k++){
+     const x=positions[k];ctx.strokeStyle="#8c9fb7";ctx.strokeRect(x-19,44,38,69);
+     circle(x,61,6,muted);
+     const px=lerp(170+(k-1.5)*11,x,f),py=lerp(113,94,f);
+     circle(px,py,5.5,green);text("block "+(k+1),x,36,8,blue,750);
    }
-   if(u>.45)for(let k=0;k<n-1;k++)line(positions[k]+6,96,positions[k+1]-6,96,green,1.2);
-   text(u>.65?"4 selected / 8 total; no room for larger blocks":"At most one selected vertex per block",170,122,10,gold,800);
+   if(u>.56)text("4 selected / 8 total",170,109,10,green,800);
+   gag("One mathematician per room. No sneaking in a third bed.");
  }else if(i===5){
-   const p=[[55,55],[30,108],[85,108]],q=[[258,55],[230,108],[287,108]],switched=u>.36;
-   graph(p,[[1,2]],[0],[],["a","b","c"]);
-   graph(q,switched?[[1,2],[0,1],[0,2]]:[[1,2]],[0],[],["a","b","c"]);
-   arrow(100,79,207,79);text("switch at a",153,65,10,gold,800);
-   text("1 edge",55,122,10,blue,800);text(switched?"3 edges":"1 edge",258,122,10,blue,800);
-   if(u>.6)text("odd = odd",162,111,11,green,850);
+   const p=[[57,49],[29,103],[85,103]],q=[[260,49],[231,103],[289,103]];
+   graph(p,[[1,2]],[0],[],["a","b","c"]);graph(q,[[1,2]],[0],[],["a","b","c"]);
+   arrow(99,77,207,77);text("switch at a",153,64,10,gold,800);
+   const f=smooth((u-.13)/.48);
+   for(let k=1;k<3;k++){line(...q[0],...mix(q[0],q[k],f),gold,2);if(f>0)circle(...mix(q[0],q[k],f),2.5,gold);}
+   text("1 edge",57,114,10,blue,800);text(u>.62?"3 edges":"1 + two toggles",260,114,9,blue,800);
+   gag("Odd stays odd. Parity refuses to resign.");
  }else if(i===6){
-   const rows=[["a",[1,0,1]],["b",[0,1,0]]],after=[[1,1,0],[1,1,0]];
+   const rows=[[1,0,1],[0,1,0]],f=smooth((u-.12)/.47);
    for(let j=0;j<2;j++){
-     const y=64+j*28;text(rows[j][0],27,y,10,gold,850);
-     for(let k=0;k<3;k++)box(49+k*28,y,23,22,String(rows[j][1][k]),rows[j][1][k]?green:muted);
-     text(rows[j][0],205,y,10,gold,850);
-     for(let k=0;k<3;k++)box(231+k*30,y,24,22,String(u>.36?after[j][k]:rows[j][1][k]),(u>.36?after[j][k]:rows[j][1][k])?green:muted);
+     const y=61+j*28;text(j?"b":"a",20,y,10,gold,850);
+     for(let k=0;k<3;k++)box(43+k*28,y,23,22,String(rows[j][k]),rows[j][k]?green:muted);
+     text(j?"b":"a",204,y,10,gold,850);
+     for(let k=0;k<3;k++){
+       const v=j&&f>.5?1-rows[j][k]:rows[j][k];
+       ctx.save();if(j){ctx.translate(231+k*29,y);ctx.scale(1,Math.max(.08,Math.abs(Math.cos(Math.PI*f))));ctx.translate(-(231+k*29),-y);}
+       box(231+k*29,y,24,22,String(v),v?green:muted);ctx.restore();
+     }
    }
-   for(let k=0;k<3;k++){text(["r","s","t"][k],49+k*28,45,9,blue,750);text(["r","s","t"][k],231+k*30,45,9,blue,750);}
-   arrow(119,80,190,80);text("switch",153,63,10,gold,800);
-   if(u>.65)text("same type over R → extends",170,123,10,green,850);
+   for(let k=0;k<3;k++){text(["r","s","t"][k],43+k*28,42,9,blue,750);text(["r","s","t"][k],231+k*29,42,9,blue,750);}
+   arrow(113,77,187,77);text("t(a) ≠ t(b)",151,61,9,gold,800);
+   if(u>.6)text("same adjacency type over R",170,110,10,green,800);
+   gag("Different personalities; identical adjacency CVs.");
  }else if(i===7){
-   const p=ring(76,82,5,38),e=Array.from({length:5},(_,k)=>[k,(k+1)%5]);
-   graph(p,e,[0,1,2]);circle(...p[0],6,gold);text("v",p[0][0],p[0][1]-10,10,gold,850);
-   arrow(119,82,173,82);
-   box(249,53,136,24,"H₁ = N(v)",green);
-   box(249,92,136,24,"H₂ = non-neighbours",blue);
-   if(u>.42)text("v fixed ⇒ both sets preserved",249,117,9,gold,800);
-   if(u>.72)text("κ(H) ≤ 1 + κ(H₁) + κ(H₂)",170,39,11,gold,850);
+   const p=ring(74,79,5,31),e=eCycle(5);
+   graph(p,e,[0,1,4]);circle(...p[0],5.6,gold);text("v",p[0][0],p[0][1]-10,10,gold,850);
+   arrow(113,79,175,79);
+   box(252,51,139,24,"N(v)",green);box(252,94,139,24,"non-neighbours",blue);
+   const f=smooth((u-.08)/.52);
+   for(const [j,k] of [[1,0],[4,1],[2,2],[3,3]]){
+     const target=[230+44*(k%2),k<2?51:94];
+     circle(...mix(p[j],target,f),3.2,k<2?green:muted);
+   }
+   if(u>.56)text("v fixed ⇒ two sets preserved",170,36,10,gold,850);
+   gag("Fix v and the two subconstituents cannot swap offices.");
  }else{
-   box(170,43,156,23,"Minimal counterexample H",gold);
-   arrow(170,55,80,70);arrow(170,55,259,70);
-   box(80,79,132,22,"Imprimitive: doubles",blue);
-   box(259,79,132,22,"Primitive rank 3",blue);
-   if(u>.30){arrow(259,91,259,104);box(259,116,144,22,"Smaller Hᵢ → induction",green);}
-   if(u>.66){text("classified ✓",80,113,11,green,850);text("No counterexample",170,129,10,gold,850);}
+   box(170,42,158,22,"Minimal counterexample H",gold);
+   const f=smooth((u-.08)/.44);
+   arrow(170,54,lerp(170,80,f),lerp(54,71,f));arrow(170,54,lerp(170,259,f),lerp(54,71,f));
+   if(u>.32){box(80,80,132,22,"Imprimitive cases",blue);box(259,80,132,22,"Primitive rank 3",blue);}
+   if(u>.52){arrow(259,92,259,104);box(259,111,144,20,"Smaller Hᵢ → induction",green);text("classification ✓",80,109,10,green,850);}
+   gag("The smallest counterexample runs out of hiding places.");
+ }
+}
+
+// Refreshment choreography is drawn from persistent, seeded delivery events.
+// It does not change the simulation from within the renderer.
+function drawRefreshments(ctx,world,{line,poly,circle,text,graphTemplate},cast){
+ const {W,ground,age,t}=world,plan=world.research;
+ const labels={cappuccino:"Cappuccino",plzen:"Plzeň",unetice:"Únětice"};
+ const gold="#ffe3a2",blue="#c9e2f5";
+ const bounded=(x,m=34)=>Math.max(m,Math.min(W-m,x));
+ function bubble(x,y,s,color=gold){
+   const fs=Math.max(9,Math.min(11,W*.025));
+   ctx.font="750 "+fs+"px system-ui";
+   const w=Math.min(W-12,ctx.measureText(s).width+15);
+   x=bounded(x,w/2+5);ctx.fillStyle="#142740ed";ctx.fillRect(x-w/2,y-9,w,18);
+   ctx.strokeStyle="#647d94";ctx.strokeRect(x-w/2,y-9,w,18);text(s,x,y,fs,color,750);
+ }
+ function mug(x,y,type,z=1){
+   ctx.save();ctx.translate(x,y);ctx.scale(z,z);
+   if(type==="cappuccino"){
+     ctx.fillStyle="#ede6d8";ctx.fillRect(-7,-7,14,12);ctx.fillRect(-9,6,20,2);
+     circle(0,-7,7,"#cda77e");circle(0,-7,4.5,"#fff2d5");
+     ctx.strokeStyle="#ede6d8";ctx.lineWidth=2;ctx.beginPath();ctx.arc(8,-1,4,-Math.PI/2,Math.PI/2);ctx.stroke();
+     for(let j=-1;j<=1;j++){const a=t*2+j;line(j*4,-10,j*4+Math.sin(a)*2,-15,"#e4e7ed88",1);line(j*4+Math.sin(a)*2,-15,j*4,-19,"#e4e7ed55",.8);}
+   }else{
+     ctx.fillStyle="#e5edf6";ctx.fillRect(-6,-10,12,17);
+     ctx.fillStyle=type==="plzen"?"#e6b445":"#bd8642";ctx.fillRect(-4,-6,8,11);
+     ctx.fillStyle="#fff2cf";ctx.fillRect(-5,-11,10,5);
+     ctx.strokeStyle="#e5edf6";ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(7,-1,4,-Math.PI/2,Math.PI/2);ctx.stroke();
+     text(type==="plzen"?"P":"Ú",0,0,6,"#443522",900);
+   }
+   ctx.restore();
+ }
+ const event=plan.deliveryAt(age);
+ if(event){
+   const target=cast[event.person],f=age-event.arrival,travel=smooth((age-event.begin)/(event.arrival-event.begin));
+   const edge=event.side<0?18:W-18,tx=target.x+event.side*19;
+   const returning=clamp((f-1.8)/2.3),route=f<0?travel:1-returning;
+   const x=edge+(tx-edge)*route;
+   const y=ground-34;
+   if(event.mode==="stepan"){
+     const sx=bounded(x+event.side*13,18);
+     drawCharacter(ctx,world,{line,circle,text},"Štěpán",sx,ground-10,{scale:.81,walk:route>.01&&route<.99?1.5:0,pose:"stand",facing:event.side>0?1:-1});
+     if(f<.8){line(sx-event.side*17,y+9,sx-event.side*4,y+9,"#c5d6e2",3);mug(sx-event.side*10,y,event.drink);}
+     if(f<.8)bubble(sx,ground-88,"Štěpán's cappuccino service");
+   }else if(f<.8||event.reaction==="refuse"){
+     let mx=x,my=y;
+     if(event.reaction==="refuse"&&f>=0){const back=smooth(f/2.6);mx=tx+(edge-tx)*back;my=y-14*Math.sin(back*Math.PI);}
+     if(event.mode==="parachute"){
+       my=y-(1-travel)*140;mx=tx+(1-travel)*event.side*22;
+       if(f>=0&&event.reaction==="refuse"){mx=tx+(edge-tx)*smooth(f/2.6);my=y-22*Math.sin(Math.PI*smooth(f/2.6));}
+       if(f<.15){ctx.beginPath();ctx.arc(mx,my-26,14,Math.PI,2*Math.PI);ctx.fillStyle="#e5b77b";ctx.fill();line(mx-14,my-26,mx,my-9,blue,1);line(mx+14,my-26,mx,my-9,blue,1);}
+     }else if(event.mode==="spring"){my-=Math.abs(Math.sin((age-event.begin)*10))*18*(f<0?1:Math.max(0,1-f/2));}
+     else if(event.mode==="toy-train"){ctx.fillStyle="#7fa4b8";ctx.fillRect(mx-15,ground-17,30,11);for(const d of [-11,11])circle(mx+d,ground-4,4,"#23364c");my=ground-29;}
+     else if(event.mode==="graph-cart"){const g=graphTemplate("C₅"),r=12,cx=mx-event.side*22,cy=ground-17;const points=g.points.map(([a,b])=>[cx+a*r/85,cy+b*r/85]);for(const [a,b] of g.edges)line(...points[a],...points[b],"#f0c578",1.4);for(const p of points)circle(...p,2,"#f0c578");line(cx,cy,mx,ground-12,blue,1.3);ctx.fillStyle="#7894a8";ctx.fillRect(mx-12,ground-18,24,8);for(const d of [-8,8])circle(mx+d,ground-6,4,"#25374c");my=ground-31;}
+     mug(bounded(mx,12),my,event.drink,1.12);
+     const method={parachute:"Air mail", "graph-cart":"C₅ delivery service","toy-train":"Beer express",spring:"Spring-loaded parcel"}[event.mode];
+     bubble(mx,my-24,labels[event.drink]+" · "+method);
+   }
+ }
+ // Drinks already handed over remain visible near their recipients; Sofia
+ // never holds a beer, and the rejection gesture explicitly sends it away.
+ for(let i=0;i<cast.length;i++){
+   const p=cast[i],e=p.event;if(!e)continue;
+   const f=age-e.arrival;
+   if(e.reaction==="refuse"){bubble(p.x,p.y-87,"No beer, thank you!", "#ffd3b6");continue;}
+   if(f<3.7)mug(p.x+18,p.y-23,e.drink,.90);
+   if(e.reaction==="sofiaCoffee"){bubble(p.x,p.y-88,f<2.6?"Cappuccino!!":"More lemmas! +++");}
+   else if(e.reaction==="honzaMath"){bubble(p.x,p.y-85,"Plzeň → new proof!");}
+   else if(e.reaction==="lecture"){
+     // A little Bronze Age pottery silhouette as the lecture's slide.
+     const cx=bounded(p.x+18,42),cy=p.y-126;
+     ctx.fillStyle="#30435b";ctx.fillRect(cx-37,cy-19,74,37);
+     ctx.fillStyle="#ca9c69";ctx.beginPath();ctx.moveTo(cx-5,cy-13);ctx.lineTo(cx+5,cy-13);ctx.lineTo(cx+6,cy-7);ctx.quadraticCurveTo(cx+17,cy+12,cx,cy+13);ctx.quadraticCurveTo(cx-17,cy+12,cx-6,cy-7);ctx.closePath();ctx.fill();
+     line(cx-6,cy-7,cx+6,cy-7,"#866143",1.2);
+     text("Únětice culture",cx,cy+24,9,gold,800);
+     bubble(p.x,p.y-91,"An Early Bronze Age lecture!");
+   }else if(f<3.8)bubble(p.x,p.y-85,"Lovely "+labels[e.drink]+"!");
+ }
+}
+function drawCollaborations(ctx,world,{line,poly,circle,text,graphTemplate},cast){
+ const p=world.research,{W,ground,t,age}=world;
+ const gold="#ffe3a2",green="#99e4bc";
+ for(const group of p.activeGroups){
+   const people=group.map(i=>cast[i]).filter(Boolean);
+   if(people.length<2)continue;
+   const sorted=people.slice().sort((a,b)=>a.x-b.x);
+   const cx=people.reduce((s,c)=>s+c.x,0)/people.length;
+   const y=ground-103;
+   for(let j=1;j<sorted.length;j++){
+     const a=sorted[j-1],b=sorted[j],f=(t*.43+j*.24)%1;
+     const px=a.x+(b.x-a.x)*f,py=Math.min(a.y,b.y)-37-18*Math.sin(Math.PI*f);
+     // A little manuscript travels from one researcher to another.
+     ctx.fillStyle="#fff0cb";ctx.fillRect(px-3,py-4,7,9);line(px-1,py-1,px+2,py-1,"#66839b",.7);
+   }
+   ctx.globalAlpha=.80;
+   const g=graphTemplate(["C₅","Cube","K₃,₃"][group.length%3]),r=12,m=Math.max(1,...g.points.map(v=>Math.hypot(...v)));
+   const pts=g.points.map(([a,b])=>[cx+a*r/m,y+b*r/m]);
+   for(const [a,b] of g.edges)line(...pts[a],...pts[b],green,1);
+   for(const a of pts)circle(...a,1.6,gold);
+   ctx.globalAlpha=1;
+   text(group.length+" minds → more maths",Math.max(57,Math.min(W-57,cx)),y-19,Math.max(8,Math.min(10,W*.022)),gold,800);
+ }
+ if(age-p.lastBreakthrough>=0&&age-p.lastBreakthrough<3.5){
+   const f=1-(age-p.lastBreakthrough)/3.5;
+   ctx.globalAlpha=Math.min(1,f*2);
+   text(p.lastJoint?"JOINT BREAKTHROUGH!":"NEW LEMMA!",W*.5,ground-166,Math.min(14,W*.032),green,900);
+   ctx.globalAlpha=1;
  }
 }

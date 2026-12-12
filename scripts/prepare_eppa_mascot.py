@@ -27,13 +27,16 @@ html=page.read_text(encoding="utf-8")
 def install_launch_celebration(html):
     """Install the launch module after data validation; never modify data."""
     launch=assets/"eppa-launch.mjs"
-    cabaret=assets/"eppa-launch-cabaret.mjs"
-    cabaret_name="eppa-launch-cabaret-"+hashlib.sha256(cabaret.read_bytes()).hexdigest()[:12]+".mjs"
     source=launch.read_bytes()
-    dependency=b'"./eppa-launch-cabaret.mjs"'
-    if source.count(dependency)!=1:
-        raise ValueError("expected exactly one cabaret import")
-    source=source.replace(dependency,('"./'+cabaret_name+'"').encode("ascii"),1)
+    dependencies=[]
+    for stem in ("eppa-launch-cabaret","eppa-launch-research"):
+        asset=assets/(stem+".mjs")
+        name=stem+"-"+hashlib.sha256(asset.read_bytes()).hexdigest()[:12]+".mjs"
+        dependency=('"./'+asset.name+'"').encode("ascii")
+        if source.count(dependency)!=1:
+            raise ValueError("expected exactly one import of "+asset.name)
+        source=source.replace(dependency,('"./'+name+'"').encode("ascii"),1)
+        dependencies.append((asset,name))
     name="eppa-launch-"+hashlib.sha256(source).hexdigest()[:12]+".mjs"
     tag=f'<script type="module" src="{name}"></script>'
     clean=re.sub(r'<script type="module" src="eppa-launch-[0-9a-f]{12}\\.mjs"></script>\\n?', '', html)
@@ -42,7 +45,8 @@ def install_launch_celebration(html):
     result=clean.replace("</body>",tag+"\\n</body>",1)
     assert result.replace(tag+"\\n","",1)==clean
     assert result.count(tag)==1
-    shutil.copyfile(cabaret,site/cabaret_name)
+    for asset,dependency_name in dependencies:
+        shutil.copyfile(asset,site/dependency_name)
     (site/name).write_bytes(source)
     return result
 

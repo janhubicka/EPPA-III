@@ -1,4 +1,5 @@
-import { drawCabaret, drawResearchCampus } from "./eppa-launch-cabaret.mjs";
+import { drawCabaret, drawResearchCampus, CABARET_COUNTS } from "./eppa-launch-cabaret.mjs";
+import { createResearchDirector } from "./eppa-launch-research.mjs";
 // EPPA III launch celebration and imaginary sequels — procedural Canvas 2D.
 // EPPA III is the actual milestone; IV and later are celebratory fiction.
 function roman(n){
@@ -71,8 +72,8 @@ function simulation(W,H,seed=12345){
   const workshopX=W*.76;
   const rocket={x:workshopX,y:pad,oldY:pad,oldX:workshopX};
   const planes=[], shells=[], sparks=[], smoke=[], rings=[], stars=[], graphs=[], parachutes=[], captions=[];
-  const stats={rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0,flown:0,departed:0,vertexPops:0,vertexSparks:0,breakthroughs:0};
-  let t=0,wave=0,nextShell=5,nextPuff=0,burstNumber=0,volume=3,start=0,launched=false,breakthroughIndex=0;
+  const stats={rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0,flown:0,departed:0,vertexPops:0,vertexSparks:0,breakthroughs:0,mathPoints:0,meetings:0,collabSeconds:0,drinks:0,refused:0,jointBreakthroughs:0};
+  let t=0,wave=0,nextShell=5,nextPuff=0,burstNumber=0,volume=3,start=0,launched=false,assemblyCelebrated=false;
   // Quiet night, first rollout, countdown, celebration, and the long work
   // of the next paper. No celebratory planes are spawned during research.
   const cycleDuration=110,openingDuration=5,countdown=10,rolloutDuration=5,flightSpacing=3.4;
@@ -83,7 +84,9 @@ function simulation(W,H,seed=12345){
   const rolloutStart=()=>volume===3?openingDuration:0;
   const rolloutEnd=()=>rolloutStart()+rolloutDuration;
   const researchStart=()=>ignition+22;
-  const milestones=()=>[researchStart()+14,researchStart()+32,assemblyStart+8];
+  const director=createResearchDirector(seed,W,CABARET_COUNTS);
+  let researchPlan=director.next(researchStart(),assemblyStart,workshopX,volume);
+  const milestones=()=>researchPlan.discoveries;
   const phase=()=>{
     const a=local();
     if(a<rolloutStart())return "night";
@@ -188,7 +191,8 @@ function simulation(W,H,seed=12345){
   function step(dt){
     t+=dt;
     if(local()>=cycleDuration){
-      start+=cycleDuration;volume++;wave=0;ignition=rolloutDuration+countdown;launched=false;breakthroughIndex=0;nextShell=t;
+      start+=cycleDuration;volume++;wave=0;ignition=rolloutDuration+countdown;launched=false;assemblyCelebrated=false;nextShell=t;
+      researchPlan=director.next(researchStart(),assemblyStart,workshopX,volume);
       // Re-stage without sweeping the collision volume across the screen.
       rocket.x=rocket.oldX=rollX();rocket.y=rocket.oldY=pad;
     }
@@ -201,9 +205,17 @@ function simulation(W,H,seed=12345){
     if(age>=rolloutStart()&&age<ignition+12&&t>=nextShell){
       shell();nextShell=t+range(2,3.2);
     }
-    const breakthroughs=milestones();
-    if(breakthroughIndex<breakthroughs.length&&age>=breakthroughs[breakthroughIndex]){
-      shell(true);breakthroughIndex++;stats.breakthroughs++;
+    if(phase()==="research"){
+      const result=director.advance(researchPlan,age);
+      stats.mathPoints+=result.points;stats.meetings+=result.meetings;stats.collabSeconds+=result.collabSeconds;
+      stats.drinks+=result.drinks;stats.refused+=result.refused;
+      if(result.breakthrough){
+        shell(true);stats.breakthroughs++;
+        if(result.joint)stats.jointBreakthroughs++;
+      }
+    }
+    if(!assemblyCelebrated&&age>=assemblyStart+8){
+      shell(true);stats.breakthroughs++;assemblyCelebrated=true;
     }
     if(age>ignition-.5&&rocket.y>-90&&t>=nextPuff){
       for(let i=0;i<5;i++)puff(rocket.x+range(-9,9),rocket.y+37,range(-27,27),range(25,100),i<2?"#ffbb58":"#92a2c0",range(5,13),range(.55,1.25));
@@ -270,11 +282,11 @@ function simulation(W,H,seed=12345){
       if(done||p.state==="landed"&&t-p.crashedAt>6||p.state==="falling"&&(p.x<-100||p.x>W+100))planes.splice(i,1);
     }
   }
-  return {W,H,ground,pad,workshopX,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,cycleDuration,countdown,rolloutDuration,openingDuration,assemblyStart,readyAt,get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()},get rolloutStart(){return rolloutStart()},get rolloutEnd(){return rolloutEnd()},get researchStart(){return researchStart()},get milestones(){return milestones()},get phase(){return phase()}};
+  return {W,H,ground,pad,workshopX,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,cycleDuration,countdown,rolloutDuration,openingDuration,assemblyStart,readyAt,get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()},get rolloutStart(){return rolloutStart()},get rolloutEnd(){return rolloutEnd()},get researchStart(){return researchStart()},get milestones(){return milestones()},get research(){return researchPlan},get phase(){return phase()}};
 }
 (function install(simulation){
   "use strict";
-  const key="eppa-iii-launch-20261211-v9", title="EPPA III launch to arXiv";
+  const key="eppa-iii-launch-20261211-v10", title="EPPA III launch to arXiv";
   const style=document.createElement("style");
   style.textContent=`
   #eppaLaunchDialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#08152f;color:#fff;font-family:system-ui,sans-serif;box-sizing:border-box;z-index:2147483647}
@@ -446,7 +458,7 @@ function simulation(W,H,seed=12345){
       if(world.phase==="rollout")text("ROLLING OUT "+world.label,px,ground+25,14,"#ffe09b",800);
       else if(world.phase==="countdown")text("T − "+Math.max(1,Math.ceil(world.ignition-world.age)),px,ground+25,20,"#ffe09b",800);
       else if(world.phase==="celebration"&&world.age<world.ignition+5)text("LIFTOFF!",px,ground+25,16,"#ffe09b",750);
-      else if(world.phase==="research")text("MATHEMATICS IN PROGRESS",px,ground+25,12,"#b9cde7",700);
+      else if(world.phase==="research")text("RESEARCH "+Math.floor(world.research.points)+" · COLLAB +"+world.research.bonusRate.toFixed(1)+"/s",px,ground+25,Math.min(12,W*.029),"#b9cde7",700);
       else if(world.phase==="assembly"||world.phase==="ready")text("BUILDING EPPA "+roman(world.volume+1),px,ground+25,12,"#ffe09b",700);
       // A separate SVG beside the score keeps the mascot visible on all screens.
       waveArm.setAttribute("transform","rotate("+ (18*Math.sin(t*5)) +" 64 58)");
@@ -472,9 +484,18 @@ function simulation(W,H,seed=12345){
       else if(phase==="countdown"){message="Countdown: "+Math.max(1,Math.ceil(ignition-age));}
       else if(phase==="celebration"){message=party[Math.min(party.length-1,Math.floor((age-ignition)/4))];}
       else if(phase==="research"){
-        const q=age-world.researchStart;
+        const p=world.research,d=p.deliveryAt(age),names=["Sofia","Honza","DBW","Peter","Řehoř"];
         headline=next+" · research in progress";
-        message=q<10?"The celebration is over. Back to the blackboard.":q<21?"A new idea! Can we extend it?":q<29?"DBW checks the proof. Peter suggests a prettier one.":q<39?"A second breakthrough! Řehořek is compiling.":"The lemmas are ready. Where is the rocket?";
+        const reaction=d&&age>=d.arrival?d.reaction:null;
+        if(reaction==="sofiaCoffee")message="Sofia + cappuccino = accelerated mathematics!";
+        else if(reaction==="refuse")message="Sofia declines the beer. Cappuccino, please!";
+        else if(reaction==="honzaMath")message="Plzeň delivered. Honza starts another proof.";
+        else if(reaction==="lecture")message="Únětice delivered. Honza is now lecturing on the Únětice culture.";
+        else if(reaction==="happy")message=names[d.person]+" appreciates the refreshments!";
+        else if(d&&d.drink==="cappuccino")message="Štěpán is bringing a cappuccino to "+names[d.person]+".";
+        else if(age-p.lastBreakthrough<4)message=p.lastJoint?"Joint breakthrough! A theorem is more than the sum of its authors.":"A new idea! Firework authorised.";
+        else if(p.activePairs.length)message="Collaborative mathematics · "+p.activePairs.length+" conversations · "+Math.floor(p.points)+" research points";
+        else message="Reading, thinking, and looking for the next conversation · "+Math.floor(p.points)+" research points";
       }else if(phase==="assembly"){headline=next+" · under construction";message="A new paper is taking shape. Assemble the lemmas!";}
       else{headline=next+" · ready for rollout";message="Proof checked. Bibliography checked. All five pushers accounted for.";}
       const subtitle=world.volume===3&&(phase==="night"||phase==="rollout"||phase==="countdown"||phase==="celebration")?"The EPPA III mission · real launch":"Imaginary EPPA sequels · the celebration continues";
