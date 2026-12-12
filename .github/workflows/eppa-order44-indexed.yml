@@ -256,7 +256,8 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 update -qq
           sudo apt-get install -y libnauty-dev pkg-config
           python -m pip install networkx
-          make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+          make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_indexed.py
       - name: Verify all complementary rows and monotonically merge disjoint results
         run: |
           set -euo pipefail
@@ -270,3 +271,4 @@ jobs:
           find order44 -type f -print0 | xargs -0 git add --
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Verified bounded order-44 multi-valency census pass from $GITHUB_SHA"
           git push origin HEAD:refs/heads/eppa-order44-data
+

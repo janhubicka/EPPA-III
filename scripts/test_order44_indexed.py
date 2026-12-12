@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Independent labelled complement index, multi-degree worker and merge regression."""
-import gzip,hashlib,io,json,random,sqlite3,tarfile,tempfile,time
+import gzip,hashlib,io,json,random,sqlite3,tarfile,tempfile,time,shutil
 from pathlib import Path
 from types import SimpleNamespace
 import networkx as nx
@@ -65,13 +65,28 @@ def main():
         reject(lambda:I.validate(groups,{by[2][0]:rows[by[2][0]]}))
         report=p/'results/order44-indexed-part-1/report.json'
         good=I.read(report);bad=json.loads(json.dumps(good));bad['updated'][0]['complete_pairs']-=1;I.write(report,bad)
+        prior={f.relative_to(p/'data'):f.read_bytes() for f in (p/'data').rglob('*') if f.is_file()}
         reject(lambda:I.merge(args));I.write(report,good)
+        assert {f.relative_to(p/'data'):f.read_bytes() for f in (p/'data').rglob('*') if f.is_file()}==prior
+        # An artifact with one missing exact complement must fail even
+        # if its report is intact, and the sibling verifier may not publish.
+        affected=p/'results/order44-indexed-part-1/degree02/shard0000.jsonl.gz'
+        saved_artifact=affected.read_bytes()
+        I.emit(affected,[r for c,r in rows.items() if c!=expected[by[2][0]]])
+        reject(lambda:I.merge(args))
+        assert {f.relative_to(p/'data'):f.read_bytes() for f in (p/'data').rglob('*') if f.is_file()}==prior
+        affected.write_bytes(saved_artifact)
         malformed=json.loads(json.dumps(good));malformed['solver_sha256']='not-a-sha256';I.write(report,malformed)
         reject(lambda:I.merge(args))
         # Native builds on different runner CPU types legitimately differ
         # under -march=native; accept distinct exact binary attestations.
         cpu_specific=json.loads(json.dumps(good));cpu_specific['solver_sha256']='0'*64;I.write(report,cpu_specific)
-        I.merge(args);summary=I.read(p/'data/summary.json');assert summary['complete_graphs']==8 and summary['pass']==1
+        shutil.copytree(p/'data',p/'serial')
+        I.merge(SimpleNamespace(**{**vars(args),'root':p/'serial','merge_workers':1}))
+        I.merge(args)
+        assert {f.relative_to(p/'serial'):f.read_bytes() for f in (p/'serial').rglob('*') if f.is_file()}=={f.relative_to(p/'data'):f.read_bytes() for f in (p/'data').rglob('*') if f.is_file()}
+        summary=I.read(p/'data/summary.json');assert summary['complete_graphs']==8 and summary['pass']==1
+        print("ORDER44_PARALLEL_VERIFIER_BYTE_EQUIVALENCE_PASSED",flush=True)
         assert summary['parallel_workers'][0]['solver_sha256']!=summary['parallel_workers'][1]['solver_sha256']
         assert summary['strata'][0]['complete'] and summary['strata'][2]['complete']
         reject(lambda:I.setup(args))
@@ -85,3 +100,4 @@ def main():
         assert summary['strata'][1]['complete']
     print("ORDER44_MULTI_DEGREE_NATIVE_INDEX_WORKER_MERGE_REGRESSION_PASSED",flush=True)
 if __name__=="__main__":main()
+

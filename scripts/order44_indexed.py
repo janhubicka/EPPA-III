@@ -8,7 +8,7 @@ only their selected shards, and independently check every saved pair.
 """
 import argparse,gzip,hashlib,json,sqlite3,tarfile,time,sys
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor,wait,FIRST_COMPLETED
+from concurrent.futures import ProcessPoolExecutor,ThreadPoolExecutor,wait,FIRST_COMPLETED
 from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
@@ -279,8 +279,19 @@ def worker(a):
         solver_sha256=P.digest_file(C.HERE/"eppa"),elapsed_seconds=round(time.monotonic()-start,3))
     write(a.results/"report.json",report)
 
+def verify_merge_shard(task):
+    """Read-only verification of one disjoint shard; no worker can publish."""
+    d,i,p,info,idx,folder,manifest,old=task
+    groups=exact_groups(load_pairs(idx,manifest,i),d)
+    before=load_rows(folder/shard_name(i));prior=check_prior(i,manifest,groups,before,old)
+    after=load_rows(p)
+    require(info==row_summary(i,manifest,groups,after),"false worker summary")
+    require(set(before)<=set(after) and all(after[k]==v for k,v in before.items() if v["status"]=="complete"),"lost or changed completed row")
+    require(info["complete_pairs"]>=prior["complete_pairs"],"regressed completion")
+    return d,i,p,info
+
 def merge(a):
-    q,s,ctx=setup(a);replacements=[];reports=[]
+    q,s,ctx=setup(a);tasks=[];reports=[]
     hashes={str(d):v[3]["index_manifest_sha256"] for d,v in ctx.items()}
     for partno,ids in enumerate(q["parts"]):
         part=a.results/f"order44-indexed-part-{partno}";r=read(part/"report.json");reports.append(r)
@@ -289,19 +300,25 @@ def merge(a):
         require(got==ids[:len(got)] and {p.relative_to(part).as_posix() for p in part.rglob("*.jsonl.gz")}=={f"degree{d:02d}/"+shard_name(i) for d,i in got},"unexpected worker shards")
         for entry in updates:
             d=entry["degree"];i=entry["id"];info={k:v for k,v in entry.items() if k!="degree"}
-            m,folder,idx,old=ctx[d];groups=exact_groups(load_pairs(idx,m,i),d)
-            before=load_rows(folder/shard_name(i));prior=check_prior(i,m,groups,before,old)
-            p=part/f"degree{d:02d}"/shard_name(i);after=load_rows(p)
-            require(info==row_summary(i,m,groups,after),"false worker summary")
-            require(set(before)<=set(after) and all(after[k]==v for k,v in before.items() if v["status"]=="complete"),"lost or changed completed row")
-            require(info["complete_pairs"]>=prior["complete_pairs"],"regressed completion")
-            replacements.append((d,i,p,info))
+            m,folder,idx,old=ctx[d]
+            p=part/f"degree{d:02d}"/shard_name(i)
+            tasks.append((d,i,p,info,idx,folder,m,old))
     # -march=native intentionally makes binary hashes runner-CPU-specific.
     # Each worker still attests its exact binary; the workflow pins the same
     # frozen source commit and this merge independently validates every row.
     for r in reports:
         h=r["solver_sha256"]
         require(type(h)is str and len(h)==64 and all(c in "0123456789abcdef" for c in h),"invalid worker solver attestation")
+    # Two local CPU processes in the single merge job. All task results
+    # must be verified before any checkpoint bytes are written. The order
+    # of replacements is identical to the sequential verifier.
+    nworkers=getattr(a,"merge_workers",2)
+    require(type(nworkers) is int and nworkers in (1,2),"invalid merge worker count")
+    if nworkers==1:
+        replacements=[verify_merge_shard(t) for t in tasks]
+    else:
+        with ProcessPoolExecutor(max_workers=nworkers) as pool:
+            replacements=list(pool.map(verify_merge_shard,tasks,chunksize=1))
     for d,i,p,info in replacements:
         m,folder,idx,old=ctx[d];folder.mkdir(parents=True,exist_ok=True)
         (folder/shard_name(i)).write_bytes(p.read_bytes());old["shards"][str(i)]=info
@@ -325,7 +342,7 @@ def main():
     for mode in ("worker","merge"):
         a=sub.add_parser(mode)
         for key in ("request","root","index","results"):a.add_argument("--"+key,type=Path,required=True)
-        a.add_argument("--base",required=True);a.add_argument("--index-commit",required=True);a.add_argument("--part",type=int,choices=[0,1])
+        a.add_argument("--base",required=True);a.add_argument("--index-commit",required=True);a.add_argument("--part",type=int,choices=[0,1]);a.add_argument("--merge-workers",type=int,choices=[1,2],default=2)
     a=p.parse_args()
     if a.mode=="initialize":initialize(a.certificate,a.root)
     elif a.mode=="index":
@@ -339,3 +356,4 @@ def main():
         require(a.mode=="merge" or a.part is not None,"missing worker part")
         (worker if a.mode=="worker" else merge)(a)
 if __name__=="__main__":main()
+
