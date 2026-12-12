@@ -3690,6 +3690,16 @@
           }
         }
       }
+    },
+    "40": {
+      "order": 40,
+      "records": 13104170,
+      "source_sha256": "b76521c881c0b823526ebc87b6e8c1f04fb286b1426ca43504a652d196ccb318",
+      "file": "order40/manifest.json",
+      "scope": "ordinary-eppa-complete",
+      "source_commit": "8ea1e81d62c4e93a1847b9a49b8115498ecbd673",
+      "format": "orbital-v1",
+      "exactLookup": "wasm-v1"
     }
   }
 }

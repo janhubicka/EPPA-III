@@ -1,10 +1,10 @@
 {
   "schema": "eppa-whole-orbital-publication-v1",
   "previousPages": "4f78f9a93aeb210a90f91c23cdd17e7d25a92877",
-  "records": 14147781,
-  "orders": 44,
+  "records": 27251951,
+  "orders": 45,
   "oldArchiveBytes": 156921878,
-  "newArchiveBytes": 95568687,
+  "newArchiveBytes": 141220899,
   "changes": [
     {
       "order": 1,
@@ -812,8 +812,43 @@
         }
       },
       "exactLookup": "wasm-v1"
+    },
+    {
+      "order": 40,
+      "format": "orbital-v1",
+      "before": 0,
+      "after": 45652212,
+      "graphs": 13104170,
+      "audit": {
+        "order": 40,
+        "graphs": 13104170,
+        "witnessOrbits": 261757504,
+        "source": "b76521c881c0b823526ebc87b6e8c1f04fb286b1426ca43504a652d196ccb318",
+        "actions": 419,
+        "allFiveIndexBytesEqual": true,
+        "allSourceOrdinalsUnique": true,
+        "verifiedBothOrientations": true,
+        "maximumHistogram": {
+          "2": 12417290,
+          "3": 108082,
+          "4": 347190,
+          "5": 230360,
+          "6": 350,
+          "8": 462,
+          "9": 2,
+          "10": 372,
+          "16": 8,
+          "20": 40,
+          "40": 14
+        },
+        "witnessCounts": {
+          "sparse": 6552085,
+          "other": 0
+        }
+      },
+      "exactLookup": "wasm-v1"
     }
   ],
-  "siteBytes": 246412739,
+  "siteBytes": 292066152,
   "auxiliaryBytes": 65063754
 }
