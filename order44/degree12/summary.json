@@ -236,12 +236,12 @@
     "47": {
       "id": 47,
       "source_pairs": 4096,
-      "complete_pairs": 381,
-      "stored_graphs": 762,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 762
+        "complete": 8192
       },
-      "complete": false
+      "complete": true
     },
     "0": {
       "id": 0,
@@ -522,7 +522,37 @@
         "complete": 5266
       },
       "complete": true
+    },
+    "51": {
+      "id": 51,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "49": {
+      "id": 49,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "53": {
+      "id": 53,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
     }
   },
-  "index_commit": "32abff1fb2c86fea3482c50bf4fb17e13d2f188b"
+  "index_commit": "556ac4afa4628f29b5bfe96187a164bad34f2176"
 }
