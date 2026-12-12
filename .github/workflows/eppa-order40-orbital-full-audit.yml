@@ -1,0 +1,224 @@
+name: Independently audit complete order 40 in orbital format
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order40-orbital-full-audit-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require successful pilot, immutable branches and an exclusive publication slot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          q=json.load(open('eppa-tester/order40-orbital-full-audit-request.json'))
+          assert q['order']==40 and q['source']=='8ea1e81d62c4e93a1847b9a49b8115498ecbd673'
+          assert q['pages']=='5428737b3889b25b24a4240d4db8c3c9e608186a'
+          assert q['source_graphs']==13104170 and q['source_pairs']==6552085
+          assert q['source_archive_md5']=='9202667b13397f2739cab722da88d0f6'
+          assert q['source_archive_sha256']=='f257f84d3bea7f0d74a0748a33d9e159a57748269d0b575fb77d2c6fc42f1224'
+          repo=os.environ['GITHUB_REPOSITORY']
+          def api(path):
+              return json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/{path}']))
+          pilot=api(f"actions/runs/{q['pilot_run']}")
+          assert pilot['head_sha']==q['pilot_head'] and pilot['name']=='Audit order 40 orbital publication pilot'
+          assert pilot['status']=='completed' and pilot['conclusion']=='success'
+          hits=[a for a in api(f"actions/runs/{q['pilot_run']}/artifacts")['artifacts'] if a['id']==q['pilot_artifact_id']]
+          assert len(hits)==1 and hits[0]['name']=='order40-orbital-publication-pilot' and not hits[0]['expired'] and hits[0]['digest']==q['pilot_artifact_digest']
+          def ref(name):
+              return subprocess.check_output(['git','ls-remote','origin',f'refs/heads/{name}'],text=True).split()[0]
+          assert ref('eppa-order40-data')==q['source'] and ref('gh-pages')==q['pages']
+          current=int(os.environ['GITHUB_RUN_ID']);active=[]
+          for status in ('queued','in_progress','waiting','requested','pending'):
+              data=api(f'actions/runs?status={status}&per_page=100')
+              assert data['total_count']<=100
+              for r in data['workflow_runs']:
+                  if r['id']==current: continue
+                  name=(r.get('name') or '').lower()
+                  if any(s in name for s in ('order 40','order-40','order40','order 42','order-42','order42','publish','pages','publication')):
+                      active.append((r['id'],r['name'],r['status']))
+          assert not active,active
+          PY
+          gh run download "$(python3 -c 'import json;print(json.load(open("eppa-tester/order40-orbital-full-audit-request.json"))["pilot_run"])')" --name order40-orbital-publication-pilot --dir pilot
+          python3 - <<'PY'
+          import json
+          q=json.load(open('eppa-tester/order40-orbital-full-audit-request.json'));p=json.load(open('pilot/pilot-report.json'))
+          assert p['schema']=='eppa-order40-orbital-pilot-v1' and p['source']==q['source'] and p['pages']==q['pages'] and p['sampled_graphs']==q['pilot_graphs']
+          assert all(p[k] for k in ('byte_exact_pair_restore','verified_both_orientations','all_five_index_bytes_equal','all_source_ordinals_unique','pilot_capacity_gate'))
+          PY
+      - name: Materialize the exact completed source checkpoint
+        run: |
+          set -euo pipefail
+          SOURCE=$(python3 -c 'import json;print(json.load(open("eppa-tester/order40-orbital-full-audit-request.json"))["source"])')
+          git fetch --depth=1 --filter=blob:none origin "$SOURCE"
+          PAGES=$(python3 -c 'import json;print(json.load(open("eppa-tester/order40-orbital-full-audit-request.json"))["pages"])')
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          git show "$PAGES:compact-catalogue/index.json" > public-index.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.load(open("public-index.json"))["orders"]
+          assert "40" not in p and p["42"]["source_commit"]=="e244744a5d35af40e29580c8bbe7d93af9291cda" and p["42"]["records"]==9462226
+          assert all(str(n) in p for n in range(1,44) if n!=40)
+          PY
+          # Bound storage before fetching the multi-gigabyte source material.
+          df -h .
+          python3 - <<'PY'
+          import shutil
+          assert shutil.disk_usage('.').free > 18_000_000_000, 'Insufficient free scratch for full exact conversion and independent restoration'
+          PY
+          mkdir source
+          git archive "$SOURCE" order40 | tar -x -C source
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order40-orbital-full-audit-request.json'))
+          root=Path('source/order40')
+          s=json.load(open(root/'summary.json'))
+          assert s['schema']=='eppa-order40-sharded-v1' and s['order']==40 and s['pass']==22 and s['complete'] is True
+          assert s['source_graphs']==s['complete_graphs']==q['source_graphs']
+          assert s['source_pairs']==s['complete_pairs']==q['source_pairs']
+          assert s['archive_md5']==s['source_certificate']['archive_md5']==q['source_archive_md5']
+          assert s['source_archive_sha256']==s['source_certificate']['archive_sha256']==q['source_archive_sha256']
+          assert s['shard_pairs']==4096 and s['large_shard_pairs']==4096 and len(s['strata'])==20
+          assert sum(x['source_pairs'] for x in s['strata'])==q['source_pairs']
+          assert all(x['complete'] and x['complete_pairs']==x['source_pairs'] and x['complete_shards']==list(range(x['source_shards'])) for x in s['strata'])
+          assert sum(x['source_shards'] for x in s['strata'])==1614
+          files=[p for p in root.rglob('*') if p.is_file()]
+          assert len(files)==q['source_files'],len(files)
+          size=sum(p.stat().st_size for p in files)
+          assert size==q['source_tree_bytes'],(size,q['source_tree_bytes'])
+          print('ORDER40_FULL_SOURCE_VERIFIED',len(files),size)
+          PY
+      - name: Build exact native graph, action and graph-set indices
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index -j2
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/graph-set-index $(pkg-config --libs nauty)
+          python3 -m pip install networkx
+          python3 scripts/test-graph-set-index.py /tmp/graph-set-index
+      - name: Build and independently byte-restore every source record
+        run: |
+          set -euo pipefail
+          SOURCE=$(python3 -c 'import json;print(json.load(open("eppa-tester/order40-orbital-full-audit-request.json"))["source"])')
+          node --max-old-space-size=8192 scripts/build_pair_archive.mjs build source/order40 pair40 "$PWD/eppa-tester/graph-index" "$SOURCE" full
+          node --max-old-space-size=8192 scripts/build_pair_archive.mjs restore pair40 restored40
+          python3 - <<'PY'
+          import gzip,json
+          from pathlib import Path
+          src=Path('source/order40');dst=Path('restored40')
+          sf={p.relative_to(src).as_posix() for p in src.rglob('*') if p.is_file()}
+          df={p.relative_to(dst).as_posix() for p in dst.rglob('*') if p.is_file()}
+          assert sf==df,(len(sf),len(df),sorted(sf^df)[:20])
+          shards=summaries=0
+          for rel in sorted(sf):
+              a=(src/rel).read_bytes();b=(dst/rel).read_bytes()
+              if rel.endswith('.jsonl.gz'):
+                  assert gzip.decompress(a)==gzip.decompress(b),rel
+                  shards+=1
+              else:
+                  assert a==b,rel
+                  summaries+=1
+          p=json.load(open('pair40/report.json'))
+          assert p['sample'] is False and p['order']==40 and p['records']==13104170 and p['pairs']==6552085
+          assert p['sourceGraphs']==13104170 and p['rawFallback']==0 and p['fallback']==0
+          print('ORDER40_FULL_PAIR_RESTORED',shards,summaries,p['source_sha256'])
+          PY
+          rm -rf source/order40 restored40
+      - name: Build the complete streaming orbital archive
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=12288 scripts/build_orbital_archive.mjs pair40 orbital40 "$PWD/eppa-tester/action-index" full
+      - name: Independently compare every record, complement orientation, witness orbit and browse byte
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=12288 scripts/audit-orbital-migration.mjs pair40 orbital40 "$PWD/eppa-tester/action-index" audit40.json /tmp/graph-set-index
+      - name: Enforce full coverage, checksums and actual capacity gates
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order40-orbital-full-audit-request.json'))
+          p=json.load(open('pair40/report.json'))
+          o=json.load(open('orbital40/report.json'))
+          a=json.load(open('audit40.json'))
+          assert p['records']==o['graphs']==a['graphs']==q['source_graphs']
+          assert p['source_sha256']==a['source'] and o['sourceSampleSha256']
+          assert o['modeFallback']==0 and o['intrinsicAudit']['budgetExhausted']==0
+          assert p['pairs']==o['complementGroups']==q['source_pairs']
+          assert o['full'] is True and a['verifiedBothOrientations']
+          assert a['allFiveIndexBytesEqual'] and a['allSourceOrdinalsUnique']
+          files=[x for x in Path('orbital40').rglob('*') if x.is_file()]
+          orbital_bytes=sum(x.stat().st_size for x in files)
+          largest=max(x.stat().st_size for x in files)
+          projected=q['current_site_bytes']+orbital_bytes
+          report={
+            'schema':'eppa-order40-orbital-full-audit-v1','order':40,
+            'source':q['source'],'pages':q['pages'],
+            'graphs':o['graphs'],'pairs':o['complementGroups'],
+            'pair_source_sha256':p['source_sha256'],
+            'orbital_semantic_sha256':o['verifiedSemanticSha256'],
+            'orbital_source_sample_sha256':o['sourceSampleSha256'],
+            'orbital_files':len(files),'orbital_bytes':orbital_bytes,
+            'largest_orbital_file_bytes':largest,
+            'current_site_bytes':q['current_site_bytes'],
+            'projected_site_bytes':projected,
+            'projected_site_bytes_with_10mb_release_margin':projected+10_000_000,
+            'verified_both_orientations':a['verifiedBothOrientations'],
+            'all_five_index_bytes_equal':a['allFiveIndexBytesEqual'],
+            'all_source_ordinals_unique':a['allSourceOrdinalsUnique'],
+            'byte_exact_full_restore':True,
+            'soft_capacity_gate':projected+10_000_000<700_000_000,
+            'hard_capacity_gate':projected<800_000_000,
+            'file_size_gate':largest<100*1024*1024
+          }
+          assert report['soft_capacity_gate'] and report['hard_capacity_gate'] and report['file_size_gate'],report
+          Path('full-audit-report.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('ORDER40_FULL_ORBITAL_AUDITED',json.dumps(report,sort_keys=True))
+          PY
+      - name: Preserve bounded conversion diagnostics
+        if: always()
+        run: |
+          mkdir -p diagnostics
+          for f in pair40/report.json orbital40/report.json audit40.json full-audit-report.json; do
+            if [ -f "$f" ]; then cp "$f" "diagnostics/$(echo "$f" | tr / _)"; fi
+          done
+          cp eppa-tester/order40-orbital-full-audit-request.json diagnostics/request.json
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: order40-orbital-audit-diagnostics
+          path: diagnostics/
+          retention-days: 14
+      - name: Collect only the verified publication payload and bounded provenance
+        if: success()
+        run: |
+          mkdir -p certified/pair-provenance
+          cp -a orbital40 certified/order40
+          cp audit40.json full-audit-report.json certified/
+          cp pair40/report.json pair40/manifest.json pair40/archive.json certified/pair-provenance/
+          cp eppa-tester/order40-orbital-full-audit-request.json certified/request.json
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: order40-complete-orbital-verified
+          path: certified/
+          retention-days: 14
+          compression-level: 0
