@@ -1,0 +1,76 @@
+name: Publish audited coherent EPPA numbers and extremizers
+on:
+  push:
+    branches: [audit/coherent-eppa-numbers-20261211]
+    paths: ['eppa-tester/coherent-numbers-publication-request.json']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore and verify audited number tables against current source digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          REQUEST=eppa-tester/coherent-numbers-publication-request.json
+          RUN=$(jq -r '.run' "$REQUEST")
+          ARTIFACT=$(jq -r '.artifact' "$REQUEST")
+          DIGEST=$(jq -r '.digest' "$REQUEST")
+          HEAD=$(jq -r '.head' "$REQUEST")
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > /tmp/audit.json
+          jq -e --arg head "$HEAD" '.conclusion=="success" and .head_sha==$head' /tmp/audit.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT" --jq '.digest' | grep -Fx "$DIGEST"
+          gh run download "$RUN" --name audited-coherent-eppa-numbers --dir audited
+          PAGES=$(git ls-remote --heads origin gh-pages | cut -f1)
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          git worktree add --detach site "$PAGES"
+          echo "PAGES_BASE=$PAGES" >> "$GITHUB_ENV"
+          python scripts/stage-coherent-numbers.py site audited
+          node webapp/test-eppa-numbers.mjs
+          node webapp/test-coherent-numbers.mjs
+          python scripts/verify_compact_site.py site --complete
+      - name: Browser test ordinary and coherent results, separation filter and minimum links
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-number-http.log 2>&1 &
+          node webapp/coherent-numbers-browser-test.mjs
+      - name: Publish only the tested number explorer and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$PAGES_BASE"
+          git -C site add -A
+          python - <<'PY'
+          import subprocess
+          changed=set(subprocess.check_output(['git','-C','site','diff','--cached','--name-only']).decode().splitlines())
+          allowed={'eppa-numbers.html','eppa-numbers.css','eppa-numbers.mjs','eppa-numbers-model.mjs','coherent-numbers-model.mjs','eppa-numbers-data.json','coherent-eppa-numbers-data.json'}
+          assert changed<=allowed and 'coherent-eppa-numbers-data.json' in changed
+          PY
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish audited ordinary and coherent EPPA numbers, extremizers and minimum witnesses"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          RESPONSE=$(gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main)
+          echo "$RESPONSE"
+          DEPLOY_RUN=$(printf '%s\n' "$RESPONSE" | sed -nE 's#.*actions/runs/([0-9]+).*#\1#p' | head -1)
+          test -n "$DEPLOY_RUN"
+          gh run watch "$DEPLOY_RUN" --exit-status
+          for i in $(seq 1 60); do
+            if curl -fsSL "https://janhubicka.github.io/EPPA-III/coherent-eppa-numbers-data.json?release=$GITHUB_RUN_ID" -o /tmp/live-coherent.json && cmp site/coherent-eppa-numbers-data.json /tmp/live-coherent.json; then
+              echo "COHERENT_NUMBERS_DEPLOYED $DEPLOY_RUN";exit 0
+            fi
+            sleep 5
+          done
+          exit 1

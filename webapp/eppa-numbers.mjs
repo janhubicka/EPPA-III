@@ -108,7 +108,7 @@ try{
  data=validateData(await r.json());
  try{const c=await fetch('coherent-eppa-numbers-data.json',{cache:'no-cache'});if(c.ok){coherentData=await c.json();const cache=new Map();const canon=A=>{let t=cache.get(A.length);if(!t){t=classTable(A.length);cache.set(A.length,t);}return canonicalGraph6(A,t);};coherentMap=validateCoherentData(coherentData,data,decode,canon);$('coherentProvenance').textContent='Coherent reverse audit: '+coherentData.scannedOrders.length+' host orders processed; source snapshot '+coherentData.sourcePagesCommit+'.';}}catch(e){$('coherentProvenance').textContent='Coherent reverse index could not be validated: '+e.message;}
  const published=new Set(data.publishedOrders);completePrefix=0;while(published.has(completePrefix+1))completePrefix++;
- const params=new URL(location.href).searchParams,requested=Number(params.get('n')||5),requestedLimit=Number(params.get('max')||completePrefix);
+ const params=new URL(location.href).searchParams,requested=Number(params.get('n')||5),requestedLimit=Number(params.get('max')||Math.max(...data.publishedOrders));
  const n=Number.isInteger(requested)&&requested>=1&&requested<=MAX_SMALL?requested:5;
  const max=Math.max(...data.publishedOrders),limit=Number.isInteger(requestedLimit)&&requestedLimit>=1&&requestedLimit<=max?requestedLimit:completePrefix;
  options($('graphOrder'),Array.from({length:MAX_SMALL},(_,i)=>[i+1,String(i+1)]),n);
