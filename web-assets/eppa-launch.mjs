@@ -63,12 +63,14 @@ function graphTemplate(type){
   return {points,edges};
 }
 const GRAPH_TYPES=["C₅","K₄","Petersen","K₃,₃","Cube","Triangular prism","Octahedron","Icosahedron","3×3 rook graph","Clebsch","K₅","C₇","Wagner","Shrikhande","Schläfli"];
-function simulation(W,H,seed=12345){
+export function simulation(W,H,seed=12345){
   let rng=seed>>>0;
   const random=()=>{rng=(Math.imul(1664525,rng)+1013904223)>>>0;return rng/4294967296};
   const range=(a,b)=>a+(b-a)*random();
   const colors=["#ffcf62","#ff6b99","#a58bff","#6cf1e2","#ff875b","#79caff","#fff5bb"];
   const ground=H-55, pad=ground-50;
+  let fireworkCeiling=H*.23;
+  const setFireworkCeiling=y=>{if(Number.isFinite(y))fireworkCeiling=Math.max(H*.23,Math.min(ground-8,y));};
   const workshopX=W*.76;
   const rocket={x:workshopX,y:pad,oldY:pad,oldX:workshopX};
   const planes=[], shells=[], sparks=[], smoke=[], rings=[], stars=[], graphs=[], parachutes=[], captions=[];
@@ -179,11 +181,11 @@ function simulation(W,H,seed=12345){
     return false;
   }
   function shell(breakthrough=false){
-    // Classic screensaver ascent: nearly vertical, decelerating towards the
-    // apex, without selecting aircraft as targets. Most blooms stay high.
+    // Blooms are now in the middle/lower sky, with space above for the HUD.
     const duration=range(2.1,3.1);
-    const low=random()<.025;
-    const tx=range(W*.15,W*.85),ty=low?range(H*.34,H*.40):range(H*.13,H*.23);
+    const low=random()<.12;
+    const tx=range(W*.15,W*.85);
+    const ty=Math.min(ground-55,Math.max(fireworkCeiling+110,low?range(H*.52,H*.58):range(H*.39,H*.49)));
     const x=tx+range(-38,38);
     shells.push({x,y:ground,ox:x,oy:ground,sx:x,sy:ground,tx,ty,age:0,duration,
       color:breakthrough?"#ffdb83":colors[Math.floor(random()*colors.length)],trail:[{x,y:ground}],nextTrail:.07,breakthrough});
@@ -282,9 +284,9 @@ function simulation(W,H,seed=12345){
       if(done||p.state==="landed"&&t-p.crashedAt>6||p.state==="falling"&&(p.x<-100||p.x>W+100))planes.splice(i,1);
     }
   }
-  return {W,H,ground,pad,workshopX,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,cycleDuration,countdown,rolloutDuration,openingDuration,assemblyStart,readyAt,get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()},get rolloutStart(){return rolloutStart()},get rolloutEnd(){return rolloutEnd()},get researchStart(){return researchStart()},get milestones(){return milestones()},get research(){return researchPlan},get phase(){return phase()}};
+  return {W,H,ground,pad,workshopX,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,setFireworkCeiling,get fireworkCeiling(){return fireworkCeiling},cycleDuration,countdown,rolloutDuration,openingDuration,assemblyStart,readyAt,get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()},get rolloutStart(){return rolloutStart()},get rolloutEnd(){return rolloutEnd()},get researchStart(){return researchStart()},get milestones(){return milestones()},get research(){return researchPlan},get phase(){return phase()}};
 }
-(function install(simulation){
+if(typeof document!=="undefined")(function install(simulation){
   "use strict";
   const key="eppa-iii-launch-20261211-v10", title="EPPA III launch to arXiv";
   const style=document.createElement("style");
@@ -331,6 +333,10 @@ function simulation(W,H,seed=12345){
       dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
       if(!world){const W=Math.max(360,Math.min(1800,700*w/h));world=simulation(W,700,Math.floor(Math.random()*4294967296));}
       scale=Math.min(w/world.W,h/world.H);offsetX=(w-world.W*scale)/2;offsetY=(h-world.H*scale)/2;
+    }
+    function updateFireworkCeiling(){
+      const bottom=dialog.querySelector('.launch-hud').getBoundingClientRect().bottom-dialog.getBoundingClientRect().top;
+      world.setFireworkCeiling((bottom-offsetY)/scale+12);
     }
     function line(x1,y1,x2,y2,color,width=1){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
     function poly(points,fill,stroke){ctx.beginPath();ctx.moveTo(...points[0]);for(const p of points.slice(1))ctx.lineTo(...p);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}}
@@ -413,6 +419,8 @@ function simulation(W,H,seed=12345){
       ctx.fillStyle="#45516b";ctx.fillRect(px-47,ground-9,94,9);ctx.fillRect(px-27,ground-14,54,5);
       for(let i=0;i<5;i++){line(px-46+i*18,ground-8,px-40+i*18,ground-1,"#e8bf73",3);}
       for(const s of smoke){ctx.globalAlpha=.42*(1-s.age/s.life);circle(s.x,s.y,s.r,s.color);}ctx.globalAlpha=1;
+      // Clip only celebratory effects, not the rocket, people or background.
+      ctx.save();ctx.beginPath();ctx.rect(0,world.fireworkCeiling,W,H-world.fireworkCeiling);ctx.clip();
       for(const r of rings){ctx.globalAlpha=.13*(1-r.age/1.05);ctx.strokeStyle=r.color;ctx.lineWidth=.8;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);ctx.stroke();}ctx.globalAlpha=1;
       for(const s of shells){
         for(let j=1;j<s.trail.length;j++){ctx.globalAlpha=.70*j/s.trail.length;line(s.trail[j-1].x,s.trail[j-1].y,s.trail[j].x,s.trail[j].y,s.color,.9+1.5*j/s.trail.length);}
@@ -436,6 +444,7 @@ function simulation(W,H,seed=12345){
           text(g.type,x,y,16,"#fff4d0",800);ctx.globalAlpha=1;
         }
       }
+      ctx.restore();
       for(const p of planes)plane(p,t);
       for(const p of parachutes){
         if(!p.landed){
@@ -487,7 +496,11 @@ function simulation(W,H,seed=12345){
         const p=world.research,d=p.deliveryAt(age),names=["Sofia","Honza","DBW","Peter","Řehoř"];
         headline=next+" · research in progress";
         const reaction=d&&age>=d.arrival?d.reaction:null;
-        if(reaction==="sofiaCoffee")message="Sofia + cappuccino = accelerated mathematics!";
+        const gag=p.anticAt(age),visitor=p.visitorAt(age);
+        if(visitor?.speak)message='David: "Nothing interesting"';
+        else if(gag?.kind==="proofreading")message=gag.chase?"Sofia: "+gag.task:"The manuscript has been proofread!";
+        else if(gag?.kind==="counterexample")message=gag.tame>.85?"The counterexample has been tamed. New lemma!":"Řehoř has brought a new counterexample!";
+        else if(reaction==="sofiaCoffee")message="Sofia + cappuccino = accelerated mathematics!";
         else if(reaction==="refuse")message="Sofia declines the beer. Cappuccino, please!";
         else if(reaction==="honzaMath")message="Plzeň delivered. Honza starts another proof.";
         else if(reaction==="lecture")message="Únětice delivered. Honza is now lecturing on the Únětice culture.";
@@ -507,6 +520,7 @@ function simulation(W,H,seed=12345){
       if(status.textContent!==message)status.textContent=message;
       const count=phase==="countdown";
       if(status.dataset.countdown!==String(count))status.dataset.countdown=String(count);
+      updateFireworkCeiling();
       raf=requestAnimationFrame(frame);
     }
     dialog.addEventListener("cancel",e=>{e.preventDefault();stop();});
@@ -517,12 +531,12 @@ function simulation(W,H,seed=12345){
       if(e.target!==dialog||!world||world.phase==="night"||world.t-lastClick<.15)return;
       lastClick=world.t;
       const x=(e.clientX-offsetX)/scale,y=(e.clientY-offsetY)/scale;
-      if(x>=0&&x<=world.W&&y>115&&y<world.ground-40)world.burst(x,y,"#ffe78a",55);
+      if(x>=0&&x<=world.W&&y>world.fireworkCeiling+55&&y<world.ground-40)world.burst(x,y,"#ffe78a",55);
     });
     try{dialog.showModal();}catch{dialog.remove();return;}
     active={stop};
     try{sessionStorage.setItem(key,"1");}catch{}
-    skip.focus();resize();window.addEventListener("resize",resize);raf=requestAnimationFrame(frame);
+    skip.focus();resize();updateFireworkCeiling();window.addEventListener("resize",resize);raf=requestAnimationFrame(frame);
   }
   replay.addEventListener("click",launch);
   let seen=false;

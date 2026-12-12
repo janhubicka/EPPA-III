@@ -80,9 +80,37 @@ export function createResearchDirector(seed,W,counts){
        mode:r.drink==="cappuccino"?"stepan":pick(["parachute","graph-cart","toy-train","spring"]),
        side:rng()<.5?-1:1,reaction:drinkReaction(r.person,r.drink),served:false};
    });
-   const plan={volume,start,end,duration,safe,routes,meetings,deliveries,order,points:0,bonusRate:0,activePairs:[],
+   // Seed once per paper: two little campus sketches, with a quiet gap
+   // for the visiting mathematician. These do not change the proof corpus.
+   const antics=shuffle(["proofreading","counterexample"]).map((kind,k)=>{
+     const begin=start+duration*(k===0?range(.10,.14):range(.64,.68));
+     return {kind,begin,end:begin+Math.min(9,duration*.17),
+       direction:rng()<.5?-1:1,graph:pick(["C₅","Petersen","Cube","K₃,₃","Wagner"]),
+       task:pick(["More theorems!","Proofread every lemma!","Check those citations!"])};
+   });
+   const visitBegin=Math.max(volume===3?61:0,start+duration*range(.38,.41));
+   const visitor={begin:visitBegin,end:visitBegin+Math.min(9,duration*.19),side:rng()<.5?-1:1};
+   const plan={volume,start,end,duration,safe,routes,meetings,deliveries,order,antics,visitor,points:0,bonusRate:0,activePairs:[],
      activeGroups:[],lastTick:start,nextThreshold:20,lastBreakthrough:-Infinity,lastJoint:false,discoveries:[],
      effects:[],lastMeetingKey:"",meetingCount:0,drinks:0,refused:0,collabSeconds:0};
+   plan.anticAt=age=>{
+     const e=antics.find(e=>age>=e.begin&&age<e.end);
+     if(!e)return null;
+     const f=clamp((age-e.begin)/(e.end-e.begin));
+     return {...e,f,blend:smooth(f/.16)*smooth((1-f)/.16),
+       chase:e.kind==="proofreading"&&f<.72,
+       tame:e.kind==="counterexample"?smooth((f-.50)/.27):0};
+   };
+   plan.visitorAt=age=>{
+     if(age<visitor.begin||age>=visitor.end)return null;
+     const f=clamp((age-visitor.begin)/(visitor.end-visitor.begin));
+     const edge=visitor.side<0?-32:W+32;
+     const stop=visitor.side<0?Math.min(85,W*.19):W-Math.min(85,W*.19);
+     const arrival=smooth(f/.29),departure=smooth((f-.70)/.30);
+     return {x:edge+(stop-edge)*arrival*(1-departure),
+       facing:f<.70?-visitor.side:visitor.side,walking:f<.29||f>.70,
+       speak:f>=.49&&f<.70,stare:f>=.29&&f<.49};
+   };
    plan.deliveryAt=age=>deliveries.find(e=>age>=e.begin&&age<=e.end)||null;
    plan.reactionAt=(i,age)=>deliveries.find(e=>e.person===i&&age>=e.arrival&&age<Math.min(end,e.arrival+(e.reaction==="refuse"?3.6:e.reaction==="lecture"?7:8)))||null;
    plan.position=(i,age)=>{
@@ -96,6 +124,25 @@ export function createResearchDirector(seed,W,counts){
      if(effect?.reaction==="refuse"){
        const f=clamp((age-effect.arrival)/3.6);
        x-=effect.side*Math.sin(Math.PI*f)*Math.min(23,W*.055);
+     }
+     const gag=plan.anticAt(age);
+     if(gag){
+       const {f,blend,direction}=gag;
+       let target,face=direction;
+       const gap=Math.min(40,W*.084);
+       if(gag.kind==="proofreading"){
+         // Sofia follows the other four, with a clear gap and no contact.
+         const travel=smooth((f-.08)/.58),span=Math.min(W*.32,150);
+         const center=W*.5+direction*(travel-.5)*span;
+         target=center+direction*(i-2)*gap;
+       }else{
+         const center=W*.5,spread=gap*(1+.35*(1-gag.tame));
+         if(i===4)target=center-direction*spread*(2.55-1.35*smooth(f/.30));
+         else target=center+(i<2?-1:1)*spread*(1.1+(i%2)*.78);
+         face=target<center?1:-1;
+       }
+       x=x+(bound(target)-x)*blend;
+       return {x:bound(x),walking:blend>.1&&(gag.chase||gag.kind==="counterexample"&&f<.72),facing:face};
      }
      return {x:bound(x),walking:moving,facing:b.x<a.x?-1:1};
    };

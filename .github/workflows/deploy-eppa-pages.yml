@@ -56,6 +56,8 @@ jobs:
           python3 presentation/scripts/eppa_site_storage.py verify site
           rm -rf site/.git
           touch site/.nojekyll
+      - name: Test trusted launch choreography
+        run: node presentation/web-assets/test-eppa-launch.mjs
       - name: Apply presentation-only mascot update
         run: python3 presentation/scripts/prepare_eppa_mascot.py site presentation/web-assets
       - uses: actions/configure-pages@v5

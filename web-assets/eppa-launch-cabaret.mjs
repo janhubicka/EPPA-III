@@ -28,13 +28,13 @@ const episodes=[
 ];
 export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:episodes.length};
 // The same stylised cast is used on the research campus and the cabaret stage.
-const HAIR={Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43"};
+const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
-const SHIRTS={Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b"};
+const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b"};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
- const shirt=o.shirt||SHIRTS[name]||"#8ba6ca",sz=o.scale||1,walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
+ const shirt=o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(name==="Sofia"?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
  const hair=HAIR[name]||"#6c5051",skin="#efc5a4",gold="#ffe39c";
  ctx.save();ctx.translate(x,y);ctx.scale(sz*facing,sz);
  if(pose==="sleep"){ctx.rotate(-Math.PI/2);ctx.translate(0,-7);}
@@ -74,6 +74,13 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    if(name==="Peter")circle(0,-40,4,"#f5f3ed");
    if(o.spy){ctx.fillStyle="#28324c";ctx.fillRect(-13,-54,26,4);ctx.fillRect(-8,-63,16,11);ctx.fillRect(-8,-48,16,5);}
    else if(pose!=="sleep"){circle(-3,-45,1,"#233b57");circle(3,-45,1,"#233b57");if(o.happy||pose==="cheer"){line(-3,-40,0,-38,"#974f43",1);line(0,-38,3,-40,"#974f43",1);}}
+ }
+ if(o.axe){
+   // Oversized cartoon theatre axe, held in the lecture hand, never swung at a person.
+   ctx.save();ctx.translate(24,-43);ctx.rotate(-.18+.15*Math.sin(world.t*7));
+   line(0,5,3,-20,"#c89565",3.8);
+   ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(15,-25);ctx.quadraticCurveTo(24,-19,19,-11);ctx.lineTo(4,-14);ctx.closePath();
+   ctx.fillStyle="#c2d9ee";ctx.fill();ctx.strokeStyle="#70849f";ctx.lineWidth=1;ctx.stroke();ctx.restore();
  }
  if(pose==="read"||pose==="think"){
    ctx.fillStyle="#fff0cc";ctx.fillRect(13,-31,13,18);
@@ -410,6 +417,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  const safe=world.research.safe;
  const plan=world.research;
  const castPositions=[];
+ const gag=phase==="research"?plan.anticAt(age):null;
  for(let i=0;i<NAMES.length;i++){
    const name=NAMES[i];let x,pose="stand",walk=0,facing=1;
    if(phase==="night"){
@@ -434,7 +442,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      x=crewAt(workshopX,i);pose=phase==="ready"?"cheer":"work";facing=i<2?1:-1;
    }
    let jump=0,happy=false;
-   const event=phase==="research"?plan.reactionAt(i,age):null;
+   const event=phase==="research"&&!gag?plan.reactionAt(i,age):null;
    if(event){
      const f=age-event.arrival;
      happy=event.reaction!=="refuse";
@@ -445,17 +453,100 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      else if(event.reaction==="lecture"){pose="lecture";walk=0;}
      else if(event.reaction==="happy"){pose=f<2.5?"cheer":"read";jump=Math.abs(Math.sin(f*4))*Math.max(0,6-f);}
    }
+   if(gag&&gag.blend>.1){
+     happy=true;
+     if(gag.kind==="proofreading"){
+       pose=gag.chase?(i===0?"lecture":"read"):"work";walk=gag.chase?2:0;
+       if(gag.chase&&i!==0)jump=3*Math.abs(Math.sin(t*10+i));
+     }else{
+       pose=gag.f<.24&&i===4?"push":gag.tame>.85?"cheer":"think";
+       walk=gag.f<.52?1.8:0;
+     }
+   }
    const ay=y-(i%2)*3-jump;
    castPositions.push({x,y:ay,event,pose});
    ctx.save();
    if(phase==="night")ctx.globalAlpha=smooth((age-(world.rolloutStart-2.5))/2.5);
    if(jump>1){ctx.globalAlpha=.30;circle(x,y+1,5+2*jump/18,"#172338");ctx.globalAlpha=1;}
-   drawCharacter(ctx,world,{line,circle,text},name,x,ay,{scale:size,walk,pose,facing,happy});
+   drawCharacter(ctx,world,{line,circle,text},name,x,ay,{scale:size,walk,pose,facing,happy,axe:gag?.kind==="proofreading"&&gag.chase&&gag.blend>.1&&i===0});
    ctx.restore();
  }
  if(phase==="research"){
-   drawCollaborations(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
-   drawRefreshments(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
+   if(gag)drawResearchAntic(ctx,world,{line,poly,circle,text,graphTemplate},castPositions,gag);
+   else {
+     drawCollaborations(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
+     drawRefreshments(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
+   }
+   const visitor=plan.visitorAt(age);
+   if(visitor&&t>=60){
+     const vy=ground-8;
+     drawCharacter(ctx,world,{line,circle,text},"David",visitor.x,vy,{scale:size,walk:visitor.walking?1.7:0,pose:"stand",facing:visitor.facing});
+     if(visitor.speak||visitor.stare){
+       const msg=visitor.speak?"Nothing interesting":"…";
+       const fs=Math.max(10,Math.min(12,W*.027));ctx.font="750 "+fs+"px system-ui";
+       const w=ctx.measureText(msg).width+18,cx=Math.max(w/2+6,Math.min(W-w/2-6,visitor.x));
+       const cy=ground-103;
+       ctx.fillStyle="#142740ee";ctx.fillRect(cx-w/2,cy-10,w,20);
+       ctx.strokeStyle="#647d94";ctx.strokeRect(cx-w/2,cy-10,w,20);
+       text(msg,cx,cy,fs,gold,750);
+     }
+   }
+ }
+ ctx.restore();
+}
+
+// Brief research-campus comedy, not a statement of a mathematical result.
+function drawResearchAntic(ctx,world,{line,circle,text,graphTemplate},cast,gag){
+ const {W,ground,t}=world,{f,blend,direction,tame}=gag;
+ const gold="#ffe3a2",green="#9ce8bf",hot="#ffac8d",ink="#172a43";
+ const bound=x=>Math.max(30,Math.min(W-30,x)),mix=(a,b,u)=>a+(b-a)*u;
+ function bubble(x,y,s,color=gold){
+   const fs=Math.max(9,Math.min(13,W*.026));ctx.font="750 "+fs+"px system-ui";
+   const w=Math.min(W-10,ctx.measureText(s).width+16);
+   x=Math.max(w/2+4,Math.min(W-w/2-4,x));
+   ctx.fillStyle="#142740ee";ctx.fillRect(x-w/2,y-10,w,20);
+   ctx.strokeStyle="#647d94";ctx.strokeRect(x-w/2,y-10,w,20);text(s,x,y,fs,color,800);
+ }
+ function manuscript(x,y,label){
+   ctx.fillStyle="#fff0cb";ctx.fillRect(x-10,y-12,20,24);
+   for(let j=0;j<3;j++)line(x-6,y-4+j*4,x+6,y-4+j*4,"#8392a0",.8);
+   text(label,x,y-8,6.5,ink,800);
+ }
+ ctx.save();ctx.globalAlpha=blend;
+ if(gag.kind==="proofreading"){
+   bubble(cast[0].x,ground-114,gag.chase?gag.task:"Proofreading complete! ✓",gag.chase?gold:green);
+   for(let i=1;i<cast.length;i++){
+     const p=cast[i];
+     if(gag.chase){
+       for(let j=0;j<2;j++)line(p.x-direction*(15+j*5),p.y-10-j*7,p.x-direction*(25+j*5),p.y-10-j*7,"#bacce488",1.1);
+       manuscript(p.x+direction*14,p.y-18,i%2?"Thm":"Proof");
+     }else{
+       manuscript(p.x+10,p.y-27,"✓");
+       if(i===2)text("+1 lemma",p.x,p.y-82,10,green,800);
+     }
+   }
+ }else{
+   const robot=cast[4],center=W*.5,release=smooth(f/.25),r=18;
+   const roaming=bound(center+direction*Math.min(90,W*.20)*Math.sin(f*28)*(1-tame));
+   const x=bound(mix(robot.x+direction*17,mix(roaming,center,tame),release));
+   const hop=Math.abs(Math.sin(f*46))*30*(1-tame)*release;
+   const y=ground-28-hop;
+   const g=graphTemplate(gag.graph),m=Math.max(1,...g.points.map(p=>Math.hypot(...p))),a=(1-tame)*f*9;
+   const points=g.points.map(([px,py])=>[x+(px*Math.cos(a)-py*Math.sin(a))*r/m,y+(px*Math.sin(a)+py*Math.cos(a))*r/m]);
+   ctx.globalAlpha=blend*.3;ctx.beginPath();ctx.ellipse(x,ground-3,15,3,0,0,Math.PI*2);ctx.fillStyle=ink;ctx.fill();ctx.globalAlpha=blend;
+   const col=tame>.85?green:hot;
+   for(const [a,b] of g.edges)line(...points[a],...points[b],col,1.4);
+   for(const p of points)circle(...p,2.4,col);
+   circle(x-4,y-1,2,"#fff0d0");circle(x+4,y-1,2,"#fff0d0");
+   circle(x-4,y-1,.8,ink);circle(x+4,y-1,.8,ink);
+   if(tame>.05){
+     const cage=27+17*(1-tame);
+     ctx.strokeStyle=green;ctx.lineWidth=1.2;ctx.setLineDash([4,3]);
+     ctx.strokeRect(center-cage,ground-61,2*cage,59);ctx.setLineDash([]);
+     for(let i=0;i<4;i++){const p=cast[i];manuscript(p.x+(p.x<center?12:-12),p.y-24,i%2?"Case":"Lemma");}
+   }
+   bubble(f<.22?robot.x:center,ground-114,f<.22?"Řehoř: a new counterexample!":tame>.85?"Tamed by a new lemma! ✓":"Catch that counterexample!",tame>.85?green:gold);
+   if(tame>.85)text("QED",center,ground-71,11,green,900);
  }
  ctx.restore();
 }
