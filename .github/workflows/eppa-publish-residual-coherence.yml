@@ -1,0 +1,86 @@
+name: Publish audited residual coherence data
+on:
+  push:
+    branches: [audit/full-obstacles-coherence-20261211]
+    paths: ['.github/workflows/eppa-publish-residual-coherence.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pin audited artifact and latest publication base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/48955378169 --jq '.conclusion' | grep -Fx success
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16608613855 --jq '.digest' | grep -Fx sha256:6cdb59ebfa282422408a1fa1343a7eadcd5d03515c8552ac192eb48ceff61447
+          gh run download 48955378169 --name audited-residual-coherence-candidate --dir candidate
+          PAGES=$(git ls-remote --heads origin gh-pages | cut -f1)
+          git fetch --depth=1 --filter=blob:none origin "$PAGES"
+          git worktree add --detach site "$PAGES"
+          echo "PAGES_BASE=$PAGES" >> "$GITHUB_ENV"
+          python scripts/stage-residual-coherence.py site candidate
+          python scripts/verify_compact_site.py site --complete
+          node webapp/test-coverage.mjs site
+      - name: Browser audit of source-bound coverage
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8765 --directory site >/tmp/eppa-http.log 2>&1 &
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          import {chromium} from 'playwright';
+          const manifest=JSON.parse(await readFile('site/auxiliary/index.json'));
+          const b=await chromium.launch({headless:true});
+          try{
+            const p=await b.newPage();await p.goto('http://127.0.0.1:8765/coverage.html');
+            await p.locator('#auxiliaryCoverage').waitFor({state:'visible'});
+            for(const o of manifest.orders){
+              const m=o.shared_profiles??o.coherence_certificate;if(!m)continue;
+              const cell=await p.locator('#auxiliaryCoverage tr[data-order="'+o.order+'"] td').last().innerText();
+              assert(cell.includes(m.coherenceComplete?'Complete':m.coherenceHosts.toLocaleString('en-US')));
+              if(m.maximalUnknown)assert(cell.includes(m.maximalUnknown.toLocaleString('en-US')+' unresolved maximal orbits'));
+            }
+          }finally{await b.close();}
+          JS
+      - name: Fast-forward verified changes only and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin gh-pages | cut -f1)" = "$PAGES_BASE"
+          git -C site add -A
+          python - <<'PY'
+          import subprocess
+          changed=set(subprocess.check_output(['git','-C','site','diff','--cached','--name-only']).decode().splitlines())
+          allowed={'compact-catalogue/index.json','auxiliary/index.json','whole-orbital-report.json'}
+          allowed|={f'auxiliary/order{n}/{f}' for n in (20,21,24,25,27,28,30,32,33,34,35,36,38,39,42,45) for f in ('profiles.json.gz','coherence-statuses.json.gz')}
+          assert changed<=allowed and {'compact-catalogue/index.json','auxiliary/index.json'}<=changed
+          PY
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish audited monotonic residual coherent EPPA results"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          RESPONSE=$(gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main)
+          echo "$RESPONSE"
+          DEPLOY_RUN=$(printf '%s\n' "$RESPONSE" | sed -nE 's#.*actions/runs/([0-9]+).*#\1#p' | head -1)
+          test -n "$DEPLOY_RUN"
+          gh run watch "$DEPLOY_RUN" --exit-status
+          for i in $(seq 1 60); do
+            if curl -fsSL "https://janhubicka.github.io/EPPA-III/auxiliary/index.json?release=$GITHUB_RUN_ID" -o /tmp/live-aux.json && cmp site/auxiliary/index.json /tmp/live-aux.json; then
+              echo "RESIDUAL_COHERENCE_DEPLOYED $DEPLOY_RUN";exit 0
+            fi
+            sleep 5
+          done
+          exit 1
