@@ -106,13 +106,13 @@ for(const W of [360,800,1200])for(let seed=0;seed<12;seed++){
  const w=simulation(W,700,seed);
  const initial=openingCrewAt(w,0);assert(initial.x>W&&initial.running);
  let lastX=initial.x,hasEntered=false;
- for(let k=0;k<1100;k++){
+ for(let k=0;k<2200;k++){
    w.step(.1);
-   if(w.age<7){
+   if(w.age<w.rolloutStart){
      const e=openingCrewAt(w,0);
      assert(Math.abs(e.x-lastX)<150);lastX=e.x;
      if(e.x<W&&e.running)hasEntered=true;
-     if(w.age>6)assert(!e.running);
+     if(w.age>w.rolloutStart-1.0)assert(!e.running);
    }
    const g=campusGuests(w);
    if(g.maria){
@@ -137,3 +137,57 @@ for(let i=0;i<120*113;i++){
 assert(shells>0&&seenGraph&&world.stats.launches>=1);
 console.log('77 enabled cabaret/proof scenes, shuffled decks, campus choreography and lower fireworks verified.');
 
+
+
+// Editorial state machine and persistent chalkboard regression.
+import { REPORTS, REVIEW_START, DELIVERY_END, READING_END, LAND_END, TOW_END, READY_AT, boardAt } from './eppa-launch-referee.mjs';
+import { drawEditorialScene } from './eppa-launch-cabaret.mjs';
+assert(REPORTS.accept.length>=6&&REPORTS.revise.length>=6);
+const allReports=new Set();
+const phases=new Set();
+for(const W of [360,1200])for(const seed of [1,2,3]){
+ const w=simulation(W,700,seed);assert.equal(w.cycleDuration,220);
+ let initialBoard=w.board.design, prev=w.board, priorLabel=w.label,priorLaunch=-1,launches=0,priorVolume=w.volume,priorVersion=w.version;
+ for(let k=0;k<220*6*5;k++){
+   w.step(.2);
+   phases.add(w.phase);allReports.add(w.report.outcome+":"+w.report.index);
+   assert(Number.isFinite(w.rocket.x)&&Number.isFinite(w.rocket.y));
+   if(w.phase==="gather"){
+     assert.equal(w.rocket.x,w.workshopX);
+     assert.equal(w.rocket.y,w.pad);
+   }
+   if(w.phase==="rollout"&&w.age<w.rolloutStart+.3){
+     for(let i=0;i<5;i++)assert(!openingCrewAt(w,i).running,"crew not ready when trolley moves");
+   }
+   if(w.stats.launches>launches){
+     if(priorLaunch>=0)assert(w.t-priorLaunch>=214&&w.t-priorLaunch<=221);
+     priorLaunch=w.t;launches=w.stats.launches;
+   }
+   if(w.volume!==priorVolume||w.version!==priorVersion){
+     assert.equal(w.board.design,prev.newDesign,"chalk must survive a relaunch");
+     if(w.volume===priorVolume)assert.equal(w.version,priorVersion+1);
+     else{assert.equal(w.volume,priorVolume+1);assert.equal(w.version,1);}
+     priorVolume=w.volume;priorVersion=w.version;
+   }
+   const b=w.board;
+   if(!prev.event&&!b.event)assert.equal(b.design,prev.design,"blackboard changed without an author");
+   if(b.event){assert(w.phase==="research");assert(b.erase>=0&&b.erase<=1&&b.write>=0&&b.write<=1);}
+   if(w.phase==="landing"){assert(w.returning&&!w.returning.landed);assert(w.rocket.y<=w.pad);}
+   if(w.phase==="revision")assert(w.rocket.y===w.pad&&Math.abs(w.rocket.x-w.workshopX)<.001);
+   if(w.phase==="party")assert(w.report.outcome==="accept");
+   if(w.phase==="revision")assert(w.report.outcome==="revise");
+   // Draw the real campus and editorial theatre together at all phase boundaries,
+   // including the smallest supported width. No browser DOM is needed here.
+   if(k%10===0){
+     let depth=0;const dummy=()=>{};const finite=(...v)=>assert(v.every(Number.isFinite));
+     const ctx=new Proxy({save(){depth++},restore(){assert(depth>0);depth--},measureText(s){return{width:String(s).length*6}}},{get(o,key){return key in o?o[key]:dummy}});
+     const deps={line:(x,y,a,b)=>finite(x,y,a,b),poly:p=>p.forEach(q=>finite(...q)),circle:(x,y,r)=>{finite(x,y,r);assert(r>=0)},text:(s,x,y,z)=>{finite(x,y,z);assert(z>0)},roman:n=>String(n),graphTemplate,drawRocket:(x,y)=>finite(x,y)};
+     drawResearchCampus(ctx,w,deps);drawEditorialScene(ctx,w,deps);drawRocketGuest(ctx,w,deps);assert.equal(depth,0);
+   }
+   prev=b;priorLabel=w.label;
+ }
+ assert(w.stats.accepted>0&&w.stats.revisions>0&&w.stats.returns===w.stats.revisions);
+}
+for(const phase of ["night","gather","rollout","countdown","celebration","research","delivery","report","party","landing","recovery","revision","assembly","ready"])assert(phases.has(phase),phase);
+assert(allReports.size>=6);
+console.log("Editorial delivery, acceptance, return, revisions, repeated launches and persistent authored chalkboards verified.");

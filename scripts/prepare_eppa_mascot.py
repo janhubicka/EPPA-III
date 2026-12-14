@@ -26,28 +26,33 @@ html=page.read_text(encoding="utf-8")
 
 def install_launch_celebration(html):
     """Install the launch module after data validation; never modify data."""
-    launch=assets/"eppa-launch.mjs"
-    source=launch.read_bytes()
-    dependencies=[]
-    for stem in ("eppa-launch-cabaret","eppa-launch-research"):
+    # Resolve local imports bottom-up so the transitive referee dependency
+    # is also content-addressed; old cached entrypoints remain usable.
+    stems=("eppa-launch-referee","eppa-launch-research","eppa-launch-cabaret","eppa-launch")
+    dependencies={}
+    def compile_module(stem):
         asset=assets/(stem+".mjs")
-        name=stem+"-"+hashlib.sha256(asset.read_bytes()).hexdigest()[:12]+".mjs"
-        dependency=('"./'+asset.name+'"').encode("ascii")
-        if source.count(dependency)!=1:
-            raise ValueError("expected exactly one import of "+asset.name)
-        source=source.replace(dependency,('"./'+name+'"').encode("ascii"),1)
-        dependencies.append((asset,name))
-    name="eppa-launch-"+hashlib.sha256(source).hexdigest()[:12]+".mjs"
+        source=asset.read_bytes()
+        for other in stems:
+            dependency=('"./'+other+'.mjs"').encode("ascii")
+            if dependency in source:
+                if other not in dependencies:
+                    raise ValueError("unexpected launch dependency "+other)
+                source=source.replace(dependency,('"./'+dependencies[other][0]+'"').encode("ascii"))
+        name=stem+"-"+hashlib.sha256(source).hexdigest()[:12]+".mjs"
+        dependencies[stem]=(name,source)
+        return name
+    for stem in stems:
+        name=compile_module(stem)
     tag=f'<script type="module" src="{name}"></script>'
-    clean=re.sub(r'<script type="module" src="eppa-launch-[0-9a-f]{12}\\.mjs"></script>\\n?', '', html)
+    clean=re.sub(r'<script type="module" src="eppa-launch-[0-9a-f]{12}\.mjs"></script>\n?', '', html)
     if clean.count("</body>")!=1:
         raise ValueError("expected exactly one body")
-    result=clean.replace("</body>",tag+"\\n</body>",1)
-    assert result.replace(tag+"\\n","",1)==clean
+    result=clean.replace("</body>",tag+"\n</body>",1)
+    assert result.replace(tag+"\n","",1)==clean
     assert result.count(tag)==1
-    for asset,dependency_name in dependencies:
-        shutil.copyfile(asset,site/dependency_name)
-    (site/name).write_bytes(source)
+    for dependency_name,module_source in dependencies.values():
+        (site/dependency_name).write_bytes(module_source)
     return result
 
 # The refreshed catalogue header is already part of the tested snapshot.
@@ -182,3 +187,4 @@ assert html.count('src="rehorek.webp"')==1
 assert html.count(link)==1
 assert html.index('<figure class="mascot">') < html.index('<div class="header-copy">')
 print("Applied verified Řehořek header and search sprite; data and search code unchanged.")
+

@@ -1,0 +1,97 @@
+// Entirely fictional editorial correspondence. No real journal or referee is
+// implied; outcomes belong to the animation, not the actual EPPA papers.
+export const REPORTS={
+  accept:[
+    {editor:"Journal of Extremely Extendable Things",reader:0,lines:["The referee checked every partial automorphism. Even the referee's objections extended to compliments.","The paper is accepted. Please do not extend the bibliography to infinity."]},
+    {editor:"Proceedings of the Royal Society of Graphs",reader:2,lines:["The proof is surprisingly correct. I had prepared a magnificent counterexample, but it turned out to be a vertex.","Accepted. The counterexample has been offered a visiting position."]},
+    {editor:"Annals of Improbable Mathematics",reader:3,lines:["I asked the authors for a shorter proof. They sent a longer paper containing the short proof, its complement, and a sauna.","All objections have evaporated. Accepted with steam."]},
+    {editor:"The International Journal of Reviewer Two",reader:1,lines:["I tried to reject the manuscript, but every objection was isomorphic to one already answered.","The last objection has no orbit of its own. Accept."]},
+    {editor:"Transactions on Finite Infinity",reader:0,lines:["The authors promised a finite witness. The referee found it, although the appendix required a small telescope.","Accepted. The telescope may remain in the acknowledgements."]},
+    {editor:"Journal of Mathematical Espresso",reader:2,lines:["After four cappuccinos, Lemma 7 finally commuted with my brain. Even the foam satisfies EPPA.","Accepted. Please include the coffee machine in the funding statement."]},
+    {editor:"Royal Archive of Beautiful Counterexamples",reader:3,lines:["The graphs are vertex-transitive, the argument is compelling, and the references are only moderately sentient.","Unanimously accepted, including by the graph in Figure 9."]}
+  ],
+  revise:[
+    {editor:"Journal of Extremely Extendable Things",reader:2,lines:["Reviewer Two has found a serious gap: the proof of the lemma is on page 72, while the lemma is on page 4.","Please bring them within walking distance. Major revision; return the rocket."]},
+    {editor:"Annals of Improbable Mathematics",reader:0,lines:["The referee's calculator refuses to recognise the letter c. When pressed, it starts another million graphs.","Please replace c by an honest explanation. Revision requested."]},
+    {editor:"Transactions on Finite Infinity",reader:1,lines:["Your argument is finite, but my list of comments is not. In particular, the word obvious is doing an alarming amount of work.","Finite revision requested: give obvious a proper proof."]},
+    {editor:"The International Journal of Reviewer Two",reader:3,lines:["The manuscript is almost perfect. Unfortunately, the referee has discovered that the second diagonal of the square is also a diagonal.","Please revise the geometry of Figure 3. The launch vehicle must return."]},
+    {editor:"Journal of Mathematical Espresso",reader:0,lines:["The paper contains a coffee-stained diagram which appears to prove a stronger theorem than the text.","Please reproduce the coffee stain in LaTeX, or prove the theorem. Minor revision."]},
+    {editor:"Royal Archive of Beautiful Counterexamples",reader:2,lines:["The counterexample on page 19 has escaped its orbit and is currently in our editorial office.","Please tame it, check the stabiliser, and resubmit. Major revision."]},
+    {editor:"Proceedings of the Royal Society of Graphs",reader:3,lines:["The Schläfli graph has issued twenty-seven separate referee reports. Sixteen are neighbours of the main objection.","Please consolidate these into one response and improve the proof."]}
+  ]
+};
+export const REVIEW_START=150, DELIVERY_END=157, READING_END=177, PARTY_END=195,
+  LAND_END=189,TOW_START=192,TOW_END=198,READY_AT=214,CYCLE_DURATION=220;
+export const clamp=x=>Math.max(0,Math.min(1,x));
+export const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+export function createRefereeDirector(seed){
+  let state=(seed^0x5723f3f9)>>>0;
+  const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+  const decks={accept:[],revise:[]};
+  const last={accept:-1,revise:-1};
+  return (volume,version)=>{
+    // The real initial launch and every report remain distinct. The first
+    // fictional response guarantees a return flight; at most two revisions
+    // per paper guarantee eventual progress to later sequels.
+    const outcome=version>=3?"accept":volume===3&&version===1?"revise":random()<(version===1?.56:.78)?"accept":"revise";
+    if(!decks[outcome].length){
+      const a=REPORTS[outcome].map((_,i)=>i);
+      for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+      if(a[0]===last[outcome])[a[0],a[1]]=[a[1],a[0]];
+      decks[outcome]=a;
+    }
+    const index=decks[outcome].shift();last[outcome]=index;
+    return {...REPORTS[outcome][index],outcome,index,volume,version};
+  };
+}
+export function reviewPhase(age,report){
+  if(age<REVIEW_START)return null;
+  if(age<DELIVERY_END)return "delivery";
+  if(age<READING_END)return "report";
+  if(report.outcome==="accept")return age<PARTY_END?"party":age<READY_AT?"assembly":"ready";
+  return age<LAND_END?"landing":age<TOW_END?"recovery":age<READY_AT?"revision":"ready";
+}
+export function returnedRocket(age,W,pad,workshopX){
+  const center=W*.5;
+  if(age<READING_END)return null;
+  if(age<LAND_END){
+    const u=clamp((age-READING_END)/(LAND_END-READING_END));
+    // Starts above the visible sky, dives fast, brakes sharply and
+    // finishes at zero descent speed. Lateral speed also goes to zero.
+    return {x:center+W*.11*(1-smooth(u/.78)),y:pad-(pad+100)*(1-u)**2.4,
+      landingLegs:smooth((u-.56)/.26),flame:u>.46,landed:false};
+  }
+  const u=smooth((age-TOW_START)/(TOW_END-TOW_START));
+  return {x:center+(workshopX-center)*u,y:pad,landingLegs:1-u,flame:false,landed:true};
+}
+const BOARDS=["C₅","Cube","Petersen","K₃,₃","Triangular T(5)","Schläfli","category"];
+export function boardEvents(start,end,volume,version,guestSeed,plan){
+  // Authors have actual journeys to the board. Reserve quiet gaps between
+  // the existing sketches/visitor so neither actor is in two places at once.
+  const busy=[...plan.antics,plan.visitor].map(e=>[e.begin-1,e.end+1]);
+  const choice=(guestSeed??0)%6;
+  const result=[];
+  const reserve=(target,span,author,design)=>{
+    for(let shift=0;shift<=Math.floor(end-start);shift++){
+      const begin=target+shift;
+      if(begin<start+1||begin+span>end-2||busy.some(([a,b])=>begin<b&&begin+span>a)||plan.deliveries.some(e=>e.person===author&&begin<e.arrival+8&&begin+span>e.begin))continue;
+      const e={begin,end:begin+span,author,design};result.push(e);busy.push([e.begin-1,e.end+1]);return;
+    }
+  };
+  reserve(start+2,11,(volume+version)%4,BOARDS[(volume+version)%6]);
+  if(choice%2===0||choice===5)reserve(start+(end-start)*.27,12,"Max","category");
+  reserve(start+(end-start)*.57,11,(volume+version+2)%4,BOARDS[(volume+version+3)%6]);
+  return result.sort((a,b)=>a.begin-b.begin);
+}
+export function boardAt(age,base,events){
+  let design=base;
+  for(const event of events){
+    if(age<event.begin)break;
+    const f=clamp((age-event.begin)/(event.end-event.begin));
+    if(f>=1){design=event.design;continue;}
+    const erase=smooth((f-.25)/.21),write=clamp((f-.46)/.35);
+    return {design,erase,write,newDesign:event.design,event,f,
+      travel:smooth(f/.25)*(1-smooth((f-.82)/.18))};
+  }
+  return {design,erase:0,write:1,newDesign:design,event:null,f:0,travel:0};
+}
