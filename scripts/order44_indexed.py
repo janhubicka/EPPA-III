@@ -24,6 +24,7 @@ from extend_order import pending_rows
 _CURRENT_TESTER=Path(__file__).resolve().parents[1]/"eppa-tester"
 sys.path.insert(0,str(_CURRENT_TESTER))
 import exact_rectangular_rook as R
+import exact_double_crown as DC
 
 N=44
 SHARD=4096
@@ -176,6 +177,44 @@ def exact_rectangular_rook_group(g):
                 "rectangular-rook witness graph6 is not induced in the source label")
     return rows
 
+ORDER44_CROWN_HOST="ksaCCA?_C?O?_?_?O?C??_?A??C??C??A??????????N~~r^~~e^~}]N~~NB~~No^~x}@~}^wB~{~oB~r~o@~x~w?^x~}?B~N~o?Nr~~??^f~}??]^~}??NN~~??BN~~o??X~~}???^~~w???~~~o??B~~~????"
+ORDER44_CROWN_COMPLEMENT="k~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~}???W??@G??FG??Fa??Dw_?@^A??R{G?@NwG?C^wG?C^{A?CN~?_@B~wA?O^~_G@@~~?GCB~~?GCB~~_AC@~~w?`?^~~?B?B~~{?K?N~~w?E?^~~w?E?^~~{"
+
+def exact_double_crown_group(g):
+    """Source-pinned exact recovery for the repeated degree-20 timeout."""
+    require(len(g)==2 and [x["graph6"] for x in g]==[ORDER44_CROWN_HOST,ORDER44_CROWN_COMPLEMENT],
+            "unexpected order-44 double-crown source labels")
+    require(g[0]["canonical"]==g[1]["complement_canonical"] and
+            g[1]["canonical"]==g[0]["complement_canonical"],
+            "double-crown source pair is not an exact complement match")
+    from benchmarks.profile_complement_pairs import equal_orbits,marked_keys
+    expected=Counter({11:6,4:1,2:1})
+    model=DC.solve(g[0]["graph6"])
+    require(model is not None and model["crown_size"]==11 and not model["complement"] and
+            model["labelled_maxima"]==4194458 and
+            Counter(len(w["selected_vertices"]) for w in model["witnesses"])==expected,
+            "pinned host failed the exact double-crown certificate")
+    rows=pending_rows(g,"complete")
+    for x,r in zip(g,rows):
+        r["method"]=model["method"]
+        r["witnesses"]=sorted(C.transport(g[0],x,model["witnesses"]),
+                              key=lambda w:(-len(w["selected_vertices"]),w["selected_vertices"]))
+        direct=DC.solve(x["graph6"])
+        require(direct is not None and direct["crown_size"]==11 and
+                direct["complement"]==(x["graph6"]==ORDER44_CROWN_COMPLEMENT) and
+                direct["labelled_maxima"]==4194458 and
+                Counter(len(w["selected_vertices"]) for w in direct["witnesses"])==expected,
+                "independent double-crown complement recognition failed")
+        require(equal_orbits(x["graph6"],r["witnesses"],direct["witnesses"]) and
+                len(marked_keys(x["graph6"],r["witnesses"]))==8,
+                "double-crown source-label transport changed a marked orbit")
+        H=C.read(x["graph6"])
+        require(all(C.induced(H,w["selected_vertices"])==w["subgraph_graph6"]
+                    for w in r["witnesses"]),
+                "double-crown witness graph6 is not induced in the source label")
+    return rows
+
+
 def solve_shard(groups,rows,deadline,timeout):
     done,_=validate(groups,rows)
     todo=[g for g in groups if g[0]["graph6"] not in done]
@@ -183,7 +222,9 @@ def solve_shard(groups,rows,deadline,timeout):
     def solve(g,cap):
         args=SimpleNamespace(threshold=Fraction(0),timeout=cap,solver="eppa",skip_disconnected=False,family_shortcuts=True)
         result=(exact_rectangular_rook_group(g)
-                if g[0]["graph6"]==ORDER44_ROOK_HOST else C.safe_group(g,args))
+                if g[0]["graph6"]==ORDER44_ROOK_HOST else
+                exact_double_crown_group(g) if g[0]["graph6"]==ORDER44_CROWN_HOST else
+                C.safe_group(g,args))
         if len(result)!=2 or any("computed_from" not in r for r in result):
             why="; ".join(r.get("error","unexpected result") for r in result)
             result=pending_rows(g,"error")

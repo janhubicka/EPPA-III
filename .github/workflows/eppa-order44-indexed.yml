@@ -111,6 +111,7 @@ jobs:
           python -m pip install networkx
           make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_rook_recovery.py
+          PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_crown_recovery.py --production
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_indexed.py
       - name: Certify missing degree streams by exact canonical complement matching
         if: steps.plan.outputs.build == 'true'
@@ -203,6 +204,7 @@ jobs:
           python -m pip install networkx
           make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_rook_recovery.py
+          PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_crown_recovery.py --production
       - name: Solve disjoint multi-valency shards for up to 40 minutes
         run: |
           set -euo pipefail
@@ -258,6 +260,7 @@ jobs:
           python -m pip install networkx
           make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_indexed.py
+          PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_crown_recovery.py --production
       - name: Verify all complementary rows and monotonically merge disjoint results
         run: |
           set -euo pipefail
