@@ -17,10 +17,14 @@
   "drive_file": "1oj1-wOLyu9q_WDK7ZlGkgw5EzgFR5DqV",
   "drive_retrieval_sha256": "ab4401845b5ab35fbd6cf6346d0a9a9bef25210128ad05d51fcfb93bd54d9ea7",
   "restoration_before_transfer": "byte-exact packed, raw, and metadata in source-pinned runner",
-  "independent_post_transfer_restore": "pending",
+  "independent_post_transfer_restore": "passed",
   "public_release": false,
   "retirement_authorized": false,
   "drive_retrieved_date": "2026-12-15",
   "drive_verified_internal_files": 435,
-  "native_dependency_note": "Package includes libnauty and libcliquer; matching Ubuntu runtime required."
+  "native_dependency_note": "Package includes libnauty and libcliquer; matching Ubuntu runtime required.",
+  "independent_restore_run": 49636967531,
+  "independent_restore_verified_graphs": 1638400,
+  "independent_restore_git_blobs": 403,
+  "independent_restore_note": "Verified on runner from artifact ZIP with SHA-256 identical to independently retrieved Drive ZIP; rebuilt portable frozen graph-index after exact source archive and original binary digest checks; restored all original packed/raw and metadata bytes and compared Git blob IDs."
 }
