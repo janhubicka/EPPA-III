@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Streaming source certification for the checksum-pinned Holt--Royle order 46."""
-import argparse, gzip, hashlib, json, re, tarfile, urllib.request
+import argparse, gzip, hashlib, json, re, tarfile, subprocess
 from pathlib import Path
 
 N=46
@@ -28,12 +28,14 @@ def ensure(path):
         path.parent.mkdir(parents=True,exist_ok=True)
         tmp=path.with_suffix(".tmp")
         try:
-            request=urllib.request.Request(URL,headers={"User-Agent":"EPPA-III order46 census"})
-            size=0
-            with urllib.request.urlopen(request,timeout=60) as f,tmp.open("wb") as out:
-                for data in iter(lambda:f.read(1<<20),b""):
-                    size+=len(data);require(size<=LIMIT,"source download size cap")
-                    out.write(data)
+            # A slow Zenodo first byte is not a failed source certificate.
+            # Keep all retries bounded; never accept an incomplete or changed archive.
+            subprocess.run(["curl","--fail","--location","--retry","3",
+                            "--retry-all-errors","--retry-delay","15",
+                            "--retry-max-time","300","--connect-timeout","120",
+                            "--max-time","3000","--speed-limit","1024","--speed-time","180",
+                            "--max-filesize",str(LIMIT),"--user-agent","EPPA-III order46 census",
+                            "--output",str(tmp),URL],check=True,timeout=3500)
             archive_identity(tmp);tmp.replace(path)
         finally: tmp.unlink(missing_ok=True)
     return archive_identity(path)

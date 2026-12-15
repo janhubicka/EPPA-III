@@ -49,40 +49,12 @@ jobs:
           assert not active,active
           PY
       - name: Fetch only the pinned representative shards and their exact metadata
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          SOURCE=$(python3 -c 'import json;print(json.load(open("eppa-tester/order44-orbital-pilot-request.json"))["source"])')
-          git fetch --depth=1 --filter=blob:none origin "$SOURCE"
-          PAGES=$(python3 -c 'import json;print(json.load(open("eppa-tester/order44-orbital-pilot-request.json"))["pages"])')
-          git fetch --depth=1 --filter=blob:none origin "$PAGES"
-          git show "$PAGES:compact-catalogue/index.json" > public-index.json
-          git ls-tree -rl "$SOURCE" order44 > /tmp/order44-tree
-          git ls-tree -rl "$PAGES" > /tmp/pages-tree
-          python3 - <<'PY'
-          import json, pathlib
-          q=json.load(open('eppa-tester/order44-orbital-pilot-request.json'))
-          def sizes(f):
-              return sum(int(l.split(None,4)[3]) for l in pathlib.Path(f).read_text().splitlines())
-          assert sizes('/tmp/order44-tree')==q['source_tree_bytes']
-          assert sizes('/tmp/pages-tree')==q['current_site_bytes']
-          PY
-          df -h .
-          python3 - <<'PY'
-          import shutil
-          assert shutil.disk_usage('.').free>5_000_000_000
-          PY
-          mkdir -p source
-          git show "$SOURCE:order44/summary.json" > source/summary.json
-          python3 - <<'PY' > /tmp/selected-shards
-          import json
-          print(*json.load(open('eppa-tester/order44-orbital-pilot-request.json'))['selected_shards'],sep='\n')
-          PY
-          while IFS= read -r rel; do
-            degree=${rel%%/*}
-            mkdir -p "source/$degree"
-            git show "$SOURCE:order44/$degree/summary.json" > "source/$degree/summary.json"
-            git show "$SOURCE:order44/$rel" > "source/$rel"
-          done < /tmp/selected-shards
+          python3 scripts/restore-order44-pilot.py eppa-tester/order44-orbital-pilot-request.json
           python3 - <<'PY'
           import json,gzip,hashlib
           from pathlib import Path

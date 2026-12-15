@@ -102,7 +102,8 @@ jobs:
           done
           echo "NEW_DEGREES=$NEW_DEGREES" >> "$GITHUB_ENV"
           if [ -n "$NEW_DEGREES" ]; then echo 'build=true' >> "$GITHUB_OUTPUT"; else echo 'build=false' >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: source-cache
         if: steps.plan.outputs.build == 'true'
         with:
           path: source46/alltrans46.tar
@@ -120,7 +121,7 @@ jobs:
           python -m pip install networkx
           make -C /tmp/eppa46-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
           PYTHONPATH=/tmp/eppa46-frozen/eppa-tester python scripts/test_order46_indexed.py
-      - name: Certify missing degree streams by exact canonical complement matching
+      - name: Retrieve and verify checksum-pinned source archive
         if: steps.plan.outputs.build == 'true'
         run: |
           set -euo pipefail
@@ -130,6 +131,15 @@ jobs:
           test "$(df --output=avail -B1 . | tail -1 | tr -d ' ')" -ge "$reserve"
           python scripts/order46_source.py source46/alltrans46.tar checked46.json --previous certificate46.json
           cmp checked46.json certificate46.json
+      - uses: actions/cache/save@v4
+        if: steps.plan.outputs.build == 'true' && steps.source-cache.outputs.cache-hit != 'true'
+        with:
+          path: source46/alltrans46.tar
+          key: alltrans46-5f3e57a07f635e849f40f68cf20bb7ba
+      - name: Certify missing degree streams by exact canonical complement matching
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          set -euo pipefail
           PYTHONPATH=/tmp/eppa46-frozen/eppa-tester python scripts/order46_indexed.py index --archive source46/alltrans46.tar --certificate certificate46.json --degrees $NEW_DEGREES --out built46 --db /tmp/order46-pairs.sqlite
           # Persist only new independently certified degree indexes.
           test "$(git ls-remote --heads origin refs/heads/eppa-order46-index-data | cut -f1)" = "$OLD_INDEX"
