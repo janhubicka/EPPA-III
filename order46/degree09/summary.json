@@ -1,0 +1,38 @@
+{
+  "schema": "eppa-order46-pair-index-v1",
+  "degree": 9,
+  "index_manifest_sha256": "cd1649df96eaafaa28d15aaade035129d4e6c62e00ce42c96f093f0ca9ad6770",
+  "shards": {
+    "1": {
+      "id": 1,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "0": {
+      "id": 0,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "2": {
+      "id": 2,
+      "source_pairs": 3335,
+      "complete_pairs": 3335,
+      "stored_graphs": 6670,
+      "statuses": {
+        "complete": 6670
+      },
+      "complete": true
+    }
+  },
+  "index_commit": "75545056935b12dc593789b68d3b0d1030966b35"
+}
