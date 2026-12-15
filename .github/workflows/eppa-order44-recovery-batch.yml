@@ -1,0 +1,300 @@
+name: Prepare order 44 verified recovery batch
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order44-recovery-batch-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  batch:
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require immutable checkpoints and no competing order-44 work
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          q=json.load(open('eppa-tester/order44-recovery-batch-request.json'))
+          assert type(q['batch']) is int and q['batch']>=0 and q['batch_tag']==f"order44-recovery-part-{q['batch']:04d}"
+          assert q['order']==44 and q['source']=='bc6f7adde76c8badd649dce6d245014f1f66f6ae'
+          assert q['pages']=='3a5240e64cacba490979eeb8dcc7ba1e3dd73347'
+          assert q['source_graphs']==39134640 and q['source_pairs']==19567320
+          assert q['source_archive_md5']=='445f8b5f4bb19b01733a000917d0a913'
+          assert q['source_archive_sha256']=='68df5068656130c9fec27837a43f8acb9c25bb6c34e468bfb639ba11b442b18a'
+          repo=os.environ['GITHUB_REPOSITORY']
+          releases=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/releases?per_page=100']))
+          assert not any(a['name'].startswith(q['batch_tag']+'.') for r in releases if r['tag_name']=='order44-recovery-batches-v1' for a in r['assets']), 'Batch already exists: recover it, never overwrite'
+          def ref(name):
+              return subprocess.check_output(['git','ls-remote','origin',f'refs/heads/{name}'],text=True).split()[0]
+          assert ref('eppa-order44-data')==q['source']
+          assert ref('eppa-order44-index-data')==q['index']
+          assert ref('gh-pages')==q['pages']
+          current=int(os.environ['GITHUB_RUN_ID'])
+          active=[]
+          for status in ('queued','in_progress','waiting','requested','pending'):
+              data=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs?status={status}&per_page=100']))
+              assert data['total_count']<=100
+              for r in data['workflow_runs']:
+                  if r['id']==current: continue
+                  name=(r.get('name') or '').lower()
+                  if any(s in name for s in ('order 44','order-44','order44','publish','pages','publication')):
+                      active.append((r['id'],r['name'],r['status']))
+          assert not active,active
+          PY
+      - name: Fetch only the pinned representative shards and their exact metadata
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/restore-order44-batch.py eppa-tester/order44-recovery-batch-request.json
+          python3 - <<'PY'
+          import sys,json,os
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from importlib import import_module
+          R=import_module('restore-order44-pilot')
+          q=json.load(open('eppa-tester/order44-recovery-batch-request.json'))
+          t=R.tree(os.environ['GITHUB_REPOSITORY'],q['index'])
+          assert sum(n for _,n in t.values())==4609076081
+          paths=sorted(set(q['selected_shards']+[p.split('/')[0]+'/manifest.json' for p in q['selected_shards']]))
+          files=[(Path('index44')/p,*t['order44-index/'+p]) for p in paths]
+          assert sum(n for _,_,n in files)<300_000_000
+          R.restore(files)
+          PY
+          python3 - <<'PY'
+          import json,gzip,hashlib
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order44-recovery-batch-request.json'))
+          s=json.load(open('source/summary.json'))
+          assert s['schema']=='eppa-order44-sharded-v1' and s['order']==44 and s['pass']==63 and s['complete'] is True
+          assert s['source_graphs']==s['complete_graphs']==q['source_graphs']
+          assert s['source_pairs']==s['complete_pairs']==q['source_pairs']
+          assert s['archive_md5']==s['source_certificate']['archive_md5']==q['source_archive_md5']
+          assert s['source_archive_sha256']==s['source_certificate']['archive_sha256']==q['source_archive_sha256']
+          assert s['shard_pairs']==4096 and s['large_shard_pairs']==4096 and len(s['strata'])==22
+          assert sum(x['source_pairs'] for x in s['strata'])==q['source_pairs']
+          assert all(x['complete_shards']==list(range(x['source_shards'])) for x in s['strata'])
+          public=json.load(open('public-index.json'))['orders']
+          assert '44' not in public and public['42']['records']==9462226 and public['42']['source_commit']=='e244744a5d35af40e29580c8bbe7d93af9291cda'
+          assert all(str(n) in public for n in range(1,44))
+          assert public['40']['source_commit']=='8ea1e81d62c4e93a1847b9a49b8115498ecbd673' and public['40']['records']==13104170
+          assert all(x['complete'] and x['complete_pairs']==x['source_pairs'] for x in s['strata'])
+          packed=sum(Path('source',p).stat().st_size for p in q['selected_shards'])
+          assert packed==q['selected_packed_bytes'],(packed,q['selected_packed_bytes'])
+          for p in q['selected_shards']:
+              raw=gzip.decompress(Path('source',p).read_bytes())
+              assert raw.endswith(b'\n') and raw
+          print('ORDER44_PILOT_SOURCE_VERIFIED',packed)
+          PY
+      - name: Build exact native graph, action and graph-set indices
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index -j2
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/graph-set-index $(pkg-config --libs nauty)
+          python3 -m pip install networkx
+          python3 scripts/test-graph-set-index.py /tmp/graph-set-index
+          mkdir -p /tmp/eppa44-frozen
+          git fetch --no-tags --depth=1 origin 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester | tar -x -C /tmp/eppa44-frozen
+          make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+          node scripts/test-order44-recovery-codec.mjs
+      - name: Build and byte-exactly restore the lossless sampled pair archive
+        run: |
+          set -euo pipefail
+          SOURCE=$(python3 -c 'import json;print(json.load(open("eppa-tester/order44-recovery-batch-request.json"))["source"])')
+          node --max-old-space-size=6144 scripts/build_pair_archive.mjs build source pair44 "$PWD/eppa-tester/graph-index" "$SOURCE" sample
+          node --max-old-space-size=6144 scripts/build_pair_archive.mjs restore pair44 restored44
+          python3 - <<'PY'
+          import gzip,json
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order44-recovery-batch-request.json'))
+          for rel in q['selected_shards']:
+              assert gzip.decompress(Path('source',rel).read_bytes())==gzip.decompress(Path('restored44',rel).read_bytes()),rel
+          metas=['summary.json']+[f"{p.split('/')[0]}/summary.json" for p in q['selected_shards']]
+          assert len(set(metas))==1+len(set(p.split("/")[0] for p in q["selected_shards"]))
+          for rel in set(metas):
+              assert Path('source',rel).read_bytes()==Path('restored44/source-reference',rel).read_bytes(),rel
+          r=json.load(open('pair44/report.json'))
+          assert r['sample'] is True and r['order']==44 and r['records']>0 and r['records']<q['source_graphs']
+          assert r['oldPacked']==q['selected_packed_bytes']
+          print('ORDER44_PILOT_PAIR_RESTORED',r['records'],r['source_sha256'])
+          PY
+      - name: Build orbital recipes and independently compare every sampled record
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,shutil
+          from pathlib import Path
+          m=json.load(open('pair44/manifest.json'))
+          sample=Path('pair44/sample');sample.mkdir()
+          for i,c in enumerate(m['chunks']):
+              shutil.copyfile(Path('pair44',c['file']),sample/f'{i:04d}.jsonl.gz')
+          Path('pair44/sample-manifest.json').write_text(json.dumps(m['chunks'])+'\\n')
+          PY
+          node --max-old-space-size=6144 scripts/build_orbital_archive.mjs pair44 orbital44 "$PWD/eppa-tester/action-index" sample
+          node --max-old-space-size=6144 scripts/audit-orbital-migration.mjs pair44 orbital44 "$PWD/eppa-tester/action-index" audit44.json /tmp/graph-set-index
+      - name: Independently restore exact original result and index bytes from orbital recipes and recovery sidecar
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=6144 scripts/order44-recovery-codec.mjs build orbital44 source index44 recovery44 /tmp/eppa44-frozen/eppa-tester/graph-index "$PWD/eppa-tester/action-index" eppa-tester/order44-recovery-batch-request.json
+          node --max-old-space-size=6144 scripts/order44-recovery-codec.mjs restore orbital44 recovery44 recovery-restored44 /tmp/eppa44-frozen/eppa-tester/graph-index
+          python3 - <<'PY'
+          import json,hashlib,gzip
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order44-recovery-batch-request.json'))
+          m=json.load(open('recovery44/manifest.json'))
+          assert m['source']==q['source'] and m['index']==q['index']
+          assert m['scope']=='sample' and m['pairs']==q['expected_pairs'] and len(m['specs'])==len(q['selected_shards'])
+          assert [x['path'] for x in m['specs']]==sorted(q['selected_shards'])
+          for rel in q['selected_shards']:
+              for old,part in [('source','results'),('index44','index')]:
+                  a=Path(old,rel).read_bytes(); b=Path('recovery-restored44',part,rel).read_bytes()
+                  assert gzip.decompress(a)==gzip.decompress(b)
+                  assert a==b,rel
+          for rel in m['metadata']:
+              part,fn=rel.split('/',1)
+              a=Path('source' if part=='results' else 'index44',fn).read_bytes()
+              b=Path('recovery-restored44',rel).read_bytes()
+              assert a==b
+              assert hashlib.sha256(b).hexdigest()==m['metadata'][rel]['sha256']
+          packed=sum(f.stat().st_size for f in Path('recovery44').rglob('*') if f.is_file())
+          report=dict(batch=q['batch'],first_shard=q['first_shard'],schema='eppa-order44-exact-recovery-batch-v1',source=q['source'],index=q['index'],scope='sample',graphs=m['pairs']*2,pairs=m['pairs'],result_shards=len(m['specs']),index_shards=len(m['specs']),metadata_files=len(m['metadata']),byte_exact_raw=True,byte_exact_packed=True,byte_exact_metadata=True,sidecar_bytes=packed,projected_sidecar_bytes=round(packed*q['source_pairs']/m['pairs']),durably_published=False,retirement_authorized=False)
+          Path('recovery-report.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('ORDER44_EXACT_RECOVERY_PILOT',json.dumps(report,sort_keys=True))
+          PY
+      - name: Enforce extrapolated and actual publication gates
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,math
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order44-recovery-batch-request.json'))
+          p=json.load(open('pair44/report.json'))
+          o=json.load(open('orbital44/report.json'))
+          a=json.load(open('audit44.json'))
+          graphs=p['records']
+          assert o['full'] is False and o['graphs']==graphs and o['complementGroups']*2==graphs
+          assert p['fallback']==p['rawFallback']==0 and o['modeFallback']==0 and o['intrinsicAudit']['budgetExhausted']==0
+          assert a['graphs']==graphs and a['verifiedBothOrientations'] and a['allFiveIndexBytesEqual'] and a['allSourceOrdinalsUnique']
+          pair_bytes=sum(x.stat().st_size for x in Path('pair44').rglob('*') if x.is_file())
+          orbital_bytes=sum(x.stat().st_size for x in Path('orbital44').rglob('*') if x.is_file())
+          assert o['fullGzipBytes']>0 and orbital_bytes>=o['fullGzipBytes']
+          assert max(x.stat().st_size for x in Path('orbital44').rglob('*') if x.is_file())<100*1024*1024
+          estimate=math.ceil(o['fullGzipBytes']*q['source_graphs']/graphs)
+          margin=math.ceil(estimate*1.25)
+          projected=q['current_site_bytes']+margin
+          report={
+            'schema':'eppa-order44-orbital-pilot-v1','order':44,
+            'source':q['source'],'pages':q['pages'],
+            'sampled_graphs':graphs,'sampled_pairs':p['pairs'],
+            'selected_source_packed_bytes':q['selected_packed_bytes'],
+            'pair_archive_bytes':pair_bytes,'orbital_directory_bytes':orbital_bytes,
+            'orbital_full_gzip_bytes':o['fullGzipBytes'],
+            'orbital_bytes_per_graph':o['fullGzipBytes']/graphs,
+            'estimated_full_order44_bytes':estimate,
+            'estimated_full_order44_bytes_with_25pct_margin':margin,
+            'current_site_bytes':q['current_site_bytes'],
+            'projected_site_bytes_with_margin':projected,
+            'soft_gate_bytes':700_000_000,'hard_gate_bytes':800_000_000,
+            'byte_exact_pair_restore':True,
+            'verified_both_orientations':a['verifiedBothOrientations'],
+            'all_five_index_bytes_equal':a['allFiveIndexBytesEqual'],
+            'all_source_ordinals_unique':a['allSourceOrdinalsUnique'],
+            'pilot_capacity_gate':projected<700_000_000
+          }
+          Path('pilot-report.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('ORDER44_ORBITAL_PILOT_VERIFIED',json.dumps(report,sort_keys=True))
+          assert orbital_bytes<50_000_000 and graphs==2*q['expected_pairs'],report
+          PY
+      - name: Collect only bounded audit reports and manifests
+        if: always()
+        run: |
+          mkdir -p reports/pair reports/orbital
+          cp eppa-tester/order44-recovery-batch-request.json reports/request.json
+          test ! -f pilot-report.json || cp pilot-report.json reports/
+          for f in report.json manifest.json archive.json; do test ! -f "pair44/$f" || cp "pair44/$f" "reports/pair/$f"; done
+          for f in report.json manifest.json; do test ! -f "orbital44/$f" || cp "orbital44/$f" "reports/orbital/$f"; done
+          test ! -f audit44.json || cp audit44.json reports/
+          test ! -f recovery-report.json || cp recovery-report.json reports/
+          test ! -f recovery44/manifest.json || cp recovery44/manifest.json reports/recovery-manifest.json
+          if test -f recovery-report.json; then
+            # Preserve the tested pilot package and exact restoration executable
+            # temporarily for independent retrieval testing; not durable storage.
+            mkdir -p recovery-package
+            cp -a orbital44 recovery44 recovery-package/
+            cp recovery-report.json audit44.json eppa-tester/order44-recovery-batch-request.json recovery-package/
+            cp /tmp/eppa44-frozen/eppa-tester/graph-index recovery-package/
+            mkdir -p recovery-package/scripts recovery-package/webapp recovery-package/native-lib
+            cp scripts/order44-recovery-codec.mjs scripts/orbital-normalizer.mjs recovery-package/scripts/
+            cp webapp/{orbital-recipes,compact-catalogue-reader,compact-catalogue,compact-primitive,compact-pairs,orbital-labelled,core}.mjs recovery-package/webapp/
+            git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester | gzip -n > recovery-package/frozen-source.tar.gz
+            ldd recovery-package/graph-index > recovery-package/native-dependencies.txt
+            while read -r lib; do cp -L "$lib" recovery-package/native-lib/; done < <(ldd recovery-package/graph-index | awk '/libnauty/ {print $3}')
+            python3 -c 'import sys,zlib; print(sys.version,zlib.ZLIB_VERSION,zlib.ZLIB_RUNTIME_VERSION)' > recovery-package/runtime.txt
+            node --version >> recovery-package/runtime.txt
+            dpkg-query -W libnauty-dev libnauty2 >> recovery-package/runtime.txt || true
+            (cd recovery-package && find . -type f -print0 | sort -z | xargs -0 sha256sum > /tmp/recovery-sha256sums && mv /tmp/recovery-sha256sums SHA256SUMS)
+            test "$(du -sb recovery-package | cut -f1)" -lt 300000000
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order44-exact-recovery-batch
+          path: reports/
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: order44-recovery-batch-package
+          path: recovery-package/
+          retention-days: 7
+          compression-level: 0
+      - name: Save and retrieve verified batch in a draft recovery release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=order44-recovery-batches-v1
+          BATCH=$(python3 -c 'import json;print(json.load(open("eppa-tester/order44-recovery-batch-request.json"))["batch_tag"])')
+          test "$(git ls-remote --heads origin refs/heads/eppa-order44-data | cut -f1)" = bc6f7adde76c8badd649dce6d245014f1f66f6ae
+          test "$(git ls-remote --heads origin refs/heads/eppa-order44-index-data | cut -f1)" = 222d0c06ddd63cd6739de99887a7811b4b752815
+          if ! gh release view "$TAG" --json isDraft,id,tagName,assets > release.json; then
+            # Initial staging only. The release tag targets source code, never raw history.
+            test "$BATCH" = order44-recovery-part-0000
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Order 44 recovery staging (incomplete)" --notes "Verified partial recovery batches. Not the complete catalogue. No raw-data retirement authorized."
+            gh release view "$TAG" --json isDraft,id,tagName,assets > release.json
+          fi
+          python3 - "$BATCH" <<'PY1'
+          import json,sys
+          r=json.load(open('release.json'))
+          assert r['isDraft'] and r['tagName']=='order44-recovery-batches-v1'
+          assert not any(a['name'].startswith(sys.argv[1]+'.') for a in r['assets']), 'Batch already exists: recover it, never overwrite'
+          PY1
+          tar -C recovery-package -czf "$BATCH.tar.gz" .
+          sha256sum "$BATCH.tar.gz" > "$BATCH.sha256"
+          gh release upload "$TAG" "$BATCH.tar.gz" "$BATCH.sha256"
+          mkdir retrieve
+          gh release download "$TAG" --pattern "$BATCH.tar.gz" --pattern "$BATCH.sha256" --dir retrieve
+          (cd retrieve && sha256sum -c "$BATCH.sha256")
+          cmp "$BATCH.tar.gz" "retrieve/$BATCH.tar.gz"
+          echo "ORDER44_DURABLE_DRAFT_BATCH_RETRIEVED $BATCH $(du -b "$BATCH.tar.gz" | cut -f1)"
+          # Draft staging and hash retrieval do NOT authorize retirement or deployment.

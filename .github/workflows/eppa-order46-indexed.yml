@@ -108,6 +108,14 @@ jobs:
         with:
           path: source46/alltrans46.tar
           key: alltrans46-5f3e57a07f635e849f40f68cf20bb7ba
+      - uses: actions/cache/restore@v4
+        id: prefix-cache
+        if: steps.plan.outputs.build == 'true' && steps.source-cache.outputs.cache-hit != 'true'
+        with:
+          path: source46/alltrans46.tmp
+          key: order46-prefix-40aa4755-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            order46-prefix-40aa4755-
       - name: Build frozen exact solver and independently regress multi-degree indexing and merge
         if: steps.plan.outputs.build == 'true'
         run: |
@@ -120,17 +128,38 @@ jobs:
           sudo apt-get install -y libnauty-dev pkg-config
           python -m pip install networkx
           make -C /tmp/eppa46-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          python scripts/test_order46_download.py
           PYTHONPATH=/tmp/eppa46-frozen/eppa-tester python scripts/test_order46_indexed.py
       - name: Retrieve and verify checksum-pinned source archive
+        id: transfer
         if: steps.plan.outputs.build == 'true'
         run: |
           set -euo pipefail
           # Bounded local resource gate: archive, SQLite, output, and Git pack headroom.
           reserve=7000000000
-          if [ ! -f source46/alltrans46.tar ]; then reserve=11400000000; fi
+          if [ ! -f source46/alltrans46.tar ]; then
+            n=0
+            if [ -f source46/alltrans46.tmp ]; then n=$(stat -c %s source46/alltrans46.tmp); fi
+            test "$n" -le 4367063552
+            reserve=$((11400000000-n))
+          fi
           test "$(df --output=avail -B1 . | tail -1 | tr -d ' ')" -ge "$reserve"
           python scripts/order46_source.py source46/alltrans46.tar checked46.json --previous certificate46.json
           cmp checked46.json certificate46.json
+      - name: Check whether failed transfer left a resumable partial prefix
+        id: partial
+        if: failure() && steps.transfer.outcome == 'failure'
+        run: |
+          set -euo pipefail
+          if [ -f source46/alltrans46.tmp ]; then
+            n=$(stat -c %s source46/alltrans46.tmp)
+            if [ "$n" -gt 1000000 ] && [ "$n" -lt 4367063552 ]; then echo "save=true" >> "$GITHUB_OUTPUT"; fi
+          fi
+      - uses: actions/cache/save@v4
+        if: failure() && steps.partial.outputs.save == 'true'
+        with:
+          path: source46/alltrans46.tmp
+          key: order46-prefix-40aa4755-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/cache/save@v4
         if: steps.plan.outputs.build == 'true' && steps.source-cache.outputs.cache-hit != 'true'
         with:
@@ -294,4 +323,5 @@ jobs:
           test "$(git ls-remote --heads origin refs/heads/eppa-order46-data | cut -f1)" = "$BASE"
           git -C /tmp/eppa46-data -c pack.useSparse=true -c pack.window=0 push origin "$candidate":refs/heads/eppa-order46-data
           test "$(git ls-remote --heads origin refs/heads/eppa-order46-data | cut -f1)" = "$candidate"
+
 

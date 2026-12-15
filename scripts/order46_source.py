@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Streaming source certification for the checksum-pinned Holt--Royle order 46."""
-import argparse, gzip, hashlib, json, re, tarfile, subprocess
+import argparse, gzip, hashlib, json, re, tarfile, subprocess, time
 from pathlib import Path
 
 N=46
 TOTAL=34333800
 MD5="5f3e57a07f635e849f40f68cf20bb7ba"
 LIMIT=5_000_000_000
+EXPECTED_BYTES=4367063552
+SHA256="40aa47555c7e2a066e1f33f66e5f98634f3cd83d5a4c430653b90a92c03dfb61"
 URL="https://zenodo.org/records/4010122/files/alltrans46.tar?download=1"
 
 POPCOUNT=bytes((i-63).bit_count() if 63<=i<=126 else 0 for i in range(256))
@@ -20,24 +22,38 @@ def archive_identity(path):
         for data in iter(lambda:f.read(1<<20),b""):
             size+=len(data);require(size<=LIMIT,"archive exceeds size cap")
             h.update(data);s.update(data)
-    require(h.hexdigest()==MD5,"wrong Holt--Royle archive MD5")
+    require(size==EXPECTED_BYTES and h.hexdigest()==MD5 and s.hexdigest()==SHA256,"wrong Holt--Royle archive identity")
     return dict(archive_md5=MD5,archive_sha256=s.hexdigest(),archive_bytes=size)
 
 def ensure(path):
     if not path.exists():
         path.parent.mkdir(parents=True,exist_ok=True)
         tmp=path.with_suffix(".tmp")
-        try:
-            # A slow Zenodo first byte is not a failed source certificate.
-            # Keep all retries bounded; never accept an incomplete or changed archive.
-            subprocess.run(["curl","--fail","--location","--retry","3",
-                            "--retry-all-errors","--retry-delay","15",
-                            "--retry-max-time","300","--connect-timeout","120",
-                            "--max-time","3000","--speed-limit","1024","--speed-time","180",
-                            "--max-filesize",str(LIMIT),"--user-agent","EPPA-III order46 census",
-                            "--output",str(tmp),URL],check=True,timeout=3500)
-            archive_identity(tmp);tmp.replace(path)
-        finally: tmp.unlink(missing_ok=True)
+        deadline=time.monotonic()+3900
+        # Resume interrupted transfers; curl rejects ignored Range responses.
+        # Never pass a partial file to the indexer. Keep only a bounded partial
+        # prefix for the next run; full MD5, SHA256 and length are mandatory.
+        for attempt in range(5):
+            before=tmp.stat().st_size if tmp.exists() else 0
+            require(before<=EXPECTED_BYTES,"oversized partial archive")
+            if before==EXPECTED_BYTES:break
+            remaining=int(deadline-time.monotonic())
+            if remaining<30:break
+            budget=min(1500,remaining)
+            cmd=["curl","--fail","--location","--connect-timeout","120",
+                 "--max-time",str(budget),"--speed-limit","1024","--speed-time","180",
+                 "--max-filesize",str(EXPECTED_BYTES),"--user-agent","EPPA-III order46 census",
+                 "--continue-at","-","--output",str(tmp),URL]
+            r=subprocess.run(cmd,check=False,timeout=budget+15)
+            after=tmp.stat().st_size if tmp.exists() else 0
+            print("ORDER46_DOWNLOAD_PROGRESS",attempt+1,before,after,r.returncode,flush=True)
+            require(before<=after<=EXPECTED_BYTES,"partial source length changed unexpectedly")
+            if after==EXPECTED_BYTES:break
+            if r.returncode in (33,36):raise RuntimeError("Zenodo did not support safe resume")
+            if attempt==4 or deadline-time.monotonic()<45:break
+            time.sleep(10)
+        require(tmp.exists() and tmp.stat().st_size==EXPECTED_BYTES,"bounded source transfer incomplete; retain partial prefix")
+        archive_identity(tmp);tmp.replace(path)
     return archive_identity(path)
 
 def degree_members(tar):
