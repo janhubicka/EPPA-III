@@ -6,12 +6,12 @@
     "1": {
       "id": 1,
       "source_pairs": 4096,
-      "complete_pairs": 3904,
-      "stored_graphs": 7808,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 7808
+        "complete": 8192
       },
-      "complete": false
+      "complete": true
     },
     "0": {
       "id": 0,
@@ -36,13 +36,43 @@
     "4": {
       "id": 4,
       "source_pairs": 4096,
-      "complete_pairs": 345,
-      "stored_graphs": 690,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
       "statuses": {
-        "complete": 690
+        "complete": 8192
       },
-      "complete": false
+      "complete": true
+    },
+    "6": {
+      "id": 6,
+      "source_pairs": 3587,
+      "complete_pairs": 3587,
+      "stored_graphs": 7174,
+      "statuses": {
+        "complete": 7174
+      },
+      "complete": true
+    },
+    "3": {
+      "id": 3,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
+    },
+    "5": {
+      "id": 5,
+      "source_pairs": 4096,
+      "complete_pairs": 4096,
+      "stored_graphs": 8192,
+      "statuses": {
+        "complete": 8192
+      },
+      "complete": true
     }
   },
-  "index_commit": "75545056935b12dc593789b68d3b0d1030966b35"
+  "index_commit": "92631d839691e99678bc4e0e995713b5b94bd162"
 }
