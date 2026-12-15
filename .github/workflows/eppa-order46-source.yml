@@ -1,0 +1,107 @@
+name: Verify immutable Holt-Royle order-46 source
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['.github/workflows/eppa-order46-source.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-order46-census
+  cancel-in-progress: false
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require completed order 44 and inspect existing order 46 branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SOURCE44=bc6f7adde76c8badd649dce6d245014f1f66f6ae
+          test "$(git ls-remote --heads origin refs/heads/eppa-order44-data | cut -f1)" = "$SOURCE44"
+          git fetch --depth=1 --filter=blob:none origin "$SOURCE44"
+          git show "$SOURCE44:order44/summary.json" > /tmp/order44-summary.json
+          python - <<'PY'
+          import json,os,subprocess
+          s=json.load(open('/tmp/order44-summary.json'))
+          assert s['complete'] and s['complete_graphs']==39134640 and s['complete_pairs']==19567320
+          assert s['archive_md5']=='445f8b5f4bb19b01733a000917d0a913'
+          assert s['source_archive_sha256']=='68df5068656130c9fec27837a43f8acb9c25bb6c34e468bfb639ba11b442b18a'
+          assert len(s['strata'])==22 and all(x['complete'] and x['complete_shards']==list(range(x['source_shards'])) for x in s['strata'])
+          repo=os.environ['GITHUB_REPOSITORY']; current=int(os.environ['GITHUB_RUN_ID'])
+          for state in ('queued','in_progress','waiting','requested','pending'):
+              d=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs?status={state}&per_page=100']))
+              assert d['total_count']<=100
+              assert not any(r['id']!=current and ('order-46' in r['name'].lower() or 'order 46' in r['name'].lower() or 'order46' in r['name'].lower()) for r in d['workflow_runs']), 'Competing order-46 work'
+          PY
+          for b in eppa-order46-data eppa-order46-index-data eppa-order46-source-data; do
+            test -z "$(git ls-remote --heads origin "refs/heads/$b")" || { echo "Existing $b; recover verified data instead"; exit 1; }
+          done
+      - name: Test order-specific graph6 validation on synthetic fixtures
+        run: |
+          set -euo pipefail
+          PYTHONPATH=scripts python - <<'PY'
+          import io,tarfile,gzip,hashlib
+          import order46_source as S
+          assert S.N==46 and S.TOTAL==34333800
+          def test(degree,codes,ok=True):
+              raw=b'\n'.join(codes)+b'\n'
+              packed=gzip.compress(raw)
+              f=io.BytesIO()
+              with tarfile.open(fileobj=f,mode='w') as tar:
+                  m=tarfile.TarInfo(f'alltrans46_k={degree:02d}.gz')
+                  m.size=len(packed);tar.addfile(m,io.BytesIO(packed))
+              f.seek(0)
+              with tarfile.open(fileobj=f,mode='r') as tar:
+                  try:
+                      info,values=S.read_degree(tar,(tar.getmembers()[0],True),True)
+                  except ValueError:
+                      assert not ok; return
+                  assert ok and info['count']==len(codes) and info['sha256']==hashlib.sha256(raw).hexdigest()
+                  assert values==[c.decode() for c in codes]
+          empty=b'm'+b'?'*173
+          complete=b'm'+b'~'*172+b'w'
+          test(0,[empty]);test(45,[complete])
+          test(0,[empty,empty],False);test(0,[complete],False)
+          test(0,[empty[:-1]],False);test(0,[b'n'+empty[1:]],False)
+          test(0,[empty[:-1]+b'!'],False)
+          test(0,[empty[:-1]+b'@'],False)
+          print('ORDER46_SOURCE_FIXTURES_PASSED')
+          PY
+      - name: Download and hash pinned archive; stream all 46 valency files
+        run: |
+          set -euo pipefail
+          df -h .
+          python - <<'PY'
+          import shutil
+          assert shutil.disk_usage('.').free>6_000_000_000
+          PY
+          python scripts/order46_source.py source46/alltrans46.tar reports/source46-certificate.json
+          python - <<'PY'
+          import json,hashlib,os
+          from pathlib import Path
+          c=json.load(open('reports/source46-certificate.json'))
+          assert c['order']==46 and c['source_graphs']==34333800 and c['source_pairs']==17166900
+          assert c['archive_md5']=='5f3e57a07f635e849f40f68cf20bb7ba'
+          assert len(c['archive_sha256'])==64 and 4_000_000_000<c['archive_bytes']<5_000_000_000
+          assert [x['degree'] for x in c['degrees']]==list(range(46))
+          counts=[x['count'] for x in c['degrees']]
+          assert sum(counts)==34333800 and counts==counts[::-1]
+          print('ORDER46_CERTIFICATE_SHA256',hashlib.sha256(Path('reports/source46-certificate.json').read_bytes()).hexdigest())
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('Order-46 source certified: 34,333,800 graphs; 17,166,900 complement pairs by valency counts. Exact canonical pairing will be required by the persistent index before solving.\n\n')
+              f.write('```json\n'+json.dumps(c,indent=2)+'\n```\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order46-source-certificate
+          path: reports/
+          retention-days: 30
+
