@@ -1,4 +1,5 @@
 import { REVIEW_START, DELIVERY_END, READING_END, PARTY_END, LAND_END, TOW_START, TOW_END } from "./eppa-launch-referee.mjs";
+import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage } from "./eppa-launch-research.mjs";
 // Fictional EPPA celebration sketches. Procedural drawing only.
 const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move each pair into G, extend there, then transport back."],["The equality case","§3 · A missing edge orbit at exactly half forces a bipartition or blocks."],["Two triangles, different origins","§4 · In T(n), a star and a triangle both become K₃; their common intersections differ."],["Rooks ride a triangular graph","§4 · R₄ = L(K₄,₄) sits in T(8). 16 vertices in a 28-vertex witness."],["The two-point blocks","§5 · In the Taylor-double case, each block has two vertices and G selects one."],["Taylor double: parity survives","§2,5 · Switching toggles two edges of a triple or none; odd parity is unchanged."],["The separating transversal","§5 · Choose an EPPA transversal with t(a) ≠ t(b): complementary types then agree."],["Fix v, descend to the neighbours","§7 · Fixing v extends a local map and preserves both subconstituents."],["The minimal counterexample trap","§8 · One subconstituent is again large enough; induct, then eliminate the rank-3 families."]];
 mathematicalEpisodes.push(
@@ -80,15 +81,16 @@ const ENABLE_KTIML_ALGEBRA_SKETCH=false;
 const activeJokes=episodes.map((_,i)=>i).filter(i=>ENABLE_KTIML_ALGEBRA_SKETCH||i!==44);
 export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:activeJokes.length};
 // The same stylised cast is used on the research campus and the cabaret stage.
-const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732"};
+const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Colin:"#85705c",Manuel:"#40342c"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
-const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5"};
+const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5",Colin:"#749d75",Manuel:"#af8a65"};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  const shirt=o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(["Sofia","Mariaclara"].includes(name)?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
  const hair=HAIR[name]||"#6c5051",skin="#efc5a4",gold="#ffe39c";
  ctx.save();ctx.translate(x,y);ctx.scale(sz*facing,sz);
+ if(o.tilt)ctx.rotate(o.tilt*facing);
  if(pose==="sleep"){ctx.rotate(-Math.PI/2);ctx.translate(0,-7);}
  const s=Math.sin(world.t*10+walk)*Math.min(2,walk)*2.5;
  const stride=pose==="run"?s*1.55:s, leg=name==="Max"?"#171923":"#c8d5e7";
@@ -118,6 +120,9 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  }else if(pose==="avoid"){
    // Open palms in front of the body, declining the offered mug.
    for(const d of [-1,1]){line(d*9,-30,d*17,-26,skin,3.8);line(d*17,-26,d*20,-40,skin,3.8);circle(d*20,-41,3,skin);}
+ }else if(pose==="eat"){
+   line(9,-30,18,-32,skin,3.8);line(18,-32,12,-42,skin,3.8);
+   ctx.save();ctx.translate(14,-45);drawBananaFruit(ctx,0,0,.72);ctx.restore();
  }else if(pose==="lecture"){
    line(9,-30,18,-24,skin,3.8);line(18,-24,24,-43,skin,3.8);circle(24,-43,2.6,skin);
  }else line(9,-30,pose==="push"?-22:18,armY,skin,3.8);
@@ -182,10 +187,10 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    line(20,armY-9,25,armY-10,"#e1b971",2);
  }
  ctx.restore();
- text(name,x,y-(pose==="sleep"?36:65)*sz,Math.max(9,10*sz),"#ffebc9",800);
+ text(name,x+(o.nameOffsetX||0),y-(pose==="sleep"?36:65)*sz+(o.nameOffsetY||0),Math.max(9,10*sz),"#ffebc9",800);
 }
 export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate}){
- const age=world.age,start=world.researchStart,slots=5,end=world.reviewStart??world.assemblyStart;
+ const age=world.age,start=world.research.banana?.end??world.researchStart,slots=5,end=world.reviewStart??world.assemblyStart;
  if(age<start||age>=end)return;
  const duration=(end-start)/slots,elapsed=(age-start)/duration;
  const part=Math.min(slots-1,Math.max(0,Math.floor(elapsed))),raw=clamp(elapsed-part);
@@ -766,7 +771,7 @@ export function campusGuests(world){
  }else if(choice<5){
    // Other appearances are quiet strolls; she stops to stargaze, then
    // walks away. These visits do not manufacture an extra launch.
-   const begin=researchStart+3,end=begin+10,edge=W+40,stop=W*.94;
+   const begin=world.research.banana?world.research.banana.end+1:researchStart+3,end=begin+10,edge=W+40,stop=W*.94;
    if(age>=begin&&age<end){const f=(age-begin)/(end-begin),a=smooth(f/.3),d=smooth((f-.68)/.32);
      maria={x:edge+(stop-edge)*a*(1-d),y:ground-8,pose:f<.3||f>.68?"stand":"stars",walk:f<.3||f>.68?1.7:0,facing:f>.68?1:-1};}
  }
@@ -802,6 +807,120 @@ function drawCategoryBoard(ctx,{line,circle,text,poly},x,y,w,h,progress){
  if(progress>.87)text("Gf ∘ ηₐ = ηᵦ ∘ Ff",x,y+h*.91,Math.min(6,w*.065),chalk,750);
 }
 
+// Cartoon fruit: curved flesh and a small dark stem, not an emoji whose
+// appearance would depend on the platform's installed font.
+function drawBananaFruit(ctx,x,y,z=1){
+ ctx.save();ctx.translate(x,y);ctx.scale(z,z);
+ ctx.beginPath();ctx.moveTo(-8,-3);ctx.quadraticCurveTo(-3,6,9,-4);
+ ctx.quadraticCurveTo(6,10,-4,9);ctx.quadraticCurveTo(-12,6,-11,-1);ctx.closePath();
+ ctx.fillStyle="#f8d258";ctx.fill();ctx.strokeStyle="#b18c38";ctx.lineWidth=.9;ctx.stroke();
+ ctx.fillStyle="#746143";ctx.fillRect(-10,-5,3,3);ctx.restore();
+}
+function drawPeel(ctx,line,x,y,z,angle=0){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(z,z);
+ for(const d of [-1,1]){
+   ctx.beginPath();ctx.moveTo(0,-6);ctx.quadraticCurveTo(d*3,2,d*12,1);
+   ctx.quadraticCurveTo(d*5,9,0,2);ctx.closePath();ctx.fillStyle="#f9d65e";ctx.fill();
+   ctx.strokeStyle="#a98229";ctx.lineWidth=.8;ctx.stroke();
+ }
+ line(0,-7,0,1,"#eab742",3);line(0,-8,0,-6,"#72573e",2);
+ ctx.restore();
+}
+function bananaBubble(ctx,{poly,text},world,x,y,message,anchorY){
+ const fs=Math.max(9,Math.min(13,world.W*.030));
+ ctx.font="750 "+fs+"px system-ui";
+ const max=Math.min(world.W-14,280),words=message.split(" "),rows=[];
+ let row="";
+ for(const word of words){
+   const next=row?row+" "+word:word;
+   if(row&&ctx.measureText(next).width>max-14){rows.push(row);row=word;}else row=next;
+ }
+ rows.push(row);
+ const w=Math.min(max,Math.max(...rows.map(s=>ctx.measureText(s).width))+16),h=rows.length*(fs+3)+8;
+ const cx=Math.max(w/2+5,Math.min(world.W-w/2-5,x)),cy=Math.max(112,y);
+ ctx.fillStyle="#142740f5";ctx.fillRect(cx-w/2,cy-h/2,w,h);ctx.strokeStyle="#ab9868";ctx.strokeRect(cx-w/2,cy-h/2,w,h);
+ if(anchorY!=null)poly([[cx-5,cy+h/2],[cx+5,cy+h/2],[Math.max(5,Math.min(world.W-5,x)),anchorY]],"#142740f5");
+ rows.forEach((s,i)=>text(s,cx,cy-h/2+5+fs/2+i*(fs+3),fs,"#ffe7ac",750));
+}
+function drawBananaCampus(ctx,world,deps,b,cast,size){
+ const {line,poly,circle,text}=deps,{W,ground,t}=world,s=b.s;
+ const host=b.host;
+ ctx.save();
+ if(b.kind==="bananas"){
+   if(s<16){
+     drawCharacter(ctx,world,deps,"Colin",host.x,ground+3,{scale:size,walk:host.walking?.7:0,pose:"stand",facing:-1,happy:true,nameOffsetX:12*size,nameOffsetY:8*size});
+     const bx=host.x-16*size,by=ground-27*size;
+     ctx.fillStyle="#a17c50";ctx.fillRect(bx-10*size,by,20*size,10*size);
+     for(let i=0;i<3;i++)drawBananaFruit(ctx,bx+(-5+i*5)*size,by-4*size,.65*size);
+     if(s>3.5&&s<6)bananaBubble(ctx,deps,world,host.x,ground-116,"Bananas for the theorem team!",ground-81);
+   }
+   for(const meal of b.meals){
+     const a=cast[meal.person];
+     if(s>=meal.give&&s<meal.give+.38){
+       const f=clamp((s-meal.give)/.38);
+       drawBananaFruit(ctx,host.x-16*size+(a.x+17*size-(host.x-16*size))*f,ground-27*size+(a.y-41*size-(ground-27*size))*f,.85*size);
+     }
+     if(meal.throwing){
+       const f=clamp((s-meal.throwAt)/.75);
+       drawPeel(ctx,line,a.x+(meal.peelX-a.x)*f,a.y-40*size+(ground-(a.y-40*size))*f-18*Math.sin(Math.PI*f),size,Math.PI*f*3);
+     }else if(meal.landed&&!(meal.person===b.source&&s>=16.2)){
+       // After impact, the offending peel skids aside rather than vanishing.
+       drawPeel(ctx,line,meal.peelX,ground-7,size);
+     }
+     if(meal.person===b.source&&s>=16.2&&s<31)drawPeel(ctx,line,meal.peelX+Math.min(16,W*.04)*smooth((s-16.2)/.6),ground-7,size,.3);
+   }
+   if(s>=16&&s<17.15){
+     const a=cast[b.victim];text("WHOOPS!",a.x,ground-93,Math.min(16,W*.04),"#f9d65e",900);
+     for(let i=0;i<3;i++)line(a.x-26-i*5,ground-35-i*6,a.x-8-i*5,ground-32-i*6,"#f7e1a1",1.3);
+   }
+   if(cast[b.victim].impact){
+     const a=cast[b.victim],x=a.x+b.actors[b.victim].facing*-43*size;
+     for(let i=0;i<6;i++){const ang=i*Math.PI/3+t*2;line(x+Math.cos(ang)*5,ground-12+Math.sin(ang)*5,x+Math.cos(ang)*18,ground-12+Math.sin(ang)*18,"#ffe39c",2);}
+     text("BONK!",x,ground-29,14,"#ffdd8a",900);
+   }
+   if(s>=18.3&&s<20.3)bananaBubble(ctx,deps,world,cast[b.victim].x,ground-121,"Wait! I have a theorem!",ground-81);
+   if(s>=25.5&&s<32){
+     const witnesses=[0,1,2,3,4].filter(i=>i!==b.victim),k=Math.min(2,Math.floor((s-25.5)/2.2));
+     const who=witnesses[(b.reaction+k)%witnesses.length];
+     const msg=BANANA_REACTIONS[(b.reaction+k*5)%BANANA_REACTIONS.length];
+     bananaBubble(ctx,deps,world,cast[who].x,ground-132,msg,cast[who].y-64*size);
+   }
+ }else{
+   if(s<19){
+     drawCharacter(ctx,world,deps,"Manuel",host.x,ground-8,{scale:size,walk:host.walking?1:0,pose:host.pose,facing:host.facing,happy:true});
+     if(s<8){const x=host.x-16*size,y=ground-40*size;ctx.strokeStyle="#d8c49b";ctx.strokeRect(x-9,y-9,18,17);line(x-9,y-9,x+9,y-9,"#d8c49b",2);drawBananaFruit(ctx,x,y,.75*size);}
+     if(s>=4.8&&s<8)bananaBubble(ctx,deps,world,host.x,ground-118,"Fly, my little relational structures!",ground-81);
+   }
+   const pos=new Map(b.butterflies.map(p=>[p.i,{...p,y:p.height*(ground-15)}]));
+   for(const r of b.pairs){
+     const a=pos.get(r.a),c=pos.get(r.b);if(!a||!c)continue;
+     const dx=c.x-a.x,dy=c.y-a.y,len=Math.hypot(dx,dy);if(len<14)continue;
+     const nx=dx/len,ny=dy/len,shift=r.relation==="S"?5:0,x=a.x+8*nx-ny*shift,y=a.y+8*ny+nx*shift;
+     const ex=c.x-8*nx-ny*shift,ey=c.y-8*ny+nx*shift;
+     const col=r.relation==="R"?"#87dfc6":"#edabdf";
+     line(x,y,ex,ey,col,1.3);
+     if(r.relation==="S")poly([[ex,ey],[ex-nx*7-ny*3,ey-ny*7+nx*3],[ex-nx*7+ny*3,ey-ny*7-nx*3]],col);
+     text(r.relation,(x+ex)/2,(y+ey)/2-5,9,col,800);
+   }
+   for(const p of pos.values()){
+     const z=Math.max(.65,Math.min(1.05,W/650)),flap=.40+.60*Math.abs(p.flap);
+     ctx.save();ctx.translate(p.x,p.y);ctx.scale(z,z);
+     for(const d of [-1,1]){
+       ctx.save();ctx.scale(d*flap,1);ctx.rotate(-.50);drawBananaFruit(ctx,8,-2,1.05);ctx.restore();
+     }
+     line(0,-7,0,7,"#68513b",2.5);
+     line(0,-7,-4,-12,"#e9d8a3",1);line(0,-7,4,-12,"#e9d8a3",1);
+     circle(0,-7,2,"#f9e3a8");ctx.restore();
+     text(String.fromCharCode(97+p.i),p.x,p.y+15*z,10,"#fff2cb",800);
+   }
+   if(s>=9&&s<30){
+     const msg=s<14?"R(x,y): friends; symmetric":s<23?"S(x,y): follows; not necessarily symmetric":"Induced substructures take flight!";
+     bananaBubble(ctx,deps,world,W*.5,Math.max(135,ground*.18),msg);
+   }
+ }
+ ctx.restore();
+}
+
 // Real ground scene, not a second overlay. No asset downloads or video.
 export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket}){
  const {W,H,ground,workshopX,pad,phase,age,t}=world;
@@ -815,6 +934,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  const crewAt=(x,i)=>bound(x+offsets[i]);
  const board=world.board??{design:"C₅",newDesign:"C₅",erase:0,write:1,event:null};
  const guests=campusGuests(world);
+ const banana=phase==="research"?bananaStage(world.research,age,W):null;
  // A little blackboard, a writing desk and the permanent rocket workshop.
  ctx.save();
  {
@@ -825,6 +945,17 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    line(boardX+bw*.37,by+bh+3,boardX+bw*.43,ground-5,"#8b775d",3);
    function chalkDesign(design,f=1){
      if(f<=0)return;
+     const theorem=BANANA_THEOREMS.find(t=>t.id===design);
+     if(theorem){
+       const rows=[theorem.title,...theorem.lines];
+       for(let j=0;j<rows.length;j++){
+         const shown=clamp(f*rows.length-j),msg=rows[j];
+         if(shown<=0)continue;
+         const fs=Math.min(j===0?8:7,bw/Math.max(1,msg.length)*1.58);
+         text(msg.slice(0,Math.ceil(msg.length*shown)),boardX,by+9+j*12,fs,j===0?gold:"#d9f3da",750);
+       }
+       return;
+     }
      if(design==="category"){drawCategoryBoard(ctx,{line,circle,text,poly},boardX,by,bw,bh,f);return;}
      text("EPPA institute",boardX,by+8,8,gold,750);
      const g=graphTemplate(design), max=Math.max(1,...g.points.map(p=>Math.hypot(...p))),r=Math.min(17,bw*.25);
@@ -993,19 +1124,22 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      const entrance=openingCrewAt(world,i);
      if(entrance.running){x=entrance.x;pose="run";walk=2.6;facing=-1;happy=true;jump=3*Math.abs(Math.sin(t*13+i));}
    }
-   if(phase==="research"&&board.event?.author===i){
+   if(phase==="research"&&!board.event?.banana&&board.event?.author===i){
      const target=boardX+bw*.55,f=board.f;
      x=bound(x+(target-x)*board.travel);walk=f<.25||f>.82?1.8:0;pose=f<.25||f>.82?"stand":f<.46?"lecture":"work";facing=-1;jump=0;
    }
    if(phase==="party"){happy=true;jump=Math.abs(Math.sin(t*5+i))*7;}
+   const act=banana?.kind==="bananas"?banana.actors[i]:null;
+   if(act){pose=act.pose;walk=act.walking?1.5:0;facing=act.facing;jump=act.lift;happy=banana.s>18.3&&i===banana.victim;}
    const ay=y-(i%2)*3-jump;
-   castPositions.push({x,y:ay,event,pose});
+   castPositions.push({x,y:ay,event,pose,impact:act?.impact});
    ctx.save();
    if(jump>1){ctx.globalAlpha=.30;circle(x,y+1,5+2*jump/18,"#172338");ctx.globalAlpha=1;}
-   drawCharacter(ctx,world,{line,circle,text},name,x,ay,{scale:size,walk,pose,facing,happy,speaking:phase==="report"&&i===world.report.reader,axe:gag?.kind==="proofreading"&&gag.chase&&gag.blend>.1&&i===0});
+   drawCharacter(ctx,world,{line,circle,text},name,x,ay,{scale:size,walk,pose,facing,happy,tilt:act?.tilt,nameOffsetX:act?.tilt?Math.sin(act.tilt)*45*size:0,nameOffsetY:act?.tilt?Math.abs(Math.sin(act.tilt))*34*size:0,speaking:phase==="report"&&i===world.report.reader,axe:gag?.kind==="proofreading"&&gag.chase&&gag.blend>.1&&i===0});
    ctx.restore();
-   if(phase==="research"&&board.event?.author===i&&board.f>=.25&&board.f<.81){
-     const ex=boardX-bw/2+bw*(board.f<.46?board.erase:board.write);
+   if(phase==="research"&&board.event?.author===i&&(board.event.banana||board.f>=.25&&board.f<.81)){
+     const erasing=board.event.banana?board.erase<1:board.f<.46;
+     const ex=boardX-bw/2+bw*(erasing?board.erase:board.write);
      line(x-13*size,ay-40*size,ex,by+bh*.55,"#e5ecd7",1.6);
      ctx.fillStyle="#e0ccaa";ctx.fillRect(ex-3,by+bh*.55-2,6,4);
    }
@@ -1030,13 +1164,14 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    }
  }
  if(phase==="research"){
-   if(gag)drawResearchAntic(ctx,world,{line,poly,circle,text,graphTemplate},castPositions,gag);
+   if(banana)drawBananaCampus(ctx,world,{line,poly,circle,text},banana,castPositions,size);
+   else if(gag)drawResearchAntic(ctx,world,{line,poly,circle,text,graphTemplate},castPositions,gag);
    else {
      drawCollaborations(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
      drawRefreshments(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
    }
    const visitor=plan.visitorAt(age);
-   if(visitor&&t>=60){
+   if(visitor&&!banana&&t>=60){
      const vy=ground-8;
      drawCharacter(ctx,world,{line,circle,text},"David",visitor.x,vy,{scale:size,walk:visitor.walking?1.7:0,pose:"stand",facing:visitor.facing});
      if(visitor.speak||visitor.stare){
@@ -1559,3 +1694,4 @@ export function drawEditorialScene(ctx,world,{line,poly,circle,text,roman}){
  }
  ctx.restore();
 }
+

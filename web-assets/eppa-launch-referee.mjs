@@ -68,9 +68,14 @@ const BOARDS=["C₅","Cube","Petersen","K₃,₃","Triangular T(5)","Schläfli",
 export function boardEvents(start,end,volume,version,guestSeed,plan){
   // Authors have actual journeys to the board. Reserve quiet gaps between
   // the existing sketches/visitor so neither actor is in two places at once.
-  const busy=[...plan.antics,plan.visitor].map(e=>[e.begin-1,e.end+1]);
+  const busy=[...plan.antics,plan.visitor,...(plan.banana?[plan.banana]:[])].map(e=>[e.begin-1,e.end+1]);
   const choice=(guestSeed??0)%6;
   const result=[];
+  // The slapstick discovery is an actual authored board event. It survives
+  // subsequent launches exactly like the other mathematical chalk drawings.
+  if(plan.banana?.kind==="bananas"){
+    const b=plan.banana;result.push({begin:b.begin+20.3,end:b.begin+25.5,author:b.victim,design:b.theorem.id,banana:true});
+  }
   const reserve=(target,span,author,design)=>{
     for(let shift=0;shift<=Math.floor(end-start);shift++){
       const begin=target+shift;
@@ -89,9 +94,10 @@ export function boardAt(age,base,events){
     if(age<event.begin)break;
     const f=clamp((age-event.begin)/(event.end-event.begin));
     if(f>=1){design=event.design;continue;}
-    const erase=smooth((f-.25)/.21),write=clamp((f-.46)/.35);
+    const erase=event.banana?smooth(f/.24):smooth((f-.25)/.21),write=event.banana?clamp((f-.24)/.76):clamp((f-.46)/.35);
     return {design,erase,write,newDesign:event.design,event,f,
       travel:smooth(f/.25)*(1-smooth((f-.82)/.18))};
   }
   return {design,erase:0,write:1,newDesign:design,event:null,f:0,travel:0};
 }
+

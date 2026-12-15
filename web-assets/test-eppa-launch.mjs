@@ -198,3 +198,49 @@ for(const W of [360,1200])for(const seed of [1,2,3]){
 for(const phase of ["night","gather","rollout","countdown","celebration","research","delivery","report","party","landing","recovery","revision","assembly","ready"])assert(phases.has(phase),phase);
 assert(allReports.size>=6);
 console.log("Editorial delivery, acceptance, return, revisions, repeated launches and persistent authored chalkboards verified.");
+
+
+// Banana vignettes are deterministic, use real campus actors, and never
+// overlap assigned editorial/board/antic duties. No claimed new mathematics.
+import { BANANA_REACTIONS,BANANA_THEOREMS,bananaStage } from './eppa-launch-research.mjs';
+assert(BANANA_REACTIONS.length>=12);
+assert.equal(new Set(BANANA_THEOREMS.map(t=>t.id)).size,3);
+const bananaKinds=new Set(),victims=new Set(),theorems=new Set(),reactions=new Set();
+for(const W of [360,800,1800])for(const seed of [0,1,2,3,17,42]){
+ const w=simulation(W,700,seed);
+ for(let k=0;k<220*4*5;k++){
+   w.step(.2);
+   const p=w.research, b=bananaStage(p,w.age,W);
+   if(!b)continue;
+   bananaKinds.add(b.kind);
+   assert.equal(w.phase,"research");
+   assert(p.deliveries.every(d=>d.begin>=b.end));
+   assert(p.antics.every(e=>e.begin>=b.end));
+   assert(p.visitor.begin>=b.end);
+   assert(w.boardEvents.every(e=>e.banana||e.begin>=b.end||e.end<=b.begin));
+   if(b.kind==="bananas"){
+     victims.add(b.victim);theorems.add(b.theorem.id);reactions.add(b.reaction%BANANA_REACTIONS.length);
+     assert.notEqual(b.victim,b.source);
+     const source=b.meals.find(m=>m.person===b.source);
+     assert(source.throwAt+.75<16);
+     if(b.s>=15.8&&b.s<16.2)assert(Math.abs(b.actors[b.victim].x-source.peelX)<5);
+     if(b.s>=17.12&&b.s<17.35)assert(b.actors[b.victim].impact&&Math.abs(b.actors[b.victim].tilt)>1.4);
+     if(b.s>=20.5&&b.s<25.5){assert(w.board.event.banana);assert.equal(w.board.event.author,b.victim);assert.equal(w.board.newDesign,b.theorem.id);}
+     if(b.s>=25.5)assert.equal(w.board.design,b.theorem.id);
+   }else{
+     const ids=new Set(b.butterflies.map(p=>p.i));
+     assert(b.pairs.every(r=>ids.has(r.a)&&ids.has(r.b)&&r.a!==r.b));
+     if(b.s>=17&&b.s<22)assert(b.pairs.some(r=>r.relation==="S")&&b.pairs.some(r=>r.relation==="R"));
+     if(b.s>=30)assert.equal(ids.size,0);
+   }
+   if(k%11===0){
+     let depth=0;const dummy=()=>{};const finite=(...v)=>assert(v.every(Number.isFinite));
+     const ctx=new Proxy({save(){depth++},restore(){assert(depth>0);depth--},measureText(s){return{width:String(s).length*6}}},{get(o,key){return key in o?o[key]:dummy}});
+     const deps={line:(x,y,a,b)=>finite(x,y,a,b),poly:p=>p.forEach(q=>finite(...q)),circle:(x,y,r)=>{finite(x,y,r);assert(r>=0)},text:(s,x,y,z)=>{finite(x,y,z);assert(z>0)},roman:n=>String(n),graphTemplate,drawRocket:(x,y)=>finite(x,y)};
+     drawResearchCampus(ctx,w,deps);drawCabaret(ctx,w,deps);assert.equal(depth,0);
+   }
+ }
+}
+assert.deepEqual([...bananaKinds].sort(),["bananas","butterflies"]);
+assert.equal(victims.size,4);assert.equal(theorems.size,3);assert(reactions.size>=3);
+console.log("Banana handovers, peel collision, authored persistent theorem, rotating reactions and relational butterfly arrivals/departures verified.");

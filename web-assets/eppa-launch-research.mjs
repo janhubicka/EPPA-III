@@ -13,7 +13,103 @@ function rngOf(seed){
  let a=seed>>>0;
  return ()=>{a=(a+0x6D2B79F5)>>>0;let t=Math.imul(a^(a>>>15),1|a);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296;};
 }
+// Fictional banana interludes. Keep timing deterministic across frame rates;
+// reserve the entire scene, including the return to ordinary work.
+export const BANANA_REACTIONS=[
+ "Ingenious! But how on earth?",
+ "The proof fell into place.",
+ "A beautiful application of gravity.",
+ "We forgot to assume friction.",
+ "I see the QED. Where is the proof?",
+ "The floor is a powerful lemma.",
+ "So THAT is a sharp bound!",
+ "Can we cite the banana?",
+ "The diagram commutes. He didn't.",
+ "I understood the landing, not the proof.",
+ "This is not in the referee's report.",
+ "A breakthrough in both senses.",
+ "Apparently it follows by descent.",
+ "Even the counterexample is impressed.",
+ "Add a footnote. Possibly a headnote.",
+ "Proof by induction? No, by impact."
+];
+export const BANANA_THEOREMS=[
+ {id:"banana-eppa",title:"Finite graph EPPA",lines:["∀ G finite ∃ H finite: G ≤ᵢ H", "∀ p ∈ PAut(G) ∃ g ∈ Aut(H)", "g ↾ dom(p) = p"]},
+ {id:"banana-ramsey",title:"Finite Ramsey theorem",lines:["∀ r,k ≥ 1 ∃ N", "∀ χ:[N]² → [r] ∃ X ∈ [N]ᵏ", "χ ↾ [X]² is constant"]},
+ {id:"banana-coherent",title:"Coherent extension",lines:["∀ G finite ∃ H finite: G ≤ᵢ H", "p ↦ p̂ ⊇ p, p̂ ∈ Aut(H)", "q̂ ∘ p̂ = (q ∘ p)̂  (coh.)"]}
+];
+const lerp=(a,b,f)=>a+(b-a)*clamp(f);
+export function bananaSceneAt(plan,age){
+ const e=plan.banana;
+ if(!e||age<e.begin||age>=e.end)return null;
+ return {...e,s:age-e.begin,blend:smooth((age-e.begin)/3)*smooth((e.end-age)/4)};
+}
+export function bananaStage(plan,age,W){
+ const e=bananaSceneAt(plan,age);
+ if(!e)return null;
+ const s=e.s, row=[.31,.45,.59,.73,.89].map(q=>q*W);
+ if(e.kind==="butterflies"){
+   const enter=smooth(s/5),leave=smooth((s-12)/7);
+   const x=lerp(W+42,W*.78,enter*(1-leave));
+   const butterflies=[];
+   for(let i=0;i<5;i++){
+     const birth=6+i*.60,life=s-birth;
+     if(life<0||s>=30)continue;
+     const f=smooth(life/3.5),exit=smooth((s-23-i*.35)/5.5);
+     const angle=i*2*Math.PI/5+life*.35;
+     const px=lerp(W*.78-16,W*.52+W*.23*Math.cos(angle)+W*.025*Math.sin(life*2+i),f);
+     const py=lerp(.94,.42+.14*Math.sin(angle)+.035*Math.sin(life*3+i),f);
+     butterflies.push({i,x:lerp(px,i%2?W+34:-34,exit),height:lerp(py,.18,exit),flap:Math.cos(life*14+i),exit});
+   }
+   const pairs=[];
+   for(let i=0;i<butterflies.length;i++)for(let j=i+1;j<butterflies.length;j++){
+     const a=butterflies[i],b=butterflies[j];if(a.exit>.85||b.exit>.85)continue;
+     const dx=(a.x-b.x)/W,dy=a.height-b.height,d=Math.hypot(dx,dy);
+     // Symmetric proximity R; directed following S is deliberately not symmetric.
+     if(d<.31&&s>=9)pairs.push({a:a.i,b:b.i,relation:"R"});
+     if(s>=14&&s<23&&(b.i-a.i===1||a.i===0&&b.i===4)){
+       const reverse=Math.floor((s-14)/3)%2===1;
+       pairs.push({a:reverse?b.i:a.i,b:reverse?a.i:b.i,relation:"S"});
+     }
+   }
+   return {...e,host:{x,walking:s<5||s>=12&&s<19,pose:s>=5&&s<12?"cheer":"stand",facing:s>=12?1:-1},butterflies,pairs};
+ }
+ const size=Math.max(.73,Math.min(1.03,W/600)),offset=Math.min(20,W*.042);
+ const meals=[3,2,1,0].map((person,k)=>{
+   const give=4+2*k,throwAt=give+2.35,peelX=person===e.source?(row[e.victim]+row[person])/2:row[person]-offset*.9;
+   return {person,give,throwAt,peelX,hasFruit:s>=give&&s<throwAt,throwing:s>=throwAt&&s<throwAt+.75,landed:s>=throwAt+.75&&s<31};
+ });
+ const target=meals.find(m=>m.person===e.source).peelX;
+ const handX=k=>row[3-k]+offset;
+ let hostX=W+43,walking=true;
+ if(s<4)hostX=lerp(W+43,handX(0),smooth(s/4));
+ else if(s<12){const k=Math.min(3,Math.floor((s-4)/2)),f=(s-4-2*k)/2;hostX=lerp(handX(k),handX(Math.min(k+1,3)),smooth((f-.28)/.72));walking=k<3&&f>.28;}
+ else hostX=lerp(handX(3),-48,smooth((s-12)/4));
+ const actors=row.map((x,i)=>{
+   let walking=false,pose="stand",facing=i===e.victim?(target<x?-1:1):-1,tilt=0,lift=0,impact=false;
+   const meal=meals.find(m=>m.person===i);
+   if(meal?.hasFruit){pose=s<meal.give+.38?"lecture":"eat";facing=1;}
+   if(meal?.throwing){pose="lecture";facing=meal.peelX<x?-1:1;}
+   if(i===e.victim){
+     const dir=target<x?-1:1;
+     const toBoard=W*.18+Math.min(114,W*.23)*.55;
+     if(s>=14&&s<16){x=lerp(x,target,smooth((s-14)/2));walking=true;pose="run";facing=dir;}
+     else if(s>=16&&s<18.3){
+       const f=clamp((s-16)/1.15),rise=smooth((s-17.35)/.95);
+       x=target+dir*13*size*f;tilt=-dir*Math.PI/2*smooth(f)*(1-rise);lift=12*size*Math.sin(Math.PI*f);
+       pose=rise>.5?"run":"cheer";facing=dir;impact=s>=17.12&&s<17.75;
+     }else if(s>=18.3){
+       x=lerp(target+dir*13*size,toBoard,smooth((s-18.3)/2));facing=-1;
+       walking=s<20.3;pose=s<20.3?"run":s<25.5?"work":"cheer";
+     }
+   }else if(s>=17.1){pose=s<20.3?"avoid":s<25.5?"think":"cheer";facing=-1;}
+   return {x,walking,pose,facing,tilt,lift,impact};
+ });
+ return {...e,host:{x:hostX,walking:s<16&&walking,pose:"stand",facing:-1},meals,actors,target};
+}
+
 export function createResearchDirector(seed,W,counts){
+ let mission=0,bananaVisits=0;
  const rng=rngOf((seed^0xA88F53C9)>>>0);
  const range=(a,b)=>a+(b-a)*rng();
  const pick=a=>a[Math.floor(rng()*a.length)];
@@ -36,6 +132,15 @@ export function createResearchDirector(seed,W,counts){
  let previousOrder=null;
  function next(start,end,workshopX,volume){
    const duration=end-start;
+   // Two appearances in each four-paper rotation; short synthetic research
+   // intervals (and tests) retain the original choreography unmodified.
+   const turn=(mission++ + 2*((seed>>>0)%2))%4;
+   const special=duration>=85&&(turn===0||turn===2)?(turn===0?"bananas":"butterflies"):null;
+   const victim=((seed>>>0)+bananaVisits)%4,source=victim===0?1:victim-1;
+   if(special==="bananas")bananaVisits++;
+   const banana=special?{kind:special,begin:start+2,end:start+36,victim,source,
+     theorem:BANANA_THEOREMS[((seed>>>0)+volume+mission)%BANANA_THEOREMS.length],
+     reaction:Math.imul((seed>>>0)^volume^mission,2654435761)>>>0}:null;
    const order=shuffle([take("math"),take("math"),take("joke"),take("joke"),take("joke")]);
    if(previousOrder&&order[0].kind===previousOrder[4].kind&&order[0].index===previousOrder[4].index)[order[0],order[1]]=[order[1],order[0]];
    previousOrder=order;
@@ -75,7 +180,8 @@ export function createResearchDirector(seed,W,counts){
      {person:3,drink:pick(["cappuccino","plzen","unetice"])}
    ]);
    const deliveries=requests.map((r,i)=>{
-     const begin=start+2+i*(duration-9)/5+range(0,.65);
+     const from=banana?banana.end+1:start+2;
+     const begin=from+i*(end-from-7)/5+range(0,.65);
      return {...r,begin,arrival:begin+2.4,end:Math.min(end,begin+6.5),
        mode:r.drink==="cappuccino"?"stepan":pick(["parachute","graph-cart","toy-train","spring"]),
        side:rng()<.5?-1:1,reaction:drinkReaction(r.person,r.drink),served:false};
@@ -88,9 +194,10 @@ export function createResearchDirector(seed,W,counts){
        direction:rng()<.5?-1:1,graph:pick(["C₅","Petersen","Cube","K₃,₃","Wagner"]),
        task:pick(["More theorems!","Proofread every lemma!","Check those citations!"])};
    });
-   const visitBegin=Math.max(volume===3?61:0,start+duration*range(.38,.41));
+   if(banana)antics.shift(); // replace only the first antic, not the second
+   const visitBegin=Math.max(volume===3?61:0,banana?banana.end+1:0,start+duration*range(.38,.41));
    const visitor={begin:visitBegin,end:visitBegin+Math.min(9,duration*.19),side:rng()<.5?-1:1};
-   const plan={guestSeed:Math.imul((seed^0x71F3A205)>>>0,16777619)+Math.imul(volume,2654435761)>>>0,volume,start,end,duration,safe,routes,meetings,deliveries,order,antics,visitor,points:0,bonusRate:0,activePairs:[],
+   const plan={guestSeed:Math.imul((seed^0x71F3A205)>>>0,16777619)+Math.imul(volume,2654435761)>>>0,volume,start,end,duration,safe,routes,meetings,deliveries,order,antics,visitor,banana,points:0,bonusRate:0,activePairs:[],
      activeGroups:[],lastTick:start,nextThreshold:20,lastBreakthrough:-Infinity,lastJoint:false,discoveries:[],
      effects:[],lastMeetingKey:"",meetingCount:0,drinks:0,refused:0,collabSeconds:0};
    plan.anticAt=age=>{
@@ -119,6 +226,10 @@ export function createResearchDirector(seed,W,counts){
      const a=nodes[j],b=nodes[j+1],u=clamp((q-a.q)/(b.q-a.q));
      const v=smooth(u),moving=Math.abs(a.x-b.x)>1&&u>.02&&u<.98;
      let x=a.x+(b.x-a.x)*v;
+     const special=banana?.kind==="bananas"?bananaStage(plan,age,W):null;
+     if(special?.kind==="bananas"){
+       const a=special.actors[i];return {x:lerp(x,a.x,special.blend),walking:a.walking||special.blend<.99,facing:a.facing};
+     }
      const effect=plan.reactionAt(i,age);
      // Refusing a mug is a visible recoil, not a consumption event.
      if(effect?.reaction==="refuse"){
@@ -199,4 +310,5 @@ export function createResearchDirector(seed,W,counts){
  }
  return {next,advance};
 }
+
 
