@@ -1,0 +1,287 @@
+name: Bounded indexed order-46 exact census
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order46-indexed-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-order46-census
+  cancel-in-progress: false
+jobs:
+  index:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      base: ${{ steps.pin.outputs.base }}
+      index_sha: ${{ steps.pin.outputs.index_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require certified order-46 source and exclusive order-46 slot
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,subprocess
+          q=json.load(open('eppa-tester/order46-indexed-request.json'))
+          assert q['order']==46 and q['mode']=='indexed-multidegree' and q['runners']==2
+          assert type(q['seconds']) is int and 0<q['seconds']<=2400 and type(q['host_timeout']) is int and 0<q['host_timeout']<=90
+          assert type(q['pass']) is int and q['pass']>=1 and type(q['minimum_checkpoint_graphs']) is int and 0<=q['minimum_checkpoint_graphs']<=34333800
+          assert len(q['parts'])==2
+          ids=[tuple(x) for g in q['parts'] for x in g]
+          assert ids and len(ids)==len(set(ids)) and all(type(d)is int and type(i)is int and 0<=d<23 and i>=0 for d,i in ids)
+          repo=os.environ['GITHUB_REPOSITORY'];current=int(os.environ['GITHUB_RUN_ID'])
+          for state in ('queued','in_progress','waiting','requested','pending'):
+              data=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs?status={state}&per_page=100']))
+              assert data['total_count']<=100
+              assert not any(r['id']!=current and any(s in r['name'].lower() for s in ('order-46','order 46','order46')) for r in data['workflow_runs']), 'Competing order-46 work'
+          def ref(b):
+              out=subprocess.check_output(['git','ls-remote','--heads','origin','refs/heads/'+b],text=True).strip()
+              return out.split()[0] if out else None
+          base=ref('eppa-order46-data');idx=ref('eppa-order46-index-data')
+          assert base==q['checkpoint'] and idx==q['index_checkpoint'],'checkpoint changed; recover first'
+          assert base or (q['pass']==1 and q['minimum_checkpoint_graphs']==0 and idx is None)
+          # The order-44 census must be independently completed before order 46.
+          prior='bc6f7adde76c8badd649dce6d245014f1f66f6ae'
+          assert ref('eppa-order44-data')==prior, 'order-44 checkpoint changed; re-audit'
+          prior_summary=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/contents/order44/summary.json?ref={prior}','-H','Accept: application/vnd.github.raw+json']))
+          assert prior_summary['complete'] and prior_summary['complete_graphs']==39134640 and prior_summary['complete_pairs']==19567320
+          source=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/49549381638']))
+          assert source['head_sha']=='f28754ccbb53ad2d88e569705bc984d2c9c33dd1' and source['conclusion']=='success'
+          if base is None:
+              art=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/artifacts/16886107775']))
+              assert art['workflow_run']['id']==49549381638 and not art['expired']
+              assert art['name']=='order46-source-certificate' and art['digest']=='sha256:2354858873c571b63557ff2e3d3b0bc237cd72bcbd6981e2eeb468f8cc5b5bfb'
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write(f'OLD_BASE={base or ""}\nOLD_INDEX={idx or ""}\nDEGREES={" ".join(map(str,sorted({d for d,i in ids})))}\n')
+          PY
+          # GITHUB_ENV exports values to later steps, not this shell.
+          OLD_BASE=$(sed -n 's/^OLD_BASE=//p' "$GITHUB_ENV")
+          OLD_INDEX=$(sed -n 's/^OLD_INDEX=//p' "$GITHUB_ENV")
+          DEGREES=$(sed -n 's/^DEGREES=//p' "$GITHUB_ENV")
+          if [ -n "$OLD_BASE" ]; then
+            git fetch --depth=1 --filter=blob:none origin "$OLD_BASE"
+            git show "$OLD_BASE:order46/summary.json" > previous46.json
+            python - <<'PY'
+          import json
+          q=json.load(open('eppa-tester/order46-indexed-request.json'));s=json.load(open('previous46.json'))
+          assert s['schema']=='eppa-order46-sharded-v1' and not s['complete'] and s['pass']+1==q['pass'] and s['complete_graphs']==q['minimum_checkpoint_graphs']
+          open('certificate46.json','w').write(json.dumps(s['source_certificate'],indent=2)+'\n')
+          PY
+          else
+            test -z "$(git ls-remote --heads origin refs/heads/eppa-order46-source-data)"
+            gh run download 49549381638 --name order46-source-certificate --dir cert46
+            cp cert46/source46-certificate.json certificate46.json
+          fi
+          echo "e11f4fdd5ed563974f8fc69d0d44045d5b3970fb4d3bd8c2e4446fee647226bc  certificate46.json" | sha256sum -c -
+          python - <<'PY'
+          import json
+          q=json.load(open('eppa-tester/order46-indexed-request.json'));c=json.load(open('certificate46.json'))
+          ns=[x['count'] for x in c['degrees']]
+          assert sum(ns)==34333800 and ns==ns[::-1]
+          for part in q['parts']:
+              sizes=[min(4096,ns[d]-4096*i) for d,i in part]
+              assert all(x>0 for x in sizes) and sum(sizes)<=262144
+          PY
+          if [ -n "$OLD_INDEX" ]; then git fetch --depth=1 --filter=blob:none origin "$OLD_INDEX"; fi
+          NEW_DEGREES=""
+          for d in $DEGREES; do
+            f=$(printf 'degree%02d' "$d")
+            if [ -z "$OLD_INDEX" ] || [ -z "$(git ls-tree --name-only "$OLD_INDEX" -- "order46-index/$f/manifest.json")" ]; then
+              NEW_DEGREES="$NEW_DEGREES $d"
+            fi
+          done
+          echo "NEW_DEGREES=$NEW_DEGREES" >> "$GITHUB_ENV"
+          if [ -n "$NEW_DEGREES" ]; then echo 'build=true' >> "$GITHUB_OUTPUT"; else echo 'build=false' >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/cache@v4
+        if: steps.plan.outputs.build == 'true'
+        with:
+          path: source46/alltrans46.tar
+          key: alltrans46-5f3e57a07f635e849f40f68cf20bb7ba
+      - name: Build frozen exact solver and independently regress multi-degree indexing and merge
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          git fetch --depth=1 --filter=blob:none origin "$gate"
+          mkdir -p /tmp/eppa46-frozen
+          git archive "$gate" eppa-tester | tar -x -C /tmp/eppa46-frozen
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa46-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          PYTHONPATH=/tmp/eppa46-frozen/eppa-tester python scripts/test_order46_indexed.py
+      - name: Certify missing degree streams by exact canonical complement matching
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          # Bounded local resource gate: archive, SQLite, output, and Git pack headroom.
+          reserve=7000000000
+          if [ ! -f source46/alltrans46.tar ]; then reserve=11400000000; fi
+          test "$(df --output=avail -B1 . | tail -1 | tr -d ' ')" -ge "$reserve"
+          python scripts/order46_source.py source46/alltrans46.tar checked46.json --previous certificate46.json
+          cmp checked46.json certificate46.json
+          PYTHONPATH=/tmp/eppa46-frozen/eppa-tester python scripts/order46_indexed.py index --archive source46/alltrans46.tar --certificate certificate46.json --degrees $NEW_DEGREES --out built46 --db /tmp/order46-pairs.sqlite
+          # Persist only new independently certified degree indexes.
+          test "$(git ls-remote --heads origin refs/heads/eppa-order46-index-data | cut -f1)" = "$OLD_INDEX"
+          if [ -z "$OLD_INDEX" ]; then
+            git worktree add --detach /tmp/eppa46-index HEAD
+            git -C /tmp/eppa46-index switch --orphan eppa-order46-index-initial
+          else
+            git worktree add --detach --no-checkout /tmp/eppa46-index "$OLD_INDEX"
+            git -C /tmp/eppa46-index read-tree "$OLD_INDEX"
+          fi
+          mkdir -p /tmp/eppa46-index/order46-index
+          for d in $NEW_DEGREES; do
+            f=$(printf 'degree%02d' "$d")
+            cp -a "built46/$f" /tmp/eppa46-index/order46-index/
+            git -C /tmp/eppa46-index add "order46-index/$f"
+          done
+          git -C /tmp/eppa46-index -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Certify disjoint original order-46 complement-pair index shards"
+          git -C /tmp/eppa46-index push origin HEAD:refs/heads/eppa-order46-index-data
+      - name: Establish initial zero-record checkpoint only after exact regression
+        if: env.OLD_BASE == ''
+        run: |
+          set -euo pipefail
+          test -z "$(git ls-remote --heads origin refs/heads/eppa-order46-data)"
+          PYTHONPATH=/tmp/eppa46-frozen/eppa-tester python scripts/order46_indexed.py initialize --certificate certificate46.json --root initial46
+          git worktree add --detach /tmp/eppa46-init HEAD
+          git -C /tmp/eppa46-init switch --orphan eppa-order46-data-initial
+          cp -a initial46 /tmp/eppa46-init/order46
+          git -C /tmp/eppa46-init add order46
+          git -C /tmp/eppa46-init -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Initialize verified order-46 census checkpoint from certified source"
+          git -C /tmp/eppa46-init push origin HEAD:refs/heads/eppa-order46-data
+      - name: Pin exact census checkpoint and index revision
+        id: pin
+        run: |
+          set -euo pipefail
+          BASE=$(git ls-remote --heads origin refs/heads/eppa-order46-data | cut -f1)
+          INDEX_SHA=$(git ls-remote --heads origin refs/heads/eppa-order46-index-data | cut -f1)
+          test -n "$BASE" && test -n "$INDEX_SHA"
+          if [ -n "$OLD_BASE" ]; then test "$BASE" = "$OLD_BASE"; fi
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "index_sha=$INDEX_SHA" >> "$GITHUB_OUTPUT"
+          printf 'ORDER46_PINNED %s %s\n' "$BASE" "$INDEX_SHA"
+  compute:
+    needs: index
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        part: [0,1]
+    env:
+      BASE: ${{ needs.index.outputs.base }}
+      INDEX_SHA: ${{ needs.index.outputs.index_sha }}
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore only assigned original and result shards
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin refs/heads/eppa-order46-data | cut -f1)" = "$BASE"
+          test "$(git ls-remote --heads origin refs/heads/eppa-order46-index-data | cut -f1)" = "$INDEX_SHA"
+          git fetch --depth=1 --filter=blob:none origin "$BASE"
+          git fetch --depth=1 --filter=blob:none origin "$INDEX_SHA"
+          python - <<'PY'
+          import json,os
+          q=json.load(open('eppa-tester/order46-indexed-request.json'))
+          assert q['checkpoint']==os.environ['BASE'] or (q['checkpoint'] is None and q['pass']==1)
+          q['checkpoint']=os.environ['BASE'];open('resolved46.json','w').write(json.dumps(q,indent=2)+'\n')
+          PY
+          python scripts/restore-order46-shards.py --request resolved46.json --base "$BASE" --index-commit "$INDEX_SHA" --root order46 --index indexed46 --part "$PART"
+      - name: Build unchanged frozen exact solver
+        run: |
+          set -euo pipefail
+          gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          git fetch --depth=1 --filter=blob:none origin "$gate"
+          mkdir -p /tmp/eppa46-frozen
+          git archive "$gate" eppa-tester | tar -x -C /tmp/eppa46-frozen
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa46-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+      - name: Solve disjoint multi-valency shards within the requested budget
+        run: |
+          set -euo pipefail
+          PYTHONPATH=/tmp/eppa46-frozen/eppa-tester python scripts/order46_indexed.py worker --request resolved46.json --root order46 --index indexed46 --results result --base "$BASE" --index-commit "$INDEX_SHA" --part "$PART"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order46-indexed-part-${{ matrix.part }}
+          path: result/
+          retention-days: 3
+  merge:
+    needs: [index,compute]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      BASE: ${{ needs.index.outputs.base }}
+      INDEX_SHA: ${{ needs.index.outputs.index_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: order46-indexed-part-*
+          path: results
+      - name: Restore pinned predecessor and all assigned source shards
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin refs/heads/eppa-order46-data | cut -f1)" = "$BASE"
+          test "$(git ls-remote --heads origin refs/heads/eppa-order46-index-data | cut -f1)" = "$INDEX_SHA"
+          git fetch --depth=1 --filter=blob:none origin "$BASE"
+          git fetch --depth=1 --filter=blob:none origin "$INDEX_SHA"
+          git worktree add --detach --no-checkout /tmp/eppa46-data "$BASE"
+          git -C /tmp/eppa46-data read-tree "$BASE"
+          python - <<'PY'
+          import json,os
+          q=json.load(open('eppa-tester/order46-indexed-request.json'))
+          assert q['checkpoint']==os.environ['BASE'] or (q['checkpoint'] is None and q['pass']==1)
+          q['checkpoint']=os.environ['BASE'];open('resolved46.json','w').write(json.dumps(q,indent=2)+'\n')
+          PY
+          python scripts/restore-order46-shards.py --request resolved46.json --base "$BASE" --index-commit "$INDEX_SHA" --root /tmp/eppa46-data/order46 --index indexed46
+      - name: Build independent exact canonicalizer
+        run: |
+          set -euo pipefail
+          gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          git fetch --depth=1 --filter=blob:none origin "$gate"
+          mkdir -p /tmp/eppa46-frozen
+          git archive "$gate" eppa-tester | tar -x -C /tmp/eppa46-frozen
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          python -m pip install networkx
+          make -C /tmp/eppa46-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
+          PYTHONPATH=/tmp/eppa46-frozen/eppa-tester python scripts/test_order46_indexed.py
+      - name: Verify all complementary rows and monotonically merge disjoint results
+        run: |
+          set -euo pipefail
+          PYTHONPATH=/tmp/eppa46-frozen/eppa-tester python scripts/order46_indexed.py merge --request resolved46.json --root /tmp/eppa46-data/order46 --index indexed46 --results results --base "$BASE" --index-commit "$INDEX_SHA"
+          cat /tmp/eppa46-data/order46/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Fast-forward only after independent exact verification
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --heads origin refs/heads/eppa-order46-data | cut -f1)" = "$BASE"
+          python scripts/test-order46-fast-commit.py
+          candidate=$(python scripts/order46-fast-commit.py --root /tmp/eppa46-data --request resolved46.json --base "$BASE" --source-commit "$GITHUB_SHA")
+          test "$(git -C /tmp/eppa46-data rev-parse "$candidate^")" = "$BASE"
+          test "$(git ls-remote --heads origin refs/heads/eppa-order46-data | cut -f1)" = "$BASE"
+          git -C /tmp/eppa46-data -c pack.useSparse=true -c pack.window=0 push origin "$candidate":refs/heads/eppa-order46-data
+          test "$(git ls-remote --heads origin refs/heads/eppa-order46-data | cut -f1)" = "$candidate"
+
