@@ -1,0 +1,27 @@
+{
+  "batch": 0,
+  "first_shard": 0,
+  "shards": 100,
+  "pairs": 371716,
+  "source": "bc6f7adde76c8badd649dce6d245014f1f66f6ae",
+  "index": "222d0c06ddd63cd6739de99887a7811b4b752815",
+  "run": 49577937164,
+  "artifact": 16901686583,
+  "artifact_name": "order44-recovery-batch-package",
+  "zip_sha256": "f74890909d277116a8c0d40e4674857dbe79d2ad34bce92769b48702ef97a850",
+  "zip_bytes": 30907415,
+  "internal_sums_sha256": "4dcd81062f7ba50e3e1ba5bab73b16eef5f34768154976ce1b770ba485f4560c",
+  "recovery_manifest_sha256": "4d03f2a18e6e740c9edef14028617d430de13c2552ba7d2b6cf116592bf31db2",
+  "orbital_manifest_sha256": "68669c3198c5fcc0b644c31eb20cdb41f845062260c6f57d9792892fa1cf68b0",
+  "drive_folder": "19YM0Dv0ZAucA__ucrKxVg_0K4cHNRd6_",
+  "drive_file": "1oR9YhXqCNeUV3wRUVuBW4U6YeHutAhvN",
+  "drive_retrieval_sha256": "f74890909d277116a8c0d40e4674857dbe79d2ad34bce92769b48702ef97a850",
+  "restoration_before_transfer": "byte-exact packed, raw, and metadata in source-pinned runner",
+  "independent_post_transfer_restore": "pending",
+  "public_release": false,
+  "retirement_authorized": false,
+  "drive_retrieved_date": "2026-12-15",
+  "drive_verified_internal_files": 246,
+  "native_dependency_note": "Existing package contains libnauty; libcliquer is required from matching Ubuntu runtime. Subsequent packages include it."
+}
+

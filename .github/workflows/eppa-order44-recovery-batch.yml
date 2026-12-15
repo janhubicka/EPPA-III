@@ -12,10 +12,10 @@ concurrency:
 jobs:
   batch:
     permissions:
-      contents: write
+      contents: read
       actions: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,8 +36,13 @@ jobs:
           assert q['source_archive_md5']=='445f8b5f4bb19b01733a000917d0a913'
           assert q['source_archive_sha256']=='68df5068656130c9fec27837a43f8acb9c25bb6c34e468bfb639ba11b442b18a'
           repo=os.environ['GITHUB_REPOSITORY']
-          releases=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/releases?per_page=100']))
-          assert not any(a['name'].startswith(q['batch_tag']+'.') for r in releases if r['tag_name']=='order44-recovery-batches-v1' for a in r['assets']), 'Batch already exists: recover it, never overwrite'
+          if q['batch']>0:
+              assert q['previous_receipt']==f"eppa-tester/order44-recovery-receipts/part-{q['batch']-1:04d}.json"
+              p=json.load(open(q['previous_receipt']))
+              assert p['batch']==q['batch']-1 and p['first_shard']+p['shards']==q['first_shard']
+              assert p['source']==q['source'] and p['index']==q['index']
+              assert p['zip_sha256']==p['drive_retrieval_sha256']
+              assert p['retirement_authorized'] is False
           def ref(name):
               return subprocess.check_output(['git','ls-remote','origin',f'refs/heads/{name}'],text=True).split()[0]
           assert ref('eppa-order44-data')==q['source']
@@ -115,6 +120,26 @@ jobs:
           git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester | tar -x -C /tmp/eppa44-frozen
           make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
           node scripts/test-order44-recovery-codec.mjs
+      - name: Restore and independently compare the prior retrieved recovery package
+        if: success()
+        timeout-minutes: 18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          PREV=$(python3 -c 'import json;print(json.load(open("eppa-tester/order44-recovery-batch-request.json"))["previous_receipt"])')
+          ART=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["artifact"])' "$PREV")
+          DIGEST=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["drive_retrieval_sha256"])' "$PREV")
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ART/zip" > previous-retrieved.zip
+          echo "$DIGEST  previous-retrieved.zip" | sha256sum -c -
+          mkdir previous-package
+          unzip -q previous-retrieved.zip -d previous-package
+          (cd previous-package && sha256sum -c SHA256SUMS --quiet)
+          chmod +x previous-package/graph-index
+          # Use the verified packaged graph-index and matching Ubuntu runtime.
+          LD_LIBRARY_PATH="$PWD/previous-package/native-lib" node --max-old-space-size=6144 previous-package/scripts/order44-recovery-codec.mjs restore previous-package/orbital44 previous-package/recovery44 previous-restored "$PWD/previous-package/graph-index"
+          python3 scripts/audit-order44-retrieved-batch.py "$PREV" previous-package previous-restored | tee previous-restore-audit.txt
+          rm -r previous-restored previous-package previous-retrieved.zip
       - name: Build and byte-exactly restore the lossless sampled pair archive
         run: |
           set -euo pipefail
@@ -234,10 +259,11 @@ jobs:
           for f in report.json manifest.json; do test ! -f "orbital44/$f" || cp "orbital44/$f" "reports/orbital/$f"; done
           test ! -f audit44.json || cp audit44.json reports/
           test ! -f recovery-report.json || cp recovery-report.json reports/
+          test ! -f previous-restore-audit.txt || cp previous-restore-audit.txt reports/
           test ! -f recovery44/manifest.json || cp recovery44/manifest.json reports/recovery-manifest.json
           if test -f recovery-report.json; then
             # Preserve the tested pilot package and exact restoration executable
-            # temporarily for independent retrieval testing; not durable storage.
+            # for subsequent verified transfer outside Git and independent restoration.
             mkdir -p recovery-package
             cp -a orbital44 recovery44 recovery-package/
             cp recovery-report.json audit44.json eppa-tester/order44-recovery-batch-request.json recovery-package/
@@ -247,7 +273,10 @@ jobs:
             cp webapp/{orbital-recipes,compact-catalogue-reader,compact-catalogue,compact-primitive,compact-pairs,orbital-labelled,core}.mjs recovery-package/webapp/
             git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester | gzip -n > recovery-package/frozen-source.tar.gz
             ldd recovery-package/graph-index > recovery-package/native-dependencies.txt
-            while read -r lib; do cp -L "$lib" recovery-package/native-lib/; done < <(ldd recovery-package/graph-index | awk '/libnauty/ {print $3}')
+            while read -r lib; do cp -L "$lib" recovery-package/native-lib/; done < <(ldd recovery-package/graph-index | awk '/libnauty|libcliquer/ {print $3}')
+            test -n "$(find recovery-package/native-lib -name '*cliquer*' -print -quit)"
+            cp scripts/audit-order44-retrieved-batch.py scripts/restore-order44-batch.py recovery-package/scripts/
+            printf '%s\n' 'Restore on matching Ubuntu 24.04 / Node 22 / Python zlib 1.3. Verify SHA256SUMS, chmod +x graph-index, then set LD_LIBRARY_PATH to native-lib and run node scripts/order44-recovery-codec.mjs restore orbital44 recovery44 OUTPUT ./graph-index. Compare restored exact Git blob IDs against the pinned source/index trees.' > recovery-package/RESTORE.txt
             python3 -c 'import sys,zlib; print(sys.version,zlib.ZLIB_VERSION,zlib.ZLIB_RUNTIME_VERSION)' > recovery-package/runtime.txt
             node --version >> recovery-package/runtime.txt
             dpkg-query -W libnauty-dev libnauty2 >> recovery-package/runtime.txt || true
@@ -266,35 +295,6 @@ jobs:
         with:
           name: order44-recovery-batch-package
           path: recovery-package/
-          retention-days: 7
+          retention-days: 14
           compression-level: 0
-      - name: Save and retrieve verified batch in a draft recovery release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          TAG=order44-recovery-batches-v1
-          BATCH=$(python3 -c 'import json;print(json.load(open("eppa-tester/order44-recovery-batch-request.json"))["batch_tag"])')
-          test "$(git ls-remote --heads origin refs/heads/eppa-order44-data | cut -f1)" = bc6f7adde76c8badd649dce6d245014f1f66f6ae
-          test "$(git ls-remote --heads origin refs/heads/eppa-order44-index-data | cut -f1)" = 222d0c06ddd63cd6739de99887a7811b4b752815
-          if ! gh release view "$TAG" --json isDraft,id,tagName,assets > release.json; then
-            # Initial staging only. The release tag targets source code, never raw history.
-            test "$BATCH" = order44-recovery-part-0000
-            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Order 44 recovery staging (incomplete)" --notes "Verified partial recovery batches. Not the complete catalogue. No raw-data retirement authorized."
-            gh release view "$TAG" --json isDraft,id,tagName,assets > release.json
-          fi
-          python3 - "$BATCH" <<'PY1'
-          import json,sys
-          r=json.load(open('release.json'))
-          assert r['isDraft'] and r['tagName']=='order44-recovery-batches-v1'
-          assert not any(a['name'].startswith(sys.argv[1]+'.') for a in r['assets']), 'Batch already exists: recover it, never overwrite'
-          PY1
-          tar -C recovery-package -czf "$BATCH.tar.gz" .
-          sha256sum "$BATCH.tar.gz" > "$BATCH.sha256"
-          gh release upload "$TAG" "$BATCH.tar.gz" "$BATCH.sha256"
-          mkdir retrieve
-          gh release download "$TAG" --pattern "$BATCH.tar.gz" --pattern "$BATCH.sha256" --dir retrieve
-          (cd retrieve && sha256sum -c "$BATCH.sha256")
-          cmp "$BATCH.tar.gz" "retrieve/$BATCH.tar.gz"
-          echo "ORDER44_DURABLE_DRAFT_BATCH_RETRIEVED $BATCH $(du -b "$BATCH.tar.gz" | cut -f1)"
-          # Draft staging and hash retrieval do NOT authorize retirement or deployment.
+
