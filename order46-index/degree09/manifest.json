@@ -1,0 +1,47 @@
+{
+  "schema": "eppa-order46-pair-index-v1",
+  "order": 46,
+  "degree": 9,
+  "complement_degree": 36,
+  "source_archive_sha256": "40aa47555c7e2a066e1f33f66e5f98634f3cd83d5a4c430653b90a92c03dfb61",
+  "source_degrees": [
+    {
+      "degree": 9,
+      "count": 11527,
+      "sha256": "6d13362788f7bb979e34f7c9430b7bd6444405f9cc6c0e92f29439f8429012f9"
+    },
+    {
+      "degree": 36,
+      "count": 11527,
+      "sha256": "6aaeed080c633cb0cf03ae1c1e357b6e5227c340385e6f1b645f6f464428ae57"
+    }
+  ],
+  "pairs": 11527,
+  "shard_pairs": 4096,
+  "shards": [
+    {
+      "id": 0,
+      "start": 0,
+      "pairs": 4096,
+      "file": "shard0000.jsonl.gz",
+      "raw_sha256": "998318acc0e39887bcca79272707d9ef352def90e7bc0aa15467731818ff0a64",
+      "packed_sha256": "f2e740870b805d1016faeeeb9e14e9cdc978bcda1290aab709f2008311d2ff63"
+    },
+    {
+      "id": 1,
+      "start": 4096,
+      "pairs": 4096,
+      "file": "shard0001.jsonl.gz",
+      "raw_sha256": "177fd599153dd99500190e3636cc0e326fc6253cb316c12a8b4a8703a4eb25e4",
+      "packed_sha256": "2e0084b87163cec5c422c9981521629735e910c54dc4dba0c6f0ad7bfcf53e93"
+    },
+    {
+      "id": 2,
+      "start": 8192,
+      "pairs": 3335,
+      "file": "shard0002.jsonl.gz",
+      "raw_sha256": "85e7ef684b6352f0c4085f1e61a780fc75d52460fe4c86f09256940e7cd3f03a",
+      "packed_sha256": "952aeb2226f0feddc831c8aff19b4f31af790da0ef09a6a619324264fd8fbef5"
+    }
+  ]
+}
