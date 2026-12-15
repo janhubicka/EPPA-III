@@ -25,6 +25,7 @@ _CURRENT_TESTER=Path(__file__).resolve().parents[1]/"eppa-tester"
 sys.path.insert(0,str(_CURRENT_TESTER))
 import exact_rectangular_rook as R
 import exact_double_crown as DC
+import exact_matched_cocktail as MC
 
 N=44
 SHARD=4096
@@ -215,6 +216,44 @@ def exact_double_crown_group(g):
     return rows
 
 
+ORDER44_MATCHED_COCKTAIL_HOST="ktm||}~n|~v~n}n|v||}~nn}|~|v~|n~}n~~f~~w???K??@S??BQ??Bg_?@yC??^OO?B|?_?Ny?_?^y?O?^|?C?N~O?_B~q?A?^|g?C@~nO?CB}~O?AB|~g??`|~y??C]~~O??Rn~|???l~~y???v~~x~~~o???"
+ORDER44_MATCHED_COCKTAIL_COMPLEMENT="k~rMEF?oM?W@o?o?w?E?@o?B??M??E??F???o??K???D~~~M~~}Nn~}F|~~@~v~oN~n}?~~nw@~~vo@~~|o?~~~g?N~~u?H~~zoAF~}~?ON~v}@?N~^}A?F}~~A?@}~~p??N^~}O??v~~y???~~~w??A???^~~{"
+
+def exact_matched_cocktail_group(g):
+    """Source-pinned exact recovery for repeated degree-21 timeout."""
+    require(len(g)==2 and [x["graph6"] for x in g]==[ORDER44_MATCHED_COCKTAIL_HOST,ORDER44_MATCHED_COCKTAIL_COMPLEMENT],
+            "unexpected order-44 matched-cocktail source labels")
+    require(g[0]["canonical"]==g[1]["complement_canonical"] and
+            g[1]["canonical"]==g[0]["complement_canonical"],
+            "matched-cocktail source pair is not an exact complement match")
+    from benchmarks.profile_complement_pairs import equal_orbits,marked_keys
+    expected=Counter({22:1,11:5,2:2})
+    model=MC.solve(g[0]["graph6"])
+    require(model is not None and model["block_count"]==11 and not model["complement"] and
+            model["labelled_maxima"]==4190254 and
+            Counter(len(w["selected_vertices"]) for w in model["witnesses"])==expected,
+            "pinned host failed exact matched-cocktail certificate")
+    rows=pending_rows(g,"complete")
+    for x,r in zip(g,rows):
+        r["method"]=model["method"]
+        r["witnesses"]=sorted(C.transport(g[0],x,model["witnesses"]),
+                              key=lambda w:(-len(w["selected_vertices"]),w["selected_vertices"]))
+        direct=MC.solve(x["graph6"])
+        require(direct is not None and direct["block_count"]==11 and
+                direct["complement"]==(x["graph6"]==ORDER44_MATCHED_COCKTAIL_COMPLEMENT) and
+                direct["labelled_maxima"]==4190254 and
+                Counter(len(w["selected_vertices"]) for w in direct["witnesses"])==expected,
+                "independent matched-cocktail complement recognition failed")
+        require(equal_orbits(x["graph6"],r["witnesses"],direct["witnesses"]) and
+                len(marked_keys(x["graph6"],r["witnesses"]))==8,
+                "matched-cocktail source-label transport changed a marked orbit")
+        H=C.read(x["graph6"])
+        require(all(C.induced(H,w["selected_vertices"])==w["subgraph_graph6"]
+                    for w in r["witnesses"]),
+                "matched-cocktail witness graph6 is not induced in the source label")
+    return rows
+
+
 def solve_shard(groups,rows,deadline,timeout):
     done,_=validate(groups,rows)
     todo=[g for g in groups if g[0]["graph6"] not in done]
@@ -224,6 +263,7 @@ def solve_shard(groups,rows,deadline,timeout):
         result=(exact_rectangular_rook_group(g)
                 if g[0]["graph6"]==ORDER44_ROOK_HOST else
                 exact_double_crown_group(g) if g[0]["graph6"]==ORDER44_CROWN_HOST else
+                exact_matched_cocktail_group(g) if g[0]["graph6"]==ORDER44_MATCHED_COCKTAIL_HOST else
                 C.safe_group(g,args))
         if len(result)!=2 or any("computed_from" not in r for r in result):
             why="; ".join(r.get("error","unexpected result") for r in result)

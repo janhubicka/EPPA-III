@@ -112,6 +112,7 @@ jobs:
           make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_rook_recovery.py
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_crown_recovery.py --production
+          PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_matched_cocktail.py --production
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_indexed.py
       - name: Certify missing degree streams by exact canonical complement matching
         if: steps.plan.outputs.build == 'true'
@@ -205,6 +206,7 @@ jobs:
           make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_rook_recovery.py
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_crown_recovery.py --production
+          PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_matched_cocktail.py --production
       - name: Solve disjoint multi-valency shards for up to 40 minutes
         run: |
           set -euo pipefail
@@ -261,6 +263,7 @@ jobs:
           make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=1 eppa graph-index -j2
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_indexed.py
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_crown_recovery.py --production
+          PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_matched_cocktail.py --production
       - name: Verify all complementary rows and monotonically merge disjoint results
         run: |
           set -euo pipefail
@@ -270,8 +273,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git ls-remote --heads origin refs/heads/eppa-order44-data | cut -f1)" = "$BASE"
-          cd /tmp/eppa44-data
-          find order44 -type f -print0 | xargs -0 git add --
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Verified bounded order-44 multi-valency census pass from $GITHUB_SHA"
-          git push origin HEAD:refs/heads/eppa-order44-data
+          python scripts/test-order44-fast-commit.py
+          candidate=$(python scripts/order44-fast-commit.py --root /tmp/eppa44-data --request resolved44.json --base "$BASE" --source-commit "$GITHUB_SHA")
+          test "$(git -C /tmp/eppa44-data rev-parse "$candidate^")" = "$BASE"
+          test "$(git ls-remote --heads origin refs/heads/eppa-order44-data | cut -f1)" = "$BASE"
+          git -C /tmp/eppa44-data -c pack.useSparse=true -c pack.window=0 push origin "$candidate":refs/heads/eppa-order44-data
+          test "$(git ls-remote --heads origin refs/heads/eppa-order44-data | cut -f1)" = "$candidate"
 
