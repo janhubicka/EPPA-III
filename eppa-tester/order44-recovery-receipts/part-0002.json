@@ -17,10 +17,13 @@
   "drive_file": "1AY_v2abFJwaYWQf_eV7LJA8ilmEf5lFB",
   "drive_retrieval_sha256": "3314e606c8c99709b587db3d5b84c39ee2bd1c9c6e060b11b3c91ea71e87dd19",
   "restoration_before_transfer": "byte-exact packed, raw, and metadata in source-pinned runner",
-  "independent_post_transfer_restore": "pending",
+  "independent_post_transfer_restore": "passed",
   "public_release": false,
   "retirement_authorized": false,
   "drive_retrieved_date": "2026-12-15",
   "drive_verified_internal_files": 406,
-  "native_dependency_note": "Package includes libnauty and libcliquer; matching Ubuntu runtime required."
+  "native_dependency_note": "Package includes libnauty and libcliquer; matching Ubuntu runtime required.",
+  "independent_restore_run": 49612322119,
+  "independent_restore_graphs": 1461702,
+  "independent_restore_files": 367
 }
