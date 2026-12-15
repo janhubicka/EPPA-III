@@ -26,6 +26,7 @@ sys.path.insert(0,str(_CURRENT_TESTER))
 import exact_rectangular_rook as R
 import exact_double_crown as DC
 import exact_matched_cocktail as MC
+import exact_clique_double_crown as CDC
 
 N=44
 SHARD=4096
@@ -216,6 +217,44 @@ def exact_double_crown_group(g):
     return rows
 
 
+ORDER44_CLIQUE_CROWN_HOST="k{eCKA@_C?o?_@_?O?K??_?E??C??K??A??@~~~w??????@^~~b^~~bn~~Lb~~rX^~xz@~~fkJ~{~WB~{~WD~x~k?^}^z?J~N~W?N{~|_@^f~z??^f~z??nN~|_?Br~~W?@X~~z??@f~~k??G~~~W???~~~W??C"
+ORDER44_CLIQUE_CROWN_COMPLEMENT="k~~~~~~~~~~}~z~v~v~z~}~~v~~^~}~~}~~~_??C???N~~~O??MO??MC??JX??AuC??e{O?AZoO?GvwO?GvwC?GZ~@?AE~oC?_v~_OAB^}?OGE~~?OGE~~?CGB^~w@A?v~}?C_E~~{?Q?Z~~o?W?v~~w?W?v~~w"
+
+def exact_clique_double_crown_group(g):
+    """Source-pinned exact recovery for the repeated degree-21 timeout."""
+    require(len(g)==2 and [x["graph6"] for x in g]==[ORDER44_CLIQUE_CROWN_HOST,ORDER44_CLIQUE_CROWN_COMPLEMENT],
+            "unexpected order-44 clique-double-crown source labels")
+    require(g[0]["canonical"]==g[1]["complement_canonical"] and
+            g[1]["canonical"]==g[0]["complement_canonical"],
+            "clique-double-crown source pair is not an exact complement match")
+    from benchmarks.profile_complement_pairs import equal_orbits,marked_keys
+    expected=Counter({22:1,11:5,4:1})
+    model=CDC.solve(g[0]["graph6"])
+    require(model is not None and model["crown_size"]==11 and not model["complement"] and
+            model["labelled_maxima"]==4190221 and
+            Counter(len(w["selected_vertices"]) for w in model["witnesses"])==expected,
+            "pinned host failed the exact clique-double-crown certificate")
+    rows=pending_rows(g,"complete")
+    for x,r in zip(g,rows):
+        r["method"]=model["method"]
+        r["witnesses"]=sorted(C.transport(g[0],x,model["witnesses"]),
+                              key=lambda w:(-len(w["selected_vertices"]),w["selected_vertices"]))
+        direct=CDC.solve(x["graph6"])
+        require(direct is not None and direct["crown_size"]==11 and
+                direct["complement"]==(x["graph6"]==ORDER44_CLIQUE_CROWN_COMPLEMENT) and
+                direct["labelled_maxima"]==4190221 and
+                Counter(len(w["selected_vertices"]) for w in direct["witnesses"])==expected,
+                "independent clique-double-crown complement recognition failed")
+        require(equal_orbits(x["graph6"],r["witnesses"],direct["witnesses"]) and
+                len(marked_keys(x["graph6"],r["witnesses"]))==7,
+                "clique-double-crown source-label transport changed a marked orbit")
+        H=C.read(x["graph6"])
+        require(all(C.induced(H,w["selected_vertices"])==w["subgraph_graph6"]
+                    for w in r["witnesses"]),
+                "clique-double-crown witness graph6 is not induced in the source label")
+    return rows
+
+
 ORDER44_MATCHED_COCKTAIL_HOST="ktm||}~n|~v~n}n|v||}~nn}|~|v~|n~}n~~f~~w???K??@S??BQ??Bg_?@yC??^OO?B|?_?Ny?_?^y?O?^|?C?N~O?_B~q?A?^|g?C@~nO?CB}~O?AB|~g??`|~y??C]~~O??Rn~|???l~~y???v~~x~~~o???"
 ORDER44_MATCHED_COCKTAIL_COMPLEMENT="k~rMEF?oM?W@o?o?w?E?@o?B??M??E??F???o??K???D~~~M~~}Nn~}F|~~@~v~oN~n}?~~nw@~~vo@~~|o?~~~g?N~~u?H~~zoAF~}~?ON~v}@?N~^}A?F}~~A?@}~~p??N^~}O??v~~y???~~~w??A???^~~{"
 
@@ -263,6 +302,7 @@ def solve_shard(groups,rows,deadline,timeout):
         result=(exact_rectangular_rook_group(g)
                 if g[0]["graph6"]==ORDER44_ROOK_HOST else
                 exact_double_crown_group(g) if g[0]["graph6"]==ORDER44_CROWN_HOST else
+                exact_clique_double_crown_group(g) if g[0]["graph6"]==ORDER44_CLIQUE_CROWN_HOST else
                 exact_matched_cocktail_group(g) if g[0]["graph6"]==ORDER44_MATCHED_COCKTAIL_HOST else
                 C.safe_group(g,args))
         if len(result)!=2 or any("computed_from" not in r for r in result):

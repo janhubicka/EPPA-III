@@ -113,6 +113,7 @@ jobs:
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_rook_recovery.py
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_crown_recovery.py --production
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_matched_cocktail.py --production
+          PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_clique_crown.py --production
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_indexed.py
       - name: Certify missing degree streams by exact canonical complement matching
         if: steps.plan.outputs.build == 'true'
@@ -207,6 +208,7 @@ jobs:
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_rook_recovery.py
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_crown_recovery.py --production
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_matched_cocktail.py --production
+          PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_clique_crown.py --production
       - name: Solve disjoint multi-valency shards for up to 40 minutes
         run: |
           set -euo pipefail
@@ -264,6 +266,7 @@ jobs:
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_indexed.py
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_crown_recovery.py --production
           PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_matched_cocktail.py --production
+          PYTHONPATH=/tmp/eppa44-frozen/eppa-tester python scripts/test_order44_clique_crown.py --production
       - name: Verify all complementary rows and monotonically merge disjoint results
         run: |
           set -euo pipefail
