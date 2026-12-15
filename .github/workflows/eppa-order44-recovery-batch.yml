@@ -118,7 +118,7 @@ jobs:
           mkdir -p /tmp/eppa44-frozen
           git fetch --no-tags --depth=1 origin 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
           git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester | tar -x -C /tmp/eppa44-frozen
-          make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+          make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=0 graph-index -j2
           node scripts/test-order44-recovery-codec.mjs
       - name: Restore and independently compare the prior retrieved recovery package
         if: success()
@@ -135,9 +135,11 @@ jobs:
           mkdir previous-package
           unzip -q previous-retrieved.zip -d previous-package
           (cd previous-package && sha256sum -c SHA256SUMS --quiet)
-          chmod +x previous-package/graph-index
-          # Use the verified packaged graph-index and matching Ubuntu runtime.
-          LD_LIBRARY_PATH="$PWD/previous-package/native-lib" node --max-old-space-size=6144 previous-package/scripts/order44-recovery-codec.mjs restore previous-package/orbital44 previous-package/recovery44 previous-restored "$PWD/previous-package/graph-index"
+          # Old packages may contain host-specific -march=native instructions.
+          # Verify their exact original executable digest in the codec and their
+          # frozen source archive against Git before using a portable rebuild.
+          cmp <(git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester) <(gzip -dc previous-package/frozen-source.tar.gz)
+          node --max-old-space-size=6144 scripts/order44-recovery-codec.mjs restore-rebuilt previous-package/orbital44 previous-package/recovery44 previous-restored /tmp/eppa44-frozen/eppa-tester/graph-index "$PWD/previous-package/graph-index"
           python3 scripts/audit-order44-retrieved-batch.py "$PREV" previous-package previous-restored | tee previous-restore-audit.txt
           rm -r previous-restored previous-package previous-retrieved.zip
       - name: Build and byte-exactly restore the lossless sampled pair archive
@@ -276,7 +278,7 @@ jobs:
             while read -r lib; do cp -L "$lib" recovery-package/native-lib/; done < <(ldd recovery-package/graph-index | awk '/libnauty|libcliquer/ {print $3}')
             test -n "$(find recovery-package/native-lib -name '*cliquer*' -print -quit)"
             cp scripts/audit-order44-retrieved-batch.py scripts/restore-order44-batch.py recovery-package/scripts/
-            printf '%s\n' 'Restore on matching Ubuntu 24.04 / Node 22 / Python zlib 1.3. Verify SHA256SUMS, chmod +x graph-index, then set LD_LIBRARY_PATH to native-lib and run node scripts/order44-recovery-codec.mjs restore orbital44 recovery44 OUTPUT ./graph-index. Compare restored exact Git blob IDs against the pinned source/index trees.' > recovery-package/RESTORE.txt
+            printf '%s\n' 'Restore on matching Ubuntu 24.04 / Node 22 / Python zlib 1.3. Verify SHA256SUMS, chmod +x graph-index, then set LD_LIBRARY_PATH to native-lib and run node scripts/order44-recovery-codec.mjs restore orbital44 recovery44 OUTPUT ./graph-index. The bundled graph-index is built with NATIVE=0. If rebuilding is necessary, verify frozen-source.tar.gz against git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester, compile with NAUTY=1 NATIVE=0, and invoke restore-rebuilt orbital44 recovery44 OUTPUT REBUILT_BINARY ./graph-index. It checks the original executable digest and all restored byte digests; compare exact Git blob IDs against the pinned source/index trees.' > recovery-package/RESTORE.txt
             python3 -c 'import sys,zlib; print(sys.version,zlib.ZLIB_VERSION,zlib.ZLIB_RUNTIME_VERSION)' > recovery-package/runtime.txt
             node --version >> recovery-package/runtime.txt
             dpkg-query -W libnauty-dev libnauty2 >> recovery-package/runtime.txt || true

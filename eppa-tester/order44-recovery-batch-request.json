@@ -229,5 +229,6 @@
   "expected_pairs": 860125,
   "total_shards": 4791,
   "batch_tag": "order44-recovery-part-0004",
-  "previous_receipt": "eppa-tester/order44-recovery-receipts/part-0003.json"
+  "previous_receipt": "eppa-tester/order44-recovery-receipts/part-0003.json",
+  "retry_reason": "Pass 4 failed in independent restore of prior part 0003 (native child exited by signal or timeout, status null); retry identical shard set using frozen source-verified portable graph-index and unchanged exact restoration gates."
 }

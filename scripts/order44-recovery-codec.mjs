@@ -21,7 +21,7 @@ function connected(h,n){const todo=[0],seen=new Set(todo);for(const i of todo)fo
   const a=Math.min(i,j),b=Math.max(i,j),k=b*(b-1)/2+a;if((h.charCodeAt(1+Math.floor(k/6))-63)>>(5-k%6)&1){todo.push(j);seen.add(j);}}
   return todo.length===n;}
 function native(hs,binary){
-  const result=[];for(let i=0;i<hs.length;i+=256){const batch=hs.slice(i,i+256),p=spawnSync(binary,[],{input:batch.join('\n')+'\n',encoding:'utf8',timeout:120000,maxBuffer:64*1024*1024});assert.equal(p.status,0,p.stderr);const rows=p.stdout.trim().split('\n').map(JSON.parse);assert.deepEqual(rows.map(x=>x.graph6),batch);result.push(...rows);}
+  const result=[];for(let i=0;i<hs.length;i+=256){const batch=hs.slice(i,i+256),p=spawnSync(binary,[],{input:batch.join('\n')+'\n',encoding:'utf8',timeout:120000,maxBuffer:64*1024*1024});assert.equal(p.status,0,JSON.stringify({signal:p.signal,error:p.error?.message,stderr:p.stderr?.slice(0,1000)}));const rows=p.stdout.trim().split('\n').map(JSON.parse);assert.deepEqual(rows.map(x=>x.graph6),batch);result.push(...rows);}
   return result;
 }
 function reconstructPair(h,d,info,method,ws,n){
@@ -66,9 +66,15 @@ async function build(orbRoot,source,indexRoot,out,graphIndex,actionIndex,request
   const manifest={schema:'eppa-orbital-recovery-pilot-v1',scope:'sample',source:q.source,index:q.index,source_archive_sha256:q.source_archive_sha256,graph_index_sha256:sha(await fs.readFile(graphIndex)),orbital_manifest_sha256:sha(await fs.readFile(path.join(orbRoot,'manifest.json'))),pairs:ordinal,specs,metadata};
   await fs.writeFile(path.join(out,'manifest.json'),JSON.stringify(manifest)+'\n');console.log('ORDER44_RECOVERY_ENCODED',JSON.stringify({pairs:ordinal,rawBytes,oldPacked,indexPacked,recoveryPacked,metadataBytes:(await fs.stat(path.join(out,'manifest.json'))).size}));
 }
-async function restore(orbRoot,side,out,graphIndex){
+// A portable rebuild is permitted only after the caller verifies the packaged
+// frozen source against the exact pinned commit; all restored byte hashes remain mandatory.
+async function verifyRecoveryBinary(manifest,graphIndex,originalGraphIndex){
+  assert.equal(manifest.graph_index_sha256,sha(await fs.readFile(originalGraphIndex??graphIndex)),'Original graph-index digest mismatch');
+  if(originalGraphIndex!==undefined){assert.notEqual(path.resolve(graphIndex),path.resolve(originalGraphIndex));await fs.access(graphIndex);}
+}
+async function restore(orbRoot,side,out,graphIndex,originalGraphIndex){
   // No original raw result or index files are accessed by restore.
-  const o=await orbital(orbRoot),m=await read(path.join(side,'manifest.json')),n=o.manifest.order;assert.equal(m.schema,'eppa-orbital-recovery-pilot-v1');assert.equal(m.source,o.manifest.source_commit);assert.equal(m.graph_index_sha256,sha(await fs.readFile(graphIndex)));assert.equal(m.orbital_manifest_sha256,sha(await fs.readFile(path.join(orbRoot,'manifest.json'))));assert.equal(m.pairs,o.manifest.groups);await fs.mkdir(out,{recursive:false});let ordinal=0;
+  const o=await orbital(orbRoot),m=await read(path.join(side,'manifest.json')),n=o.manifest.order;assert.equal(m.schema,'eppa-orbital-recovery-pilot-v1');assert.equal(m.source,o.manifest.source_commit);await verifyRecoveryBinary(m,graphIndex,originalGraphIndex);assert.equal(m.orbital_manifest_sha256,sha(await fs.readFile(path.join(orbRoot,'manifest.json'))));assert.equal(m.pairs,o.manifest.groups);await fs.mkdir(out,{recursive:false});let ordinal=0;
   for(const s of m.specs){assert(/^degree\d\d\/shard\d{4}\.jsonl\.gz$/.test(s.path));const z=await fs.readFile(path.join(side,s.path));assert.equal(sha(z),s.sidecar_packed_sha256);const data=gunzipSync(z);assert.equal(sha(data),s.sidecar_sha256);const rows=data.toString('ascii').trimEnd().split('\n').map(JSON.parse);assert.equal(rows.length,s.pairs);
     const labels=rows.map(([s,d],i)=>{const {a,m}=o.ordinal[ordinal+i];return [relabel(graphFromMask(a,m),decodePerm(s,n)),relabel(graphFromMask(a,m,true),decodePerm(d,n))];});
     const info=native(labels.flat(),graphIndex);const result=rows.flatMap(([, ,method,ws],i)=>reconstructPair(...labels[i],info.slice(2*i,2*i+2),method,ws,n));const raw=bytes(result),idx=bytes(labels);assert.equal(raw.length,s.raw_bytes);assert.equal(sha(raw),s.raw_sha256,'exact original result bytes differ '+s.path);assert.equal(idx.length,s.index_bytes);assert.equal(sha(idx),s.index_sha256,'exact original index bytes differ '+s.path);
@@ -81,5 +87,5 @@ async function restore(orbRoot,side,out,graphIndex){
   assert.equal(ordinal,m.pairs);for(const [rel,v] of Object.entries(m.metadata)){assert(/^(results|index)\/(summary\.json|degree\d\d\/(summary|manifest)\.json)$/.test(rel));const b=Buffer.from(v.base64,'base64');assert.equal(sha(b),v.sha256);const target=path.join(out,rel);await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,b);}
   console.log('ORDER44_RECOVERY_RESTORED',ordinal*2,m.specs.length,Object.keys(m.metadata).length);
 }
-export {reconstructPair,decodePerm,perm,bytes};
-if(process.argv[1]&&path.resolve(process.argv[1])===new URL(import.meta.url).pathname){const [mode,...args]=process.argv.slice(2);if(mode==='build')await build(...args);else if(mode==='restore')await restore(...args);else throw Error('Expected build or restore');}
+export {reconstructPair,decodePerm,perm,bytes,verifyRecoveryBinary};
+if(process.argv[1]&&path.resolve(process.argv[1])===new URL(import.meta.url).pathname){const [mode,...args]=process.argv.slice(2);if(mode==='build')await build(...args);else if(mode==='restore'&&args.length===4)await restore(...args);else if(mode==='restore-rebuilt'&&args.length===5)await restore(...args);else throw Error('Expected build, restore, or restore-rebuilt with verified frozen source');}
