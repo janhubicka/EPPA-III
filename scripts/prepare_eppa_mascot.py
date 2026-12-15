@@ -13,6 +13,8 @@ import re
 import shutil
 import sys
 
+from eppa_paper_links import load_citation, update_home, update_lessons
+
 site=Path(sys.argv[1])
 assets=Path(sys.argv[2])
 art=assets/"rehorek.webp"
@@ -23,6 +25,7 @@ hd_search_art=assets/"rehorek-search-hd-d0da3b7de9c9.webp"
 assert hashlib.sha256(hd_search_art.read_bytes()).hexdigest()=="d0da3b7de9c97ceeedcc856a2a9a8c9d0e4ee290ff8b86c638d716d7c5076f75"
 page=site/"index.html"
 html=page.read_text(encoding="utf-8")
+citation=load_citation(assets)
 
 def install_launch_celebration(html):
     """Install the launch module after data validation; never modify data."""
@@ -88,7 +91,8 @@ if '<header class="catalogue-header">' in html:
     assert matches[0] in result
     shutil.copyfile(css,site/css_name)
     shutil.copyfile(hd_search_art,site/hd_search_art.name)
-    page.write_text(install_launch_celebration(result),encoding="utf-8")
+    page.write_text(update_home(install_launch_celebration(result),citation),encoding="utf-8")
+    update_lessons(site,citation)
     print("Preserved refreshed catalogue; restored original active-search sprite only.")
     sys.exit(0)
 
@@ -174,7 +178,8 @@ html=re.sub(r'<link rel="stylesheet" href="mascot(?:-[0-9a-f]{12})?\.css(?:\?[^"
 html=re.sub(r'<script type="module" src="mascot-loader(?:-[0-9a-f]{12})?\.mjs(?:\?[^"]*)?"></script>\n?', '', html)
 if html.count("</head>")!=1: raise ValueError("expected exactly one head")
 html=html.replace("</head>",link+"\n"+script+"\n</head>")
-page.write_text(install_launch_celebration(html),encoding="utf-8")
+page.write_text(update_home(install_launch_celebration(html),citation),encoding="utf-8")
+update_lessons(site,citation)
 shutil.copyfile(art,site/"rehorek.webp")
 shutil.copyfile(search_art,site/"rehorek-search.png")  # legacy cached pages
 shutil.copyfile(hd_search_art,site/hd_search_art.name)

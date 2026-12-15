@@ -1,6 +1,6 @@
 # EPPA-III formalization
 
-Lean formalization and independent validation notes for *Graphs with Small EPPA Witnesses*.
+Lean formalization and independent validation notes for *[Graphs with small EPPA witnesses](https://arxiv.org/abs/2612.19397)* (David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička, 2026), [arXiv:2612.19397](https://arxiv.org/abs/2612.19397) · [PDF](https://arxiv.org/pdf/2612.19397).
 
 The manuscript is **not edited in this repository** by the formalization workflow.
 
@@ -64,13 +64,13 @@ strict integrated release audit with the new lockfile also passed.
 The recovered manuscript's Schläfli figure PDF and SVG have been checked
 directly and their highlighted graph is isomorphic to the formal pattern.
 
-## arXiv release preparation
+## arXiv article and reproducibility
 
-Follow the [release checklist](docs/arxiv-release-checklist.md), which separates mathematical approval, exact-head Lean verification, independent computation and the versioned source archives. The [interactive catalogue](https://janhubicka.github.io/EPPA-III/) continues to grow independently of the eventual frozen paper snapshot.
+The article is available as [arXiv:2612.19397](https://arxiv.org/abs/2612.19397) ([PDF](https://arxiv.org/pdf/2612.19397)). Follow the [release checklist](docs/arxiv-release-checklist.md), which separates mathematical approval, exact-head Lean verification, independent computation and the versioned source archives. The [interactive catalogue](https://janhubicka.github.io/EPPA-III/) continues to grow independently of the article's frozen snapshot.
 
 ## Verified release candidate
 
-The [strict release audit](https://github.com/janhubicka/EPPA-III/actions/runs/46184365388) passed at `8663029639d2d53e0e5914071747c98b4bc79954`: 562 reachable Lean source files, 6,703 directly audited visible declarations in 561 modules, clean build, dependency-pin checks, fresh kernel replay and independent regressions. The 10,418 inaccessible private constants are excluded from the direct inventory, not claimed to have been individually checked. Only `propext`, `Classical.choice` and `Quot.sound` occur in the audited dependencies. See the [exact evidence and hashes](docs/arxiv-strict-audit-evidence.json). All 100 pre-review manuscript marker occurrences resolve to directly audited declarations, and the expanded 1,481-name audit list is covered by the same successful inventory. The historical catalogue producer archive also passed its separate [provenance audit](docs/arxiv-release-provenance-evidence.json). The manuscript remains under coauthor review; this is not the final arXiv release.
+The [strict release audit](https://github.com/janhubicka/EPPA-III/actions/runs/46184365388) passed at `8663029639d2d53e0e5914071747c98b4bc79954`: 562 reachable Lean source files, 6,703 directly audited visible declarations in 561 modules, clean build, dependency-pin checks, fresh kernel replay and independent regressions. The 10,418 inaccessible private constants are excluded from the direct inventory, not claimed to have been individually checked. Only `propext`, `Classical.choice` and `Quot.sound` occur in the audited dependencies. See the [exact evidence and hashes](docs/arxiv-strict-audit-evidence.json). All 100 pre-review manuscript marker occurrences resolve to directly audited declarations, and the expanded 1,481-name audit list is covered by the same successful inventory. The historical catalogue producer archive also passed its separate [provenance audit](docs/arxiv-release-provenance-evidence.json). This audit pertains to the verified pre-review software and manuscript snapshot; for the released article, see [arXiv:2612.19397](https://arxiv.org/abs/2612.19397).
 
 ## Licence
 

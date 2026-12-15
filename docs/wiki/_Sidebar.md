@@ -1,6 +1,7 @@
 **EPPA III formalization**
 
 - [Home](Home)
+- [Article — arXiv:2612.19397](https://arxiv.org/abs/2612.19397)
 - [EPPA witness database and definitions](EPPA-Witness-Database)
 - [Theorem 1.2](Small-Witness-Classification)
 - [Imprimitive classification](Imprimitive-Classification)

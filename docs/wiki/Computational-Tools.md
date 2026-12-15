@@ -1,6 +1,6 @@
 # Computational tools, figure generation, and witness recognition
 
-The `eppa-tester/` directory provides the standalone C++17 and Python computational suite developed alongside *Graphs with Small EPPA Witnesses*. It complements the Lean formalization in `EPPAIII/` by:
+The `eppa-tester/` directory provides the standalone C++17 and Python computational suite developed alongside *[Graphs with small EPPA witnesses](https://arxiv.org/abs/2612.19397)* ([arXiv:2612.19397](https://arxiv.org/abs/2612.19397)). It complements the Lean formalization in `EPPAIII/` by:
 
 1. Computing all inclusion-maximal EPPA induced subgraphs (and minimal EPPA obstructions) of concrete graphs up to 128 vertices;
 2. Reproducing the symmetric SVG/PDF diagrams included in the manuscript;

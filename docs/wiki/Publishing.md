@@ -1,6 +1,6 @@
 # Publishing the EPPA III Lean wiki
 
-This documentation is version-controlled in `docs/wiki/`, as in `lean-milliken`, `lean-successors`, `lean-all-those-ramsey-classes`, and `lean-ramsey-space-todorcevic`. The [publishing workflow](../../.github/workflows/publish-wiki.yml) uses `Andrew-Chen-Wang/github-wiki-action@v5` with preprocessing, Git cloning, and no empty commits.
+This documentation is version-controlled in `docs/wiki/`, as in `lean-milliken`, `lean-successors`, `lean-all-those-ramsey-classes`, and `lean-ramsey-space-todorcevic`. The [publishing workflow](../../.github/workflows/publish-wiki.yml) uses a source-bound Markdown overlay, Git cloning, and a normal, non-force push with no empty commits.
 
 ## GitHub Actions
 
@@ -9,7 +9,7 @@ On a push touching `docs/wiki/**` or the workflow, or on manual dispatch, the wo
 1. Checks out the requested source revision.
 2. Authenticates Git with `GITHUB_TOKEN` (using `gh auth setup-git`).
 3. Checks whether the independent `EPPA-III.wiki.git` repository has been initialized.
-4. If present, synchronizes the source-controlled Markdown to the [live Wiki tab](https://github.com/janhubicka/EPPA-III/wiki). The third-party publishing action currently invokes `git push -f origin master`; it avoids empty commits but **does force-push**. Direct edits to the live Wiki may therefore be overwritten.
+4. If present, clones the live Wiki, overlays the versioned Markdown (preserving unrelated pages), and pushes a new commit without force. A concurrent Wiki edit causes the push to fail rather than overwrite history. Edits to source-managed pages should still be made in `docs/wiki/`.
 5. If missing, writes an explicit notice to the Action's step summary. **The wiki is not published in that case.**
 
 **Published (17 November 2026):** The source-controlled documentation was merged in [PR #401](https://github.com/janhubicka/EPPA-III/pull/401). The first Wiki Home page initialized `EPPA-III.wiki.git`, automatically triggering [publishing run #44068392794](https://github.com/janhubicka/EPPA-III/actions/runs/44068392794). The run checked 47 exact Lean snippets and pushed Wiki commit `383f15d` to `master`, publishing `Home.md`, `Imprimitive-Classification.md`, `Gardiner-External-Assumption.md`, `Named-Host-Models.md`, `Primitive-classification.md`, `Primitive-classification-assumptions.md`, `Publishing.md`, and `_Sidebar.md`. A green run with a **skipped** publishing step would not establish publication; this one completed the actual push. Wiki publication does not itself verify Lean proofs.
@@ -22,9 +22,9 @@ If the workflow reports an uninitialized Wiki, open [EPPA III Wiki](https://gith
 
 ## Source of truth and links
 
-- `docs/wiki/README.md` is the front page (published as Wiki Home by preprocessing).
+- `docs/wiki/README.md` is the front page (published as Wiki Home by the overlay).
 - `docs/wiki/_Sidebar.md` supplies the navigation.
-- Relative links to `../../EPPAIII/...` are processed to repository source links.
+- Relative links to `../../EPPAIII/...` are processed to repository source links pinned to the publishing revision.
 - Versioned pages must always describe the **actual** Lean theorem, its external hypotheses, and its proof-status boundaries.
 - Manual Wiki edits can be overwritten by the next GitHub Actions sync. Make substantive edits in `docs/wiki/` through a PR instead.
 

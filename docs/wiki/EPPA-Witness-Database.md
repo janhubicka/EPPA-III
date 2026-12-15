@@ -2,7 +2,7 @@
 
 [Open the interactive database](https://janhubicka.github.io/EPPA-III/).
 
-This is a computational companion to the forthcoming paper **Graphs with small EPPA witnesses** by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička. The web interface was prepared with the assistance of ChatGPT (the group's mascot Řehořek). The [classification theorem](Small-Witness-Classification.md) is described separately; the paper will be linked when its arXiv version is available.
+This is a computational companion to **[Graphs with small EPPA witnesses](https://arxiv.org/abs/2612.19397)** by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička (2026), [arXiv:2612.19397](https://arxiv.org/abs/2612.19397) · [PDF](https://arxiv.org/pdf/2612.19397). The web interface was prepared with the assistance of ChatGPT (the group's mascot Řehořek). The [classification theorem](Small-Witness-Classification.md) is described separately.
 
 ## What is in the database?
 

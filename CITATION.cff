@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "Cite the exact verified software revision and the associated article. The collective software attribution matches the current manuscript; individual attribution and the final release version are pending author approval."
+message: "Cite the exact verified software revision and the associated article. The collective software attribution matches the current manuscript; individual software attribution and the final software release version remain separate from the article's arXiv publication."
 title: "EPPA III: Lean Formalization, Computational Tools, and Independent Validation Notes"
 type: software
 authors:
@@ -7,8 +7,15 @@ authors:
 repository-code: "https://github.com/janhubicka/EPPA-III"
 license: Apache-2.0
 preferred-citation:
-  type: unpublished
+  type: article
+  status: preprint
   title: "Graphs with small EPPA witnesses"
+  year: 2026
+  url: "https://arxiv.org/abs/2612.19397"
+  identifiers:
+    - type: other
+      description: arXiv identifier
+      value: "arXiv:2612.19397"
   authors:
     - family-names: Bradley-Williams
       given-names: David

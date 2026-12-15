@@ -6,6 +6,8 @@ on:
       - '.github/workflows/deploy-eppa-pages.yml'
       - 'web-assets/**'
       - 'scripts/prepare_eppa_mascot.py'
+      - 'scripts/eppa_paper_links.py'
+      - 'scripts/test_eppa_paper_links.py'
   workflow_dispatch:
   workflow_run:
     workflows: ['EPPA web explorer', 'EPPA incremental site']
@@ -58,6 +60,8 @@ jobs:
           touch site/.nojekyll
       - name: Test trusted launch choreography
         run: node presentation/web-assets/test-eppa-launch.mjs
+      - name: Test article links and presentation-only updates
+        run: python3 presentation/scripts/test_eppa_paper_links.py
       - name: Apply presentation-only mascot update
         run: python3 presentation/scripts/prepare_eppa_mascot.py site presentation/web-assets
       - uses: actions/configure-pages@v5

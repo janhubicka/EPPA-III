@@ -2,6 +2,8 @@
 
 This wiki documents the formalization in [`janhubicka/EPPA-III`](https://github.com/janhubicka/EPPA-III) of **small vertex-transitive EPPA witnesses**, including the global imprimitive necessity theorem and the conditional fixed-embedding classification of the full main result.
 
+**Article:** David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička, *[Graphs with small EPPA witnesses](https://arxiv.org/abs/2612.19397)* (2026), [arXiv:2612.19397](https://arxiv.org/abs/2612.19397) · [PDF](https://arxiv.org/pdf/2612.19397).
+
 The principal certified result is a **necessity theorem** for nonhomogeneous hosts of at most twice the base order. It constructs the host alternatives using the actual selected embedding, an actual invariant block partition, and a **single explicit external Gardiner premise for the selected base**. The premise is an input to the Lean theorem, not a Lean proof of Gardiner's classification.
 
 ## Read the documentation

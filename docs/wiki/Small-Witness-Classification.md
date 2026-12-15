@@ -1,6 +1,6 @@
 # Theorem 1.2 — small EPPA witnesses
 
-Companion to **Graphs with small EPPA witnesses** (Bradley-Williams, Brenner, Cameron and Hubička). This is a web-friendly rendering of the manuscript statement and the finite models used by the computational tools, not a new theorem or a substitute for the forthcoming paper. The final arXiv numbering and statement will be synchronized after release. See [definitions, occupancy, and obstacles](EPPA-Witness-Database.md), the [interactive database](https://janhubicka.github.io/EPPA-III/) and the [formalization's statement correspondence](Primitive-classification.md).
+Companion to **[Graphs with small EPPA witnesses](https://arxiv.org/abs/2612.19397)** (Bradley-Williams, Brenner, Cameron and Hubička, 2026), [arXiv:2612.19397](https://arxiv.org/abs/2612.19397) · [PDF](https://arxiv.org/pdf/2612.19397). This is a web-friendly rendering of the documented manuscript statement and finite models used by the computational tools, not a new theorem or a substitute for the article. Consult the arXiv version for the published preprint's statement and numbering. See [definitions, occupancy, and obstacles](EPPA-Witness-Database.md), the [interactive database](https://janhubicka.github.io/EPPA-III/) and the [formalization's statement correspondence](Primitive-classification.md).
 
 ## Statement
 

@@ -10,6 +10,8 @@ on:
     paths:
       - 'docs/wiki/**'
       - 'scripts/check_wiki_imprimitive.py'
+      - 'scripts/sync_eppa_wiki.py'
+      - 'scripts/test_sync_eppa_wiki.py'
       - '.github/workflows/publish-wiki.yml'
       - 'EPPAIII/EPPA/Definitions.lean'
       - 'EPPAIII/BlockSystems/**'
@@ -22,7 +24,7 @@ on:
 
 concurrency:
   group: publish-eppa-iii-wiki
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -36,6 +38,9 @@ jobs:
 
       - name: Check exact Lean snippets against the checked-out source
         run: python3 scripts/check_wiki_imprimitive.py
+
+      - name: Test non-destructive Wiki overlay
+        run: python3 scripts/test_sync_eppa_wiki.py
 
       # GitHub Wiki is a separate .wiki.git repository that may require
       # one Home-page initialization via the website. This is the same
@@ -59,9 +64,19 @@ jobs:
 
       - name: Publish Markdown source to the live GitHub Wiki
         if: steps.wiki.outputs.initialized == 'true'
-        uses: Andrew-Chen-Wang/github-wiki-action@v5
-        with:
-          path: docs/wiki
-          preprocess: true
-          strategy: clone
-          disable-empty-commits: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          wiki="$(mktemp -d)"
+          git clone "https://github.com/${GITHUB_REPOSITORY}.wiki.git" "$wiki"
+          python3 scripts/sync_eppa_wiki.py docs/wiki "$wiki" "https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/"
+          git -C "$wiki" add -- '*.md'
+          if git -C "$wiki" diff --cached --quiet; then
+            echo "Wiki is already current"
+          else
+            git -C "$wiki" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Update wiki from ${GITHUB_SHA}"
+            git -C "$wiki" push origin HEAD
+          fi
+          echo "WIKI_PUBLISHED $(git -C "$wiki" rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
