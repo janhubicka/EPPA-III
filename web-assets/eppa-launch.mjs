@@ -67,6 +67,13 @@ export function graphTemplate(type){
   else if(type==="C₇"){ring(7,87);cycle(7);}
   return {points,edges};
 }
+// Only the first launch is the real arXiv publication. Later editorial
+// events and sequel launches are fiction and cannot change its identifier.
+export function publicationPhase(volume,version,age,ignition){
+  if(volume!==3||version!==1)return "published";
+  if(age<ignition+4)return "pending";
+  return age<ignition+12?"announced":"published";
+}
 const GRAPH_TYPES=["C₅","K₄","Petersen","K₃,₃","Cube","Triangular prism","Octahedron","Icosahedron","3×3 rook graph","Clebsch","K₅","C₇","Wagner","Shrikhande","Schläfli"];
 export function simulation(W,H,seed=12345){
   let rng=seed>>>0;
@@ -308,7 +315,11 @@ export function simulation(W,H,seed=12345){
 }
 if(typeof document!=="undefined")(function install(simulation){
   "use strict";
-  const key="eppa-iii-launch-20261211-v10", title="EPPA III launch to arXiv";
+  const key="eppa-iii-launch-20261215-v11", title="EPPA III launch to arXiv";
+  const articleID=document.querySelector('meta[name="eppa-arxiv-id"]')?.content;
+  const article=/^\d{4}\.\d{5}$/.test(articleID??"")?{
+    id:articleID,url:"https://arxiv.org/abs/"+articleID
+  }:null;
   const style=document.createElement("style");
   style.textContent=`
   #eppaLaunchDialog{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#08152f;color:#fff;font-family:system-ui,sans-serif;box-sizing:border-box;z-index:2147483647}
@@ -318,6 +329,12 @@ if(typeof document!=="undefined")(function install(simulation){
   #eppaLaunchDialog .launch-kicker{font-size:clamp(10px,1.6vw,15px);letter-spacing:.24em;font-weight:750;color:#bceaff;text-transform:uppercase;margin:0 0 5px}
   #eppaLaunchDialog .launch-hud h2{font-size:clamp(24px,5.2vw,64px);line-height:1.05;margin:0;color:#fff8e5;font-weight:850;letter-spacing:-.035em}
   #eppaLaunchDialog .launch-status{font-size:clamp(13px,2vw,20px);font-weight:650;color:#ffe29b;margin:8px 0}
+  #eppaLaunchDialog .launch-publication{display:inline-flex;align-items:center;gap:.45em;padding:5px 12px;border:1px solid #e3cb85;background:#122645e8;border-radius:999px;color:#ffe8ad;text-decoration:none;font-size:clamp(11px,1.8vw,15px);font-weight:750;pointer-events:auto}
+  #eppaLaunchDialog .launch-publication[hidden]{display:none}
+  #eppaLaunchDialog .launch-publication:focus-visible{outline:3px solid #facc6a;outline-offset:3px}
+  #eppaLaunchDialog .launch-publication:hover{text-decoration:underline}
+  #eppaLaunchDialog .launch-publication[data-publication="announced"]{background:#e8c980;color:#17233b;border-color:#fff1b1;box-shadow:0 0 20px #fbcf635c}
+  @media(prefers-reduced-motion:no-preference){#eppaLaunchDialog .launch-publication[data-publication="announced"]{animation:launch-arxiv-award .5s ease-out both}@keyframes launch-arxiv-award{from{transform:translateY(-8px) scale(.93);opacity:.2}to{transform:none;opacity:1}}}
   /* Keep the entire control box strictly to the left of the launch corridor. */
   #eppaLaunchDialog .launch-score{position:absolute;bottom:max(6px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));display:flex;align-items:center;gap:5px;color:#e5efff;background:#10223bdb;border:1px solid #536c93;border-radius:7px;padding:3px 5px;font-size:clamp(9px,1.05vw,11px);line-height:1.18;pointer-events:none;width:max-content;max-width:min(176px,calc(50% - 48px));box-sizing:border-box}
   #eppaLaunchDialog .launch-score b{color:#ffe19a;display:block;font-size:inherit}
@@ -344,14 +361,20 @@ if(typeof document!=="undefined")(function install(simulation){
   function launch(){
     if(active)return;
     const dialog=document.createElement("dialog");dialog.id="eppaLaunchDialog";dialog.setAttribute("aria-label",title);
-    dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p></div><span class="launch-announcement" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><svg viewBox="0 0 90 105" aria-hidden="true"><ellipse cx="43" cy="99" rx="29" ry="4" fill="#09152a"/><path d="M31 78L27 95H15M54 78L60 95H72" fill="none" stroke="#a9bad1" stroke-width="7" stroke-linecap="round"/><path d="M23 58L9 72" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><g class="launch-wave-arm"><path d="M64 58L80 44" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><circle cx="81" cy="43" r="6" fill="#e7c56c"/></g><rect x="23" y="48" width="40" height="33" rx="6" fill="#e7e8ea" stroke="#819dbd" stroke-width="2"/><rect x="16" y="13" width="54" height="37" rx="7" fill="#9eb3d1" stroke="#6c87a9" stroke-width="2"/><rect x="21" y="18" width="44" height="26" rx="5" fill="#243956"/><circle cx="33" cy="29" r="4" fill="#8af1e6"/><circle cx="53" cy="29" r="4" fill="#8af1e6"/><path d="M35 37Q43 43 51 37" stroke="#8af1e6" stroke-width="1.8" fill="none"/><path d="M43 13V5" stroke="#d1d9eb" stroke-width="3"/><circle cx="43" cy="5" r="4" fill="#ffe19a"/><text x="43" y="71" font-family="system-ui" font-size="24" font-weight="850" text-anchor="middle" fill="#203d61">Ř</text></svg><div class="score-copy"><b>Řehořek</b><span class="launch-tally">All proofs on board.</span></div></div><div class="launch-controls"><button type="button" class="launch-voice" aria-pressed="false">🔇 Referee voice</button><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
+    dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p><a class="launch-publication" hidden target="_blank" rel="noopener noreferrer"></a></div><span class="launch-announcement" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><svg viewBox="0 0 90 105" aria-hidden="true"><ellipse cx="43" cy="99" rx="29" ry="4" fill="#09152a"/><path d="M31 78L27 95H15M54 78L60 95H72" fill="none" stroke="#a9bad1" stroke-width="7" stroke-linecap="round"/><path d="M23 58L9 72" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><g class="launch-wave-arm"><path d="M64 58L80 44" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><circle cx="81" cy="43" r="6" fill="#e7c56c"/></g><rect x="23" y="48" width="40" height="33" rx="6" fill="#e7e8ea" stroke="#819dbd" stroke-width="2"/><rect x="16" y="13" width="54" height="37" rx="7" fill="#9eb3d1" stroke="#6c87a9" stroke-width="2"/><rect x="21" y="18" width="44" height="26" rx="5" fill="#243956"/><circle cx="33" cy="29" r="4" fill="#8af1e6"/><circle cx="53" cy="29" r="4" fill="#8af1e6"/><path d="M35 37Q43 43 51 37" stroke="#8af1e6" stroke-width="1.8" fill="none"/><path d="M43 13V5" stroke="#d1d9eb" stroke-width="3"/><circle cx="43" cy="5" r="4" fill="#ffe19a"/><text x="43" y="71" font-family="system-ui" font-size="24" font-weight="850" text-anchor="middle" fill="#203d61">Ř</text></svg><div class="score-copy"><b>Řehořek</b><span class="launch-tally">All proofs on board.</span></div></div><div class="launch-controls"><button type="button" class="launch-voice" aria-pressed="false">🔇 Referee voice</button><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
     document.body.append(dialog);
     const canvas=dialog.querySelector("canvas"),ctx=canvas.getContext("2d"),status=dialog.querySelector(".launch-status"),heading=dialog.querySelector(".launch-hud h2"),kicker=dialog.querySelector(".launch-kicker"),end=dialog.querySelector(".launch-end"),skip=dialog.querySelector(".launch-skip"),tally=dialog.querySelector(".launch-tally"),waveArm=dialog.querySelector(".launch-wave-arm");
+    const publicationLink=dialog.querySelector(".launch-publication");
+    if(article){
+      publicationLink.href=article.url;
+      publicationLink.textContent="EPPA III · arXiv:"+article.id;
+      publicationLink.setAttribute("aria-label","Read the published EPPA III preprint, arXiv:"+article.id+" (opens in a new tab)");
+    }
     if(!ctx||typeof dialog.showModal!=="function"){dialog.remove();return;}
     let world=null,scale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,acc=0,closed=false;
     const voiceButton=dialog.querySelector(".launch-voice"),announcement=dialog.querySelector(".launch-announcement");
     const speech=window.speechSynthesis,canSpeak=!!speech&&typeof window.SpeechSynthesisUtterance==="function";
-    let voice=false,said="",utterance=null,announced="";
+    let voice=false,said="",utterance=null,announced="",publicationAnnounced=false;
     function stopVoice(){if(utterance){speech.cancel();utterance=null;}}
     function voiceState(){
       voiceButton.hidden=!canSpeak;
@@ -569,7 +592,22 @@ if(typeof document!=="undefined")(function install(simulation){
       else if(phase==="revision"){headline=next+" · revisions in progress";message="Replace the faulty lemma, rewrite the proof, improve the rocket.";}
       else if(phase==="assembly"){headline=next+" · under construction";message="A new paper is taking shape. Assemble the lemmas!";}
       else{headline=next+" · ready for rollout";message="Proof checked. Bibliography checked. All five pushers accounted for.";}
-      const subtitle=world.volume===3&&world.version===1&&(phase==="night"||phase==="gather"||phase==="rollout"||phase==="countdown"||phase==="celebration")?"The EPPA III mission · real launch":"Imaginary EPPA sequels · the celebration continues";
+      const publication=publicationPhase(world.volume,world.version,age,ignition);
+      if(article){
+        const hidden=publication==="pending";
+        if(publicationLink.hidden!==hidden)publicationLink.hidden=hidden;
+        if(publicationLink.dataset.publication!==publication)publicationLink.dataset.publication=publication;
+        if(publication==="announced"){
+          headline="EPPA III is on arXiv!";
+          message=age<ignition+8?"Official message from mission control: arXiv ID received!":"Everyone wants to engrave "+article.id+" on the rocket.";
+        }
+        if(!hidden&&!publicationAnnounced){
+          publicationAnnounced=true;
+          announcement.textContent="The real EPPA III article, Graphs with small EPPA witnesses, is published on arXiv:"+article.id+". A link to the preprint is now available.";
+        }
+      }
+      const realLaunch=world.volume===3&&world.version===1&&(phase==="night"||phase==="gather"||phase==="rollout"||phase==="countdown"||phase==="celebration");
+      const subtitle=realLaunch?"The EPPA III mission · real launch":world.volume===3?"Fictional peer review · the real preprint is unchanged":"Imaginary EPPA sequels · the celebration continues";
       if(heading.textContent!==headline)heading.textContent=headline;
       if(kicker.textContent!==subtitle)kicker.textContent=subtitle;
       const s=world.stats;

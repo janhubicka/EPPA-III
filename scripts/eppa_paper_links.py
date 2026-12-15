@@ -42,6 +42,14 @@ def update_home(html, c):
             html = html.replace(marker, marker + "\n      " + link, 1)
     if f'arXiv:{c["arxiv"]}' not in html:
         raise ValueError("Article link missing from catalogue")
+    # Use the same validated citation metadata for the Canvas launch HUD.
+    # No extra network request or hard-coded duplicate identifier is needed.
+    meta = f'<meta name="eppa-arxiv-id" content="{c["arxiv"]}">'
+    html = re.sub(r'<meta name="eppa-arxiv-id" content="[^"]*">\n?', "", html)
+    if "</head>" in html:
+        if html.count("</head>") != 1:
+            raise ValueError("Expected one catalogue head")
+        html = html.replace("</head>", meta + "\n</head>", 1)
     return html
 
 def update_lessons(site, c):

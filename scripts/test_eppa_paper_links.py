@@ -11,10 +11,12 @@ pdf = "https://arxiv.org/pdf/2612.19397"
 footer = "<footer><p>Companion to <em>Graphs with small EPPA witnesses</em>, by the authors.</p></footer>"
 nav = '<nav class="catalogue-nav" aria-label="Main navigation"><a href="#catalogueSearch">Search</a></nav>'
 prefix = '<header class="catalogue-header">' + nav + '</header><main><input id="unchanged"></main>'
-html = prefix + footer
+html = "<head></head>" + prefix + footer
 updated = update_home(html, c)
 assert update_home(updated, c) == updated
 assert updated.count(url) == 2 and updated.count(pdf) == 1
+assert updated.count('<meta name="eppa-arxiv-id" content="2612.19397">') == 1
+assert '<meta name="eppa-arxiv-id" content="2612.19397">' in update_home(updated.replace('content="2612.19397"', 'content="0000.00000"'), c)
 assert '<main><input id="unchanged"></main>' in updated
 assert '<a href="#catalogueSearch">Search</a>' in updated
 legacy = '<header><p>Companion to <em>Graphs with small EPPA witnesses</em> (forthcoming), by the authors.</p></header>'

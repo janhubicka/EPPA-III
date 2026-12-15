@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import {createResearchDirector} from './eppa-launch-research.mjs';
 import {CABARET_COUNTS,drawResearchCampus,drawCabaret,campusGuests,openingCrewAt,drawRocketGuest} from './eppa-launch-cabaret.mjs';
-import {simulation,graphTemplate} from './eppa-launch.mjs';
+import {simulation,graphTemplate,publicationPhase} from './eppa-launch.mjs';
+assert.equal(publicationPhase(3,1,0,25),"pending");
+assert.equal(publicationPhase(3,1,28.99,25),"pending");
+assert.equal(publicationPhase(3,1,29,25),"announced");
+assert.equal(publicationPhase(3,1,36.99,25),"announced");
+assert.equal(publicationPhase(3,1,37,25),"published");
+assert.equal(publicationPhase(3,2,0,20),"published");
+assert.equal(publicationPhase(4,1,0,20),"published");
 assert.deepEqual(CABARET_COUNTS,{math:16,joke:61});
 // Exercise every scene at several animation phases without a browser.
 // In particular the old fallback scenes must not swallow new indices.
