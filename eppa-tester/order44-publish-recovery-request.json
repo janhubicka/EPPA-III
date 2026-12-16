@@ -8,5 +8,10 @@
   "publication_only": true,
   "draft_only": true,
   "restore_receipt_artifact": 17049775751,
-  "restore_receipt_sha256": "966531696baa02d4b1b56d5b58e639f12b7b2747c8a9b0205635dee76e03bd10"
+  "restore_receipt_sha256": "966531696baa02d4b1b56d5b58e639f12b7b2747c8a9b0205635dee76e03bd10",
+  "release_target_commit": "02a03427dec92666d0e41919d3e4033ab2b8f4ab",
+  "recovery_tool_commit": "30106ebb8c33b03139971fdd250c574a70700ccc",
+  "owner_confirmed_release_immutability": true,
+  "owner_confirmation_date": "2026-12-16",
+  "retry_reason": "Previous draft creation failed due to target workflow changes. No release or assets created; target pinned to existing main, with exact recovery tool and original checkpoint provenance."
 }

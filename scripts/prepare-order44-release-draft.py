@@ -70,15 +70,22 @@ for r in rs:
 # Do not change repository-wide release settings. A disabled setting needs
 # owner intervention. HTTP failure (including missing API privilege) is fail closed.
 assert q['draft_only'] is True
+assert q['owner_confirmed_release_immutability'] is True
+assert q['recovery_tool_commit']=='30106ebb8c33b03139971fdd250c574a70700ccc'
 assert run('git','rev-parse','HEAD',text=True).strip()==os.environ['GITHUB_SHA']
-head=os.environ['GITHUB_SHA']
+tool_commit=os.environ['GITHUB_SHA']
+# Use a pinned ordinary source commit whose workflow files are already on main.
+# The raw and index commits remain provenance strings, not ancestors of this tag.
+head=q['release_target_commit']
+assert head=='02a03427dec92666d0e41919d3e4033ab2b8f4ab'
+assert run('git','ls-remote','origin','refs/heads/main',text=True).split()[0]==head or run('git','ls-remote','origin',f'refs/tags/{tag}',text=True).strip(), 'Default branch moved; re-audit release target'
 with tempfile.TemporaryDirectory(prefix='order44-release-') as tmp:
     d=Path(tmp)
     inv=d/'original-git-inventory.tsv'
     inv.write_text(''.join(f'{kind}\t{p}\t{oid}\t{n}\n' for kind,t in [('source',source),('index',index)] for p,(oid,n) in sorted(t.items())))
     # Do not disclose private recovery folder identifiers on the public release.
     published=[{k:v for k,v in r.items() if not k.startswith('drive_')} for r in rs]
-    recovery_manifest={'schema':'eppa-order44-published-recovery-v1','order':44,'source_commit':source_commit,'index_commit':index_commit,'source_archive_md5':'445f8b5f4bb19b01733a000917d0a913','source_archive_sha256':'68df5068656130c9fec27837a43f8acb9c25bb6c34e468bfb639ba11b442b18a','frozen_solver':'1d2b46c74aae8343dac3fc66bebd38a9e78d2cba','graphs':39134640,'pairs':19567320,'shards':4791,'inventory_sha256':sha(inv),'parts':published}
+    recovery_manifest={'schema':'eppa-order44-published-recovery-v1','order':44,'source_commit':source_commit,'index_commit':index_commit,'source_archive_md5':'445f8b5f4bb19b01733a000917d0a913','source_archive_sha256':'68df5068656130c9fec27837a43f8acb9c25bb6c34e468bfb639ba11b442b18a','frozen_solver':'1d2b46c74aae8343dac3fc66bebd38a9e78d2cba','graphs':39134640,'pairs':19567320,'shards':4791,'inventory_sha256':sha(inv),'release_target_commit':head,'recovery_tool_commit':q['recovery_tool_commit'],'parts':published}
     manifest=d/'order44-recovery-manifest.json';write(manifest,recovery_manifest)
     files={inv.name:(sha(inv),inv.stat().st_size),manifest.name:(sha(manifest),manifest.stat().st_size)}
     for r in rs: files[f'order44-recovery-part-{r["batch"]:04d}.zip']=(r['zip_sha256'],r['zip_bytes'])
@@ -114,8 +121,8 @@ with tempfile.TemporaryDirectory(prefix='order44-release-') as tmp:
     for name,(h,n) in files.items():
         a=final[name]
         assert a['state']=='uploaded' and a['size']==n and a.get('digest')=='sha256:'+h
-    # Do not publish: owner must first enable release immutability. Subsequent
-    # workflow will publish this exact draft, not create/replace assets.
+    # The next step separately verifies and publishes the exact draft; it must
+    # verify server-enforced immutability before any restoration or retirement.
     assert api('releases/'+str(release['id']))['draft'] is True
-    write(Path('draft-receipt.json'),{'schema':'eppa-order44-draft-release-v1','id':release['id'],'tag':tag,'tag_commit':head,'url':release['html_url'],'draft':True,'inventory_sha256':sha(inv),'manifest_sha256':sha(manifest),'assets':{n:{k:a[k] for k in ('id','size','digest','browser_download_url')} for n,a in final.items()},'retirement_authorized':False})
+    write(Path('draft-receipt.json'),{'schema':'eppa-order44-draft-release-v1','id':release['id'],'tag':tag,'tag_commit':head,'recovery_tool_commit':q['recovery_tool_commit'],'url':release['html_url'],'draft':True,'inventory_sha256':sha(inv),'manifest_sha256':sha(manifest),'assets':{n:{k:a[k] for k in ('id','size','digest','browser_download_url')} for n,a in final.items()},'retirement_authorized':False})
     print('ORDER44_COMPLETE_DRAFT_READY',release['id'],len(files),sum(n for _,n in files.values()))

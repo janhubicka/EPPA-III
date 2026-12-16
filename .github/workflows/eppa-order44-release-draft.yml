@@ -34,6 +34,27 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/prepare-order44-release-draft.py
+      - name: Publish the exact completed draft after owner confirmed immutability
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order44-publish-recovery-request.json'))
+          assert q['owner_confirmed_release_immutability'] is True
+          p=Path('draft-receipt.json')
+          Path('eppa-tester/order44-finalize-release-request.json').write_text(json.dumps({'owner_confirmed_release_immutability':True,'draft_receipt':str(p),'draft_receipt_sha256':hashlib.sha256(p.read_bytes()).hexdigest()})+'\n')
+          PY
+          python3 scripts/finalize-order44-release.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order44-immutable-release-receipt
+          path: publication-receipt.json
+          retention-days: 30
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         if: always()
         with:
