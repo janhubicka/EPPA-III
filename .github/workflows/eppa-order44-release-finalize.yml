@@ -1,0 +1,28 @@
+name: Finalize verified immutable order 44 recovery release
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order44-finalize-release-request.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish once and verify immutable tag and every asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/finalize-order44-release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order44-immutable-release-receipt
+          path: publication-receipt.json
+          retention-days: 30

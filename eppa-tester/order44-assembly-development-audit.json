@@ -1,0 +1,27 @@
+{
+  "schema": "eppa-order44-assembled-semantic-audit-v1",
+  "order": 44,
+  "graphs": 39134640,
+  "pairs": 19567320,
+  "parts": 28,
+  "source_commit": "bc6f7adde76c8badd649dce6d245014f1f66f6ae",
+  "bothConnected": 39133004,
+  "witnessOrbits": 896732522,
+  "maximumHistogram": {
+    "2": 38402756,
+    "3": 469024,
+    "4": 262756,
+    "5": 28,
+    "6": 12,
+    "8": 24,
+    "11": 14,
+    "22": 16,
+    "44": 10
+  },
+  "allSourceOrdinalsUnique": true,
+  "allFiveIndexBytesEqual": true,
+  "verifiedBothOrientations": true,
+  "allActionMasksEqual": true,
+  "allWitnessSetsEqual": true,
+  "assembly_manifest_sha256": "0735df8f988af621b6cbccafa62dd026a82293d7c0a31bfd4b5534b9a5c53eca"
+}
