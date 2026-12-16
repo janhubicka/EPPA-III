@@ -1,0 +1,72 @@
+name: Prepare complete order 44 recovery release draft
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order44-publish-recovery-request.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish-draft:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Independently restore final transferred package
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          mkdir /tmp/eppa44-frozen
+          git fetch --no-tags --depth=1 origin 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester | tar -x -C /tmp/eppa44-frozen
+          make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=0 graph-index -j2
+          node scripts/test-order44-recovery-codec.mjs
+          PREV=eppa-tester/order44-recovery-receipts/part-0027.json
+          ART=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["artifact"])' "$PREV")
+          DIGEST=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["drive_retrieval_sha256"])' "$PREV")
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ART/zip" > final-retrieved.zip
+          echo "$DIGEST  final-retrieved.zip" | sha256sum -c -
+          mkdir final-package
+          unzip -q final-retrieved.zip -d final-package
+          (cd final-package && sha256sum -c SHA256SUMS --quiet)
+          cmp <(git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester) <(gzip -dc final-package/frozen-source.tar.gz)
+          node --max-old-space-size=6144 scripts/order44-recovery-codec.mjs restore-rebuilt final-package/orbital44 final-package/recovery44 final-restored /tmp/eppa44-frozen/eppa-tester/graph-index "$PWD/final-package/graph-index"
+          python3 scripts/audit-order44-retrieved-batch.py "$PREV" final-package final-restored | tee final-restore-audit.txt
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path('eppa-tester/order44-recovery-receipts/part-0027.json')
+          r=json.loads(p.read_text())
+          n=2*r['shards']+3
+          assert r['batch']==27 and r['pairs']==707406 and r['shards']==173
+          assert Path('final-restore-audit.txt').read_text().strip()==f"ORDER44_RETRIEVED_BATCH_PINNED_TREE_RESTORED 27 1414812 {n}"
+          r.update(independent_post_transfer_restore='passed',independent_restore_run=int(os.environ['GITHUB_RUN_ID']),independent_restore_graphs=1414812,independent_restore_files=n)
+          p.write_text(json.dumps(r,indent=2)+'\n')
+          Path('final-part-receipt.json').write_text(p.read_text())
+          PY
+          rm -r final-restored final-package final-retrieved.zip
+      - name: Upload source-pinned release draft (not yet public)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-order44-release-draft.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order44-complete-draft-receipt
+          path: |
+            draft-receipt.json
+            final-part-receipt.json
+            final-restore-audit.txt
+          retention-days: 30

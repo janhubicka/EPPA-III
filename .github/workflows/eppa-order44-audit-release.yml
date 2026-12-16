@@ -1,0 +1,41 @@
+name: Independently restore published order 44 recovery archive
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order44-published-audit-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build exact frozen portable graph index
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libnauty-dev pkg-config libssl-dev
+          mkdir -p /tmp/eppa44-frozen
+          git fetch --no-tags --depth=1 origin 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester | tar -x -C /tmp/eppa44-frozen
+          make -C /tmp/eppa44-frozen/eppa-tester NAUTY=1 NATIVE=0 graph-index -j2
+          node scripts/test-order44-recovery-codec.mjs
+      - name: Retrieve immutable release assets and compare all reconstructed bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/audit-order44-published.py eppa-tester/order44-published-audit-request.json /tmp/eppa44-frozen/eppa-tester/graph-index
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order44-published-restore-receipt
+          path: published-audit
+          retention-days: 30
