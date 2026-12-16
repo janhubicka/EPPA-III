@@ -91,18 +91,12 @@ with tempfile.TemporaryDirectory(prefix='order44-release-') as tmp:
     for r in rs: files[f'order44-recovery-part-{r["batch"]:04d}.zip']=(r['zip_sha256'],r['zip_bytes'])
     sums=d/'SHA256SUMS';sums.write_text(''.join(f'{h}  {name}\n' for name,(h,n) in sorted(files.items())))
     files[sums.name]=(sha(sums),sums.stat().st_size)
-    known=api('releases?per_page=100')
-    assert len(known)<100
-    existing=[x for x in known if x['tag_name']==tag]
-    assert len(existing)<=1
-    if not existing:
-        assert not run('git','ls-remote','origin',f'refs/tags/{tag}',text=True).strip()
-        subprocess.run(['gh','release','create',tag,'--draft','--target',head,'--title','EPPA-III order 44: exact census recovery archive','--notes','Complete set of 28 lossless orbital recovery packages. Verify SHA256SUMS and the original Git inventory. No raw branch retirement is authorized by this release alone.'],check=True)
-        matches=[x for x in api('releases?per_page=100') if x['tag_name']==tag]
-        assert len(matches)==1
-        release=matches[0]
-    else: release=existing[0]
-    assert release['draft'] and release['target_commitish']==head, 'Do not change an existing release or its target'
+    # Reuse the exact existing draft by ID, never create a second release.
+    release=api('releases/'+str(q['existing_draft_id']))
+    assert release['id']==485487170 and release['tag_name']==tag
+    assert release['draft'] and release['target_commitish']==head
+    assert release['name']=='EPPA-III order 44: exact census recovery archive'
+    assert release['upload_url']==f"https://uploads.github.com/repos/{repo}/releases/{release['id']}/assets{{?name,label}}"
     already=assets(release);assert set(already)<=set(files)
     for name,(h,n) in sorted(files.items()):
         if name in already:
@@ -114,7 +108,13 @@ with tempfile.TemporaryDirectory(prefix='order44-release-') as tmp:
             b=int(name.removesuffix('.zip').split('-')[-1]);r=rs[b]
             download(f'actions/artifacts/{r["artifact"]}/zip',p)
         verify_file(p,h,n)
-        subprocess.run(['gh','release','upload',tag,str(p)],check=True,timeout=240)
+        # Direct documented GitHub upload endpoint, pinned draft ID. CLI tag
+        # lookup can lag immediately after creation of an untagged draft.
+        from urllib.parse import quote
+        url=f"https://uploads.github.com/repos/{repo}/releases/{release['id']}/assets?name="+quote(name,safe='')
+        response=subprocess.check_output(['curl','--fail-with-body','--silent','--show-error','--max-time','240','--request','POST','--header','Authorization: Bearer '+os.environ['GH_TOKEN'],'--header','Content-Type: application/octet-stream','--data-binary','@'+str(p),url],timeout=250)
+        uploaded=json.loads(response)
+        assert uploaded['name']==name and uploaded['state']=='uploaded' and uploaded['size']==n and uploaded.get('digest')=='sha256:'+h
         if name.endswith('.zip'): p.unlink()
     final=assets(release)
     assert set(final)==set(files)

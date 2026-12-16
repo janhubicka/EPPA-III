@@ -13,5 +13,6 @@
   "recovery_tool_commit": "30106ebb8c33b03139971fdd250c574a70700ccc",
   "owner_confirmed_release_immutability": true,
   "owner_confirmation_date": "2026-12-16",
-  "retry_reason": "Previous draft creation failed due to target workflow changes. No release or assets created; target pinned to existing main, with exact recovery tool and original checkpoint provenance."
+  "retry_reason": "GitHub created verified draft but release list was temporarily inconsistent; reuse existing ID directly and upload exactly once per asset.",
+  "existing_draft_id": 485487170
 }

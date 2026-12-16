@@ -21,14 +21,18 @@ def verify():
     a=api(f"releases/{d['id']}/assets?per_page=100")
     assert len(a)==len(d['assets'])==31
     for v in a:
-        assert v['state']=='uploaded' and all(v[k]==d['assets'][v['name']][k] for k in ('id','size','digest','browser_download_url'))
+        assert v['state']=='uploaded' and all(v[k]==d['assets'][v['name']][k] for k in ('id','size','digest'))
     return r
 r=verify()
 if r['draft']:
-    subprocess.run(['gh','release','edit',tag,'--draft=false'],check=True)
+    subprocess.run(['gh','api','--method','PATCH',f"repos/{repo}/releases/{d['id']}",'-F','draft=false','--silent'],check=True)
 r=verify()
 assert r['draft'] is False and r.get('immutable') is True, 'Release not immutable; do not retire anything'
 assert subprocess.check_output(['git','ls-remote','origin',f'refs/tags/{tag}'],text=True).split()[0]==d['tag_commit']
 out=dict(d);out.pop('draft');out.update(schema='eppa-order44-release-v1',immutable=True,url=r['html_url'])
+a=api(f"releases/{d['id']}/assets?per_page=100")
+for v in a:
+    assert v['browser_download_url']==f"https://github.com/{repo}/releases/download/{tag}/{v['name']}"
+    out['assets'][v['name']]['browser_download_url']=v['browser_download_url']
 Path('publication-receipt.json').write_text(json.dumps(out,sort_keys=True,indent=2)+'\n')
 print('ORDER44_IMMUTABLE_RELEASE_PUBLISHED',r['id'],len(d['assets']))
