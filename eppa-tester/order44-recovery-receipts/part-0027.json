@@ -17,10 +17,13 @@
   "drive_file": "1yKaELr8XVMbxFc1opGLaHX1XnVrBRUAI",
   "drive_retrieval_sha256": "e99619dc9fbc0f7423299b2bd82dcbaf6fbb1af6b62d30f989e849ccf2f08f45",
   "restoration_before_transfer": "byte-exact packed, raw, and metadata in source-pinned runner",
-  "independent_post_transfer_restore": "pending",
+  "independent_post_transfer_restore": "passed",
   "public_release": false,
   "retirement_authorized": false,
   "drive_retrieved_date": "2026-12-16",
   "drive_verified_internal_files": 389,
-  "native_dependency_note": "Portable NATIVE=0 binary plus frozen source archive and runtime libraries; exact byte checks mandatory."
+  "native_dependency_note": "Portable NATIVE=0 binary plus frozen source archive and runtime libraries; exact byte checks mandatory.",
+  "independent_restore_run": 49904809859,
+  "independent_restore_graphs": 1414812,
+  "independent_restore_files": 349
 }

@@ -49,7 +49,13 @@ for b in range(28):
     assert (r['source'],r['index'])==(source_commit,index_commit)
     assert r['zip_sha256']==r['drive_retrieval_sha256'] and r['drive_file']
     assert r['independent_post_transfer_restore']=='passed'
-    assert r['independent_restore_graphs']==2*r['pairs']
+    for field,legacy,minimum in [('independent_restore_graphs','independent_restore_verified_graphs',2*r['pairs']),('independent_restore_files','independent_restore_git_blobs',2*r['shards'])]:
+        vals=[r[k] for k in (field,legacy) if k in r]
+        assert vals and len(set(vals))==1
+        assert vals[0]==minimum if field.endswith('graphs') else vals[0]>=minimum
+    assert type(r['independent_restore_run']) is int
+    r['independent_restore_graphs']=r.get('independent_restore_graphs',r.get('independent_restore_verified_graphs'))
+    r['independent_restore_files']=r.get('independent_restore_files',r.get('independent_restore_git_blobs'))
     assert r['retirement_authorized'] is False
     rs.append(r);first+=r['shards'];count+=r['pairs']
 assert first==4791 and count==19567320

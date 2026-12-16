@@ -12,13 +12,14 @@ concurrency:
 jobs:
   index:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 55
     permissions:
       contents: write
       actions: read
     outputs:
       base: ${{ steps.pin.outputs.base }}
       index_sha: ${{ steps.pin.outputs.index_sha }}
+      prepare_only: ${{ steps.plan.outputs.prepare_only }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,6 +38,9 @@ jobs:
           assert type(q['seconds']) is int and 0<q['seconds']<=2400 and type(q['host_timeout']) is int and 0<q['host_timeout']<=90
           assert type(q['pass']) is int and q['pass']>=1 and type(q['minimum_checkpoint_graphs']) is int and 0<=q['minimum_checkpoint_graphs']<=34333800
           assert len(q['parts'])==2
+          assert type(q.get('prepare_only',False)) is bool
+          if q.get('prepare_only'):
+              assert q['checkpoint'] and q['index_checkpoint'] and len(q['parts'][0])==1 and not q['parts'][1]
           ids=[tuple(x) for g in q['parts'] for x in g]
           assert ids and len(ids)==len(set(ids)) and all(type(d)is int and type(i)is int and 0<=d<23 and i>=0 for d,i in ids)
           repo=os.environ['GITHUB_REPOSITORY'];current=int(os.environ['GITHUB_RUN_ID'])
@@ -102,6 +106,9 @@ jobs:
           done
           echo "NEW_DEGREES=$NEW_DEGREES" >> "$GITHUB_ENV"
           if [ -n "$NEW_DEGREES" ]; then echo 'build=true' >> "$GITHUB_OUTPUT"; else echo 'build=false' >> "$GITHUB_OUTPUT"; fi
+          PREPARE_ONLY=$(python -c 'import json; print(str(json.load(open("eppa-tester/order46-indexed-request.json")).get("prepare_only",False)).lower())')
+          if [ "$PREPARE_ONLY" = true ]; then test "$(wc -w <<< "$NEW_DEGREES")" = 1; fi
+          echo "prepare_only=$PREPARE_ONLY" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: source-cache
         if: steps.plan.outputs.build == 'true'
@@ -212,6 +219,7 @@ jobs:
           printf 'ORDER46_PINNED %s %s\n' "$BASE" "$INDEX_SHA"
   compute:
     needs: index
+    if: needs.index.outputs.prepare_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     strategy:
