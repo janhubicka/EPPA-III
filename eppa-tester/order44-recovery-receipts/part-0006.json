@@ -17,10 +17,14 @@
   "drive_file": "1mko1DOqZPtlCH6uC7YtfdTGwMOKitHnE",
   "drive_retrieval_sha256": "2f849551e0bf4525d6152964b43f030a53a470a3728ce71eee83b96e33429b1c",
   "restoration_before_transfer": "byte-exact packed, raw, and metadata in source-pinned runner",
-  "independent_post_transfer_restore": "pending",
+  "independent_post_transfer_restore": "passed",
   "public_release": false,
   "retirement_authorized": false,
   "drive_retrieved_date": "2026-12-16",
   "drive_verified_internal_files": 351,
-  "native_dependency_note": "Portable NATIVE=0 binary plus frozen source archive and runtime libraries; exact byte checks mandatory."
+  "native_dependency_note": "Portable NATIVE=0 binary plus frozen source archive and runtime libraries; exact byte checks mandatory.",
+  "independent_restore_run": 49681454184,
+  "independent_restore_verified_graphs": 1262052,
+  "independent_restore_git_blobs": 315,
+  "independent_restore_note": "Independent restoration from exact artifact ZIP identical to separately retrieved Drive ZIP verified all packed/raw bytes, metadata, frozen source and pinned Git blob IDs."
 }
