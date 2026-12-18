@@ -574,6 +574,7 @@ if(typeof document!=="undefined")(function install(simulation){
         const gag=p.anticAt(age),visitor=p.visitorAt(age);
         const adam=adamSceneAt(p,age,world.W);
          if(adam?.kind==="party")message=adam.dance?"Adam + Max: the pushout commutes, the feet don't!":adam.fireworks?"Pushout fireworks authorised!":"A banana has met a category theorist.";
+         else if(adam?.kind==="sport")message=adam.running?"Adam and Sofia's mathematical marathon · lap "+adam.lap+"/"+adam.laps:adam.finishing?"Finish-line celebration! A finite number of laps, infinite enthusiasm.":adam.joining?"Adam arrives in a tracksuit. Sofia is delighted to join him.":adam.f<.28?"Sofia and Adam: ready, set, prove!":"Back to mathematics after a cheerful run!";
          else if(adam?.excel)message=adam.rejoice?"Honza and Sofia: EXCEL-LENT! Joint spreadsheet breakthrough.":"Adam presents his magnificent Excel sheet.";
          else if(adam)message="A mysterious banana-suited mathematician has arrived.";
          else if(visitor?.speak)message='David: "Nothing interesting"';

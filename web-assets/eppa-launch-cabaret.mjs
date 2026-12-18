@@ -87,13 +87,14 @@ const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Pete
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
- const shirt=o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(["Sofia","Mariaclara"].includes(name)?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
+ const shirt=o.sport?"#2465ae":o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(["Sofia","Mariaclara"].includes(name)?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
  const hair=HAIR[name]||"#6c5051",skin="#efc5a4",gold="#ffe39c";
  ctx.save();ctx.translate(x,y);ctx.scale(sz*facing,sz);
  if(o.tilt)ctx.rotate(o.tilt*facing);
  if(pose==="sleep"){ctx.rotate(-Math.PI/2);ctx.translate(0,-7);}
  const s=Math.sin(world.t*10+walk)*Math.min(2,walk)*2.5;
- const stride=pose==="run"?s*1.55:s,leg=name==="Max"?"#171923":name==="Adam"?"#705629":"#c8d5e7";
+ const stride=pose==="run"?s*1.55:s,leg=o.sport?"#243f70":name==="Max"?"#171923":name==="Adam"?"#705629":"#c8d5e7";
+ const athletic=o.athlete&&pose==="run",pace=o.stridePhase??world.t*13;
  const dance=pose==="kazachok",beat=o.danceBeat??world.t*9.4,dip=dance?7+3*Math.cos(beat*2):0;
  if(dance){
    // Kazachok: squat low, cross the arms, alternate horizontal kicks.
@@ -103,15 +104,32 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
      line(hx,hy,kx,ky,leg,4.4);line(kx,ky,fx,fy,leg,4.4);line(fx,fy,fx+d*4,fy-1,"#30303a",3.1);
    }
    ctx.translate(0,dip);
- }else{line(-4,-16,-6+stride,0,leg,4);line(5,-16,7-stride,0,name==="Max"?leg:"#aebed5",4);}
+ }else if(athletic){
+   // Alternating bent knees, airborne foot, and distinct running shoes.
+   for(const d of [-1,1]){
+     const swing=d*Math.sin(pace),hx=d*4,kx=d*2+11*swing,ky=-7-4*Math.max(0,swing);
+     const fx=d*2+15*swing,fy=-10*Math.max(0,-swing);
+     line(hx,-16,kx,ky,leg,4.7);line(kx,ky,fx,fy,leg,4.7);
+     if(o.sport)line(hx-1,-16,kx-1,ky,"#6ee1d8",1.3);
+     line(fx-2,fy,fx+5,fy-1,o.sport?"#dcf7ed":"#f5d6e8",3.3);
+     line(fx-2,fy+1.5,fx+5,fy+.5,"#29374c",1.2);
+   }
+ }else{line(-4,-16,-6+stride,0,leg,4);line(5,-16,7-stride,0,o.sport||name==="Max"?leg:"#aebed5",4);}
  ctx.fillStyle=shirt;ctx.fillRect(-10,-35,20,20);
- if(name==="Adam"){
+ if(name==="Adam"&&!o.sport){
    // Curved full-body banana costume, with the face exposed.
    ctx.fillStyle="#f8d44d";ctx.strokeStyle="#c09432";ctx.lineWidth=1.2;
    ctx.beginPath();ctx.moveTo(-2,-66);ctx.quadraticCurveTo(23,-60,18,-34);ctx.quadraticCurveTo(11,-11,-20,-9);
    ctx.quadraticCurveTo(-5,-20,-8,-32);ctx.quadraticCurveTo(-24,-56,-2,-66);ctx.closePath();ctx.fill();ctx.stroke();
    ctx.fillStyle="#ffe990";ctx.beginPath();ctx.moveTo(6,-60);ctx.quadraticCurveTo(20,-43,6,-23);ctx.quadraticCurveTo(1,-16,-15,-11);ctx.quadraticCurveTo(3,-26,5,-39);ctx.closePath();ctx.fill();
    line(-2,-65,-4,-72,"#685138",4);line(-20,-9,-23,-9,"#745432",3);
+ }
+ if(o.sport){
+   // Blue zip-up tracksuit with turquoise contrast panels and white trim.
+   ctx.fillStyle="#174879";ctx.fillRect(-10,-35,4,20);ctx.fillRect(6,-35,4,20);
+   line(-8,-33,-8,-17,"#68dacc",1.7);line(8,-33,8,-17,"#68dacc",1.7);
+   line(0,-35,0,-15,"#d4e7ef",1.2);
+   line(-5,-35,0,-31,"#ecf8fa",1.1);line(5,-35,0,-31,"#ecf8fa",1.1);
  }
  if(!["cheer","avoid","run","stars","ride","kazachok"].includes(pose))line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
  const armY=pose==="think"?-40:pose==="work"?-26+5*Math.sin(world.t*12):pose==="push"?-26:pose==="lecture"?-40:-24-s;
@@ -124,7 +142,7 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    for(const d of [-1,1]){
      const w=Math.sin(world.t*7+d*.8);
      const ex=d*18,ey=-41,hx=d*(20+4*w),hy=-54+2*w;
-     line(d*9,-31,ex,ey,skin,3.8);line(ex,ey,hx,hy,skin,3.8);
+     line(d*9,-31,ex,ey,o.sport?shirt:skin,3.8);line(ex,ey,hx,hy,o.sport?shirt:skin,3.8);
      circle(hx,hy,2.8,skin);
      for(let f=-1;f<=1;f++)line(hx+f*1.5,hy-1,hx+f*2.1,hy-5,skin,1.2);
    }
@@ -132,6 +150,12 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    // Left hand visibly grips the rocket; the right hand waves to the stars.
    line(-9,-31,-16,-34,skin,3.8);line(-16,-34,-16,-46,skin,3.8);circle(-16,-46,2.8,skin);
    const w=Math.sin(world.t*8);line(9,-31,17,-40,skin,3.8);line(17,-40,21+3*w,-53,skin,3.8);circle(21+3*w,-53,2.8,skin);
+ }else if(athletic){
+   for(const d of [-1,1]){
+     const a=d*Math.sin(pace),ex=d*10-8*a,ey=-24+3*a,hx=ex+9,hy=ey-9;
+     line(d*9,-30,ex,ey,o.sport?shirt:skin,4.4);line(ex,ey,hx,hy,o.sport?shirt:skin,4.0);
+     circle(hx,hy,2.4,skin);
+   }
  }else if(pose==="run"){
    const a=Math.sin(world.t*13)*7;line(-9,-31,-17,-24,skin,3.8);line(-17,-24,-23,-32-a,skin,3.8);
    line(9,-31,19,-26,skin,3.8);line(19,-26,23,-36+a,skin,3.8);
@@ -212,7 +236,7 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    line(20,armY-9,25,armY-10,"#e1b971",2);
  }
  ctx.restore();
- text(name,x+(o.nameOffsetX||0),y-(pose==="sleep"?36:name==="Adam"?81:65)*sz+(o.nameOffsetY||0),Math.max(9,10*sz),"#ffebc9",800);
+ text(name,x+(o.nameOffsetX||0),y-(pose==="sleep"?36:name==="Adam"&&!o.sport?81:65)*sz+(o.nameOffsetY||0),Math.max(9,10*sz),"#ffebc9",800);
 }
 export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate}){
  const age=world.age,start=world.research.banana?.end??world.researchStart,slots=5,end=world.reviewStart??world.assemblyStart;
@@ -1162,6 +1186,13 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  const safe=world.research.safe;
  const plan=world.research;
  const castPositions=[];
+ const sport=guests.adam?.kind==="sport"?guests.adam:null;
+ let deferredSofia=null;
+ if(sport){
+   // A narrow oval on the foreground pavement, fading in and out.
+   ctx.save();ctx.globalAlpha=.48*sport.blend;ctx.strokeStyle="#99d7db";ctx.lineWidth=1.3;
+   ctx.setLineDash([6,8]);ctx.beginPath();ctx.ellipse(W*.5,ground-1,sport.rx+sport.gap*.5,12*size,0,0,2*Math.PI);ctx.stroke();ctx.restore();
+ }
  const gag=phase==="research"?plan.anticAt(age):null;
  for(let i=0;i<NAMES.length;i++){
    const name=NAMES[i];let x,pose="stand",walk=0,facing=1;
@@ -1233,13 +1264,21 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
       const a=guests.adam;pose=a.rejoice?"cheer":"think";happy=true;walk=0;
       if(a.rejoice)jump=9*Math.abs(Math.sin((age-a.begin)*7+i*1.6));
     }
+   const runningSofia=sport&&i===0;
+   if(runningSofia){
+     pose=sport.sofia.pose;facing=sport.sofia.facing;
+     walk=pose==="run"?2.4:0;happy=true;
+     jump=sport.running?2.4*Math.abs(Math.sin(t*13+1.3)):pose==="cheer"?7*Math.abs(Math.sin(t*7)):0;
+   }
    const act=banana?.kind==="bananas"?banana.actors[i]:null;
    if(act){pose=act.pose;walk=act.walking?1.5:0;facing=act.facing;jump=act.lift;happy=banana.s>18.3&&i===banana.victim;}
-   const ay=y-(i%2)*3-jump;
+   const ay=y-(i%2)*3-jump+(runningSofia?(sport.sofia.lane+4)*sport.blend:0);
    castPositions.push({x,y:ay,event,pose,impact:act?.impact});
    ctx.save();
    if(jump>1){ctx.globalAlpha=.30;circle(x,y+1,5+2*jump/18,"#172338");ctx.globalAlpha=1;}
-   drawCharacter(ctx,world,{line,circle,text},name,x,ay,{scale:size,walk,pose,facing,happy,tilt:act?.tilt,nameOffsetX:act?.tilt?Math.sin(act.tilt)*45*size:0,nameOffsetY:act?.tilt?Math.abs(Math.sin(act.tilt))*34*size:0,speaking:phase==="report"&&i===world.report.reader,axe:gag?.kind==="proofreading"&&gag.chase&&gag.blend>.1&&i===0});
+   const options={scale:size,walk,pose,facing,happy,tilt:act?.tilt,nameOffsetX:act?.tilt?Math.sin(act.tilt)*45*size:0,nameOffsetY:act?.tilt?Math.abs(Math.sin(act.tilt))*34*size:0,speaking:phase==="report"&&i===world.report.reader,axe:gag?.kind==="proofreading"&&gag.chase&&gag.blend>.1&&i===0,athlete:!!runningSofia,stridePhase:t*13+1.3};
+   if(runningSofia&&sport.blend>.05)deferredSofia={name,x,ay,options};
+   else drawCharacter(ctx,world,{line,circle,text},name,x,ay,options);
    ctx.restore();
    if(phase==="research"&&board.event?.author===i&&(board.event.banana||board.f>=.25&&board.f<.81)){
      const erasing=board.event.banana?board.erase<1:board.f<.46;
@@ -1248,6 +1287,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      ctx.fillStyle="#e0ccaa";ctx.fillRect(ex-3,by+bh*.55-2,6,4);
    }
  }
+ if(deferredSofia){const d=deferredSofia;drawCharacter(ctx,world,{line,circle,text},d.name,d.x,d.ay,d.options);}
  if(guests.max){
    const m=guests.max;
    drawCharacter(ctx,world,{line,circle,text},"Max",m.x,m.y,{scale:size,pose:m.pose,walk:m.walk,facing:m.facing,happy:true,danceBeat:m.danceBeat});
@@ -1259,8 +1299,14 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    if(m.triumph)text("Q.E.D.!",m.x,Math.max(by-15,m.y-78*size),10,gold,850);
  }
  if(guests.adam){
-    const a=guests.adam,m=a.adam,ay=ground-8;
-    drawCharacter(ctx,world,{line,circle,text},"Adam",m.x,ay,{scale:size,pose:m.pose??(a.excel?"lecture":"stand"),walk:m.walking?2:0,facing:m.facing,happy:true,danceBeat:a.beat});
+    const a=guests.adam,m=a.adam,sporting=a.kind==="sport",ay=ground-8+(sporting?m.lane+5*a.blend-(a.running?2.4*Math.abs(Math.sin(t*13)):0):0);
+    if(sporting&&m.walking){
+      // Breezy motion streaks, not extra characters or props.
+      ctx.save();ctx.globalAlpha=.55*a.blend;
+      for(let j=0;j<3;j++){const xx=m.x-m.facing*(16+j*5)*size,yy=ay-(9+7*j)*size;line(xx,yy,xx-m.facing*(9+j*2)*size,yy,"#a4e1e2",1.2);}
+      ctx.restore();
+    }
+    drawCharacter(ctx,world,{line,circle,text},"Adam",m.x,ay,{scale:size,pose:m.pose??(a.excel?"lecture":"stand"),walk:m.walking?2:0,facing:m.facing,happy:true,danceBeat:a.beat,sport:sporting,athlete:sporting,stridePhase:t*13});
     if(a.excel){
       const x=m.x,y=ay-34*size,sw=24*size,sh=17*size;
       ctx.fillStyle="#e5f4e3";ctx.fillRect(x-sw/2,y-sh/2,sw,sh);

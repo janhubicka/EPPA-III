@@ -122,6 +122,24 @@ export function adamSceneAt(plan,age,W){
      adam:{x:lerp(edge,center,arrival*(1-departure)),walking:f<.24||f>=.80,facing:f>=.80?e.side:-e.side},
      partners:[center-35*size,center+35*size]};
  }
+ if(e.kind==="sport"){
+   // An oval around the campus. The two runners have distinct lanes and
+   // remain side by side even at the turns; no teleporting at the edges.
+   const laps=W<=650?2:1,lapProgress=clamp((f-.28)/.54);
+   const theta=2*Math.PI*laps*lapProgress,side=e.side;
+   const gap=34*size,rx=Math.max(40,W*.5-Math.max(30,W*.055)-gap*.5);
+   const cx=W*.5+side*rx*Math.cos(theta);
+   const lane=8*Math.sin(theta)*size;
+   const running=f>=.28&&f<.82,joining=f<.22,finishing=f>=.82&&f<.90;
+   const arrive=smooth(f/.22),leave=smooth((f-.90)/.10);
+   const facing=running?(-side*Math.sign(Math.sin(theta+.001))||-side):f>=.90?side:-side;
+   const athleteX=cx+side*gap*.5,sofiaX=cx-side*gap*.5;
+   const edge=side<0?-50:W+50;
+   return {...e,f,laps,lap:Math.min(laps,1+Math.floor(lapProgress*laps)),lapProgress,running,joining,finishing,
+     blend:smooth(f/.22)*(1-smooth((f-.90)/.10)),center:cx,rx,gap,
+     adam:{x:lerp(edge,athleteX,arrive*(1-leave)),lane:running?lane:0,walking:joining||running||f>=.90,pose:joining||running||f>=.90?"run":"cheer",facing:joining?-side:facing},
+     sofia:{x:sofiaX,lane:running?lane+11:11,pose:running||joining||f>=.90?"run":"cheer",facing:running?facing:side}};
+ }
  const target=W*.18+Math.min(114,W*.23)*.55,meet=Math.min(W*.48,target+58*size);
  const step=smooth((f-.39)/.14),arrive=smooth(f/.20),depart=smooth((f-.84)/.16);
  const beat=(age-e.begin)*9.4,dance=f>=.49&&f<.84;
@@ -221,10 +239,10 @@ export function createResearchDirector(seed,W,counts){
    if(banana)antics.shift(); // replace only the first antic, not the second
    const visitBegin=Math.max(volume===3?61:0,banana?banana.end+1:0,start+duration*range(.38,.41));
    const visitor={begin:visitBegin,end:visitBegin+Math.min(9,duration*.19),side:rng()<.5?-1:1};
-   // A banana-suited Adam makes a solo visit and a Max encounter in each
-   // five-mission rotation. The first party is in mission one or two.
+   // Each five-mission rotation has Adam's Max party, sports cameo and
+   // Excel visit. The seed varies the start and the direction of travel.
    const adamTurn=(mission-1+(seed>>>0)%2)%5;
-   const adamPreference=duration>=85?(adamTurn===1?"party":adamTurn===3?"solo":null):null;
+   const adamPreference=duration>=85?(adamTurn===1?"party":adamTurn===2?"sport":adamTurn===3?"solo":null):null;
    const plan={adamPreference,adam:null,guestSeed:Math.imul((seed^0x71F3A205)>>>0,16777619)+Math.imul(volume,2654435761)>>>0,volume,start,end,duration,safe,routes,meetings,deliveries,order,antics,visitor,banana,points:0,bonusRate:0,activePairs:[],
      activeGroups:[],lastTick:start,nextThreshold:20,lastBreakthrough:-Infinity,lastJoint:false,discoveries:[],
      effects:[],lastMeetingKey:"",meetingCount:0,drinks:0,refused:0,collabSeconds:0};
@@ -259,11 +277,14 @@ export function createResearchDirector(seed,W,counts){
        const a=special.actors[i];return {x:lerp(x,a.x,special.blend),walking:a.walking||special.blend<.99,facing:a.facing};
      }
      const visit=adamSceneAt(plan,age,W);
+     if(visit?.kind==="sport"&&i===0){
+       return {x:bound(lerp(x,visit.sofia.x,visit.blend)),walking:visit.sofia.pose==="run",facing:visit.sofia.facing};
+     }
      if(visit?.kind==="solo"&&i<2){
        const target=visit.partners[i];
        return {x:bound(lerp(x,target,visit.blend)),walking:visit.blend<.99,facing:i===0?1:-1};
      }
-     if(visit){
+     if(visit&&visit.kind!=="sport"){
        // Leave a clear foreground for the guest performance.
        const station=visit.kind==="party"?[.055,.15,.65,.79,.92][i]:[0,0,.12,.76,.90][i];
        x=lerp(x,bound(station*W),visit.blend);

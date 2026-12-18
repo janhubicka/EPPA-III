@@ -79,7 +79,7 @@ export function boardEvents(start,end,volume,version,guestSeed,plan){
   const reserve=(target,span,author,design,extra={})=>{
     for(let shift=0;shift<=Math.floor(end-start);shift++){
       const begin=target+shift;
-      if(begin<start+1||begin+span>end-2||busy.some(([a,b])=>begin<b&&begin+span>a)||plan.deliveries.some(e=>(e.person===author||extra.solo&&!extra.allowDrinks&&e.person<2)&&begin<e.arrival+8&&begin+span>e.begin))continue;
+      if(begin<start+1||begin+span>end-2||busy.some(([a,b])=>begin<b&&begin+span>a)||plan.deliveries.some(e=>(e.person===author||extra.solo&&!extra.allowDrinks&&(extra.sport?e.person===0:e.person<2))&&begin<e.arrival+8&&begin+span>e.begin))continue;
       const e={begin,end:begin+span,author,design,...extra};
       if(!extra.solo)result.push(e);
       busy.push([e.begin-1,e.end+1]);return e;
@@ -89,12 +89,31 @@ export function boardEvents(start,end,volume,version,guestSeed,plan){
   // Max can never be simultaneously drawing somewhere else.
   plan.adam=null;
   if(plan.adamPreference){
-    const party=plan.adamPreference==="party",span=party?18:12;
+    const party=plan.adamPreference==="party",sport=plan.adamPreference==="sport",span=party||sport?18:12;
     const target=start+(end-start)*(.19+((guestSeed>>>8)%9)/100);
-    const extra=party?{adamParty:true}:{solo:true};
-    const event=reserve(target,span,party?"Max":"Adam",party?"pushout":null,extra)
-      ||reserve(start+1,span,party?"Max":"Adam",party?"pushout":null,extra)
-      ||(!party&&reserve(start+1,span,"Adam",null,{solo:true,allowDrinks:true}));
+    const extra=party?{adamParty:true}:{solo:true,sport};
+    let event=reserve(target,span,party?"Max":"Adam",party?"pushout":null,extra)
+      ||reserve(start+1,span,party?"Max":"Adam",party?"pushout":null,extra);
+    if(!event&&sport){
+      // Try a shorter visit before rearranging refreshments. Sofia cannot
+      // run and refuse a beer / receive a cappuccino in the same moment.
+      for(const seconds of [15,12]){event=reserve(start+1,seconds,"Adam",null,extra);if(event)break;}
+      if(!event){
+        event=reserve(start+1,12,"Adam",null,{solo:true,sport:true,allowDrinks:true});
+        if(event){
+          const overlaps=d=>event.begin<d.arrival+8&&event.end>d.begin;
+          const conflicts=plan.deliveries.filter(d=>d.person===0&&overlaps(d));
+          const free=plan.deliveries.filter(d=>d.person!==0&&!overlaps(d));
+          if(free.length<conflicts.length){busy.pop();event=null;}
+          else{
+            for(let i=0;i<conflicts.length;i++)for(const key of ["begin","arrival","end"]){
+              [conflicts[i][key],free[i][key]]=[free[i][key],conflicts[i][key]];
+            }
+            plan.deliveries.sort((a,b)=>a.begin-b.begin);
+          }
+        }
+      }
+    }else if(!event&&!party)event=reserve(start+1,span,"Adam",null,{solo:true,allowDrinks:true});
     if(event)plan.adam={kind:plan.adamPreference,begin:event.begin,end:event.end,side:guestSeed%2?1:-1};
   }
   reserve(start+2,11,(volume+version)%4,BOARDS[(volume+version)%6]);
