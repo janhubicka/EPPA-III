@@ -108,6 +108,30 @@ export function bananaStage(plan,age,W){
  return {...e,host:{x:hostX,walking:s<16&&walking,pose:"stand",facing:-1},meals,actors,target};
 }
 
+// Both the renderer and research simulation use this exact visitor timeline.
+export function adamSceneAt(plan,age,W){
+ const e=plan.adam;
+ if(!e||age<e.begin||age>=e.end)return null;
+ const f=clamp((age-e.begin)/(e.end-e.begin));
+ const size=Math.max(.73,Math.min(1.03,W/600));
+ if(e.kind==="solo"){
+   const center=W*.47,edge=e.side<0?-50:W+50;
+   const arrival=smooth(f/.24),departure=smooth((f-.80)/.20);
+   return {...e,f,center,blend:smooth(f/.28)*(1-smooth((f-.76)/.24)),
+     excel:f>=.28&&f<.80,rejoice:f>=.51&&f<.80,
+     adam:{x:lerp(edge,center,arrival*(1-departure)),walking:f<.24||f>=.80,facing:f>=.80?e.side:-e.side},
+     partners:[center-35*size,center+35*size]};
+ }
+ const target=W*.18+Math.min(114,W*.23)*.55,meet=Math.min(W*.48,target+58*size);
+ const step=smooth((f-.39)/.14),arrive=smooth(f/.20),depart=smooth((f-.84)/.16);
+ const beat=(age-e.begin)*9.4,dance=f>=.49&&f<.84;
+ const orbit=dance?7*size*Math.sin(beat/2)*smooth((f-.49)/.05)*smooth((.84-f)/.05):0;
+ const mx=lerp(target,meet-29*size,step)-orbit;
+ const ax=lerp(target+48*size,meet+29*size,step)+orbit;
+ return {...e,f,center:meet,dance,beat,blend:arrive*(1-depart),fireworks:f>=.39&&f<.91,
+   max:{x:lerp(-50,mx,arrive*(1-depart)),walking:f<.20||f>=.84||f>=.39&&f<.49,pose:dance?"kazachok":f<.20||f>=.84?"run":f<.30?"lecture":f<.49?"work":"cheer",facing:f>=.84?-1:1},
+   adam:{x:lerp(W+50,ax,arrive*(1-depart)),walking:f<.20||f>=.84||f>=.39&&f<.49,pose:dance?"kazachok":f<.20||f>=.84?"run":f<.49?"lecture":"cheer",facing:f>=.84?1:-1}};
+}
 export function createResearchDirector(seed,W,counts){
  let mission=0,bananaVisits=0;
  const rng=rngOf((seed^0xA88F53C9)>>>0);
@@ -197,7 +221,11 @@ export function createResearchDirector(seed,W,counts){
    if(banana)antics.shift(); // replace only the first antic, not the second
    const visitBegin=Math.max(volume===3?61:0,banana?banana.end+1:0,start+duration*range(.38,.41));
    const visitor={begin:visitBegin,end:visitBegin+Math.min(9,duration*.19),side:rng()<.5?-1:1};
-   const plan={guestSeed:Math.imul((seed^0x71F3A205)>>>0,16777619)+Math.imul(volume,2654435761)>>>0,volume,start,end,duration,safe,routes,meetings,deliveries,order,antics,visitor,banana,points:0,bonusRate:0,activePairs:[],
+   // A banana-suited Adam makes a solo visit and a Max encounter in each
+   // five-mission rotation. The first party is in mission one or two.
+   const adamTurn=(mission-1+(seed>>>0)%2)%5;
+   const adamPreference=duration>=85?(adamTurn===1?"party":adamTurn===3?"solo":null):null;
+   const plan={adamPreference,adam:null,guestSeed:Math.imul((seed^0x71F3A205)>>>0,16777619)+Math.imul(volume,2654435761)>>>0,volume,start,end,duration,safe,routes,meetings,deliveries,order,antics,visitor,banana,points:0,bonusRate:0,activePairs:[],
      activeGroups:[],lastTick:start,nextThreshold:20,lastBreakthrough:-Infinity,lastJoint:false,discoveries:[],
      effects:[],lastMeetingKey:"",meetingCount:0,drinks:0,refused:0,collabSeconds:0};
    plan.anticAt=age=>{
@@ -229,6 +257,16 @@ export function createResearchDirector(seed,W,counts){
      const special=banana?.kind==="bananas"?bananaStage(plan,age,W):null;
      if(special?.kind==="bananas"){
        const a=special.actors[i];return {x:lerp(x,a.x,special.blend),walking:a.walking||special.blend<.99,facing:a.facing};
+     }
+     const visit=adamSceneAt(plan,age,W);
+     if(visit?.kind==="solo"&&i<2){
+       const target=visit.partners[i];
+       return {x:bound(lerp(x,target,visit.blend)),walking:visit.blend<.99,facing:i===0?1:-1};
+     }
+     if(visit){
+       // Leave a clear foreground for the guest performance.
+       const station=visit.kind==="party"?[.055,.15,.65,.79,.92][i]:[0,0,.12,.76,.90][i];
+       x=lerp(x,bound(station*W),visit.blend);
      }
      const effect=plan.reactionAt(i,age);
      // Refusing a mug is a visible recoil, not a consumption event.
@@ -279,13 +317,16 @@ export function createResearchDirector(seed,W,counts){
    plan.activeGroups=groups.filter(g=>g.length>1);
    const humanPairs=pairs.filter(([a,b])=>a<4&&b<4).length;
    const robotPairs=pairs.length-humanPairs;
-   plan.bonusRate=Math.min(1.65,.34*humanPairs+.17*robotPairs);
+   const visit=adamSceneAt(plan,age,W);
+   const guestJoint=visit?.kind==="party"?visit.f>=.24&&visit.f<.84:!!visit?.excel;
+   plan.bonusRate=Math.min(1.65,.34*humanPairs+.17*robotPairs)+(guestJoint?.48:0);
    const key=pairs.map(p=>p.join("-")).join(",");
    if(key&&key!==plan.lastMeetingKey&&age-(plan.lastMeetingAt??-Infinity)>2){
      plan.meetingCount++;out.meetings=1;plan.lastMeetingAt=age;
    }
    plan.lastMeetingKey=key;
-   if(pairs.length){plan.collabSeconds+=dt;out.collabSeconds=dt;}
+   if(guestJoint&&!plan.adam.met){plan.adam.met=true;plan.meetingCount++;out.meetings++;}
+   if(pairs.length||guestJoint){plan.collabSeconds+=dt;out.collabSeconds=dt;}
    for(const e of plan.deliveries){
      if(!e.served&&age>=e.arrival){
        e.served=true;
@@ -303,7 +344,7 @@ export function createResearchDirector(seed,W,counts){
    const delta=(.84+plan.bonusRate+boost)*dt;
    plan.points+=delta;out.points=delta;
    if(plan.points>=plan.nextThreshold&&age-plan.lastBreakthrough>=7&&age<plan.end-3){
-     plan.nextThreshold+=24;plan.lastBreakthrough=age;plan.lastJoint=pairs.length>0;
+     plan.nextThreshold+=24;plan.lastBreakthrough=age;plan.lastJoint=pairs.length>0||guestJoint;
      plan.discoveries.push(age);out.breakthrough=true;out.joint=plan.lastJoint;
    }
    return out;

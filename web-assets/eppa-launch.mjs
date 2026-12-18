@@ -1,5 +1,5 @@
 import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, CABARET_COUNTS } from "./eppa-launch-cabaret.mjs";
-import { createResearchDirector } from "./eppa-launch-research.mjs";
+import { createResearchDirector, adamSceneAt } from "./eppa-launch-research.mjs";
 import { createRefereeDirector, reviewPhase, returnedRocket, boardEvents, boardAt, REVIEW_START, DELIVERY_END, READING_END, PARTY_END, TOW_END, READY_AT, CYCLE_DURATION } from "./eppa-launch-referee.mjs";
 // EPPA III launch celebration and imaginary sequels — procedural Canvas 2D.
 // EPPA III is the actual milestone; IV and later are celebratory fiction.
@@ -572,7 +572,11 @@ if(typeof document!=="undefined")(function install(simulation){
         headline=world.label+" · awaiting peer review";
         const reaction=d&&age>=d.arrival?d.reaction:null;
         const gag=p.anticAt(age),visitor=p.visitorAt(age);
-        if(visitor?.speak)message='David: "Nothing interesting"';
+        const adam=adamSceneAt(p,age,world.W);
+         if(adam?.kind==="party")message=adam.dance?"Adam + Max: the pushout commutes, the feet don't!":adam.fireworks?"Pushout fireworks authorised!":"A banana has met a category theorist.";
+         else if(adam?.excel)message=adam.rejoice?"Honza and Sofia: EXCEL-LENT! Joint spreadsheet breakthrough.":"Adam presents his magnificent Excel sheet.";
+         else if(adam)message="A mysterious banana-suited mathematician has arrived.";
+         else if(visitor?.speak)message='David: "Nothing interesting"';
         else if(gag?.kind==="proofreading")message=gag.chase?"Sofia: "+gag.task:"The manuscript has been proofread!";
         else if(gag?.kind==="counterexample")message=gag.tame>.85?"The counterexample has been tamed. New lemma!":"Řehoř has brought a new counterexample!";
         else if(reaction==="sofiaCoffee")message="Sofia + cappuccino = accelerated mathematics!";

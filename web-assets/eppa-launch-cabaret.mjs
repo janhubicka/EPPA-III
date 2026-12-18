@@ -1,5 +1,5 @@
 import { REVIEW_START, DELIVERY_END, READING_END, PARTY_END, LAND_END, TOW_START, TOW_END } from "./eppa-launch-referee.mjs";
-import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage } from "./eppa-launch-research.mjs";
+import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt } from "./eppa-launch-research.mjs";
 // Fictional EPPA celebration sketches. Procedural drawing only.
 const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move each pair into G, extend there, then transport back."],["The equality case","§3 · A missing edge orbit at exactly half forces a bipartition or blocks."],["Two triangles, different origins","§4 · In T(n), a star and a triangle both become K₃; their common intersections differ."],["Rooks ride a triangular graph","§4 · R₄ = L(K₄,₄) sits in T(8). 16 vertices in a 28-vertex witness."],["The two-point blocks","§5 · In the Taylor-double case, each block has two vertices and G selects one."],["Taylor double: parity survives","§2,5 · Switching toggles two edges of a triple or none; odd parity is unchanged."],["The separating transversal","§5 · Choose an EPPA transversal with t(a) ≠ t(b): complementary types then agree."],["Fix v, descend to the neighbours","§7 · Fixing v extends a local map and preserves both subconstituents."],["The minimal counterexample trap","§8 · One subconstituent is again large enough; induct, then eliminate the rank-3 families."]];
 mathematicalEpisodes.push(
@@ -81,9 +81,9 @@ const ENABLE_KTIML_ALGEBRA_SKETCH=false;
 const activeJokes=episodes.map((_,i)=>i).filter(i=>ENABLE_KTIML_ALGEBRA_SKETCH||i!==44);
 export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:activeJokes.length};
 // The same stylised cast is used on the research campus and the cabaret stage.
-const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Colin:"#85705c",Manuel:"#40342c"};
+const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Adam:"#151318",Colin:"#85705c",Manuel:"#40342c"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
-const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5",Colin:"#749d75",Manuel:"#af8a65"};
+const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5",Adam:"#f9d24b",Colin:"#749d75",Manuel:"#af8a65"};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
@@ -93,12 +93,32 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  if(o.tilt)ctx.rotate(o.tilt*facing);
  if(pose==="sleep"){ctx.rotate(-Math.PI/2);ctx.translate(0,-7);}
  const s=Math.sin(world.t*10+walk)*Math.min(2,walk)*2.5;
- const stride=pose==="run"?s*1.55:s, leg=name==="Max"?"#171923":"#c8d5e7";
- line(-4,-16,-6+stride,0,leg,4);line(5,-16,7-stride,0,name==="Max"?leg:"#aebed5",4);
+ const stride=pose==="run"?s*1.55:s,leg=name==="Max"?"#171923":name==="Adam"?"#705629":"#c8d5e7";
+ const dance=pose==="kazachok",beat=o.danceBeat??world.t*9.4,dip=dance?7+3*Math.cos(beat*2):0;
+ if(dance){
+   // Kazachok: squat low, cross the arms, alternate horizontal kicks.
+   for(const d of [-1,1]){
+     const kick=Math.max(0,d*Math.sin(beat)),hx=d*4,hy=-16+dip;
+     const kx=d*(9+8*kick),ky=-3-6*kick,fx=d*(8+20*kick),fy=-10*kick;
+     line(hx,hy,kx,ky,leg,4.4);line(kx,ky,fx,fy,leg,4.4);line(fx,fy,fx+d*4,fy-1,"#30303a",3.1);
+   }
+   ctx.translate(0,dip);
+ }else{line(-4,-16,-6+stride,0,leg,4);line(5,-16,7-stride,0,name==="Max"?leg:"#aebed5",4);}
  ctx.fillStyle=shirt;ctx.fillRect(-10,-35,20,20);
- if(!["cheer","avoid","run","stars","ride"].includes(pose))line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
+ if(name==="Adam"){
+   // Curved full-body banana costume, with the face exposed.
+   ctx.fillStyle="#f8d44d";ctx.strokeStyle="#c09432";ctx.lineWidth=1.2;
+   ctx.beginPath();ctx.moveTo(-2,-66);ctx.quadraticCurveTo(23,-60,18,-34);ctx.quadraticCurveTo(11,-11,-20,-9);
+   ctx.quadraticCurveTo(-5,-20,-8,-32);ctx.quadraticCurveTo(-24,-56,-2,-66);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle="#ffe990";ctx.beginPath();ctx.moveTo(6,-60);ctx.quadraticCurveTo(20,-43,6,-23);ctx.quadraticCurveTo(1,-16,-15,-11);ctx.quadraticCurveTo(3,-26,5,-39);ctx.closePath();ctx.fill();
+   line(-2,-65,-4,-72,"#685138",4);line(-20,-9,-23,-9,"#745432",3);
+ }
+ if(!["cheer","avoid","run","stars","ride","kazachok"].includes(pose))line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
  const armY=pose==="think"?-40:pose==="work"?-26+5*Math.sin(world.t*12):pose==="push"?-26:pose==="lecture"?-40:-24-s;
- if(pose==="cheer"){
+ if(dance){
+   line(-9,-30,-16,-24,skin,3.8);line(-16,-24,8,-27,skin,3.8);
+   line(9,-30,16,-24,skin,3.8);line(16,-24,-8,-27,skin,3.8);
+ }else if(pose==="cheer"){
    // Both elbows bend outward/upwards; small open hands wave continuously.
    // Never use a single straight raised arm.
    for(const d of [-1,1]){
@@ -147,7 +167,12 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  }else{
    if(o.parka){circle(0,-45,14,"#d9d1bb");circle(0,-45,11,shirt);}
    circle(0,-45,9,skin);
-   ctx.fillStyle=hair;ctx.fillRect(-7,-53,14,5);
+   ctx.fillStyle=hair;
+   if(name==="Adam"){
+     // Black hair at the sides; conspicuous bald crown.
+     ctx.beginPath();ctx.moveTo(-9,-49);ctx.quadraticCurveTo(-9,-55,-4,-53);ctx.lineTo(-5,-47);ctx.lineTo(-7,-43);ctx.lineTo(-9,-44);ctx.closePath();ctx.fill();
+     ctx.beginPath();ctx.moveTo(9,-49);ctx.quadraticCurveTo(9,-55,4,-53);ctx.lineTo(5,-47);ctx.lineTo(7,-43);ctx.lineTo(9,-44);ctx.closePath();ctx.fill();
+   }else ctx.fillRect(-7,-53,14,5);
    if(name==="Max"){
      ctx.beginPath();ctx.moveTo(-9,-48);ctx.quadraticCurveTo(-11,-59,0,-57);ctx.quadraticCurveTo(10,-58,9,-48);ctx.lineTo(4,-52);ctx.lineTo(-5,-50);ctx.closePath();ctx.fill();
    }else if(name==="John"){
@@ -187,11 +212,13 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    line(20,armY-9,25,armY-10,"#e1b971",2);
  }
  ctx.restore();
- text(name,x+(o.nameOffsetX||0),y-(pose==="sleep"?36:65)*sz+(o.nameOffsetY||0),Math.max(9,10*sz),"#ffebc9",800);
+ text(name,x+(o.nameOffsetX||0),y-(pose==="sleep"?36:name==="Adam"?81:65)*sz+(o.nameOffsetY||0),Math.max(9,10*sz),"#ffebc9",800);
 }
 export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate}){
  const age=world.age,start=world.research.banana?.end??world.researchStart,slots=5,end=world.reviewStart??world.assemblyStart;
  if(age<start||age>=end)return;
+ const adam=adamSceneAt(world.research,age,world.W);
+ if(adam?.fireworks||adam?.excel){drawAdamShow(ctx,world,{line,poly,circle,text},adam);return;}
  const duration=(end-start)/slots,elapsed=(age-start)/duration;
  const part=Math.min(slots-1,Math.max(0,Math.floor(elapsed))),raw=clamp(elapsed-part);
  // Act out the joke during the first 55%; hold the payoff, then fade.
@@ -782,7 +809,12 @@ export function campusGuests(world){
      pose:f<.25?"run":f<.46?"lecture":f<.81?"work":f<.88?"cheer":"run",walk:f<.25||f>.88?2:0,facing:f>.88?-1:1,
      erase:b.erase,write:b.write,triumph:f>=.81&&f<.88};
  }
- return {maria,max,boardErase:b?.erase??0,boardWrite:b?.write??0};
+ const adam=world.phase==="research"?adamSceneAt(world.research,age,W):null;
+ if(adam?.kind==="party"){
+   const m=adam.max;max={...m,y:ground-8,walk:m.walking?2:0,
+     erase:b?.erase??0,write:b?.write??0,triumph:false,danceBeat:adam.beat};
+ }
+ return {maria,max,adam,boardErase:b?.erase??0,boardWrite:b?.write??0};
 }
 
 export function openingCrewAt(world,i){
@@ -795,6 +827,73 @@ export function openingCrewAt(world,i){
  return {x:W+55+i*23+(target-(W+55+i*23))*f,running:f<.999,progress:f};
 }
 
+// Pushout square: maps from A agree in P = B ⨿_A C.
+function drawPushoutSquare(ctx,{line,circle,text,poly},cx,cy,w,h,progress=1,fire=false,hue="#d9f3da"){
+ const p=[[cx-w/2,cy-h/2],[cx+w/2,cy-h/2],[cx-w/2,cy+h/2],[cx+w/2,cy+h/2]];
+ const labels=["A","B","C","P"],edges=[[0,1],[0,2],[1,3],[2,3]];
+ const radius=fire?9:4,fs=fire?10:6;
+ for(let i=0;i<edges.length;i++){
+   const k=clamp(progress*5-i),[a,b]=edges[i],A=p[a],B=p[b],dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+   if(k<=0)continue;
+   const ex=A[0]+ux*(radius+(L-2*radius)*k),ey=A[1]+uy*(radius+(L-2*radius)*k);
+   const sx=A[0]+ux*radius,sy=A[1]+uy*radius,tip=fire?5:3;
+   line(sx,sy,ex,ey,hue,fire?2:1);
+   if(k>.25)poly([[ex,ey],[ex-tip*ux-tip*.56*uy,ey-tip*uy+tip*.56*ux],[ex-tip*ux+tip*.56*uy,ey-tip*uy-tip*.56*ux]],hue);
+ }
+ for(let i=0;i<4;i++){const [x,y]=p[i];if(fire)circle(x,y,radius,hue);text(labels[i],x,y,fs,fire?"#142540":hue,850);}
+ if(progress>.87){
+   // Draw the amalgamated coproduct symbol instead of relying on a rare font glyph.
+   const dy=cy+h/2+(fire?19:9),k=fire?1:.53;
+   text("P = B",cx-16*k,dy,12*k,hue,800);
+   line(cx+2*k,dy-5*k,cx+2*k,dy+4*k,hue,k);line(cx+2*k,dy+4*k,cx+10*k,dy+4*k,hue,k);line(cx+10*k,dy+4*k,cx+10*k,dy-5*k,hue,k);
+   text("A",cx+13*k,dy+5*k,7*k,hue,750);text("C",cx+23*k,dy,12*k,hue,800);
+ }
+}
+function drawAdamShow(ctx,world,{line,poly,circle,text},a){
+ const W=340,H=178,z=Math.min(1.42,(world.W-16)/W);
+ ctx.save();ctx.translate(world.W*.5-W*z/2,Math.max(135,Math.min(world.H*.30,world.ground-H*z-148)));ctx.scale(z,z);
+ ctx.fillStyle="#11223bef";ctx.fillRect(0,0,W,H);ctx.strokeStyle="#c3a368";ctx.lineWidth=1.5;ctx.strokeRect(0,0,W,H);
+ const gold="#ffe39c",green="#a2e9cf";
+ if(a.excel){
+   text("Adam's great Excel sheet",170,16,14,gold,850);
+   ctx.fillStyle="#123b2b";ctx.fillRect(33,31,274,105);
+   ctx.fillStyle="#26734b";ctx.fillRect(33,31,274,19);
+   text("A",81,40,9,"#fff",800);text("B",170,40,9,"#fff",800);text("C",259,40,9,"#fff",800);
+   // Playful fictional cells; never imply that these are Adam's real data.
+   const rows=[["Graph","Witness","Status"],["C5","Checked","OK"],["Petersen","Checked","OK"],["New ideas","Many","!"]];
+   for(let j=0;j<rows.length;j++)for(let k=0;k<3;k++){
+     const x=38+k*89,y=50+j*20;
+     ctx.fillStyle=j===0?"#c3e6cb":(j+k)%2?"#f3faef":"#e6f3e7";ctx.fillRect(x,y,88,19);
+     text(rows[j][k],x+44,y+10,9,k===2&&j>0?"#12783a":"#253e32",800);
+   }
+   const col=Math.floor((a.f-.28)*14)%3,row=Math.floor((a.f-.28)*17)%4;
+   ctx.strokeStyle="#159c4b";ctx.lineWidth=2;ctx.strokeRect(38+col*89,50+row*20,88,19);
+   if(a.rejoice){for(let j=0;j<16;j++){const v=a.f*12+j*.67;circle(170+145*Math.sin(v),140+12*Math.cos(v*1.4+j),1.6,j%2?gold:green);}text("HONZA + SOFIA: EXCEL-LENT!",170,155,12,gold,850);}
+   else text("Behold the spreadsheet!",170,155,11,green,800);
+ }else{
+   text("CATEGORICAL KAZACHOK",170,15,14,gold,850);
+   const time=(a.f-.39)*(a.end-a.begin),cycle=2.65,k=Math.floor(Math.max(0,time)/cycle),u=(Math.max(0,time)%cycle)/cycle;
+   const color=["#ffd761","#9eebd9","#e1aaff","#ff9f93"][k%4],cx=170+(k%2?22:-22),cy=73;
+   if(u<.23){
+     const q=smooth(u/.23),x=cx+(k%2?-1:1)*45*(1-q),y=144-71*q;
+     for(let j=0;j<8;j++){const f=j/8;circle(x+(k%2?-1:1)*18*f,y+31*f,Math.max(.7,3-f*2),color);}
+   }else{
+     const v=clamp((u-.23)/.77),expand=smooth(v/.23),r=24+65*expand;
+     ctx.save();ctx.beginPath();ctx.rect(2,27,W-4,115);ctx.clip();
+     for(let j=0;j<32;j++){
+       const angle=j*2*Math.PI/32+k*.83,rr=r*(.70+.29*Math.sin(j*12.98))+(v*15);
+       ctx.globalAlpha=Math.max(0,1-v)*.85;
+       line(cx+rr*.74*Math.cos(angle),cy+rr*.50*Math.sin(angle),cx+rr*Math.cos(angle),cy+rr*.68*Math.sin(angle),color,1.3);
+       circle(cx+rr*Math.cos(angle),cy+rr*.68*Math.sin(angle),1.8,color);
+     }
+     ctx.globalAlpha=Math.min(1,expand*2,(1-v)*5);
+     drawPushoutSquare(ctx,{line,poly,circle,text},cx,cy,30+84*expand,15+42*expand,smooth(v/.28),true,color);
+     ctx.globalAlpha=1;ctx.restore();
+   }
+   text("The square commutes. The feet don't.",170,155,11,gold,850);
+ }
+ ctx.restore();
+}
 function drawCategoryBoard(ctx,{line,circle,text,poly},x,y,w,h,progress){
  const chalk="#d9f3da",violet="#d9b8ee";
  const P=[[.10,.25],[.38,.25],[.67,.25],[.90,.25],[.10,.70],[.38,.70],[.67,.70],[.90,.70]];
@@ -956,7 +1055,8 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
        }
        return;
      }
-     if(design==="category"){drawCategoryBoard(ctx,{line,circle,text,poly},boardX,by,bw,bh,f);return;}
+     if(design==="pushout"){drawPushoutSquare(ctx,{line,circle,text,poly},boardX,by+20,bw*.58,23,f);return;}
+      if(design==="category"){drawCategoryBoard(ctx,{line,circle,text,poly},boardX,by,bw,bh,f);return;}
      text("EPPA institute",boardX,by+8,8,gold,750);
      const g=graphTemplate(design), max=Math.max(1,...g.points.map(p=>Math.hypot(...p))),r=Math.min(17,bw*.25);
      const pts=g.points.map(([x,y])=>[boardX+x*r/max,by+31+y*r/max]);
@@ -1129,6 +1229,10 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      x=bound(x+(target-x)*board.travel);walk=f<.25||f>.82?1.8:0;pose=f<.25||f>.82?"stand":f<.46?"lecture":"work";facing=-1;jump=0;
    }
    if(phase==="party"){happy=true;jump=Math.abs(Math.sin(t*5+i))*7;}
+    if(guests.adam?.kind==="solo"&&i<2&&guests.adam.excel&&event?.reaction!=="refuse"){
+      const a=guests.adam;pose=a.rejoice?"cheer":"think";happy=true;walk=0;
+      if(a.rejoice)jump=9*Math.abs(Math.sin((age-a.begin)*7+i*1.6));
+    }
    const act=banana?.kind==="bananas"?banana.actors[i]:null;
    if(act){pose=act.pose;walk=act.walking?1.5:0;facing=act.facing;jump=act.lift;happy=banana.s>18.3&&i===banana.victim;}
    const ay=y-(i%2)*3-jump;
@@ -1146,7 +1250,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  }
  if(guests.max){
    const m=guests.max;
-   drawCharacter(ctx,world,{line,circle,text},"Max",m.x,m.y,{scale:size,pose:m.pose,walk:m.walk,facing:m.facing,happy:true});
+   drawCharacter(ctx,world,{line,circle,text},"Max",m.x,m.y,{scale:size,pose:m.pose,walk:m.walk,facing:m.facing,happy:true,danceBeat:m.danceBeat});
    if(m.erase>0&&m.erase<1){
      const ex=boardX-bw/2+bw*m.erase;line(m.x-12*size,m.y-43*size,ex,by+bh*.55,"#d3d8d7",1.6);
      ctx.fillStyle="#d7ba8b";ctx.fillRect(ex-5,by+bh*.55-3,10,6);
@@ -1154,7 +1258,17 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    if(m.write>0&&m.write<1)line(m.x-13*size,m.y-42*size,boardX+bw*.40,by+bh*.55,"#e8f0d5",1.2);
    if(m.triumph)text("Q.E.D.!",m.x,Math.max(by-15,m.y-78*size),10,gold,850);
  }
- if(guests.maria&&!guests.maria.riding){
+ if(guests.adam){
+    const a=guests.adam,m=a.adam,ay=ground-8;
+    drawCharacter(ctx,world,{line,circle,text},"Adam",m.x,ay,{scale:size,pose:m.pose??(a.excel?"lecture":"stand"),walk:m.walking?2:0,facing:m.facing,happy:true,danceBeat:a.beat});
+    if(a.excel){
+      const x=m.x,y=ay-34*size,sw=24*size,sh=17*size;
+      ctx.fillStyle="#e5f4e3";ctx.fillRect(x-sw/2,y-sh/2,sw,sh);
+      ctx.strokeStyle="#3b9866";ctx.strokeRect(x-sw/2,y-sh/2,sw,sh);
+      for(let j=1;j<3;j++){line(x-sw/2+j*sw/3,y-sh/2,x-sw/2+j*sw/3,y+sh/2,"#5ba37d",.6);line(x-sw/2,y-sh/2+j*sh/3,x+sw/2,y-sh/2+j*sh/3,"#5ba37d",.6);}
+    }
+  }
+  if(guests.maria&&!guests.maria.riding){
    const m=guests.maria;
    drawCharacter(ctx,world,{line,circle,text},"Mariaclara",m.x,m.y,{scale:size,pose:m.pose,walk:m.walk,facing:m.facing,happy:true});
    if(m.pose==="stars"){

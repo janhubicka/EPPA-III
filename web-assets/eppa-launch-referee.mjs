@@ -76,15 +76,29 @@ export function boardEvents(start,end,volume,version,guestSeed,plan){
   if(plan.banana?.kind==="bananas"){
     const b=plan.banana;result.push({begin:b.begin+20.3,end:b.begin+25.5,author:b.victim,design:b.theorem.id,banana:true});
   }
-  const reserve=(target,span,author,design)=>{
+  const reserve=(target,span,author,design,extra={})=>{
     for(let shift=0;shift<=Math.floor(end-start);shift++){
       const begin=target+shift;
-      if(begin<start+1||begin+span>end-2||busy.some(([a,b])=>begin<b&&begin+span>a)||plan.deliveries.some(e=>e.person===author&&begin<e.arrival+8&&begin+span>e.begin))continue;
-      const e={begin,end:begin+span,author,design};result.push(e);busy.push([e.begin-1,e.end+1]);return;
+      if(begin<start+1||begin+span>end-2||busy.some(([a,b])=>begin<b&&begin+span>a)||plan.deliveries.some(e=>(e.person===author||extra.solo&&!extra.allowDrinks&&e.person<2)&&begin<e.arrival+8&&begin+span>e.begin))continue;
+      const e={begin,end:begin+span,author,design,...extra};
+      if(!extra.solo)result.push(e);
+      busy.push([e.begin-1,e.end+1]);return e;
     }
   };
+  // Reserve the entire guest performance before ordinary board visits.
+  // Max can never be simultaneously drawing somewhere else.
+  plan.adam=null;
+  if(plan.adamPreference){
+    const party=plan.adamPreference==="party",span=party?18:12;
+    const target=start+(end-start)*(.19+((guestSeed>>>8)%9)/100);
+    const extra=party?{adamParty:true}:{solo:true};
+    const event=reserve(target,span,party?"Max":"Adam",party?"pushout":null,extra)
+      ||reserve(start+1,span,party?"Max":"Adam",party?"pushout":null,extra)
+      ||(!party&&reserve(start+1,span,"Adam",null,{solo:true,allowDrinks:true}));
+    if(event)plan.adam={kind:plan.adamPreference,begin:event.begin,end:event.end,side:guestSeed%2?1:-1};
+  }
   reserve(start+2,11,(volume+version)%4,BOARDS[(volume+version)%6]);
-  if(choice%2===0||choice===5)reserve(start+(end-start)*.27,12,"Max","category");
+  if(plan.adam?.kind!=="party"&&(choice%2===0||choice===5))reserve(start+(end-start)*.27,12,"Max","category");
   reserve(start+(end-start)*.57,11,(volume+version+2)%4,BOARDS[(volume+version+3)%6]);
   return result.sort((a,b)=>a.begin-b.begin);
 }
@@ -94,6 +108,8 @@ export function boardAt(age,base,events){
     if(age<event.begin)break;
     const f=clamp((age-event.begin)/(event.end-event.begin));
     if(f>=1){design=event.design;continue;}
+    if(event.adamParty)return {design,erase:smooth((f-.18)/.12),write:clamp((f-.30)/.18),
+      newDesign:event.design,event,f,travel:smooth(f/.18)*(1-smooth((f-.84)/.16))};
     const erase=event.banana?smooth(f/.24):smooth((f-.25)/.21),write=event.banana?clamp((f-.24)/.76):clamp((f-.46)/.35);
     return {design,erase,write,newDesign:event.design,event,f,
       travel:smooth(f/.25)*(1-smooth((f-.82)/.18))};
