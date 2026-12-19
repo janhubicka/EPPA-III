@@ -1,0 +1,39 @@
+{
+  "schema": "eppa-order44-history-delta-durable-retrieval-v1",
+  "run": 50493737785,
+  "artifact": 17312151864,
+  "artifact_sha256": "4fc27e86bac80d4dbdfc4509005df6f6850aa2752aa076add6b67bf3f778ffd3",
+  "artifact_bytes": 140218127,
+  "audit_sha256": "7e77a3b08f9a08bfd60e55eb1252d58c8587ee7f80835df7881937520a105963",
+  "audit_path": "eppa-tester/order44-published-audits/historical-audit.json",
+  "drive_folder": "19YM0Dv0ZAucA__ucrKxVg_0K4cHNRd6_",
+  "parts": [
+    {
+      "part": 0,
+      "id": "1vH5ZcZevk_FrEg7_6KSpsLX63mbzNZOx",
+      "name": "order44-historical-delta.zip.part-00",
+      "bytes": 50000000,
+      "sha256": "af568f78f81e6a89697a9538816874bb9626ce9cf859df9bf8887bb3776436a4"
+    },
+    {
+      "part": 1,
+      "id": "1GY3CTK6Ieri_zuP_XOqZIZcBa6RKPkHK",
+      "name": "order44-historical-delta.zip.part-01",
+      "bytes": 50000000,
+      "sha256": "a5d4440f88bb01302b0b1fb057016b54001b21c62fc879f44dba6f20959c8841"
+    },
+    {
+      "part": 2,
+      "id": "1ZxzoDwmIIDlaRK8ZaZH_7P0N2SYmOCaa",
+      "name": "order44-historical-delta.zip.part-02",
+      "bytes": 40218127,
+      "sha256": "9140e2cde1b45043ad3298d80244a77152873e7ac4030421fb0c8a49cc868b9b"
+    }
+  ],
+  "verified_date": "2026-12-19",
+  "verified_retrieval_sha256": "4fc27e86bac80d4dbdfc4509005df6f6850aa2752aa076add6b67bf3f778ffd3",
+  "verified_objects": 555,
+  "verified_git_object_ids": true,
+  "verified_all_bytes": true,
+  "retirement_performed": false
+}
