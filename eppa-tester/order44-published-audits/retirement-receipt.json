@@ -1,0 +1,23 @@
+{
+  "schema": "eppa-order44-retirement-receipt-v1",
+  "order": 44,
+  "release_id": 485487170,
+  "publication_run": 50486179447,
+  "deployment_run": 50486458150,
+  "migration_test_run": 50492937352,
+  "historical_audit_run": 50493737785,
+  "historical_drive_receipt_sha256": "36faf1fbeddce5a923612936715b25296391ba58f1480ffcde5f64c354441f03",
+  "final_inventory_sha256": "16eeaf6bbbd6a13a0e518e26ecf3bc735e57872ab6a2133fd45acd74b1a3b93a",
+  "source": "bc6f7adde76c8badd649dce6d245014f1f66f6ae",
+  "index": "222d0c06ddd63cd6739de99887a7811b4b752815",
+  "pages": "566e96f133c89fd98ea32ff452d9f16fde464f31",
+  "retained_ref_count": 904,
+  "reachable_history_commits": [],
+  "repo_size_before_kb": 36448862,
+  "deleted": [
+    "refs/heads/eppa-order44-data",
+    "refs/heads/eppa-order44-index-data"
+  ],
+  "retirement_performed": true,
+  "repo_size_after_kb": 36448862
+}
