@@ -1,0 +1,63 @@
+name: Prepare bounded order 40 and 42 recovery batch
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-order4042-recovery
+  cancel-in-progress: false
+jobs:
+  batch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build exact native tools and frozen portable restorer
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y libnauty-dev pkg-config
+          make -C eppa-tester NAUTY=1 NATIVE=1 graph-index action-index -j2
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/graph-set-index $(pkg-config --libs nauty)
+          python3 -m pip install networkx
+          python3 scripts/test-graph-set-index.py /tmp/graph-set-index
+          mkdir -p /tmp/eppa4042-frozen
+          git fetch --no-tags --depth=1 origin 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester | tar -x -C /tmp/eppa4042-frozen
+          make -C /tmp/eppa4042-frozen/eppa-tester NAUTY=1 NATIVE=0 graph-index -j2
+          node scripts/test-order4042-recovery-codec.mjs
+      - name: Prepare and internally restore one bounded exact recovery package
+        id: prep
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-order4042-recovery-batch.py
+          (cd recovery-package && sha256sum -c SHA256SUMS --quiet)
+          python3 - <<'PY'
+          import json,hashlib,os
+          from pathlib import Path
+          r=json.load(open('batch-receipt.json'))
+          r['run']=int(os.environ['GITHUB_RUN_ID'])
+          r['head_sha']=os.environ['GITHUB_SHA']
+          r['artifact_name']=f"order{r['order']}-recovery-part-{r['batch']:04d}"
+          r['receipt_sha256_before_run_binding']=hashlib.sha256(Path('batch-receipt.json').read_bytes()).hexdigest()
+          Path('batch-receipt.json').write_text(json.dumps(r,indent=2)+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('artifact='+r['artifact_name']+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ steps.prep.outputs.artifact }}
+          path: |
+            recovery-package/
+            batch-receipt.json
+            order4042-batch/indexed-report.json
+            order4042-batch/legacy-report.json
+            order4042-batch/orbital-audit.json
+          retention-days: 30
+          if-no-files-found: warn
