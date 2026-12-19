@@ -1,9 +1,9 @@
 {
   "publication_receipt": "eppa-tester/order44-published-release-receipt.json",
   "publication_receipt_sha256": "b37b1ad5bd348ca055fbf209977a9501775aa2669b3a4dd10d372809758fcb15",
-  "first_batch": 0,
-  "stop_batch": 4,
-  "previous_audit": null,
-  "previous_audit_sha256": null,
-  "previous_state": null
+  "first_batch": 4,
+  "stop_batch": 8,
+  "previous_audit": "eppa-tester/order44-published-audits/batches-0000-0003.json",
+  "previous_audit_sha256": "048b9a2d13a7f4133c968c636260aeb6317e9005e6ad5d29dc8ca2a8120ab5be",
+  "previous_state": "eppa-tester/order44-published-audits/state-0003.txt"
 }
