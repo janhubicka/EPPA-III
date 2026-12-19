@@ -1,0 +1,27 @@
+name: Retire independently recovered order 44 checkpoint refs
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order44-retirement-request.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  retire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require immutable backup, complete live deployment, tested dependency migration and exclusive slot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/retire-order44-recovered-refs.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order44-retirement-receipt
+          path: retirement-receipt.json
+          retention-days: 30

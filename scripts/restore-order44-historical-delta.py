@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Verify the independently retrieved historical delta and optionally reconstruct
+the two original orphan histories in a NEW local bare Git repository.
+
+First concatenate the three Drive parts in ascending part order; verify their
+SHA256 values and the complete ZIP using historical-drive-receipt.json.
+For a full reconstruction, restore all 28 immutable release parts using the
+published recovery codec and assemble their exact original packed files into
+two directory trees matching original-git-inventory.tsv. Then supply both roots
+and an unused output path. Never writes to a remote repository.
+"""
+import argparse,hashlib,json,subprocess,zipfile
+from pathlib import Path
+p=argparse.ArgumentParser()
+p.add_argument('archive',type=Path)
+p.add_argument('--source-root',type=Path)
+p.add_argument('--index-root',type=Path)
+p.add_argument('--output',type=Path)
+args=p.parse_args()
+assert bool(args.source_root)==bool(args.index_root)==bool(args.output)
+def sha(b):return hashlib.sha256(b).hexdigest()
+def oid(kind,b):return hashlib.sha1(f'{kind} {len(b)}\0'.encode()+b).hexdigest()
+with args.archive.open('rb') as f:
+    assert hashlib.file_digest(f,'sha256').hexdigest()=='4fc27e86bac80d4dbdfc4509005df6f6850aa2752aa076add6b67bf3f778ffd3'
+with zipfile.ZipFile(args.archive) as z:
+    a=json.loads(z.read('audit.json'));m=json.loads(z.read('objects.json'));h=json.loads(z.read('history.json'))
+    assert sha(z.read('audit.json'))=='7e77a3b08f9a08bfd60e55eb1252d58c8587ee7f80835df7881937520a105963'
+    assert sha(z.read('objects.json'))==a['objects_manifest_sha256']
+    assert sha(z.read('history.json'))==a['history_manifest_sha256']
+    inv=z.read('original-git-inventory.tsv')
+    assert sha(inv)==a['final_inventory_sha256']=='16eeaf6bbbd6a13a0e518e26ecf3bc735e57872ab6a2133fd45acd74b1a3b93a'
+    final={}
+    for l in inv.decode().splitlines():
+        k,path,ob,n=l.split('\t');assert (k,path) not in final
+        final[(k,path)]=(ob,int(n))
+    all_final={ob for ob,n in final.values()}
+    assert len(final)==9627
+    meta={x['oid']:x for x in m};assert len(meta)==len(m)==555
+    assert len(z.namelist())==len(set(z.namelist()))
+    def git(*x,**kw):return subprocess.check_output(['git','-C',str(args.output),*x],**kw)
+    if args.output:
+        assert not args.output.exists()
+        subprocess.run(['git','init','--bare',str(args.output)],check=True)
+    for x in m:
+        raw=z.read('objects/'+x['oid'])
+        assert len(raw)==x['bytes'] and sha(raw)==x['sha256'] and oid(x['kind'],raw)==x['oid']
+        if args.output:
+            assert git('hash-object','-t',x['kind'],'-w','--stdin',input=raw).decode().strip()==x['oid']
+    if args.output:
+        for (k,path),(ob,n) in final.items():
+            src=(args.source_root if k=='source' else args.index_root)/path
+            assert src.is_file() and src.stat().st_size==n
+            assert git('hash-object','-w','--no-filters',str(src.resolve())).decode().strip()==ob
+    seen=set()
+    def obj(ob,kind):
+        assert meta[ob]['kind']==kind;seen.add(ob)
+        return z.read('objects/'+ob)
+    def walk(ob,prefix=''):
+        b=obj(ob,'tree');d={}
+        while b:
+            entry,b=b.split(b'\0',1)
+            mode,name=entry.split(b' ',1);name=name.decode()
+            child,b=b[:20].hex(),b[20:]
+            path=prefix+name
+            if mode==b'40000':d.update(walk(child,path+'/'))
+            else:
+                assert mode in (b'100644',b'100755')
+                if child in meta:assert meta[child]['kind']=='blob';seen.add(child)
+                else:assert child in all_final
+                d[path]=child
+        return d
+    for kind in ('source','index'):
+        rows=h[kind+'_history']
+        for c in rows:
+            text=obj(c['commit'],'commit').split(b'\n\n',1)[0].decode()
+            lines=text.splitlines()
+            assert lines[0]=='tree '+c['tree']
+            assert [x[7:] for x in lines if x.startswith('parent ')]==c['parents']
+            tree=walk(c['tree'])
+            if c==rows[0]:assert tree=={path:ob for (k,path),(ob,n) in final.items() if k==kind}
+    assert seen==set(meta)
+    if args.output:
+        git('update-ref','refs/heads/eppa-order44-data',h['source'])
+        git('update-ref','refs/heads/eppa-order44-index-data',h['index'])
+        git('fsck','--full','--no-reflogs')
+        print('Reconstructed both exact histories in',args.output)
+    else:
+        print('Verified all historical objects and their original refs to immutable final inventory; 75 commits, 256 tree objects, 224 delta blobs.')
