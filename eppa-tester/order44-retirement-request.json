@@ -1,0 +1,21 @@
+{
+  "schema": "eppa-order44-retirement-request-v1",
+  "order": 44,
+  "source": "bc6f7adde76c8badd649dce6d245014f1f66f6ae",
+  "index": "222d0c06ddd63cd6739de99887a7811b4b752815",
+  "pages": "566e96f133c89fd98ea32ff452d9f16fde464f31",
+  "release_id": 485487170,
+  "historical_audit_run": 50493737785,
+  "historical_audit_artifact": 17312151864,
+  "historical_audit_sha256": "7e77a3b08f9a08bfd60e55eb1252d58c8587ee7f80835df7881937520a105963",
+  "historical_drive_receipt": "eppa-tester/order44-published-audits/historical-drive-receipt.json",
+  "migration_test_run": 50492937352,
+  "publication_run": 50486179447,
+  "deployment_run": 50486458150,
+  "verified_source_bytes": 12862287398,
+  "verified_index_bytes": 4609076081,
+  "only_delete": [
+    "refs/heads/eppa-order44-data",
+    "refs/heads/eppa-order44-index-data"
+  ]
+}
