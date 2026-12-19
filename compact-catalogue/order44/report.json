@@ -1,0 +1,25 @@
+{
+  "schema": "eppa-orbital-archive-audit-v1",
+  "order": 44,
+  "full": true,
+  "graphs": 39134640,
+  "complementGroups": 19567320,
+  "actions": 45,
+  "maximumHistogram": {
+    "2": 38402756,
+    "3": 469024,
+    "4": 262756,
+    "5": 28,
+    "6": 12,
+    "8": 24,
+    "11": 14,
+    "22": 16,
+    "44": 10
+  },
+  "witnessOrbits": 896732522,
+  "verifiedSemanticSha256": "0735df8f988af621b6cbccafa62dd026a82293d7c0a31bfd4b5534b9a5c53eca",
+  "source_sha256": "61b50b99340446cc031056fbcab195bdf6087c6cecdfcd5b68e16c1f9fb49f8d",
+  "exact_recovery_release": "https://github.com/janhubicka/EPPA-III/releases/tag/order44-exact-recovery-v1",
+  "exact_recovery_manifest_sha256": "8f869950fe7a2837185be4257d05db527aa250205880bff695289d6998604e68",
+  "verifiedFullPublishedRestore": true
+}

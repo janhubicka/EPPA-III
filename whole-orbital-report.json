@@ -1,10 +1,10 @@
 {
   "schema": "eppa-whole-orbital-publication-v1",
   "previousPages": "4f78f9a93aeb210a90f91c23cdd17e7d25a92877",
-  "records": 27251951,
-  "orders": 45,
+  "records": 66386591,
+  "orders": 46,
   "oldArchiveBytes": 156921878,
-  "newArchiveBytes": 141220899,
+  "newArchiveBytes": 258856141,
   "changes": [
     {
       "order": 1,
@@ -847,8 +847,47 @@
         }
       },
       "exactLookup": "wasm-v1"
+    },
+    {
+      "order": 44,
+      "format": "orbital-v1",
+      "before": 0,
+      "after": 117635242,
+      "graphs": 39134640,
+      "audit": {
+        "schema": "eppa-order44-assembled-semantic-audit-v1",
+        "order": 44,
+        "graphs": 39134640,
+        "pairs": 19567320,
+        "parts": 28,
+        "source_commit": "bc6f7adde76c8badd649dce6d245014f1f66f6ae",
+        "bothConnected": 39133004,
+        "witnessOrbits": 896732522,
+        "maximumHistogram": {
+          "2": 38402756,
+          "3": 469024,
+          "4": 262756,
+          "5": 28,
+          "6": 12,
+          "8": 24,
+          "11": 14,
+          "22": 16,
+          "44": 10
+        },
+        "allSourceOrdinalsUnique": true,
+        "allFiveIndexBytesEqual": true,
+        "verifiedBothOrientations": true,
+        "allActionMasksEqual": true,
+        "allWitnessSetsEqual": true,
+        "assembly_manifest_sha256": "0735df8f988af621b6cbccafa62dd026a82293d7c0a31bfd4b5534b9a5c53eca",
+        "source": "61b50b99340446cc031056fbcab195bdf6087c6cecdfcd5b68e16c1f9fb49f8d",
+        "semanticSha256": "0735df8f988af621b6cbccafa62dd026a82293d7c0a31bfd4b5534b9a5c53eca",
+        "published_recovery_release": "https://github.com/janhubicka/EPPA-III/releases/tag/order44-exact-recovery-v1",
+        "full_release_restore": true
+      },
+      "exactLookup": "wasm-v1"
     }
   ],
-  "siteBytes": 298144016,
+  "siteBytes": 415942828,
   "auxiliaryBytes": 71139614
 }
