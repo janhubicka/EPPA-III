@@ -1,5 +1,5 @@
 import { REVIEW_START, DELIVERY_END, READING_END, PARTY_END, LAND_END, TOW_START, TOW_END } from "./eppa-launch-referee.mjs";
-import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt } from "./eppa-launch-research.mjs";
+import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt, pirateSceneAt, STEINER_CHALK } from "./eppa-launch-research.mjs";
 // Fictional EPPA celebration sketches. Procedural drawing only.
 const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move each pair into G, extend there, then transport back."],["The equality case","§3 · A missing edge orbit at exactly half forces a bipartition or blocks."],["Two triangles, different origins","§4 · In T(n), a star and a triangle both become K₃; their common intersections differ."],["Rooks ride a triangular graph","§4 · R₄ = L(K₄,₄) sits in T(8). 16 vertices in a 28-vertex witness."],["The two-point blocks","§5 · In the Taylor-double case, each block has two vertices and G selects one."],["Taylor double: parity survives","§2,5 · Switching toggles two edges of a triple or none; odd parity is unchanged."],["The separating transversal","§5 · Choose an EPPA transversal with t(a) ≠ t(b): complementary types then agree."],["Fix v, descend to the neighbours","§7 · Fixing v extends a local map and preserves both subconstituents."],["The minimal counterexample trap","§8 · One subconstituent is again large enough; induct, then eliminate the rank-3 families."]];
 mathematicalEpisodes.push(
@@ -189,6 +189,7 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    }
    if(o.monocle){ctx.strokeStyle=gold;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(4,-46,5,0,Math.PI*2);ctx.stroke();line(8,-42,14,-31,gold,1);}
  }else{
+   ctx.save();if(o.headShake)ctx.translate(3.2*Math.sin(world.t*10),.5*Math.cos(world.t*20));
    if(o.parka){circle(0,-45,14,"#d9d1bb");circle(0,-45,11,shirt);}
    circle(0,-45,9,skin);
    ctx.fillStyle=hair;
@@ -216,6 +217,7 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
      for(let k=0;k<5;k++){const yy=-31+k*2.5;line(-3.8,yy,3.8,yy+2,"#f29b50",1.8);line(3.8,yy,-3.8,yy+2,"#8e4124",1.1);}
      line(-4,-20,4,-20,"#1b2436",2);circle(0,-17,3.2,hair);
    }
+   ctx.restore();
    if(o.ups){line(-8,-35,0,-24,"#9aafbd",1);line(8,-35,0,-24,"#9aafbd",1);ctx.fillStyle="#8de4bf";ctx.fillRect(2,-31,7,8);text("⚡",5.5,-27,7,"#263847",900);}
    if(o.parka){line(-8,-35,0,-25,"#d9d1bb",2);line(8,-35,0,-25,"#d9d1bb",2);}
    if(o.conference){text("MCW",0,-28,6,"#f0e9d5",900);for(const d of [-1,1])line(d*4,-25,0,-20,"#e6ca83",.7);circle(0,-20,1.7,"#e6ca83");}
@@ -240,7 +242,7 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
 }
 export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate}){
  const age=world.age,start=world.research.banana?.end??world.researchStart,slots=5,end=world.reviewStart??world.assemblyStart;
- if(age<start||age>=end)return;
+ if(age<start||age>=end||pirateSceneAt(world.research,age,world.W))return;
  const adam=adamSceneAt(world.research,age,world.W);
  if(adam?.fireworks||adam?.excel){drawAdamShow(ctx,world,{line,poly,circle,text},adam);return;}
  const duration=(end-start)/slots,elapsed=(age-start)/duration;
@@ -1061,6 +1063,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  const board=world.board??{design:"C₅",newDesign:"C₅",erase:0,write:1,event:null};
  const guests=campusGuests(world);
  const banana=phase==="research"?bananaStage(world.research,age,W):null;
+ const pirate=phase==="research"?pirateSceneAt(world.research,age,W):null;
  // A little blackboard, a writing desk and the permanent rocket workshop.
  ctx.save();
  {
@@ -1071,7 +1074,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    line(boardX+bw*.37,by+bh+3,boardX+bw*.43,ground-5,"#8b775d",3);
    function chalkDesign(design,f=1){
      if(f<=0)return;
-     const theorem=BANANA_THEOREMS.find(t=>t.id===design);
+     const theorem=[...BANANA_THEOREMS,STEINER_CHALK].find(t=>t.id===design);
      if(theorem){
        const rows=[theorem.title,...theorem.lines];
        for(let j=0;j<rows.length;j++){
@@ -1258,7 +1261,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      const entrance=openingCrewAt(world,i);
      if(entrance.running){x=entrance.x;pose="run";walk=2.6;facing=-1;happy=true;jump=3*Math.abs(Math.sin(t*13+i));}
    }
-   if(phase==="research"&&!board.event?.banana&&board.event?.author===i){
+   if(phase==="research"&&!board.event?.banana&&!board.event?.pirates&&board.event?.author===i){
      const target=boardX+bw*.55,f=board.f;
      x=bound(x+(target-x)*board.travel);walk=f<.25||f>.82?1.8:0;pose=f<.25||f>.82?"stand":f<.46?"lecture":"work";facing=-1;jump=0;
    }
@@ -1275,15 +1278,22 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    }
    const act=banana?.kind==="bananas"?banana.actors[i]:null;
    if(act){pose=act.pose;walk=act.walking?1.5:0;facing=act.facing;jump=act.lift;happy=banana.s>18.3&&i===banana.victim;}
+   if(pirate&&i<2&&pirate.blend>.1){
+     if(pirate.refuse){pose="stand";walk=0;facing=i===0?-1:1;jump=0;happy=false;}
+     else if(pirate.solve){
+       if(pirate.cheer){pose="cheer";walk=0;happy=true;jump=10*Math.abs(Math.sin(t*7+i));}
+       else if(pirate.proof||pirate.wait){pose=pirate.proof?"work":"think";walk=0;facing=i===0?1:-1;happy=false;jump=0;}
+     }
+   }
    const ay=y-(i%2)*3-jump+(runningSofia?(sport.sofia.lane+4)*sport.blend:0);
    castPositions.push({x,y:ay,event,pose,impact:act?.impact});
    ctx.save();
    if(jump>1){ctx.globalAlpha=.30;circle(x,y+1,5+2*jump/18,"#172338");ctx.globalAlpha=1;}
-   const options={scale:size,walk,pose,facing,happy,tilt:act?.tilt,nameOffsetX:act?.tilt?Math.sin(act.tilt)*45*size:0,nameOffsetY:act?.tilt?Math.abs(Math.sin(act.tilt))*34*size:0,speaking:phase==="report"&&i===world.report.reader,axe:gag?.kind==="proofreading"&&gag.chase&&gag.blend>.1&&i===0,athlete:!!runningSofia,stridePhase:t*13+1.3};
+   const options={scale:size,walk,pose,facing,happy,headShake:!!(pirate?.refuse&&i<2),tilt:act?.tilt,nameOffsetX:act?.tilt?Math.sin(act.tilt)*45*size:0,nameOffsetY:act?.tilt?Math.abs(Math.sin(act.tilt))*34*size:0,speaking:phase==="report"&&i===world.report.reader,axe:gag?.kind==="proofreading"&&gag.chase&&gag.blend>.1&&i===0,athlete:!!runningSofia,stridePhase:t*13+1.3};
    if(runningSofia&&sport.blend>.05)deferredSofia={name,x,ay,options};
    else drawCharacter(ctx,world,{line,circle,text},name,x,ay,options);
    ctx.restore();
-   if(phase==="research"&&board.event?.author===i&&(board.event.banana||board.f>=.25&&board.f<.81)){
+   if(phase==="research"&&!board.event?.pirates&&board.event?.author===i&&(board.event.banana||board.f>=.25&&board.f<.81)){
      const erasing=board.event.banana?board.erase<1:board.f<.46;
      const ex=boardX-bw/2+bw*(erasing?board.erase:board.write);
      line(x-13*size,ay-40*size,ex,by+bh*.55,"#e5ecd7",1.6);
@@ -1327,10 +1337,18 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    }
  }
  if(phase==="research"){
+   if(pirate?.proof){
+     const x=(castPositions[0].x+castPositions[1].x)/2,yy=ground-43;
+     ctx.fillStyle="#b79b72";ctx.fillRect(x-18*size,yy,36*size,4*size);
+     line(x-13*size,yy+4,x-15*size,ground-6,"#826c52",2.4);
+     line(x+13*size,yy+4,x+15*size,ground-6,"#826c52",2.4);
+     poly([[x-12*size,yy],[x-8*size,yy-9*size],[x+12*size,yy-9*size],[x+15*size,yy]],"#f9e6bd");
+     text("X ∪ Y",x+1,yy-5*size,6.5*size,"#45536a",800);
+   }
    if(banana)drawBananaCampus(ctx,world,{line,poly,circle,text},banana,castPositions,size);
    else if(gag)drawResearchAntic(ctx,world,{line,poly,circle,text,graphTemplate},castPositions,gag);
    else {
-     drawCollaborations(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
+     if(!pirate||pirate.f>.76)drawCollaborations(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
      drawRefreshments(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
    }
    const visitor=plan.visitorAt(age);
@@ -1853,3 +1871,165 @@ export function drawEditorialScene(ctx,world,{line,poly,circle,text,roman}){
  ctx.restore();
 }
 
+
+// The Steiner pirates are a fictional shadow play on the horizon. All
+// motions and effects are functions of scene age (no frame-dependent RNG).
+function pirateShip(ctx,{line,poly,circle},x,y,k,d,scene,t){
+ const ink="#060a13",rig="#0b101b",rim="#263950";
+ ctx.save();ctx.translate(x,y);ctx.rotate(d*(scene.solve?.20*scene.sink:0)+.022*Math.sin(t*2+d)+(scene.battle?.025*Math.sin(t*18+d):0));ctx.scale(d*k,k);
+ // Tall three-masted galleon: tapered hull, high stern castle, bowsprit,
+ // curved square sails, rigging, crow's nest and a little Jolly Roger.
+ poly([[-112,-37],[-115,-66],[-99,-66],[-99,-53],[-80,-53],[-80,-32],[66,-32],[91,-42],[105,-46],[113,-55],[120,-49],[103,-20],[78,-5],[-80,-4],[-107,-20]],ink);
+ line(88,-40,137,-75,ink,5);
+ line(-102,-26,87,-26,rim,1.3);
+ for(const [mx,h,w] of [[-67,127,45],[-7,217,66],[55,158,51]]){
+   line(mx,-28,mx,-h,ink,5);
+   line(mx-4,-h+12,-97,-38,rig,1);
+   line(mx+4,-h+14,95,-38,rig,1);
+   for(const vv of [0,1]){
+     const top=-h+24+vv*(h*.30),bottom=top+h*.29,left=mx-w*.52,right=mx+w*.52;
+     line(left-5,top,right+5,top,ink,4);
+     ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(left,top+2);ctx.quadraticCurveTo(mx+5,top+10,right,top+2);
+     ctx.quadraticCurveTo(right+12,(top+bottom)/2,right-1,bottom);
+     ctx.quadraticCurveTo(mx,bottom-13,left,bottom);ctx.quadraticCurveTo(left+13,(top+bottom)/2,left,top+2);ctx.closePath();ctx.fill();
+   }
+   if(mx===-7){
+     poly([[mx-8,-h+17],[mx+8,-h+17],[mx+5,-h+25],[mx-5,-h+25]],ink);
+     const flutter=Math.sin(t*4+d)*5;
+     poly([[mx,-h],[mx+35,-h+4+flutter],[mx+30,-h+24+flutter],[mx,-h+19]],ink);
+     circle(mx+15,-h+11+flutter*.40,4,"#9cabb4");
+     line(mx+9,-h+17+flutter*.40,mx+21,-h+18+flutter*.40,"#9cabb4",1.3);
+     line(mx+10,-h+20+flutter*.40,mx+20,-h+15+flutter*.40,"#9cabb4",1.3);
+   }
+ }
+ // Dark gun ports and projecting toy cannon barrels. The single captain
+ // stands on the foredeck, in a tricorn hat, cheering with both bent arms.
+ for(let j=0;j<5;j++){const xx=-68+j*30;
+   ctx.fillStyle="#1d2c3b";ctx.fillRect(xx-6,-24,12,10);circle(xx,-19,3,ink);
+ }
+ line(82,-39,103,-42,ink,7);circle(82,-35,7,ink);
+ poly([[85,-53],[105,-53],[105,-59],[85,-59]],ink);
+ ctx.save();ctx.translate(96,-59);ctx.scale(1.13,1.13);
+ const joy=scene.discovery&&!scene.sink;
+ if(joy)ctx.translate(0,-4*Math.abs(Math.sin(t*8+d)));
+ circle(0,-23,6,ink);poly([[-11,-28],[-5,-35],[0,-31],[5,-35],[11,-28],[0,-26]],ink);line(-10,-28,10,-28,"#475467",1.3);
+ poly([[-5,-18],[5,-18],[8,-4],[-8,-4]],ink);
+ line(-3,-5,-5,0,ink,3);line(3,-5,5,0,ink,3);
+ for(const side of [-1,1]){
+   const w=joy?Math.sin(t*10+side)*2:0;
+   line(side*5,-17,side*10,-13,ink,3.8);
+   line(side*10,-13,side*(joy?13:12),joy?-25+w:-10,ink,3.8);
+ }
+ ctx.restore();ctx.restore();
+}
+
+export function drawPirateBackground(ctx,world,deps){
+ const {W,H,ground,age,t}=world,p=pirateSceneAt(world.research,age,W);
+ if(world.phase!=="research"||!p)return;
+ const {line,poly,circle}=deps;
+ const k=Math.min(W*.43/250,H*.40/226),y=ground-112;
+ const left=-160*k+(W*.245+160*k)*p.arrival*(1-p.leave),right=W-left;
+ const waterAlpha=smooth(p.f/.10)*(1-smooth((p.f-.92)/.08));
+ // A misty sea behind the workshop, revealing the ships' silhouettes.
+ ctx.save();ctx.globalAlpha=.68*waterAlpha;
+ const grad=ctx.createLinearGradient(0,y-18,0,y+40);grad.addColorStop(0,"#253d5200");grad.addColorStop(.33,"#38536c");grad.addColorStop(1,"#20354700");
+ ctx.fillStyle=grad;ctx.fillRect(0,y-16,W,57);ctx.restore();
+ ctx.save();ctx.beginPath();ctx.rect(0,0,W,y+1);ctx.clip();
+ const bob=2.5*Math.sin(t*1.6),dive=p.sink*(245*k+14);
+ pirateShip(ctx,deps,left,y+bob+dive,k,1,p,t);
+ pirateShip(ctx,deps,right,y-bob+dive,k,-1,p,t);
+ ctx.restore();
+ // Discrete volleys, travelling arcs, luminous impacts and rolling smoke.
+ if(p.solve){
+   for(let j=0;j<12;j++){
+     const fire=.675+j*.0135,side=j%2? -1:1,life=(p.f-fire)*(p.end-p.begin);
+     if(life<0||life>5.3)continue;
+     const a=side===1?left:right,b=side===1?right:left;
+     const sx=a+side*104*k,sy=y-42*k,tx=b-side*61*k,ty=y-28*k;
+     const flight=.56+((j%3)*.10);
+     if(life<.20){
+       const r=(.20-life)/.20;
+       ctx.save();ctx.globalAlpha=r;circle(sx,sy,(12+3*j%4)*k,"#ffd077");circle(sx,sy,6*k,"#fff4c2");ctx.restore();
+     }
+     if(life<flight){
+       const f=clamp(life/flight),x=sx+(tx-sx)*f,yy=sy+(ty-sy)*f-44*k*Math.sin(Math.PI*f);
+       line(x-side*9*k,yy-2*k,x,yy,"#ef9868",2*k);circle(x,yy,3.9*k,"#111823");
+     }else{
+       const d=life-flight,fade=1-clamp(d/4.5);
+       if(d<.25){ctx.save();ctx.globalAlpha=1-d/.25;circle(tx,ty,16*k*(1+d), "#e8ac63");circle(tx,ty,8*k,"#fff0ab");for(let q=0;q<7;q++){const a=q*2*Math.PI/7+j;line(tx+10*k*Math.cos(a),ty+10*k*Math.sin(a),tx+(22+d*30)*k*Math.cos(a),ty+(22+d*30)*k*Math.sin(a),"#ffc46d",1.3*k);}ctx.restore();}
+       ctx.save();
+       for(let i=0;i<6;i++){
+         const q=Math.max(0,d-i*.18);if(q===0)continue;
+         ctx.globalAlpha=.66*fade;circle(tx+side*(i*3+Math.sin(j*3+i)*8)*k,ty-(q*18+i*5)*k,(5+q*7+i*2)*k,i%2?"#293440":"#111a27");
+       }
+       ctx.restore();
+     }
+   }
+ }
+ ctx.save();ctx.globalAlpha=.72*waterAlpha;
+ for(let row=0;row<3;row++)for(let j=0;j<Math.ceil(W/43);j++){
+   const x=j*43+(row%2)*17+8*Math.sin(t*1.3+j),yy=y+row*7+Math.sin(j*1.4+t)*2;
+   line(x,yy,x+19,yy,"#7794a7",row===0?1.5:.7);
+ }
+ ctx.restore();
+ // Non-graphic slapstick: the captains pop up in little lifeboats while
+ // their ships go down; the sea itself returns to the ordinary background.
+ if(p.solve&&p.sink>.45){
+   ctx.save();ctx.globalAlpha=smooth((p.sink-.45)/.15)*(1-smooth((p.f-.96)/.04));
+   for(const [x,d] of [[left,1],[right,-1]]){
+     const u=x+d*(p.sink-.45)*45*k,yy=y-2+Math.sin(t*3+d)*2;
+     poly([[u-13*k,yy],[u+13*k,yy],[u+7*k,yy+6*k],[u-7*k,yy+6*k]],"#070d17");
+     circle(u,yy-9*k,4*k,"#070d17");poly([[u-7*k,yy-12*k],[u,yy-17*k],[u+7*k,yy-12*k]],"#070d17");
+     line(u-8*k,yy-2*k,u+10*k,yy-10*k,"#070d17",2*k);
+   }
+   ctx.restore();
+ }
+}
+
+// This replaces the ordinary inset cabaret for the duration of a pirate
+// visit, keeping the large background ships visible rather than hiding them.
+export function drawPirateDialogue(ctx,world,{line,poly,circle,text}){
+ const {W,H,ground,age}=world,p=pirateSceneAt(world.research,age,W);
+ if(world.phase!=="research"||!p)return;
+ const gold="#ffe2a1",green="#a4ebc9",blue="#d9e8f5",water=ground-112;
+ const k=Math.min(W*.43/250,H*.40/226),top=Math.max((world.fireworkCeiling??H*.23)+20,water-222*k-30);
+ const bubble=(cx,cy,rows,maxW)=>{
+   const w=Math.min(maxW,Math.max(108,...rows.map(v=>v.length*6.6+20))),fs=Math.min(13,(w-12)/Math.max(...rows.map(v=>v.length)) * 1.65),h=rows.length*15+10;
+   ctx.fillStyle="#122237f2";ctx.fillRect(cx-w/2,cy-h/2,w,h);ctx.strokeStyle="#b69d6e";ctx.strokeRect(cx-w/2,cy-h/2,w,h);
+   poly([[cx-7,cy+h/2-1],[cx+6,cy+h/2-1],[cx,cy+h/2+8]],"#122237");
+   for(let i=0;i<rows.length;i++)text(rows[i],cx,cy-h/2+12+i*15,fs,i===0?gold:blue,750);
+ };
+ if(p.ask){
+   bubble(W*.25,top,["HONZA, SOFIA!","Steiners solved yet?"],W*.47);
+   bubble(W*.75,top,["Ahoy, mathematicians!","Any Steiner news?"],W*.47);
+ }
+ if(p.refuse)bubble(W*.47,ground-154,["Honza & Sofia","Not yet, captains!"],Math.min(W-16,252));
+ if(p.wait)bubble(W*.47,ground-154,["Honza & Sofia","Wait a moment…"],Math.min(W-16,252));
+ if(p.proof){
+   // The proof sketch follows steiner-parity.tex: complement incidence,
+   // exact pair closure, the three pair-union condition, and coherent
+   // extensions induced by ordinary hypergraph EPPA.
+   const w=Math.min(460,W-20),x=W/2,y=Math.max((world.fireworkCeiling??H*.23)+8,water-222*k-139),h=124;
+   ctx.fillStyle="#152d37f7";ctx.fillRect(x-w/2,y,w,h);ctx.strokeStyle="#c8b07c";ctx.strokeRect(x-w/2,y,w,h);
+   const fit=(v,fs)=>Math.min(fs,(w-18)/(v.length*.57));
+   text("Sofia + Honza · Steiner EPPA",x,y+13,fit("Sofia + Honza · Steiner EPPA",14),gold,850);
+   const rows=[
+     "Pad closed sets C_i: equal containment counts by size.",
+     "X(x) = {i : x ∉ C_i}",
+     "X(y) ⊆ X(a) ∪ X(b)  ⇔  y ∈ cl({a,b})",
+     "B[X∪Y] = B[Y∪Z] = B[Z∪X] = {X,Y,Z}",
+     "Match traces; apply coherent hypergraph EPPA."
+   ];
+   for(let j=0;j<rows.length;j++){
+     const shown=clamp(p.proofWrite*rows.length-j);if(shown<=0)continue;
+     text(rows[j].slice(0,Math.ceil(rows[j].length*shown)),x,y+32+j*16,fit(rows[j],12),j===2?green:blue,j===2?850:650);
+   }
+   if(p.discovery)text("Q.E.D.!",x,y+h-10,13,green,900);
+ }
+ if(p.cheer&&!p.proof){
+   bubble(W*.25,top,["A ONE-PARAGRAPH PROOF!","Huzzah!"],W*.47);
+   bubble(W*.75,top,["THE STEINERS ARE SOLVED!","Huzzah!"],W*.47);
+ }
+ if(p.battle&&p.f>=.72&&p.f<.84)bubble(W*.5,top,["A CANNON SALUTE!","For coherent EPPA!"],Math.min(W-24,235));
+ if(p.solve&&p.sink>.45&&p.f<.97)bubble(W*.5,top,["The proof floats.","The ships do not."],Math.min(W-24,220));
+}

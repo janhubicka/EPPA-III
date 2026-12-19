@@ -150,8 +150,27 @@ export function adamSceneAt(plan,age,W){
    max:{x:lerp(-50,mx,arrive*(1-depart)),walking:f<.20||f>=.84||f>=.39&&f<.49,pose:dance?"kazachok":f<.20||f>=.84?"run":f<.30?"lecture":f<.49?"work":"cheer",facing:f>=.84?-1:1},
    adam:{x:lerp(W+50,ax,arrive*(1-depart)),walking:f<.20||f>=.84||f>=.39&&f<.49,pose:dance?"kazachok":f<.20||f>=.84?"run":f<.49?"lecture":"cheer",facing:f>=.84?1:-1}};
 }
+// A rare background visit, with a choice fixed once per mission.
+export const STEINER_CHALK={id:"steiner-closure",title:"Steiner EPPA",lines:["X(x) = {i : x ∉ C_i}","X(y) ⊆ X(a) ∪ X(b)","iff y ∈ cl({a,b})"]};
+export function pirateSceneAt(plan,age,W){
+ const e=plan.pirates;
+ if(!e||age<e.begin||age>=e.end)return null;
+ const f=clamp((age-e.begin)/(e.end-e.begin)),solve=e.outcome==="solve";
+ const ask=f>=.17&&f<.31,refuse=!solve&&f>=.31&&f<.55;
+ const wait=solve&&f>=.31&&f<.41,proof=solve&&f>=.40&&f<.68;
+ const discovery=solve&&f>=.60,cheer=solve&&f>=.60&&f<.72;
+ const battle=solve&&f>=.68&&f<.89,sink=solve?smooth((f-.84)/.16):0;
+ const arrival=smooth(f/.18),leave=solve?0:smooth((f-.59)/.41);
+ const blend=smooth((f-.23)/.17)*(1-smooth((f-(solve?.73:.51))/(solve?.18:.10)));
+ const center=W*.47,gap=Math.min(43,W*.12);
+ return {...e,f,solve,ask,refuse,wait,proof,discovery,cheer,battle,sink,arrival,leave,blend,
+    partners:[center-gap/2,center+gap/2],proofWrite:clamp((f-.40)/.15)};
+}
 export function createResearchDirector(seed,W,counts){
  const rng=rngOf((seed^0xA88F53C9)>>>0);
+ const pirateRng=rngOf((seed^0x4FCE56D1)>>>0);
+ const pirateBag=[];
+ const nextPirate=()=>{if(!pirateBag.length){pirateBag.push("solve","decline",null,null);for(let i=3;i>0;i--){const j=Math.floor(pirateRng()*(i+1));[pirateBag[i],pirateBag[j]]=[pirateBag[j],pirateBag[i]];}}return pirateBag.pop();};
  const range=(a,b)=>a+(b-a)*rng();
  const pick=a=>a[Math.floor(rng()*a.length)];
  function shuffle(a){
@@ -280,7 +299,8 @@ export function createResearchDirector(seed,W,counts){
    const idle=Array.from({length:5},()=>Array.from({length:6},()=>pick(["think","read","work","stand"])));
    const breakthroughs=shuffle([0,1,2,3]);
    const entranceOrder=shuffle([0,1,2,3,4]);
-   const plan={adamPreference,adam:null,guestSeed:Math.floor(rng()*4294967296),boardChoices,idle,breakthroughs,entranceOrder,volume,start,end,duration,safe,routes,meetings,deliveries,order,antics,visitor,banana,points:0,bonusRate:0,activePairs:[],
+   const piratePreference=duration>=85&&!adamPreference?nextPirate():null;
+   const plan={adamPreference,adam:null,piratePreference,pirates:null,guestSeed:Math.floor(rng()*4294967296),boardChoices,idle,breakthroughs,entranceOrder,volume,start,end,duration,safe,routes,meetings,deliveries,order,antics,visitor,banana,points:0,bonusRate:0,activePairs:[],
      activeGroups:[],lastTick:start,nextThreshold:20,lastBreakthrough:-Infinity,lastJoint:false,lastAuthor:breakthroughs[0],discoveries:[],
      effects:[],lastMeetingKey:"",meetingCount:0,drinks:0,refused:0,collabSeconds:0};
    plan.anticAt=age=>{
@@ -325,6 +345,14 @@ export function createResearchDirector(seed,W,counts){
        // Leave a clear foreground for the guest performance.
        const station=visit.kind==="party"?[.055,.15,.65,.79,.92][i]:[0,0,.12,.76,.90][i];
        x=lerp(x,bound(station*W),visit.blend);
+     }
+     const pirate=pirateSceneAt(plan,age,W);
+     if(pirate&&i<2&&pirate.blend>0){
+       return {x:bound(lerp(x,pirate.partners[i],pirate.blend)),walking:pirate.blend<.99,facing:pirate.solve?(i===0?1:-1):(i===0?-1:1)};
+     }
+     if(pirate&&i>=2&&pirate.blend>0){
+       const target=[.12,.76,.91][i-2]*W;
+       x=lerp(x,bound(target),pirate.blend);
      }
      const effect=plan.reactionAt(i,age);
      // Refusing a mug is a visible recoil, not a consumption event.
@@ -401,7 +429,14 @@ export function createResearchDirector(seed,W,counts){
    }
    const delta=(.84+plan.bonusRate+boost)*dt;
    plan.points+=delta;out.points=delta;
-   if(plan.points>=plan.nextThreshold&&age-plan.lastBreakthrough>=7&&age<plan.end-3){
+   const pirate=pirateSceneAt(plan,age,W);
+   if(pirate?.discovery&&!plan.pirates.discovered){
+     plan.pirates.discovered=true;plan.points+=8;out.points+=8;
+     plan.nextThreshold=Math.max(plan.nextThreshold,plan.points+12);
+     plan.lastBreakthrough=age;plan.lastJoint=true;plan.lastAuthor=0;
+     plan.discoveries.push(age);out.breakthrough=true;out.joint=true;
+   }else if(plan.points>=plan.nextThreshold&&age-plan.lastBreakthrough>=7&&age<plan.end-3){
+
      plan.nextThreshold+=24;plan.lastBreakthrough=age;plan.lastJoint=pairs.length>0||guestJoint;
      plan.lastAuthor=plan.breakthroughs[plan.discoveries.length%plan.breakthroughs.length];
      plan.discoveries.push(age);out.breakthrough=true;out.joint=plan.lastJoint;

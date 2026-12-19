@@ -295,3 +295,5 @@ assert.equal(guestActivities.size,3);
 assert(visitTimes.size>=20);
 assert.equal(scheduleSignature(19),scheduleSignature(19));
 console.log("64 seeded shows: unique schedules, both Bodirsky/Pinsker orders, varied cameo timing, Adam activities, board authors and entrances.");
+
+await import("./test-steiner-pirates.mjs");

@@ -1,5 +1,5 @@
-import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, CABARET_COUNTS } from "./eppa-launch-cabaret.mjs";
-import { createResearchDirector, adamSceneAt } from "./eppa-launch-research.mjs";
+import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, drawPirateBackground, drawPirateDialogue, CABARET_COUNTS } from "./eppa-launch-cabaret.mjs";
+import { createResearchDirector, adamSceneAt, pirateSceneAt } from "./eppa-launch-research.mjs";
 import { createRefereeDirector, reviewPhase, returnedRocket, boardEvents, boardAt, REVIEW_START, DELIVERY_END, READING_END, PARTY_END, TOW_END, READY_AT, CYCLE_DURATION } from "./eppa-launch-referee.mjs";
 // EPPA III launch celebration and imaginary sequels — procedural Canvas 2D.
 // EPPA III is the actual milestone; IV and later are celebratory fiction.
@@ -481,6 +481,7 @@ if(typeof document!=="undefined")(function install(simulation){
         for(let i=0;i<=24;i++){let x=W*i/24,y=ground-24-j*10-Math.sin(i*.85+j*2)*17-Math.cos(i*.43+j)*11;ctx.lineTo(x,y);}
         ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fillStyle=["#343557","#252f4a","#1b293f"][j];ctx.fill();
       }
+      drawPirateBackground(ctx,world,{line,poly,circle,text});
       ctx.fillStyle="#111e31";ctx.fillRect(0,ground,W,H-ground);
       line(0,ground,W,ground,"#7b86a3",1);
       const px=W*.5;
@@ -547,6 +548,7 @@ if(typeof document!=="undefined")(function install(simulation){
       // A separate SVG beside the score keeps the mascot visible on all screens.
       waveArm.setAttribute("transform","rotate("+ (18*Math.sin(t*5)) +" 64 58)");
       drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate});
+      drawPirateDialogue(ctx,world,{line,poly,circle,text});
       drawEditorialScene(ctx,world,{line,poly,circle,text,roman});
     }
     const previous=document.activeElement;
@@ -575,7 +577,9 @@ if(typeof document!=="undefined")(function install(simulation){
         const reaction=d&&age>=d.arrival?d.reaction:null;
         const gag=p.anticAt(age),visitor=p.visitorAt(age);
         const adam=adamSceneAt(p,age,world.W);
-         if(adam?.kind==="party")message=adam.dance?"Adam + Max: the pushout commutes, the feet don't!":adam.fireworks?"Pushout fireworks authorised!":"A banana has met a category theorist.";
+        const pirates=pirateSceneAt(p,age,world.W);
+         if(pirates)message=pirates.ask?"Two pirate captains: Honza and Sofia, are the Steiner systems solved yet?":pirates.refuse?"Honza and Sofia shake their heads. Not yet!":pirates.wait?"Wait a moment…":pirates.proof?"The closure of a pair is encoded by a union of sets.":pirates.cheer?"Joint Steiner EPPA discovery!":pirates.sink>0?"Both ships sink. The proof survives!":pirates.battle?"An epic cannon salute for coherent EPPA!":pirates.solve?"Two mathematical pirate ships approach.":"The pirate ships sail away. Back to mathematics.";
+         else if(adam?.kind==="party")message=adam.dance?"Adam + Max: the pushout commutes, the feet don't!":adam.fireworks?"Pushout fireworks authorised!":"A banana has met a category theorist.";
          else if(adam?.kind==="sport")message=adam.running?"Adam and Sofia's mathematical marathon · lap "+adam.lap+"/"+adam.laps:adam.finishing?"Finish-line celebration! A finite number of laps, infinite enthusiasm.":adam.joining?"Adam arrives in a tracksuit. Sofia is delighted to join him.":adam.f<.28?"Sofia and Adam: ready, set, prove!":"Back to mathematics after a cheerful run!";
          else if(adam?.excel)message=adam.rejoice?"Honza and Sofia: EXCEL-LENT! Joint spreadsheet breakthrough.":"Adam presents his magnificent Excel sheet.";
          else if(adam)message="A mysterious banana-suited mathematician has arrived.";

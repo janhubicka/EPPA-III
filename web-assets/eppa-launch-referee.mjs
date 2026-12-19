@@ -115,6 +115,38 @@ export function boardEvents(start,end,volume,version,guestSeed,plan){
     }else if(!event&&!party)event=reserve(start+1,span,"Adam",null,{solo:true,allowDrinks:true});
     if(event)plan.adam={kind:plan.adamPreference,begin:event.begin,end:event.end,side:guestSeed%2?1:-1};
   }
+  // Keep the entire pirate sketch clear of Adam, the other guests and
+  // the existing slapstick. Avoid Sofia/Honza refreshments during their reply.
+  plan.pirates=null;
+  if(plan.piratePreference&&!plan.adam){
+    const solve=plan.piratePreference==="solve";
+    let candidates=[];
+    // Prefer a spacious scene and naturally clear drinks. If necessary
+    // exchange delivery slots (not their recipients or drinks), as the
+    // sports cameo already does, preserving all five deliveries.
+    for(const span of solve?[29,26,24]:[16,14]){
+      for(let b=start+1;b+span<=end-2;b+=.75){
+        if(busy.some(([a,z])=>b<z&&b+span>a))continue;
+        const reply=b+span*.23,finish=b+span*(solve?.76:.61);
+        const overlaps=d=>reply<d.arrival+8&&finish>d.begin;
+        const conflicts=plan.deliveries.filter(d=>d.person<2&&overlaps(d));
+        const free=plan.deliveries.filter(d=>d.person>=2&&!overlaps(d));
+        if(conflicts.length<=free.length)candidates.push({b,span,conflicts,free,score:conflicts.length*4+(solve?29-span:16-span)});
+      }
+      if(candidates.some(c=>!c.conflicts.length))break;
+    }
+    if(candidates.length){
+      const best=Math.min(...candidates.map(c=>c.score));candidates=candidates.filter(c=>c.score===best);
+      const {b:begin,span,conflicts,free}=candidates[(guestSeed>>>12)%candidates.length];
+      for(let i=0;i<conflicts.length;i++)for(const key of ["begin","arrival","end"]){
+        [conflicts[i][key],free[i][key]]=[free[i][key],conflicts[i][key]];
+      }
+      plan.deliveries.sort((a,b)=>a.begin-b.begin);
+      plan.pirates={outcome:plan.piratePreference,begin,end:begin+span,discovered:false};
+      busy.push([begin-1,begin+span+1]);
+      if(solve)result.push({begin:begin+span*.40,end:begin+span*.62,author:0,design:"steiner-closure",pirates:true});
+    }
+  }
   const {authors,designs,times}=plan.boardChoices;
   const duration=end-start;
   reserve(start+duration*times[0],11,authors[0],designs[0]);
