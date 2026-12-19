@@ -1,5 +1,8 @@
 name: Prepare bounded order 40 and 42 recovery batch
 on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: [eppa-tester/order4042-recovery-batch-request.json]
   workflow_dispatch:
 permissions:
   contents: read
