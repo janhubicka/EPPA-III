@@ -1,0 +1,56 @@
+{
+  "complete": false,
+  "first_batch": 8,
+  "manifest_sha256": "8f869950fe7a2837185be4257d05db527aa250205880bff695289d6998604e68",
+  "pairs": 8227025,
+  "parts": [
+    {
+      "batch": 8,
+      "pairs": 712704,
+      "prefix_bytes": 29526939157,
+      "prefix_sha256": "8fe72e91a3a435eb6b133f740704d556deb1b8fc1dfd0a1a7484af5a86868cd2",
+      "shards": 174,
+      "source_raw_sha256": "c46ebaa06f63d100238091b714298bdc407e7ddf0e88a494d294d5219c298bd4",
+      "state_sha256": "089a4db06b0225a2bd135c665ff75ea2c66948fcac6f5f5cca750bb197350b41",
+      "zip_sha256": "8465f0afce1f2df9bee2e64929a0702acc07f648400b87a176525e46a494c1a0"
+    },
+    {
+      "batch": 9,
+      "pairs": 711378,
+      "prefix_bytes": 32974463600,
+      "prefix_sha256": "8e973e487141a741660e16846ac21a83630fd980fcef2773f0b35e1a4593c3a1",
+      "shards": 174,
+      "source_raw_sha256": "eef71883b0672ab7a21b340e407775546cd8eb596fd5137516b592ee7965e75c",
+      "state_sha256": "29b63b06767cd3ad5913e352f803abd09239be9175ac92ff8189fa854434a1fa",
+      "zip_sha256": "ad2aef76e7633c4bb3890fd7fc4c7cfee3e16ea73ad9fa0e95025add50280da2"
+    },
+    {
+      "batch": 10,
+      "pairs": 708608,
+      "prefix_bytes": 36404991229,
+      "prefix_sha256": "07ac9985fb477e6d9adbe27d4fd34b04225e1352f87e665703385a362fb41ea5",
+      "shards": 173,
+      "source_raw_sha256": "42c3ec1e20430161372653f5fd27bfb70bcc708917bf7a6a6c25604fa2ba6ffd",
+      "state_sha256": "e7b15949ddded33fe2d89e54e124a7d4f3d7f73c526ef66906d58c8e92ef12b5",
+      "zip_sha256": "66c92706c5b673aa347b01f4f47245a6027f6e9d24fbcc8e8c2d50b14b7469d8"
+    },
+    {
+      "batch": 11,
+      "pairs": 708608,
+      "prefix_bytes": 39839478582,
+      "prefix_sha256": "9ea26e55ae0108749ed3d924b795fd74f87e8758c0db0855bc6b0aca35bfd0e5",
+      "shards": 173,
+      "source_raw_sha256": "e85a591c85769bd6a387f1185de2c091b87df0344a7e1953e106090445a95d5c",
+      "state_sha256": "8d63c6220a5c3dfbb557147b11a8a4e365b8d9954a5cb8a9bb55c3ba983b5fa6",
+      "zip_sha256": "7ec0fb3ae8428e95e97b6243125f17f109ce71b4710f288b50277ba444058d75"
+    }
+  ],
+  "prefix_bytes": 39839478582,
+  "prefix_sha256": "9ea26e55ae0108749ed3d924b795fd74f87e8758c0db0855bc6b0aca35bfd0e5",
+  "release_id": 485487170,
+  "retirement_authorized": false,
+  "schema": "eppa-order44-published-independent-restore-v1",
+  "shards": 2021,
+  "state_sha256": "8d63c6220a5c3dfbb557147b11a8a4e365b8d9954a5cb8a9bb55c3ba983b5fa6",
+  "stop_batch": 12
+}
