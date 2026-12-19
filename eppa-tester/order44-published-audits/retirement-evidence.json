@@ -1,0 +1,72 @@
+{
+  "schema": "eppa-order44-retirement-evidence-v1",
+  "order": 44,
+  "source_commit": "bc6f7adde76c8badd649dce6d245014f1f66f6ae",
+  "index_commit": "222d0c06ddd63cd6739de99887a7811b4b752815",
+  "source_tree": "020ebd2d8fd4ac38b99f55561fd73df1a0e51fcb",
+  "index_tree": "f198ed976211ad36b42094f2a463602e1fac8429",
+  "source_files": 4814,
+  "index_files": 4813,
+  "source_graphs": 39134640,
+  "source_pairs": 19567320,
+  "shards": 4791,
+  "source_uncompressed_bytes": 94788320022,
+  "source_raw_sha256": "61b50b99340446cc031056fbcab195bdf6087c6cecdfcd5b68e16c1f9fb49f8d",
+  "inventory_sha256": "16eeaf6bbbd6a13a0e518e26ecf3bc735e57872ab6a2133fd45acd74b1a3b93a",
+  "source_summary_sha256": "b58a496e3e58fa6b6e3edeb32ab3c8f600a41eecf4976b7c165871b6ede413f8",
+  "source_summary_git_blob": "3e469add718f5cb2b0e689d449997420c6cbf44f",
+  "release_id": 485487170,
+  "release_url": "https://github.com/janhubicka/EPPA-III/releases/tag/order44-exact-recovery-v1",
+  "restoration_receipts": [
+    {
+      "path": "eppa-tester/order44-published-audits/batches-0000-0003.json",
+      "sha256": "048b9a2d13a7f4133c968c636260aeb6317e9005e6ad5d29dc8ca2a8120ab5be",
+      "run": 49910806555
+    },
+    {
+      "path": "eppa-tester/order44-published-audits/batches-0004-0007.json",
+      "sha256": "cf51e3237d075598d33bc53940d2f14b9d3f835a00bf425f6ef8297a29442e64",
+      "run": 50452324626
+    },
+    {
+      "path": "eppa-tester/order44-published-audits/batches-0008-0011.json",
+      "sha256": "4594cd29f12a253c48973cf203db687b3cf6df31a9dae14156d78a7bad3bb14d",
+      "run": 50458534304
+    },
+    {
+      "path": "eppa-tester/order44-published-audits/batches-0012-0015.json",
+      "sha256": "5692b22881ab27f9bb1de2af2dc545a88792c24216794142b6f03492536f12b7",
+      "run": 50464022472
+    },
+    {
+      "path": "eppa-tester/order44-published-audits/batches-0016-0019.json",
+      "sha256": "69c484a92a2f95fabd3a83a8b898dc2b498088035fa2fd98f8156c1b2363ba4f",
+      "run": 50469396450
+    },
+    {
+      "path": "eppa-tester/order44-published-audits/batches-0020-0023.json",
+      "sha256": "37aa786334597ddc86fa8c833105b34b0e3d306d5b73a09b9a24161cb9834ad2",
+      "run": 50475024511
+    },
+    {
+      "path": "eppa-tester/order44-published-audits/batches-0024-0027.json",
+      "sha256": "ade235a109e05b012bcd6b2b312cd0cd016269b4ef9e27388a3194df8c3bdcde",
+      "run": 50480415076
+    }
+  ],
+  "publication_run": 50486179447,
+  "deployment_run": 50486458150,
+  "pages_commit": "566e96f133c89fd98ea32ff452d9f16fde464f31",
+  "site_bytes": 415942828,
+  "independent_backup": {
+    "verified_date": "2026-12-19",
+    "parts": 28,
+    "bytes": 1681391910,
+    "all_part_sha256_and_sizes_match": true,
+    "all_independent_post_transfer_restore": "passed",
+    "receipt_dir": "eppa-tester/order44-recovery-receipts"
+  },
+  "repo_size_before_retirement_kb": 36280047,
+  "retirement_performed": false,
+  "note": "The final published archive and live catalogue were audited successfully. The raw refs must not be deleted until dependency migration is tested and an independent ref/history/provenance audit confirms only recoverable checkpoint objects are being retired."
+}

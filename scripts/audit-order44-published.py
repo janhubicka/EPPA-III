@@ -41,9 +41,21 @@ def main():
         mp=d/"order44-recovery-manifest.json";ip=d/"original-git-inventory.tsv"
         assert sha(mp)==pub["manifest_sha256"] and sha(ip)==pub["inventory_sha256"]
         m=read(mp);assert m["inventory_sha256"]==sha(ip) and m["pairs"]==19567320 and len(m["parts"])==28
-        s=R.tree(repo,m["source_commit"]);i=R.tree(repo,m["index_commit"])
-        expected="".join(f"{kind}\t{p}\t{oid}\t{n}\n" for kind,t in [("source",s),("index",i)] for p,(oid,n) in sorted(t.items()))
-        assert ip.read_text()==expected
+        # The pre-retirement audit compared this exact published inventory
+        # against both full Git trees. Later restorations must remain possible
+        # without the retired raw refs; use the immutable, digest-pinned inventory.
+        assert m['source_commit']=='bc6f7adde76c8badd649dce6d245014f1f66f6ae'
+        assert m['index_commit']=='222d0c06ddd63cd6739de99887a7811b4b752815'
+        s={}; i={}
+        for line in ip.read_text().splitlines():
+            kind,path,oid,n=line.split('\t')
+            assert kind in ('source','index')
+            dst=s if kind=='source' else i
+            assert path not in dst and len(oid)==40 and all(c in '0123456789abcdef' for c in oid)
+            assert int(n)>=0
+            dst[path]=(oid,int(n))
+        assert len(s)==4814 and len(i)==4813
+        assert sum(p.endswith('.jsonl.gz') for p in s)==sum(p.endswith('.jsonl.gz') for p in i)==4791
         total_pairs=sum(r["pairs"] for r in m["parts"][:first])
         total_shards=sum(r["shards"] for r in m["parts"][:first])
         prev="-";prefix_bytes=0

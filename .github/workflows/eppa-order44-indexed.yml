@@ -1,8 +1,9 @@
 name: Bounded indexed order-44 exact census
+# Historical raw-data producer; the order-44 census is complete and published.
+# Retain the implementation for provenance, but do not trigger it again.
 on:
-  push:
-    branches: [eppa-order-expansion]
-    paths: ['eppa-tester/order44-indexed-request.json']
+  workflow_dispatch:
+
 permissions:
   contents: read
   actions: read
@@ -11,6 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   index:
+    if: ${{ false }} # Superseded by immutable order44-exact-recovery-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
@@ -163,6 +165,7 @@ jobs:
           echo "index_sha=$INDEX_SHA" >> "$GITHUB_OUTPUT"
           printf 'ORDER44_PINNED %s %s\n' "$BASE" "$INDEX_SHA"
   compute:
+    if: ${{ false }} # Superseded by immutable order44-exact-recovery-v1
     needs: index
     runs-on: ubuntu-24.04
     timeout-minutes: 65
@@ -219,6 +222,7 @@ jobs:
           path: result/
           retention-days: 3
   merge:
+    if: ${{ false }} # Superseded by immutable order44-exact-recovery-v1
     needs: [index,compute]
     runs-on: ubuntu-24.04
     timeout-minutes: 60

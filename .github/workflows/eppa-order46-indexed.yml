@@ -54,11 +54,8 @@ jobs:
           base=ref('eppa-order46-data');idx=ref('eppa-order46-index-data')
           assert base==q['checkpoint'] and idx==q['index_checkpoint'],'checkpoint changed; recover first'
           assert base or (q['pass']==1 and q['minimum_checkpoint_graphs']==0 and idx is None)
-          # The order-44 census must be independently completed before order 46.
-          prior='bc6f7adde76c8badd649dce6d245014f1f66f6ae'
-          assert ref('eppa-order44-data')==prior, 'order-44 checkpoint changed; re-audit'
-          prior_summary=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/contents/order44/summary.json?ref={prior}','-H','Accept: application/vnd.github.raw+json']))
-          assert prior_summary['complete'] and prior_summary['complete_graphs']==39134640 and prior_summary['complete_pairs']==19567320
+          # Bind order 46 to the independently restored immutable predecessor, not a raw ref.
+          subprocess.run(['python3','scripts/verify-order44-published-predecessor.py'],check=True)
           source=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs/49549381638']))
           assert source['head_sha']=='f28754ccbb53ad2d88e569705bc984d2c9c33dd1' and source['conclusion']=='success'
           if base is None:

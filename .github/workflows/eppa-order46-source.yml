@@ -1,8 +1,6 @@
 name: Verify immutable Holt-Royle order-46 source
 on:
-  push:
-    branches: [eppa-order-expansion]
-    paths: ['.github/workflows/eppa-order46-source.yml']
+  workflow_dispatch: # Source certificate already verified; do not auto-rerun on migration.
 permissions:
   contents: read
   actions: read
@@ -23,17 +21,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          SOURCE44=bc6f7adde76c8badd649dce6d245014f1f66f6ae
-          test "$(git ls-remote --heads origin refs/heads/eppa-order44-data | cut -f1)" = "$SOURCE44"
-          git fetch --depth=1 --filter=blob:none origin "$SOURCE44"
-          git show "$SOURCE44:order44/summary.json" > /tmp/order44-summary.json
+          python3 scripts/verify-order44-published-predecessor.py
           python - <<'PY'
           import json,os,subprocess
-          s=json.load(open('/tmp/order44-summary.json'))
-          assert s['complete'] and s['complete_graphs']==39134640 and s['complete_pairs']==19567320
-          assert s['archive_md5']=='445f8b5f4bb19b01733a000917d0a913'
-          assert s['source_archive_sha256']=='68df5068656130c9fec27837a43f8acb9c25bb6c34e468bfb639ba11b442b18a'
-          assert len(s['strata'])==22 and all(x['complete'] and x['complete_shards']==list(range(x['source_shards'])) for x in s['strata'])
           repo=os.environ['GITHUB_REPOSITORY']; current=int(os.environ['GITHUB_RUN_ID'])
           for state in ('queued','in_progress','waiting','requested','pending'):
               d=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs?status={state}&per_page=100']))

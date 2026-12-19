@@ -1,8 +1,9 @@
 name: Prepare complete order 44 recovery release draft
+# Historical raw-data producer; the order-44 census is complete and published.
+# Retain the implementation for provenance, but do not trigger it again.
 on:
-  push:
-    branches: [eppa-order-expansion]
-    paths: ['eppa-tester/order44-publish-recovery-request.json']
+  workflow_dispatch:
+
 permissions:
   contents: write
   actions: read
@@ -11,6 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish-draft:
+    if: ${{ false }} # Superseded by immutable order44-exact-recovery-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
