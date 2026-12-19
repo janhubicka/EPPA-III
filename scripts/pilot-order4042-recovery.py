@@ -109,7 +109,7 @@ def pilot(q):
     frozen="/tmp/eppa4042-frozen/eppa-tester/graph-index"
     native=str(Path("eppa-tester/graph-index").resolve());action=str(Path("eppa-tester/action-index").resolve())
     node=["node","--max-old-space-size=6144"]
-    run(*node,"scripts/build_pair_archive.mjs",str(d/"source"),str(d/"pair"),native,q["source"],"sample")
+    run(*node,"scripts/build_pair_archive.mjs","build",str(d/"source"),str(d/"pair"),native,q["source"],"sample")
     run(*node,"scripts/build_pair_archive.mjs","restore",str(d/"pair"),str(d/"pair-restored"))
     for rel in q["selected_shards"]:
         check(gzip.decompress((d/"source"/rel).read_bytes())==gzip.decompress((d/"pair-restored"/rel).read_bytes()),"pair archive mismatch")
