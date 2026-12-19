@@ -1,6 +1,6 @@
-import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, drawPirateBackground, drawPirateDialogue, CABARET_COUNTS } from "./eppa-launch-cabaret.mjs";
-import { createResearchDirector, adamSceneAt, pirateSceneAt } from "./eppa-launch-research.mjs";
-import { createRefereeDirector, reviewPhase, returnedRocket, boardEvents, boardAt, REVIEW_START, DELIVERY_END, READING_END, PARTY_END, TOW_END, READY_AT, CYCLE_DURATION } from "./eppa-launch-referee.mjs";
+import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, drawPirateBackground, drawPirateDialogue, CABARET_COUNTS, CABARET_TITLES } from "./eppa-launch-cabaret.mjs";
+import { createResearchDirector, adamSceneAt, pirateSceneAt, bananaSceneAt, BANANA_THEOREMS, drinkReaction } from "./eppa-launch-research.mjs";
+import { createRefereeDirector, REPORTS, reviewPhase, returnedRocket, boardEvents, boardAt, REVIEW_START, DELIVERY_END, READING_END, PARTY_END, TOW_END, READY_AT, CYCLE_DURATION } from "./eppa-launch-referee.mjs";
 // EPPA III launch celebration and imaginary sequels — procedural Canvas 2D.
 // EPPA III is the actual milestone; IV and later are celebratory fiction.
 function roman(n){
@@ -75,7 +75,24 @@ export function publicationPhase(volume,version,age,ignition){
   return age<ignition+12?"announced":"published";
 }
 const GRAPH_TYPES=["C₅","K₄","Petersen","K₃,₃","Cube","Triangular prism","Octahedron","Icosahedron","3×3 rook graph","Clebsch","K₅","C₇","Wagner","Shrikhande","Schläfli"];
-export function simulation(W,H,seed=12345){
+// Preview keys are stable; the menu and the isolated simulation use the same list.
+export const SCENE_GROUPS=[
+  {label:"Campus & visitors",scenes:[
+    ["pirate-solve","Pirates: Steiner EPPA discovery & cannon battle"],
+    ["pirate-decline","Pirates: not solved yet"],
+    ["bananas","Colin: bananas, a fall and a theorem"],
+    ["butterflies","Manuel: relational banana butterflies"],
+    ["visitor-David","David's visit"],["visitor-Manuel Bodirsky","Manuel Bodirsky's visit"],["visitor-Michael Pinsker","Michael Pinsker's visit"],
+    ["adam-solo","Adam's Excel breakthrough"],["adam-sport","Adam and Sofia's run"],["adam-party","Adam and Max's pushout dance"],
+    ["maria-ride","Mariaclara rides the rocket"],["maria-stars","Mariaclara watches the stars"],["max-board","Max at the blackboard"],
+    ["proofreading","Sofia's proofreading chase"],["counterexample","Řehoř tames a counterexample"],
+    ["coffee","Štěpán brings Sofia a cappuccino"],["refuse","Sofia refuses a beer"],["plzen","Honza's Plzeň breakthrough"],["unetice","Honza's Únětice lecture"]]},
+  {label:"Launch & editorial theatre",scenes:[["launch","Gather, push, countdown & liftoff"],["accept","Referee report: acceptance & party"],["revise","Referee report: revision & recovery"],["party","Acceptance party"],["landing","Rocket landing & repair"]]},
+  ...[["math","Proof sketches"],["joke","Cabaret sketches"]].map(([kind,label])=>({label,scenes:CABARET_TITLES[kind].map((title,index)=>[kind+"-"+index,title])}))
+];
+const SCENE_LABELS=new Map(SCENE_GROUPS.flatMap(g=>g.scenes));
+export function simulation(W,H,seed=12345,preview=null){
+  if(preview!==null&&!SCENE_LABELS.has(preview))throw new RangeError("Unknown animation scene: "+preview);
   let rng=seed>>>0;
   const random=()=>{rng=(Math.imul(1664525,rng)+1013904223)>>>0;return rng/4294967296};
   const range=(a,b)=>a+(b-a)*random();
@@ -311,7 +328,57 @@ export function simulation(W,H,seed=12345){
       if(done||p.state==="landed"&&t-p.crashedAt>6||p.state==="falling"&&(p.x<-100||p.x>W+100))planes.splice(i,1);
     }
   }
-  return {W,H,ground,pad,workshopX,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,setFireworkCeiling,get fireworkCeiling(){return fireworkCeiling},cycleDuration,countdown,rolloutDuration,openingDuration,gatherDuration,readyAt,reviewStart,get assemblyStart(){return assemblyStart()},get gatherStart(){return gatherStart()},get report(){return report},get version(){return version},get nextLabel(){return nextLabel()},get board(){return chalk()},get boardEvents(){return chalkEvents},get returning(){return report.outcome==="revise"?returnedRocket(local(),W,pad,workshopX):null},get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()},get rolloutStart(){return rolloutStart()},get rolloutEnd(){return rolloutEnd()},get researchStart(){return researchStart()},get milestones(){return milestones()},get research(){return researchPlan},get phase(){return phase()}};
+  // An on-demand scene lives in a separate world with its own clock and
+  // research/referee state. Never seek, mutate or consume the normal show.
+  let previewUntil=null;
+  if(preview){
+    const p=researchPlan,begin=64;
+    p.preview=preview;p.banana=null;p.adam=null;p.pirates=null;p.antics=[];p.deliveries=[];p.visitor={name:null};
+    chalkEvents=[];p.guestSeed=0;p.nextThreshold=Infinity;
+    let from=begin-1,to=begin+12;
+    if(preview.startsWith("pirate-")){
+      const outcome=preview.slice(7),span=outcome==="solve"?29:16;
+      p.pirates={outcome,begin,end:begin+span,discovered:false};to=p.pirates.end+1;
+      if(outcome==="solve")chalkEvents.push({begin:begin+span*.40,end:begin+span*.62,author:0,design:"steiner-closure",pirates:true});
+    }else if(preview==="bananas"||preview==="butterflies"){
+      p.banana={kind:preview,begin,end:begin+34,victim:seed%4,source:seed%4===0?1:seed%4-1,theorem:BANANA_THEOREMS[seed%BANANA_THEOREMS.length],reaction:seed};
+      if(preview==="bananas")chalkEvents.push({begin:begin+20.3,end:begin+25.5,author:p.banana.victim,design:p.banana.theorem.id,banana:true});
+      to=p.banana.end+1;
+    }else if(preview.startsWith("visitor-")){
+      const name=preview.slice(8),remarks={David:"Nothing interesting!", "Manuel Bodirsky":"Have you tried adding another relation?", "Michael Pinsker":"Surely there is a clone for that."};
+      p.visitor={name,begin,end:begin+9,side:seed%2?1:-1,remark:remarks[name]};to=p.visitor.end+1;
+    }else if(preview.startsWith("adam-")){
+      const kind=preview.slice(5),span=kind==="solo"?12:18;
+      p.adam={kind,begin,end:begin+span,side:seed%2?1:-1};to=p.adam.end+1;
+      if(kind==="party")chalkEvents.push({begin,end:begin+span,author:"Max",design:"pushout",adamParty:true});
+    }else if(preview==="maria-ride"||preview==="launch"){
+      from=preview==="launch"?0:rolloutEnd()-1;to=researchStart()-2;
+    }else if(preview==="maria-stars"){
+      from=researchStart()+2;to=researchStart()+14;
+    }else if(preview==="max-board"){
+      chalkEvents.push({begin,end:begin+12,author:"Max",design:"category"});to=begin+13;
+    }else if(preview==="proofreading"||preview==="counterexample"){
+      p.antics=[{kind:preview,begin,end:begin+9,direction:seed%2?1:-1,graph:"Petersen",task:"Proofread every lemma!"}];to=begin+10;
+    }else if(["coffee","refuse","plzen","unetice"].includes(preview)){
+      const person=["coffee","refuse"].includes(preview)?0:1,drink=preview==="coffee"?"cappuccino":preview==="refuse"?"plzen":preview;
+      p.deliveries=[{person,drink,begin,arrival:begin+2.4,end:begin+6.5,mode:drink==="cappuccino"?"stepan":"parachute",side:1,reaction:drinkReaction(person,drink),served:false}];
+    }else if(/^(math|joke)-/.test(preview)){
+      const [kind,index]=preview.split("-");p.previewCabaret={kind,index:Number(index),begin,end:begin+20};to=begin+21;
+    }else{
+      const outcome=["accept","party"].includes(preview)?"accept":"revise";
+      const index=seed%REPORTS[outcome].length;
+      report={...REPORTS[outcome][index],outcome,index,volume,version};
+      from=preview==="party"||preview==="landing"?READING_END-.1:REVIEW_START-.1;
+      to=outcome==="accept"?PARTY_END:READY_AT;
+    }
+    previewUntil=to;t=Math.max(0,from);p.lastTick=Math.max(p.start,t);
+    // The preview starts before the selected action, not after a fast-forward
+    // through unrelated scenes. Skip only already-past launch effects.
+    launched=t>=ignition;reviewCounted=t>=READING_END;
+    wave=schedule.filter(at=>rolloutStart()+at<t).length;
+    nextShell=t;rocket.x=rocket.oldX=rollX();rocket.y=rocket.oldY=rocketY(t);
+  }
+  return {preview,previewUntil,W,H,ground,pad,workshopX,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,setFireworkCeiling,get fireworkCeiling(){return fireworkCeiling},cycleDuration,countdown,rolloutDuration,openingDuration,gatherDuration,readyAt,reviewStart,get assemblyStart(){return assemblyStart()},get gatherStart(){return gatherStart()},get report(){return report},get version(){return version},get nextLabel(){return nextLabel()},get board(){return chalk()},get boardEvents(){return chalkEvents},get returning(){return report.outcome==="revise"?returnedRocket(local(),W,pad,workshopX):null},get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()},get rolloutStart(){return rolloutStart()},get rolloutEnd(){return rolloutEnd()},get researchStart(){return researchStart()},get milestones(){return milestones()},get research(){return researchPlan},get phase(){return phase()}};
 }
 if(typeof document!=="undefined")(function install(simulation){
   "use strict";
@@ -346,6 +413,15 @@ if(typeof document!=="undefined")(function install(simulation){
   #eppaLaunchDialog .launch-voice{font-size:11px;padding:6px 10px}
   #eppaLaunchDialog button{background:#14294e;color:white;border:1px solid #b2ccee;border-radius:999px;padding:11px 16px;font:600 14px system-ui;cursor:pointer;box-shadow:0 2px 8px #08152f}
   #eppaLaunchDialog button:focus-visible,#eppaLaunchReplay:focus-visible{outline:3px solid #facc6a;outline-offset:3px}
+  #eppaLaunchDialog .launch-easter{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 58px);z-index:2;padding:5px 9px;font-size:15px;line-height:1.2;opacity:.72}
+  #eppaLaunchDialog .launch-easter:hover,#eppaLaunchDialog .launch-easter:focus-visible,#eppaLaunchDialog .launch-easter[aria-expanded="true"]{opacity:1}
+  #eppaLaunchDialog .launch-scene-menu{position:absolute;z-index:3;left:max(12px,env(safe-area-inset-left));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 98px);width:min(360px,calc(100% - 24px));box-sizing:border-box;padding:14px;background:#10223bf5;border:1px solid #8da7c7;border-radius:12px;box-shadow:0 6px 24px #08152f;color:#fff;display:grid;gap:10px;font-size:13px}
+  #eppaLaunchDialog .launch-scene-menu[hidden]{display:none}
+  #eppaLaunchDialog .launch-scene-menu select{width:100%;min-width:0;background:#172e50;color:#fff;border:1px solid #b2ccee;border-radius:6px;padding:8px;font:inherit}
+  #eppaLaunchDialog .launch-scene-menu select:focus-visible{outline:2px solid #facc6a;outline-offset:2px}
+  #eppaLaunchDialog .launch-scene-actions{display:flex;gap:6px;flex-wrap:wrap}
+  #eppaLaunchDialog .launch-scene-actions button{font-size:12px;padding:8px 11px}
+  #eppaLaunchDialog .launch-scene-note{margin:0;color:#c3d5eb;font-size:12px}
   #eppaLaunchDialog .launch-end{display:none;position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);width:min(82%,520px);padding:24px 16px;border:1px solid #e3cb85;border-radius:14px;background:rgba(10,23,48,.92);box-shadow:0 0 36px #fbd06c38;text-align:center}
   #eppaLaunchDialog .launch-end.visible{display:block}
   #eppaLaunchDialog .launch-end strong{font-size:clamp(22px,5vw,46px);color:#ffe19a;display:block;line-height:1.1}
@@ -364,6 +440,14 @@ if(typeof document!=="undefined")(function install(simulation){
     if(active)return;
     const dialog=document.createElement("dialog");dialog.id="eppaLaunchDialog";dialog.setAttribute("aria-label",title);
     dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p><a class="launch-publication" hidden target="_blank" rel="noopener noreferrer"></a></div><span class="launch-announcement" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><svg viewBox="0 0 90 105" aria-hidden="true"><ellipse cx="43" cy="99" rx="29" ry="4" fill="#09152a"/><path d="M31 78L27 95H15M54 78L60 95H72" fill="none" stroke="#a9bad1" stroke-width="7" stroke-linecap="round"/><path d="M23 58L9 72" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><g class="launch-wave-arm"><path d="M64 58L80 44" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><circle cx="81" cy="43" r="6" fill="#e7c56c"/></g><rect x="23" y="48" width="40" height="33" rx="6" fill="#e7e8ea" stroke="#819dbd" stroke-width="2"/><rect x="16" y="13" width="54" height="37" rx="7" fill="#9eb3d1" stroke="#6c87a9" stroke-width="2"/><rect x="21" y="18" width="44" height="26" rx="5" fill="#243956"/><circle cx="33" cy="29" r="4" fill="#8af1e6"/><circle cx="53" cy="29" r="4" fill="#8af1e6"/><path d="M35 37Q43 43 51 37" stroke="#8af1e6" stroke-width="1.8" fill="none"/><path d="M43 13V5" stroke="#d1d9eb" stroke-width="3"/><circle cx="43" cy="5" r="4" fill="#ffe19a"/><text x="43" y="71" font-family="system-ui" font-size="24" font-weight="850" text-anchor="middle" fill="#203d61">Ř</text></svg><div class="score-copy"><b>Řehořek</b><span class="launch-tally">All proofs on board.</span></div></div><div class="launch-controls"><button type="button" class="launch-voice" aria-pressed="false">🔇 Referee voice</button><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
+    // A small egg, not a permanent menu covering the performance.
+    const egg=document.createElement("button");egg.type="button";egg.className="launch-easter";egg.textContent="🥚";
+    egg.title="Easter eggs · choose a scene";egg.setAttribute("aria-label","Easter eggs: choose a scene");egg.setAttribute("aria-expanded","false");egg.setAttribute("aria-controls","eppaLaunchScenes");
+    const sceneMenu=document.createElement("section");sceneMenu.id="eppaLaunchScenes";sceneMenu.className="launch-scene-menu";sceneMenu.hidden=true;
+    sceneMenu.innerHTML='<label for="eppaSceneSelect"><b>Secret scene director</b></label><select id="eppaSceneSelect"></select><p class="launch-scene-note">Preview a complete scene. The regular show pauses and resumes where you left it.</p><div class="launch-scene-actions"><button type="button" class="launch-scene-play">▶ Play scene</button><button type="button" class="launch-scene-resume" hidden>Return to show</button><button type="button" class="launch-scene-close">Close</button></div>';
+    const sceneSelect=sceneMenu.querySelector("select"),resumeButton=sceneMenu.querySelector(".launch-scene-resume");
+    for(const group of SCENE_GROUPS){const optgroup=document.createElement("optgroup");optgroup.label=group.label;for(const [key,label] of group.scenes){const option=document.createElement("option");option.value=key;option.textContent=label;optgroup.append(option);}sceneSelect.append(optgroup);}
+    dialog.append(egg,sceneMenu);
     document.body.append(dialog);
     const canvas=dialog.querySelector("canvas"),ctx=canvas.getContext("2d"),status=dialog.querySelector(".launch-status"),heading=dialog.querySelector(".launch-hud h2"),kicker=dialog.querySelector(".launch-kicker"),end=dialog.querySelector(".launch-end"),skip=dialog.querySelector(".launch-skip"),tally=dialog.querySelector(".launch-tally"),waveArm=dialog.querySelector(".launch-wave-arm");
     const publicationLink=dialog.querySelector(".launch-publication");
@@ -373,7 +457,7 @@ if(typeof document!=="undefined")(function install(simulation){
       publicationLink.setAttribute("aria-label","Read the published EPPA III preprint, arXiv:"+article.id+" (opens in a new tab)");
     }
     if(!ctx||typeof dialog.showModal!=="function"){dialog.remove();return;}
-    let world=null,scale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,acc=0,closed=false;
+    let world=null,normalWorld=null,previewSeed=showSeed,scale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,acc=0,closed=false;
     const voiceButton=dialog.querySelector(".launch-voice"),announcement=dialog.querySelector(".launch-announcement");
     const speech=window.speechSynthesis,canSpeak=!!speech&&typeof window.SpeechSynthesisUtterance==="function";
     let voice=false,said="",utterance=null,announced="",publicationAnnounced=false;
@@ -396,6 +480,25 @@ if(typeof document!=="undefined")(function install(simulation){
     }
     voiceButton.addEventListener("click",()=>{voice=!voice;said="";voiceState();if(voice&&world)speakReport();else stopVoice();});
     voiceState();
+    function resetSceneClock(){acc=0;last=0;said="";announced="";stopVoice();}
+    function closeSceneMenu(){sceneMenu.hidden=true;egg.setAttribute("aria-expanded","false");egg.focus({preventScroll:true});}
+    function returnToShow(){
+      if(!normalWorld)return;
+      world=normalWorld;normalWorld=null;resumeButton.hidden=true;egg.title="Easter eggs · choose a scene";resetSceneClock();
+    }
+    egg.addEventListener("click",()=>{
+      if(!sceneMenu.hidden){closeSceneMenu();return;}
+      sceneMenu.hidden=false;egg.setAttribute("aria-expanded","true");stopVoice();said="";sceneSelect.focus();
+    });
+    sceneMenu.querySelector(".launch-scene-close").addEventListener("click",closeSceneMenu);
+    sceneMenu.querySelector(".launch-scene-play").addEventListener("click",()=>{
+      if(!world)return;
+      if(!normalWorld)normalWorld=world;
+      previewSeed=(Math.imul(previewSeed,1664525)+1013904223)>>>0;
+      world=simulation(normalWorld.W,normalWorld.H,previewSeed,sceneSelect.value);
+      resumeButton.hidden=false;egg.title="Easter eggs · replay or return to the show";resetSceneClock();closeSceneMenu();
+    });
+    resumeButton.addEventListener("click",()=>{returnToShow();closeSceneMenu();});
     function resize(){
       const w=dialog.clientWidth||innerWidth,h=dialog.clientHeight||innerHeight;
       dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
@@ -560,8 +663,9 @@ if(typeof document!=="undefined")(function install(simulation){
     function frame(now){
       if(closed)return;
       if(!last)last=now;acc+=Math.min(.15,(now-last)/1000);last=now;
-      while(acc>=1/120){world.step(1/120);acc-=1/120;}
-      draw();speakReport();
+      if(!sceneMenu.hidden)acc=0;
+      while(acc>=1/120){world.step(1/120);acc-=1/120;if(world.previewUntil!==null&&world.age>=world.previewUntil){returnToShow();break;}}
+      draw();if(sceneMenu.hidden)speakReport();
       const t=world.t,age=world.age,ignition=world.ignition,phase=world.phase;
       const next=world.nextLabel;
       const party=["LIFTOFF!","All partial automorphisms cleared for takeoff.","Lean verified the proofs, not the flight plan.","The catalogue survived. Priorities!","The next paper awaits."];
@@ -577,12 +681,13 @@ if(typeof document!=="undefined")(function install(simulation){
         const reaction=d&&age>=d.arrival?d.reaction:null;
         const gag=p.anticAt(age),visitor=p.visitorAt(age);
         const adam=adamSceneAt(p,age,world.W);
-        const pirates=pirateSceneAt(p,age,world.W);
+        const pirates=pirateSceneAt(p,age,world.W),banana=bananaSceneAt(p,age);
          if(pirates)message=pirates.ask?"Two pirate captains: Honza and Sofia, are the Steiner systems solved yet?":pirates.refuse?"Honza and Sofia shake their heads. Not yet!":pirates.wait?"Wait a moment…":pirates.proof?"The closure of a pair is encoded by a union of sets.":pirates.cheer?"Joint Steiner EPPA discovery!":pirates.sink>0?"Both ships sink. The proof survives!":pirates.battle?"An epic cannon salute for coherent EPPA!":pirates.solve?"Two mathematical pirate ships approach.":"The pirate ships sail away. Back to mathematics.";
          else if(adam?.kind==="party")message=adam.dance?"Adam + Max: the pushout commutes, the feet don't!":adam.fireworks?"Pushout fireworks authorised!":"A banana has met a category theorist.";
          else if(adam?.kind==="sport")message=adam.running?"Adam and Sofia's mathematical marathon · lap "+adam.lap+"/"+adam.laps:adam.finishing?"Finish-line celebration! A finite number of laps, infinite enthusiasm.":adam.joining?"Adam arrives in a tracksuit. Sofia is delighted to join him.":adam.f<.28?"Sofia and Adam: ready, set, prove!":"Back to mathematics after a cheerful run!";
          else if(adam?.excel)message=adam.rejoice?"Honza and Sofia: EXCEL-LENT! Joint spreadsheet breakthrough.":"Adam presents his magnificent Excel sheet.";
          else if(adam)message="A mysterious banana-suited mathematician has arrived.";
+         else if(banana)message=banana.kind==="butterflies"?"Manuel releases relational banana butterflies.":banana.s<14?"Colin serves bananas to the mathematicians.":banana.s<18.3?"A slippery lemma!":banana.s<25.5?"An unexpected theorem falls into place.":"The proof survives the impact!";
          else if(visitor?.speak)message=visitor.name+': "'+visitor.remark+'"';
         else if(gag?.kind==="proofreading")message=gag.chase?"Sofia: "+gag.task:"The manuscript has been proofread!";
         else if(gag?.kind==="counterexample")message=gag.tame>.85?"The counterexample has been tamed. New lemma!":"Řehoř has brought a new counterexample!";
@@ -608,17 +713,17 @@ if(typeof document!=="undefined")(function install(simulation){
         const hidden=publication==="pending";
         if(publicationLink.hidden!==hidden)publicationLink.hidden=hidden;
         if(publicationLink.dataset.publication!==publication)publicationLink.dataset.publication=publication;
-        if(publication==="announced"){
+        if(publication==="announced"&&!world.preview){
           headline="EPPA III is on arXiv!";
           message=age<ignition+8?"Official message from mission control: arXiv ID received!":"Everyone wants to engrave "+article.id+" on the rocket.";
         }
-        if(!hidden&&!publicationAnnounced){
+        if(!world.preview&&!hidden&&!publicationAnnounced){
           publicationAnnounced=true;
           announcement.textContent="The real EPPA III article, Graphs with small EPPA witnesses, is published on arXiv:"+article.id+". A link to the preprint is now available.";
         }
       }
       const realLaunch=world.volume===3&&world.version===1&&(phase==="night"||phase==="gather"||phase==="rollout"||phase==="countdown"||phase==="celebration");
-      const subtitle=realLaunch?"The EPPA III mission · real launch":world.volume===3?"Fictional peer review · the real preprint is unchanged":"Imaginary EPPA sequels · the celebration continues";
+      const subtitle=world.preview?"Easter egg preview · "+SCENE_LABELS.get(world.preview):realLaunch?"The EPPA III mission · real launch":world.volume===3?"Fictional peer review · the real preprint is unchanged":"Imaginary EPPA sequels · the celebration continues";
       if(heading.textContent!==headline)heading.textContent=headline;
       if(kicker.textContent!==subtitle)kicker.textContent=subtitle;
       const s=world.stats;
@@ -634,12 +739,12 @@ if(typeof document!=="undefined")(function install(simulation){
       updateFireworkCeiling();
       raf=requestAnimationFrame(frame);
     }
-    dialog.addEventListener("cancel",e=>{e.preventDefault();stop();});
+    dialog.addEventListener("cancel",e=>{e.preventDefault();if(!sceneMenu.hidden)closeSceneMenu();else if(normalWorld)returnToShow();else stop();});
     dialog.addEventListener("close",stop);
     skip.addEventListener("click",stop);dialog.querySelector(".launch-enter").addEventListener("click",stop);
     let lastClick=-Infinity;
     dialog.addEventListener("click",e=>{
-      if(e.target!==dialog||!world||world.phase==="night"||world.t-lastClick<.15)return;
+      if(e.target!==dialog||!sceneMenu.hidden||!world||world.phase==="night"||world.t-lastClick<.15)return;
       lastClick=world.t;
       const x=(e.clientX-offsetX)/scale,y=(e.clientY-offsetY)/scale;
       if(x>=0&&x<=world.W&&y>world.fireworkCeiling+55&&y<world.ground-40)world.burst(x,y,"#ffe78a",55);

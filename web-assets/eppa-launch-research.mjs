@@ -304,7 +304,7 @@ export function createResearchDirector(seed,W,counts){
      activeGroups:[],lastTick:start,nextThreshold:20,lastBreakthrough:-Infinity,lastJoint:false,lastAuthor:breakthroughs[0],discoveries:[],
      effects:[],lastMeetingKey:"",meetingCount:0,drinks:0,refused:0,collabSeconds:0};
    plan.anticAt=age=>{
-     const e=antics.find(e=>age>=e.begin&&age<e.end);
+     const e=plan.antics.find(e=>age>=e.begin&&age<e.end);
      if(!e)return null;
      const f=clamp((age-e.begin)/(e.end-e.begin));
      return {...e,f,blend:smooth(f/.16)*smooth((1-f)/.16),
@@ -312,6 +312,7 @@ export function createResearchDirector(seed,W,counts){
        tame:e.kind==="counterexample"?smooth((f-.50)/.27):0};
    };
    plan.visitorAt=age=>{
+     const visitor=plan.visitor;
      if(!visitor.name||age<visitor.begin||age>=visitor.end)return null;
      const f=clamp((age-visitor.begin)/(visitor.end-visitor.begin));
      const edge=visitor.side<0?-32:W+32;
@@ -321,15 +322,15 @@ export function createResearchDirector(seed,W,counts){
        facing:f<.70?-visitor.side:visitor.side,walking:f<.29||f>.70,
        speak:f>=.49&&f<.70,stare:f>=.29&&f<.49};
    };
-   plan.deliveryAt=age=>deliveries.find(e=>age>=e.begin&&age<=e.end)||null;
-   plan.reactionAt=(i,age)=>deliveries.find(e=>e.person===i&&age>=e.arrival&&age<Math.min(end,e.arrival+(e.reaction==="refuse"?3.6:e.reaction==="lecture"?7:8)))||null;
+   plan.deliveryAt=age=>plan.deliveries.find(e=>age>=e.begin&&age<=e.end)||null;
+   plan.reactionAt=(i,age)=>plan.deliveries.find(e=>e.person===i&&age>=e.arrival&&age<Math.min(end,e.arrival+(e.reaction==="refuse"?3.6:e.reaction==="lecture"?7:8)))||null;
    plan.position=(i,age)=>{
      const q=clamp((age-start)/duration),nodes=routes[i];
      let j=0;while(j<nodes.length-2&&q>nodes[j+1].q)j++;
      const a=nodes[j],b=nodes[j+1],u=clamp((q-a.q)/(b.q-a.q));
      const v=smooth(u),moving=Math.abs(a.x-b.x)>1&&u>.02&&u<.98;
      let x=a.x+(b.x-a.x)*v;
-     const special=banana?.kind==="bananas"?bananaStage(plan,age,W):null;
+     const special=plan.banana?.kind==="bananas"?bananaStage(plan,age,W):null;
      if(special?.kind==="bananas"){
        const a=special.actors[i];return {x:lerp(x,a.x,special.blend),walking:a.walking||special.blend<.99,facing:a.facing};
      }

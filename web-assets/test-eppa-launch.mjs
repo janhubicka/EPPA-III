@@ -297,3 +297,52 @@ assert.equal(scheduleSignature(19),scheduleSignature(19));
 console.log("64 seeded shows: unique schedules, both Bodirsky/Pinsker orders, varied cameo timing, Adam activities, board authors and entrances.");
 
 await import("./test-steiner-pirates.mjs");
+
+// Secret director: exercise every enabled preview in place, independently of
+// the existing world, through the actual renderers and original timelines.
+import { SCENE_GROUPS } from './eppa-launch.mjs';
+import { pirateSceneAt, adamSceneAt } from './eppa-launch-research.mjs';
+import { drawPirateBackground, drawPirateDialogue } from './eppa-launch-cabaret.mjs';
+const sceneKeys=SCENE_GROUPS.flatMap(g=>g.scenes.map(e=>e[0]));
+assert.equal(sceneKeys.length,new Set(sceneKeys).size);
+assert.equal(sceneKeys.filter(k=>k.startsWith('math-')).length,CABARET_COUNTS.math);
+assert.equal(sceneKeys.filter(k=>k.startsWith('joke-')).length,CABARET_COUNTS.joke);
+assert.throws(()=>simulation(800,700,17,'not-a-scene'),RangeError);
+const untouched=simulation(800,700,17),signature=()=>JSON.stringify([untouched.t,untouched.stats,untouched.research.order,untouched.research.banana,untouched.report]);
+untouched.step(1);const originalSignature=signature();
+for(const W of [360,1200])for(const key of sceneKeys){
+ const w=simulation(W,700,19,key);assert.equal(w.preview,key);assert(w.previewUntil>w.age&&w.previewUntil<w.cycleDuration);
+ const start=w.age, seen=new Set(), strings=new Set();let depth=0;
+ const noop=()=>{},finite=(...v)=>assert(v.every(Number.isFinite));
+ const ctx=new Proxy({save(){depth++},restore(){assert(depth>0);depth--},measureText(s){return {width:String(s).length*6}},createLinearGradient:()=>({addColorStop:noop})},{get(o,k){return k in o?o[k]:noop}});
+ const deps={line:(x,y,a,b)=>finite(x,y,a,b),poly:p=>p.forEach(q=>finite(...q)),circle:(x,y,r)=>{finite(x,y,r);assert(r>=0)},text:(s,x,y,z)=>{finite(x,y,z);strings.add(s)},roman:n=>String(n),graphTemplate,drawRocket:(x,y)=>finite(x,y)};
+ while(w.age<w.previewUntil){
+  const p=w.research,age=w.age;
+  seen.add(w.phase);
+  const pirate=pirateSceneAt(p,age,W),adam=adamSceneAt(p,age,W),banana=bananaStage(p,age,W),visitor=p.visitorAt(age),gag=p.anticAt(age),delivery=p.deliveryAt(age),maria=campusGuests(w).maria;
+  if(pirate){seen.add('pirate-'+pirate.outcome);if(pirate.battle)seen.add('battle');}
+  if(adam)seen.add('adam-'+adam.kind);
+  if(banana){seen.add(banana.kind);if(banana.kind==='bananas'&&w.board.event?.banana)seen.add('chalk');}
+  if(visitor?.speak)seen.add('visitor-'+visitor.name);
+  if(gag)seen.add(gag.kind);
+  if(delivery)seen.add(delivery.reaction);
+  if(maria?.riding)seen.add('maria-ride');if(maria?.pose==='stars')seen.add('maria-stars');
+  if(w.board.event?.author==='Max')seen.add('max-board');
+  drawPirateBackground(ctx,w,deps);drawResearchCampus(ctx,w,deps);drawRocketGuest(ctx,w,deps);drawCabaret(ctx,w,deps);drawPirateDialogue(ctx,w,deps);drawEditorialScene(ctx,w,deps);assert.equal(depth,0);
+  w.step(.25);
+ }
+ assert(w.age-start<=w.previewUntil-start+.25);
+ if(key.startsWith('math-')||key.startsWith('joke-')){
+   const title=SCENE_GROUPS.flatMap(g=>g.scenes).find(e=>e[0]===key)[1];assert(strings.has(title),key);
+ }else if(key==='accept'){assert(seen.has('report')&&seen.has('party'));}
+ else if(key==='revise'){assert(seen.has('report')&&seen.has('landing')&&seen.has('revision'));}
+ else if(key==='launch'){assert(seen.has('gather')&&seen.has('rollout')&&seen.has('countdown')&&seen.has('celebration'));}
+ else if(key==='coffee')assert(seen.has('sofiaCoffee'));
+ else if(key==='plzen')assert(seen.has('honzaMath'));
+ else if(key==='unetice')assert(seen.has('lecture'));
+ else assert(seen.has(key),key);
+ if(key==='pirate-solve')assert(seen.has('battle')&&w.board.design==='steiner-closure');
+ if(key==='bananas')assert(seen.has('chalk')&&w.board.design===w.research.banana.theorem.id);
+ assert.equal(signature(),originalSignature,'Preview mutated normal performance');
+}
+console.log(sceneKeys.length+' individually selectable, isolated scene previews verified at phone and desktop widths.');

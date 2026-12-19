@@ -80,6 +80,7 @@ const episodes=[
 const ENABLE_KTIML_ALGEBRA_SKETCH=false;
 const activeJokes=episodes.map((_,i)=>i).filter(i=>ENABLE_KTIML_ALGEBRA_SKETCH||i!==44);
 export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:activeJokes.length};
+export const CABARET_TITLES={math:mathematicalEpisodes.map(e=>e[0]),joke:activeJokes.map(i=>episodes[i][0])};
 // The same stylised cast is used on the research campus and the cabaret stage.
 const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Adam:"#151318",Colin:"#85705c",Manuel:"#40342c","Manuel Bodirsky":"#40342c","Michael Pinsker":"#5b4439"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
@@ -241,15 +242,17 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  text(name,x+(o.nameOffsetX||0),y-(pose==="sleep"?36:name==="Adam"&&!o.sport?81:65)*sz+(o.nameOffsetY||0),Math.max(9,10*sz),"#ffebc9",800);
 }
 export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate}){
- const age=world.age,start=world.research.banana?.end??world.researchStart,slots=5,end=world.reviewStart??world.assemblyStart;
+ const age=world.age,preview=world.research.previewCabaret,
+   start=preview?.begin??world.research.banana?.end??world.researchStart,slots=preview?1:5,end=preview?.end??world.reviewStart??world.assemblyStart;
  if(age<start||age>=end||pirateSceneAt(world.research,age,world.W))return;
  const adam=adamSceneAt(world.research,age,world.W);
  if(adam?.fireworks||adam?.excel){drawAdamShow(ctx,world,{line,poly,circle,text},adam);return;}
+ if(world.research.preview&&!preview)return;
  const duration=(end-start)/slots,elapsed=(age-start)/duration;
  const part=Math.min(slots-1,Math.max(0,Math.floor(elapsed))),raw=clamp(elapsed-part);
  // Act out the joke during the first 55%; hold the payoff, then fade.
  const u=clamp((raw-.06)/.52);
- const slot=world.research.order[part];
+ const slot=preview??world.research.order[part];
  const math=slot.kind==="math";
  const mi=math?slot.index:0,i=math?0:activeJokes[slot.index];
  const episode=math?mathematicalEpisodes[mi]:episodes[i];
@@ -807,7 +810,7 @@ function drawBibliographyScene(ctx,world,{line,poly,circle,text,actor,paper,grap
 // no influence on discoveries, proof decks, simulation or catalogue data.
 export function campusGuests(world){
  const {W,ground,age,ignition,researchStart,assemblyStart,volume,rocket}=world;
- const choice=(world.research.guestSeed??(volume*2654435761>>>0))%6;
+ const choice=world.research.preview?world.research.preview==="maria-ride"?0:world.research.preview==="maria-stars"?2:5:(world.research.guestSeed??(volume*2654435761>>>0))%6;
  const size=Math.max(.73,Math.min(1.03,W/600));
  let maria=null,max=null;
  // Two in six missions: enter from the edge under the stars, spot the
