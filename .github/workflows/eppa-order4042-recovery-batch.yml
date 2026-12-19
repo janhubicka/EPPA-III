@@ -33,6 +33,15 @@ jobs:
           git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester | tar -x -C /tmp/eppa4042-frozen
           make -C /tmp/eppa4042-frozen/eppa-tester NAUTY=1 NATIVE=0 graph-index -j2
           node scripts/test-order4042-recovery-codec.mjs
+      - name: Pin deterministic artifact name before bounded preparation
+        id: artifact
+        run: |
+          python3 - <<'PY'
+          import json,os
+          q=json.load(open('eppa-tester/order4042-recovery-batch-request.json'))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write(f"artifact=order{q['order']}-recovery-part-{q['batch']:04d}\n")
+          PY
       - name: Prepare and internally restore one bounded exact recovery package
         id: prep
         env:
@@ -55,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ steps.prep.outputs.artifact }}
+          name: ${{ steps.artifact.outputs.artifact }}
           path: |
             recovery-package/
             batch-receipt.json
