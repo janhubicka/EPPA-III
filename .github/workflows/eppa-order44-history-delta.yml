@@ -1,0 +1,28 @@
+name: Audit and preserve historical order 44 checkpoints before retirement
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order44-history-delta-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-order44-history-delta
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify completed immutable predecessor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/verify-order44-published-predecessor.py
+      - name: Preserve historical commit and tree objects and all superseded blobs
+        run: python3 scripts/archive-order44-history-delta.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order44-historical-delta
+          path: order44-history-delta/
+          retention-days: 30
