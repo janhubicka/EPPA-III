@@ -1,0 +1,100 @@
+{
+  "schema": "eppa-order4042-recovery-pilot-receipt-v1",
+  "run_id": 50504950811,
+  "run_url": "https://github.com/janhubicka/EPPA-III/actions/runs/50504950811",
+  "workflow": ".github/workflows/eppa-order4042-recovery-pilot.yml",
+  "head_sha": "cf25e17265d3f0f05454a39adb49b81534623d17",
+  "conclusion": "success",
+  "artifact_id": 17316279934,
+  "artifact_name": "order4042-pilot-receipts",
+  "artifact_bytes": 345067,
+  "artifact_sha256": "540c904f341ed0614073e4bbb0b76029da0adbea8105d88ca496f882ae462d16",
+  "artifact_expires_at": "2027-01-18T15:34:26Z",
+  "retirement_authorized": false,
+  "files": {
+    "order40/index-inventory.tsv": {
+      "bytes": 124027,
+      "sha256": "03b7f4e8e6697ecf5f0ed23ce3189acb842667233161fd33a23f7d74f551cb8f"
+    },
+    "order40/inventory-report.json": {
+      "bytes": 483,
+      "sha256": "f7c6f49c185c8261d97c1c99815236ec9e46befaca0ba43c1374123722145a8d"
+    },
+    "order40/legacy-report.json": {
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "order40/orbital/report.json": {
+      "bytes": 1828,
+      "sha256": "a99c73180230a75e08e8d20da079c339ae82d867b0fdf291836b23bd10f962d8"
+    },
+    "order40/orbital-audit.json": {
+      "bytes": 467,
+      "sha256": "cef7d960a6930f3a69c53830e9823dd81152254a4a5026507fb96c2487bca2a7"
+    },
+    "order40/pair/report.json": {
+      "bytes": 605,
+      "sha256": "ab147d5bef1749c37a4f6a8fc5a1828045c77ce9151515485a13750338ec2fd4"
+    },
+    "order40/recovery/manifest.json": {
+      "bytes": 388257,
+      "sha256": "8dd24bd76256b54d52b6069c5dc700e2aef70f1830c30934d0b6bf09ad21ac88"
+    },
+    "order40/report.json": {
+      "bytes": 388,
+      "sha256": "df4f98ab29e4ea0a644dabc3e7d30848ba8ea633d447cfc78df11ebb71d28313"
+    },
+    "order40/request.json": {
+      "bytes": 2751,
+      "sha256": "3f28e7ad013ca2f8f0c952dde36d1d375fd240689debf695cc2b50cd76ee5afd"
+    },
+    "order40/source-inventory.tsv": {
+      "bytes": 125671,
+      "sha256": "b0d9490828ea44d6a2dbe7a6b6bd583ec9e7b5e18d63f507fc734b2f1b6d37d2"
+    },
+    "order42/index-inventory.tsv": {
+      "bytes": 87869,
+      "sha256": "908e9e1c9dffc70e90142f5b528b81b31faf50f8a45e51d07b0048d5e66d3743"
+    },
+    "order42/inventory-report.json": {
+      "bytes": 492,
+      "sha256": "27a0caf23cde2a60728fd0716c7133b20c76b4968c3a968f54b13df3cf4c400f"
+    },
+    "order42/legacy-report.json": {
+      "bytes": 889,
+      "sha256": "4f87435c63a4b791a4934a1e560af91372a7195777a9771a1b33d2625a773ccc"
+    },
+    "order42/orbital/report.json": {
+      "bytes": 1796,
+      "sha256": "b350b58a37e933d8f42862c51f9a3e730a190959d1e2e928abf055a554f29a6b"
+    },
+    "order42/orbital-audit.json": {
+      "bytes": 449,
+      "sha256": "5863d1436beacb3e2c41266f4a24541a26e25414bbbec5497dfe61d761cfd5c4"
+    },
+    "order42/pair/report.json": {
+      "bytes": 603,
+      "sha256": "762673bd1c56503fc19a5822a05540415c919f7a1feefc7075c967e377bef7ee"
+    },
+    "order42/recovery/manifest.json": {
+      "bytes": 309606,
+      "sha256": "0eb261b77b29aa2afd532fdde730137a4d15d18629134d3f34b192f4a20ae7ac"
+    },
+    "order42/report.json": {
+      "bytes": 387,
+      "sha256": "22334be44d6bb4853f08eee90e5fd7df92c5a80387fe2ef00e83f851c229d1a8"
+    },
+    "order42/request.json": {
+      "bytes": 2781,
+      "sha256": "4ed9234e1f2b7de703b115a09561881aac9813bb3c418bf7c19ef7c8ce20e74d"
+    },
+    "order42/source-inventory.tsv": {
+      "bytes": 97616,
+      "sha256": "60d5d4faf0527d3c97f719c0b6f916f100ae3f96bfadd2d5ae225620b7dd647b"
+    },
+    "public-index.json": {
+      "bytes": 136230,
+      "sha256": "71ef47529dfac9e5a747cd4d771b1c4228980e00fc3b7c639743083d31454a20"
+    }
+  }
+}

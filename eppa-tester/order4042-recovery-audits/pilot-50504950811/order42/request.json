@@ -1,0 +1,105 @@
+{
+  "order": 42,
+  "source": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+  "index": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
+  "source_graphs": 9462226,
+  "source_pairs": 4731113,
+  "source_archive_sha256": "f0f54218fcca44ef521072c8e7173e28ecce91dfbbe632f648c0c2952dfae36e",
+  "archive_md5": "29d55f2cb65895f68561e5b8889a34dd",
+  "selected_shards": [
+    "degree11/shard0001.jsonl.gz",
+    "degree17/shard0040.jsonl.gz",
+    "degree20/shard0224.jsonl.gz"
+  ],
+  "legacy_shards": [
+    "degree00/shard0000.jsonl.gz",
+    "degree05/shard0000.jsonl.gz",
+    "degree10/shard0001.jsonl.gz"
+  ],
+  "source_tree_bytes": 2847055867,
+  "source_tree_files": 1272,
+  "source_tree_shards": 1250,
+  "source_selected": {
+    "degree00/shard0000.jsonl.gz": [
+      "7955f279ac923d47c48b4a5033d4d64e84c32ef8",
+      693
+    ],
+    "degree00/summary.json": [
+      "b5e894d1f331cc4c3c5239fb1b973ae4a3b6e71c",
+      351
+    ],
+    "degree05/shard0000.jsonl.gz": [
+      "5d2ea4a4bd37420685031a16d849ebb5bbea709f",
+      126647
+    ],
+    "degree05/summary.json": [
+      "94ce3570b458f80d3a83fff9d67a5a052897e6bf",
+      362
+    ],
+    "degree10/shard0001.jsonl.gz": [
+      "6f274e6a2bcf486e8d74d01e07cb5406981cbaa4",
+      304272
+    ],
+    "degree10/summary.json": [
+      "3b4774f618a3bffcd6a8bd767644ae58b125238b",
+      379
+    ],
+    "degree11/shard0001.jsonl.gz": [
+      "f0d618655f063005956d137acdf11e3bfb88bd25",
+      2313729
+    ],
+    "degree11/summary.json": [
+      "2028c13950380c50fbbc6b59e4f2cecd9ad55985",
+      2803
+    ],
+    "degree17/shard0040.jsonl.gz": [
+      "7ed9b057cca01538bb42652baacc369d377776b3",
+      2471656
+    ],
+    "degree17/summary.json": [
+      "030c53288aac6b5bd2ba21ad0b15bd51d4297436",
+      31774
+    ],
+    "degree20/shard0224.jsonl.gz": [
+      "379759e0d2af3bf2e0daf6ea6cb9a1d79abf79e7",
+      2442173
+    ],
+    "degree20/summary.json": [
+      "59108eb7caf379d02a2a19cf6fb045b93fa6699d",
+      46045
+    ],
+    "summary.json": [
+      "d585abd83061304c4a693a11ac6df052b3b3fe25",
+      32609
+    ]
+  },
+  "index_tree_bytes": 1018720431,
+  "index_tree_files": 1157,
+  "index_tree_shards": 1147,
+  "index_selected": {
+    "degree11/manifest.json": [
+      "6e8daca6b9ee5263c64d6866387415e6cba3be5a",
+      4261
+    ],
+    "degree11/shard0001.jsonl.gz": [
+      "f86334495d560019faf3bdfdaf6ac480f07500ee",
+      810339
+    ],
+    "degree17/manifest.json": [
+      "effc71383c5b0f1362086afb0fcbf7794d8d2ffe",
+      45925
+    ],
+    "degree17/shard0040.jsonl.gz": [
+      "0e09158a2d15153d3decc6c8b7c74d0fa0740dda",
+      890995
+    ],
+    "degree20/manifest.json": [
+      "fe6230fd38c5468334737f4aad51472a81e28015",
+      66373
+    ],
+    "degree20/shard0224.jsonl.gz": [
+      "5b2bbdac81ede361d7a8a9cb835c41263a1179af",
+      875778
+    ]
+  }
+}

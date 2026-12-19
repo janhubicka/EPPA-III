@@ -1,0 +1,70 @@
+{
+  "schema": "eppa-orbital-archive-audit-v1",
+  "order": 42,
+  "full": false,
+  "graphs": 24576,
+  "complementGroups": 12288,
+  "originalDetailBytes": 3643076,
+  "canonicalizations": 545,
+  "cachedBFSKeys": 546,
+  "bfsHits": 11742,
+  "actions": 25,
+  "regularGraphs": 22980,
+  "smallGroupGraphs": 1576,
+  "largeGroupGraphs": 20,
+  "templates": 232,
+  "exactLists": 10,
+  "modeFallback": 0,
+  "witnessOrbits": 246620,
+  "maximumHistogram": {
+    "2": 22996,
+    "3": 1556,
+    "4": 4,
+    "5": 2,
+    "6": 14,
+    "7": 2,
+    "21": 2
+  },
+  "verifiedSemanticSha256": "3d84db5936eab29c722112be6759bb248acd0a6c460e412b9f7e22280031b2e2",
+  "sourceSampleSha256": "4905da232b60d2a7845c502c592bf77852afc81ac3e1694ea0ea7733b3791722",
+  "dictionary": {
+    "file": "actions.bin.gz",
+    "bytes": 9056,
+    "packedBytes": 3353,
+    "sha256": "3ff0d018ed34620687b2a5e7e4c3395c63cdadc12f397398d31137552e7ddc28",
+    "brotliBytes": 3253
+  },
+  "recipeBytes": 44938,
+  "recipeBr": 38772,
+  "browse": {
+    "file": "search.bin.gz",
+    "bytes": 122880,
+    "packedBytes": 4364,
+    "sha256": "95a5087a5c6603d8641b319da150bea4c0e3154e87941ebd75f0d77f37605f96",
+    "brotliBytes": 5377
+  },
+  "sourceOrdinals": {
+    "file": "source-ordinals.bin.gz",
+    "bytes": 28608,
+    "packedBytes": 25315,
+    "sha256": "57c8ae07beca7ec2dd18179457159d8a4444bdaaea3c8f643eabcb7cd00fe0b5",
+    "brotliBytes": 25017
+  },
+  "manifestBytes": 7324,
+  "semanticGzipBytes": 48291,
+  "semanticBrotliBytes": 42025,
+  "fullGzipBytes": 85294,
+  "fullBrotliEstimate": 79743,
+  "exactLookupTests": 128,
+  "maxLookupStates": 252,
+  "intrinsicAudit": {
+    "actions": 14,
+    "regularActions": 5,
+    "groups": 12278,
+    "budgetExhausted": 0,
+    "largeActions": 6,
+    "steps": 24285,
+    "candidates": 459,
+    "templates": 279
+  }
+}
