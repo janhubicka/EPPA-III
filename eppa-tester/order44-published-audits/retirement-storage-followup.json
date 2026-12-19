@@ -1,0 +1,20 @@
+{
+  "schema": "eppa-order44-retirement-storage-followup-v1",
+  "order": 44,
+  "observed_at_utc": "2026-12-19 16:16:08 UTC",
+  "repository": "janhubicka/EPPA-III",
+  "retirement_run": 50497718188,
+  "retirement_head": "84431c461e4ce317baa651e3442a929f36ad839f",
+  "retirement_receipt_path": "eppa-tester/order44-published-audits/retirement-receipt.json",
+  "retirement_receipt_git_blob": "09aad27de89b3ae498b3dc1384e4c86367eff3d5",
+  "api_repo_size_before_kb": 36448862,
+  "api_repo_size_immediately_after_kb": 36448862,
+  "api_repo_size_observed_kb": 19691008,
+  "observed_reduction_kb": 16757854,
+  "raw_ref_absent": true,
+  "index_ref_absent": true,
+  "release_id": 485487170,
+  "release_immutable": true,
+  "verified_pages_commit": "566e96f133c89fd98ea32ff452d9f16fde464f31",
+  "note": "Measured repository-wide GitHub REST size change since the retirement receipt, not a byte-accounting attribution to individual branches. Concurrent order-46 data growth and GitHub asynchronous garbage collection may affect the size; no history rewrite or extra deletion was performed."
+}
