@@ -81,9 +81,9 @@ const ENABLE_KTIML_ALGEBRA_SKETCH=false;
 const activeJokes=episodes.map((_,i)=>i).filter(i=>ENABLE_KTIML_ALGEBRA_SKETCH||i!==44);
 export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:activeJokes.length};
 // The same stylised cast is used on the research campus and the cabaret stage.
-const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Adam:"#151318",Colin:"#85705c",Manuel:"#40342c"};
+const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Adam:"#151318",Colin:"#85705c",Manuel:"#40342c","Manuel Bodirsky":"#40342c","Michael Pinsker":"#5b4439"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
-const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5",Adam:"#f9d24b",Colin:"#749d75",Manuel:"#af8a65"};
+const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5",Adam:"#f9d24b",Colin:"#749d75",Manuel:"#af8a65","Manuel Bodirsky":"#af8a65","Michael Pinsker":"#7c729d"};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
@@ -822,9 +822,11 @@ export function campusGuests(world){
  }else if(choice<5){
    // Other appearances are quiet strolls; she stops to stargaze, then
    // walks away. These visits do not manufacture an extra launch.
-   const begin=world.research.banana?world.research.banana.end+1:researchStart+3,end=begin+10,edge=W+40,stop=W*.94;
+   const side=(world.research.guestSeed>>>10)&1?1:-1;
+   const begin=(world.research.banana?world.research.banana.end+1:researchStart+3)+(world.research.guestSeed>>>16)%8,
+     end=begin+9+(world.research.guestSeed>>>24)%4,edge=side===1?W+40:-40,stop=W*(side===1?.94:.06);
    if(age>=begin&&age<end){const f=(age-begin)/(end-begin),a=smooth(f/.3),d=smooth((f-.68)/.32);
-     maria={x:edge+(stop-edge)*a*(1-d),y:ground-8,pose:f<.3||f>.68?"stand":"stars",walk:f<.3||f>.68?1.7:0,facing:f>.68?1:-1};}
+     maria={x:edge+(stop-edge)*a*(1-d),y:ground-8,pose:f<.3||f>.68?"stand":"stars",walk:f<.3||f>.68?1.7:0,facing:f>.68?side:-side};}
  }
  const b=world.board;
  if(b?.event?.author==="Max"){
@@ -846,7 +848,8 @@ export function openingCrewAt(world,i){
  const size=Math.max(.73,Math.min(1.03,W/600)),offset=[-49,-26,29,53,77][i]*size;
  const target=Math.max(18,Math.min(W-20,(phase==="night"||phase==="gather"?workshopX:rocket.x)+offset));
  const first=volume===3&&(world.version??1)===1;
- const enter=(world.gatherStart??rolloutStart)-2.6+i*.20,join=rolloutStart-1.2+(i*.13);
+ const rank=world.research?.entranceOrder?.indexOf(i)??i;
+ const enter=(world.gatherStart??rolloutStart)-2.6+rank*.20,join=rolloutStart-1.65+(rank*.13);
  const f=first?smooth((age-enter)/(join-enter)):1;
  return {x:W+55+i*23+(target-(W+55+i*23))*f,running:f<.999,progress:f};
 }
@@ -1010,7 +1013,7 @@ function drawBananaCampus(ctx,world,deps,b,cast,size){
    }
  }else{
    if(s<19){
-     drawCharacter(ctx,world,deps,"Manuel",host.x,ground-8,{scale:size,walk:host.walking?1:0,pose:host.pose,facing:host.facing,happy:true});
+     drawCharacter(ctx,world,deps,"Manuel Bodirsky",host.x,ground-8,{scale:size,walk:host.walking?1:0,pose:host.pose,facing:host.facing,happy:true});
      if(s<8){const x=host.x-16*size,y=ground-40*size;ctx.strokeStyle="#d8c49b";ctx.strokeRect(x-9,y-9,18,17);line(x-9,y-9,x+9,y-9,"#d8c49b",2);drawBananaFruit(ctx,x,y,.75*size);}
      if(s>=4.8&&s<8)bananaBubble(ctx,deps,world,host.x,ground-118,"Fly, my little relational structures!",ground-81);
    }
@@ -1207,9 +1210,9 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      x=bound(safe[i]*W);pose=age<world.ignition+10?"cheer":"stand";
    }else if(phase==="research"){
      const q=clamp((age-world.researchStart)/((world.reviewStart??world.assemblyStart)-world.researchStart));
-     const p=plan.position(i,age);x=p.x;facing=p.facing;walk=p.walking?1.6:0;pose=p.walking?"read":"think";
+     const p=plan.position(i,age);x=p.x;facing=p.facing;walk=p.walking?1.6:0;pose=p.walking?"read":plan.idle[i][Math.min(5,Math.floor(q*6))];
      const idea=age-plan.lastBreakthrough>=0&&age-plan.lastBreakthrough<2.2;
-     if(idea&&i===((world.volume-3+Math.floor(q*3))%4)){
+     if(idea&&i===plan.lastAuthor){
        pose="cheer";circle(x,y-83*size,7*size,"#ffe08c");
        line(x,y-92*size,x,y-96*size,gold,1.3);
        text("!",x,y-83*size,10,"#38415a",900);
@@ -1333,15 +1336,10 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    const visitor=plan.visitorAt(age);
    if(visitor&&!banana&&t>=60){
      const vy=ground-8;
-     drawCharacter(ctx,world,{line,circle,text},"David",visitor.x,vy,{scale:size,walk:visitor.walking?1.7:0,pose:"stand",facing:visitor.facing});
+     drawCharacter(ctx,world,{line,circle,text},visitor.name,visitor.x,vy,{scale:size,walk:visitor.walking?1.7:0,pose:"stand",facing:visitor.facing});
      if(visitor.speak||visitor.stare){
-       const msg=visitor.speak?"Nothing interesting":"…";
-       const fs=Math.max(10,Math.min(12,W*.027));ctx.font="750 "+fs+"px system-ui";
-       const w=ctx.measureText(msg).width+18,cx=Math.max(w/2+6,Math.min(W-w/2-6,visitor.x));
-       const cy=ground-103;
-       ctx.fillStyle="#142740ee";ctx.fillRect(cx-w/2,cy-10,w,20);
-       ctx.strokeStyle="#647d94";ctx.strokeRect(cx-w/2,cy-10,w,20);
-       text(msg,cx,cy,fs,gold,750);
+       const msg=visitor.speak?visitor.remark:"…";
+       bananaBubble(ctx,{line,poly,circle,text},world,visitor.x,ground-110,msg,vy-65*size);
      }
    }
  }

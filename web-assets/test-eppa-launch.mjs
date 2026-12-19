@@ -244,3 +244,54 @@ for(const W of [360,800,1800])for(const seed of [0,1,2,3,17,42]){
 assert.deepEqual([...bananaKinds].sort(),["bananas","butterflies"]);
 assert.equal(victims.size,4);assert.equal(theorems.size,3);assert(reactions.size>=3);
 console.log("Banana handovers, peel collision, authored persistent theorem, rotating reactions and relational butterfly arrivals/departures verified.");
+
+// Fresh performances must vary the actual order and timing, not just
+// the artwork. Same seed remains deterministic for reproducible debugging.
+const firstVisitors=new Set(),relativeOrders=new Set(),firstSpecials=new Set(),
+  boardAuthors=new Set(),firstEntrants=new Set(),schedules=new Set(),
+  visitTimes=new Set(),guestActivities=new Set();
+function scheduleSignature(seed,check=false){
+ const w=simulation(800,700,seed),visitors=[],signature=[];
+ for(let n=0;n<8;n++){
+   const p=w.research;
+   if(p.banana?.kind==="butterflies")visitors.push("Manuel Bodirsky");
+   if(p.visitor.name)visitors.push(p.visitor.name);
+   if(check){
+     if(n===0){
+       firstVisitors.add(visitors[0]);firstSpecials.add(p.banana?.kind??"quiet");
+       firstEntrants.add(p.entranceOrder[0]);
+     }
+     if(p.visitor.name){
+       visitTimes.add(Math.round(p.visitor.begin));
+       assert(p.visitor.begin>=p.start&&p.visitor.end<=p.end);
+       assert(!p.banana||p.visitor.begin>=p.banana.end);
+       assert(p.antics.every(e=>e.end<=p.visitor.begin||e.begin>=p.visitor.end));
+       assert(w.boardEvents.every(e=>e.end<=p.visitor.begin||e.begin>=p.visitor.end));
+       assert(!p.adam||p.adam.end<=p.visitor.begin||p.adam.begin>=p.visitor.end);
+       const v=p.visitorAt((p.visitor.begin+p.visitor.end)/2);
+       assert.equal(v.name,p.visitor.name);
+     }
+     if(p.adam)guestActivities.add(p.adam.kind);
+     for(const e of w.boardEvents)if(typeof e.author==="number")boardAuthors.add(e.author);
+     assert.equal(new Set(p.entranceOrder).size,5);
+     for(let i=1;i<p.meetings.length;i++)assert(p.meetings[i-1].leave<p.meetings[i].arrive);
+     if(p.banana)assert(p.banana.end<=p.end);
+   }
+   signature.push([p.banana,p.visitor,p.adam,p.order,p.boardChoices,p.idle,p.meetings,p.entranceOrder,w.boardEvents]);
+   w.step(w.cycleDuration);
+ }
+ const b=visitors.indexOf("Manuel Bodirsky"),m=visitors.indexOf("Michael Pinsker");
+ if(check&&b>=0&&m>=0)relativeOrders.add(b<m?"Bodirsky first":"Pinsker first");
+ return JSON.stringify(signature);
+}
+for(let seed=0;seed<64;seed++)schedules.add(scheduleSignature(seed,true));
+assert.equal(schedules.size,64);
+assert(firstVisitors.has("Manuel Bodirsky")&&firstVisitors.has("Michael Pinsker")&&firstVisitors.has("David"));
+assert.equal(relativeOrders.size,2);
+assert.equal(firstSpecials.size,3);
+assert.equal(boardAuthors.size,4);
+assert.equal(firstEntrants.size,5);
+assert.equal(guestActivities.size,3);
+assert(visitTimes.size>=20);
+assert.equal(scheduleSignature(19),scheduleSignature(19));
+console.log("64 seeded shows: unique schedules, both Bodirsky/Pinsker orders, varied cameo timing, Adam activities, board authors and entrances.");

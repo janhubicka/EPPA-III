@@ -151,12 +151,24 @@ export function adamSceneAt(plan,age,W){
    adam:{x:lerp(W+50,ax,arrive*(1-depart)),walking:f<.20||f>=.84||f>=.39&&f<.49,pose:dance?"kazachok":f<.20||f>=.84?"run":f<.49?"lecture":"cheer",facing:f>=.84?1:-1}};
 }
 export function createResearchDirector(seed,W,counts){
- let mission=0,bananaVisits=0;
  const rng=rngOf((seed^0xA88F53C9)>>>0);
  const range=(a,b)=>a+(b-a)*rng();
  const pick=a=>a[Math.floor(rng()*a.length)];
  function shuffle(a){
    a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;
+ }
+ // Separate shuffle bags guarantee variety without a fixed repeating sequence.
+ // Refill independently, and avoid immediately repeating a cameo at a bag boundary.
+ const bags={};
+ function fromBag(key,choices,avoid=undefined){
+   const bag=bags[key]??(bags[key]={remaining:[],last:undefined});
+   if(!bag.remaining.length)bag.remaining=shuffle(choices);
+   let i=bag.remaining.findIndex(x=>x!==bag.last&&x!==avoid);
+   if(i<0)i=bag.remaining.findIndex(x=>x!==avoid);
+   if(i<0){ // Defer this visitor until the next paper, rather than duplicate a guest.
+     return null;
+   }
+   const [choice]=bag.remaining.splice(i,1);bag.last=choice;return choice;
  }
  const decks={math:[],joke:[]};
  const last={math:-1,joke:-1};
@@ -174,21 +186,22 @@ export function createResearchDirector(seed,W,counts){
  let previousOrder=null;
  function next(start,end,workshopX,volume){
    const duration=end-start;
-   // Two appearances in each four-paper rotation; short synthetic research
-   // intervals (and tests) retain the original choreography unmodified.
-   const turn=(mission++ + 2*((seed>>>0)%2))%4;
-   const special=duration>=85&&(turn===0||turn===2)?(turn===0?"bananas":"butterflies"):null;
-   const victim=((seed>>>0)+bananaVisits)%4,source=victim===0?1:victim-1;
-   if(special==="bananas")bananaVisits++;
-   const banana=special?{kind:special,begin:start+2,end:start+36,victim,source,
-     theorem:BANANA_THEOREMS[((seed>>>0)+volume+mission)%BANANA_THEOREMS.length],
-     reaction:Math.imul((seed>>>0)^volume^mission,2654435761)>>>0}:null;
+   // Two special visits in each shuffled four-paper bag. Their order and
+   // exact arrival are independent of paper numbering and the other cameos.
+   const special=duration>=85?fromBag("banana",["bananas","butterflies",null,null]):null;
+   const victim=special==="bananas"?fromBag("victim",[0,1,2,3]):0;
+   // Adjacent peel avoids crossing several other actors during the fall.
+   const source=pick([0,1,2,3].filter(i=>Math.abs(i-victim)===1));
+   const bananaBegin=start+range(1.5,4.5);
+   const banana=special?{kind:special,begin:bananaBegin,end:bananaBegin+34,victim,source,
+     theorem:fromBag("theorem",BANANA_THEOREMS),
+     reaction:Math.floor(rng()*4294967296)}:null;
    const order=shuffle([take("math"),take("math"),take("joke"),take("joke"),take("joke")]);
    if(previousOrder&&order[0].kind===previousOrder[4].kind&&order[0].index===previousOrder[4].index)[order[0],order[1]]=[order[1],order[0]];
    previousOrder=order;
    const safe=shuffle([.16,.30,.42,.63,.86]);
    const routes=safe.map(x=>[{q:0,x:x*W}]);
-   const windows=[[.10,.25],[.36,.51],[.62,.78]];
+   const windows=[[.08,.24],[.34,.50],[.62,.78]].map(([a,b])=>{const jitter=range(-.025,.035);return [a+jitter,b+jitter+range(-.015,.025)];});
    const meetings=[];
    let lastPair="";
    for(let k=0;k<windows.length;k++){
@@ -215,7 +228,7 @@ export function createResearchDirector(seed,W,counts){
    // the rest vary from one launch to the next. A rotating choice ensures
    // both of Honza's beer reactions actually occur over repeated papers.
    const beer=()=>pick(["plzen","unetice"]);
-   const honzaBeer=((volume+Math.floor(seed%2))%2)?"plzen":"unetice";
+   const honzaBeer=fromBag("honzaBeer",["plzen","unetice"]);
    const requests=shuffle([
      {person:0,drink:"cappuccino"},{person:0,drink:beer()},
      {person:1,drink:honzaBeer},{person:2,drink:pick(["cappuccino","plzen","unetice"])},
@@ -231,20 +244,44 @@ export function createResearchDirector(seed,W,counts){
    // Seed once per paper: two little campus sketches, with a quiet gap
    // for the visiting mathematician. These do not change the proof corpus.
    const antics=shuffle(["proofreading","counterexample"]).map((kind,k)=>{
-     const begin=start+duration*(k===0?range(.10,.14):range(.64,.68));
+     const begin=start+duration*(k===0?range(.08,.14):range(.64,.73));
      return {kind,begin,end:begin+Math.min(9,duration*.17),
        direction:rng()<.5?-1:1,graph:pick(["C₅","Petersen","Cube","K₃,₃","Wagner"]),
        task:pick(["More theorems!","Proofread every lemma!","Check those citations!"])};
    });
    if(banana)antics.shift(); // replace only the first antic, not the second
-   const visitBegin=Math.max(volume===3?61:0,banana?banana.end+1:0,start+duration*range(.38,.41));
-   const visitor={begin:visitBegin,end:visitBegin+Math.min(9,duration*.19),side:rng()<.5?-1:1};
-   // Each five-mission rotation has Adam's Max party, sports cameo and
-   // Excel visit. The seed varies the start and the direction of travel.
-   const adamTurn=(mission-1+(seed>>>0)%2)%5;
-   const adamPreference=duration>=85?(adamTurn===1?"party":adamTurn===2?"sport":adamTurn===3?"solo":null):null;
-   const plan={adamPreference,adam:null,guestSeed:Math.imul((seed^0x71F3A205)>>>0,16777619)+Math.imul(volume,2654435761)>>>0,volume,start,end,duration,safe,routes,meetings,deliveries,order,antics,visitor,banana,points:0,bonusRate:0,activePairs:[],
-     activeGroups:[],lastTick:start,nextThreshold:20,lastBreakthrough:-Infinity,lastJoint:false,discoveries:[],
+   // Visiting mathematicians share a shuffled slot rather than a fixed
+   // procession. Manuel's butterflies count as his visit on those papers.
+   const visitorName=fromBag("visitor",["David","Manuel Bodirsky","Michael Pinsker"],special==="butterflies"?"Manuel Bodirsky":undefined);
+   const visitSpan=Math.min(9,duration*.19);
+   // Select any sufficiently large gap, not just the middle of research.
+   // Preserve the original delayed first entrance and never interrupt a sketch.
+   const earliest=Math.max(volume===3?60.5:0,banana?banana.end+1:0,start+1);
+   const latest=end-1-visitSpan;
+   const gaps=[];
+   let cursor=earliest;
+   for(const e of antics){
+     if(e.begin-1-visitSpan>=cursor)gaps.push([cursor,Math.min(latest,e.begin-1-visitSpan)]);
+     cursor=Math.max(cursor,e.end+1);
+   }
+   if(cursor<=latest)gaps.push([cursor,latest]);
+   const available=gaps.filter(([a,b])=>b>=a);
+   const gap=available.length?pick(available):null;
+   const visitBegin=gap?range(...gap):latest;
+   const remarks={
+     "David":["Nothing interesting","The proof seems suspiciously short.","Call me when it gets difficult."],
+     "Manuel Bodirsky":["Have you tried adding another relation?","The butterflies have a model-theoretic explanation.","That structure looks remarkably homogeneous."],
+     "Michael Pinsker":["Have you checked the polymorphisms?","An excellent proof. Now remove all the unnecessary assumptions.","Surely there is a clone for that."]
+   };
+   const visitor={name:gap?visitorName:null,begin:visitBegin,end:visitBegin+visitSpan,side:rng()<.5?-1:1,remark:visitorName?pick(remarks[visitorName]):""};
+   // Independently shuffled Adam cameos, instead of a fixed party/run/Excel cycle.
+   const adamPreference=duration>=85?fromBag("adam",["party","sport","solo",null,null]):null;
+   const boardChoices={authors:shuffle([0,1,2,3]),designs:shuffle(["C₅","Cube","Petersen","K₃,₃","Triangular T(5)","Schläfli"]),times:[range(.02,.13),range(.23,.41),range(.54,.70)]};
+   const idle=Array.from({length:5},()=>Array.from({length:6},()=>pick(["think","read","work","stand"])));
+   const breakthroughs=shuffle([0,1,2,3]);
+   const entranceOrder=shuffle([0,1,2,3,4]);
+   const plan={adamPreference,adam:null,guestSeed:Math.floor(rng()*4294967296),boardChoices,idle,breakthroughs,entranceOrder,volume,start,end,duration,safe,routes,meetings,deliveries,order,antics,visitor,banana,points:0,bonusRate:0,activePairs:[],
+     activeGroups:[],lastTick:start,nextThreshold:20,lastBreakthrough:-Infinity,lastJoint:false,lastAuthor:breakthroughs[0],discoveries:[],
      effects:[],lastMeetingKey:"",meetingCount:0,drinks:0,refused:0,collabSeconds:0};
    plan.anticAt=age=>{
      const e=antics.find(e=>age>=e.begin&&age<e.end);
@@ -255,12 +292,12 @@ export function createResearchDirector(seed,W,counts){
        tame:e.kind==="counterexample"?smooth((f-.50)/.27):0};
    };
    plan.visitorAt=age=>{
-     if(age<visitor.begin||age>=visitor.end)return null;
+     if(!visitor.name||age<visitor.begin||age>=visitor.end)return null;
      const f=clamp((age-visitor.begin)/(visitor.end-visitor.begin));
      const edge=visitor.side<0?-32:W+32;
      const stop=visitor.side<0?Math.min(85,W*.19):W-Math.min(85,W*.19);
      const arrival=smooth(f/.29),departure=smooth((f-.70)/.30);
-     return {x:edge+(stop-edge)*arrival*(1-departure),
+     return {name:visitor.name,remark:visitor.remark,x:edge+(stop-edge)*arrival*(1-departure),
        facing:f<.70?-visitor.side:visitor.side,walking:f<.29||f>.70,
        speak:f>=.49&&f<.70,stare:f>=.29&&f<.49};
    };
@@ -366,6 +403,7 @@ export function createResearchDirector(seed,W,counts){
    plan.points+=delta;out.points=delta;
    if(plan.points>=plan.nextThreshold&&age-plan.lastBreakthrough>=7&&age<plan.end-3){
      plan.nextThreshold+=24;plan.lastBreakthrough=age;plan.lastJoint=pairs.length>0||guestJoint;
+     plan.lastAuthor=plan.breakthroughs[plan.discoveries.length%plan.breakthroughs.length];
      plan.discoveries.push(age);out.breakthrough=true;out.joint=plan.lastJoint;
    }
    return out;

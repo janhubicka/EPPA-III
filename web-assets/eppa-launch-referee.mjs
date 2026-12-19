@@ -64,11 +64,10 @@ export function returnedRocket(age,W,pad,workshopX){
   const u=smooth((age-TOW_START)/(TOW_END-TOW_START));
   return {x:center+(workshopX-center)*u,y:pad,landingLegs:1-u,flame:false,landed:true};
 }
-const BOARDS=["C₅","Cube","Petersen","K₃,₃","Triangular T(5)","Schläfli","category"];
 export function boardEvents(start,end,volume,version,guestSeed,plan){
   // Authors have actual journeys to the board. Reserve quiet gaps between
   // the existing sketches/visitor so neither actor is in two places at once.
-  const busy=[...plan.antics,plan.visitor,...(plan.banana?[plan.banana]:[])].map(e=>[e.begin-1,e.end+1]);
+  const busy=[...plan.antics,...(plan.visitor.name?[plan.visitor]:[]),...(plan.banana?[plan.banana]:[])].map(e=>[e.begin-1,e.end+1]);
   const choice=(guestSeed??0)%6;
   const result=[];
   // The slapstick discovery is an actual authored board event. It survives
@@ -116,9 +115,11 @@ export function boardEvents(start,end,volume,version,guestSeed,plan){
     }else if(!event&&!party)event=reserve(start+1,span,"Adam",null,{solo:true,allowDrinks:true});
     if(event)plan.adam={kind:plan.adamPreference,begin:event.begin,end:event.end,side:guestSeed%2?1:-1};
   }
-  reserve(start+2,11,(volume+version)%4,BOARDS[(volume+version)%6]);
-  if(plan.adam?.kind!=="party"&&(choice%2===0||choice===5))reserve(start+(end-start)*.27,12,"Max","category");
-  reserve(start+(end-start)*.57,11,(volume+version+2)%4,BOARDS[(volume+version+3)%6]);
+  const {authors,designs,times}=plan.boardChoices;
+  const duration=end-start;
+  reserve(start+duration*times[0],11,authors[0],designs[0]);
+  if(plan.adam?.kind!=="party"&&(choice%2===0||choice===5))reserve(start+duration*times[1],12,"Max","category");
+  reserve(start+duration*times[2],11,authors[1],designs[1]);
   return result.sort((a,b)=>a.begin-b.begin);
 }
 export function boardAt(age,base,events){

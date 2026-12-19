@@ -359,6 +359,8 @@ if(typeof document!=="undefined")(function install(simulation){
   let active=null;
   const rnd=(a,b)=>a+(b-a)*Math.random();
   function launch(){
+    // Fresh entropy for each replay, stable throughout that performance.
+    const showSeed=globalThis.crypto?.getRandomValues?globalThis.crypto.getRandomValues(new Uint32Array(1))[0]:Math.floor(Math.random()*4294967296);
     if(active)return;
     const dialog=document.createElement("dialog");dialog.id="eppaLaunchDialog";dialog.setAttribute("aria-label",title);
     dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p><a class="launch-publication" hidden target="_blank" rel="noopener noreferrer"></a></div><span class="launch-announcement" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><svg viewBox="0 0 90 105" aria-hidden="true"><ellipse cx="43" cy="99" rx="29" ry="4" fill="#09152a"/><path d="M31 78L27 95H15M54 78L60 95H72" fill="none" stroke="#a9bad1" stroke-width="7" stroke-linecap="round"/><path d="M23 58L9 72" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><g class="launch-wave-arm"><path d="M64 58L80 44" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><circle cx="81" cy="43" r="6" fill="#e7c56c"/></g><rect x="23" y="48" width="40" height="33" rx="6" fill="#e7e8ea" stroke="#819dbd" stroke-width="2"/><rect x="16" y="13" width="54" height="37" rx="7" fill="#9eb3d1" stroke="#6c87a9" stroke-width="2"/><rect x="21" y="18" width="44" height="26" rx="5" fill="#243956"/><circle cx="33" cy="29" r="4" fill="#8af1e6"/><circle cx="53" cy="29" r="4" fill="#8af1e6"/><path d="M35 37Q43 43 51 37" stroke="#8af1e6" stroke-width="1.8" fill="none"/><path d="M43 13V5" stroke="#d1d9eb" stroke-width="3"/><circle cx="43" cy="5" r="4" fill="#ffe19a"/><text x="43" y="71" font-family="system-ui" font-size="24" font-weight="850" text-anchor="middle" fill="#203d61">Ř</text></svg><div class="score-copy"><b>Řehořek</b><span class="launch-tally">All proofs on board.</span></div></div><div class="launch-controls"><button type="button" class="launch-voice" aria-pressed="false">🔇 Referee voice</button><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
@@ -397,7 +399,7 @@ if(typeof document!=="undefined")(function install(simulation){
     function resize(){
       const w=dialog.clientWidth||innerWidth,h=dialog.clientHeight||innerHeight;
       dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
-      if(!world){const W=Math.max(360,Math.min(1800,700*w/h));world=simulation(W,700,Math.floor(Math.random()*4294967296));}
+      if(!world){const W=Math.max(360,Math.min(1800,700*w/h));world=simulation(W,700,showSeed);}
       scale=Math.min(w/world.W,h/world.H);offsetX=(w-world.W*scale)/2;offsetY=(h-world.H*scale)/2;
     }
     function updateFireworkCeiling(){
@@ -577,7 +579,7 @@ if(typeof document!=="undefined")(function install(simulation){
          else if(adam?.kind==="sport")message=adam.running?"Adam and Sofia's mathematical marathon · lap "+adam.lap+"/"+adam.laps:adam.finishing?"Finish-line celebration! A finite number of laps, infinite enthusiasm.":adam.joining?"Adam arrives in a tracksuit. Sofia is delighted to join him.":adam.f<.28?"Sofia and Adam: ready, set, prove!":"Back to mathematics after a cheerful run!";
          else if(adam?.excel)message=adam.rejoice?"Honza and Sofia: EXCEL-LENT! Joint spreadsheet breakthrough.":"Adam presents his magnificent Excel sheet.";
          else if(adam)message="A mysterious banana-suited mathematician has arrived.";
-         else if(visitor?.speak)message='David: "Nothing interesting"';
+         else if(visitor?.speak)message=visitor.name+': "'+visitor.remark+'"';
         else if(gag?.kind==="proofreading")message=gag.chase?"Sofia: "+gag.task:"The manuscript has been proofread!";
         else if(gag?.kind==="counterexample")message=gag.tame>.85?"The counterexample has been tamed. New lemma!":"Řehoř has brought a new counterexample!";
         else if(reaction==="sofiaCoffee")message="Sofia + cappuccino = accelerated mathematics!";
