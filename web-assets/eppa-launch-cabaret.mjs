@@ -1121,9 +1121,93 @@ function drawMathPalace(ctx,{line,poly,circle,text},x,ground,shopW,shopY,doorLef
  ctx.fillStyle=gold;ctx.fillRect(L-2,ground-4,R-L+4,4);
  ctx.restore();
 }
+// A contemporary alternative: folded roof plates, a transparent atrium,
+// exposed triangulated steel and a low, warm timber-lined research wing.
+function drawModernRocketHall(ctx,{line,poly,circle,text},x,ground,w,y,doorLeft,doorW,doorTop,p){
+ if(p<=0)return;
+ const q=w/146,L=x-w/2-5,R=x+w/2+5,roof=y-57*q;
+ const edge="#d5e6e5",frame="#72949f",glass="#20495a";
+ ctx.save();
+ const top=ground-(ground-roof+30*q)*p;
+ ctx.beginPath();ctx.rect(L-7,top,R-L+14,ground-top+1);ctx.clip();
+ // Oversailing roof profile and structural frame; the high end is the
+ // rocket bay. Angles are echoed in the glazed truss below.
+ poly([[L,roof+22*q],[x+w*.15,roof-23*q],[R,roof+1*q],[R,ground],[L,ground]],glass,"#8cb8c0");
+ const z=roof+24*q,base=y-5;
+ // Multi-panel glass clerestory with contrasting reflections and diagonal
+ // triangular steel bracing (real triangles, no decorative random strokes).
+ const n=6;
+ for(let i=0;i<n;i++){
+   const a=L+4+(R-L-8)*i/n,b=L+4+(R-L-8)*(i+1)/n;
+   const h=u=>u<=x+w*.15?roof+22*q+(roof-23*q-(roof+22*q))*(u-L)/(x+w*.15-L):roof-23*q+24*q*(u-x-w*.15)/(R-x-w*.15);
+   const ha=h(a)+5*q,hb=h(b)+5*q;
+   poly([[a,ha],[b,hb],[b,base],[a,base]],["#3b7585","#2b5c70","#438594","#376a7d","#286176","#4c8792"][i],frame);
+   poly([[a+2,ha+5],[b-2,hb+5],[a+2,base-6]],"#86b6bd35");
+   line(a,ha,b,base,"#c0d8d6",1.3);
+   line(a,base,b,hb,"#8aadb5",.8);
+   line(a,ha,a,base,edge,1);
+ }
+ for(let i=0;i<4;i++){const yy=y+36+i*25;line(L+3,yy,R-3,yy,frame,1.1);}
+ // Continuous glazing to either side of the rocket door; warm occupied
+ // bays and vertical timber sun-shades behind the exposed metal frame.
+ for(const d of [-1,1]){
+    const a=d<0?L+4:doorLeft+doorW+5,b=d<0?doorLeft-5:R-4;
+    ctx.fillStyle="#315b66";ctx.fillRect(a,y+27,Math.max(1,b-a),ground-y-31);
+    const ww=b-a;
+    if(ww>7){
+      ctx.fillStyle="#e1ae70";ctx.fillRect(a+2,y+50,ww-4,38);
+      for(let f=1;f<4;f++)line(a+ww*f/4,y+29,a+ww*f/4,ground-5,"#a4c5c6",1);
+      line(a,y+88,b,y+88,"#b2d0c8",1.3);
+    }
+ }
+ // The asymmetrical folded white roof, darker underside and an illuminated
+ // edge create an unmistakably contemporary silhouette.
+ poly([[L-6,roof+21*q],[x+w*.15,roof-30*q],[R+6,roof-4*q],[R+6,roof+3*q],[x+w*.15,roof-21*q],[L-6,roof+30*q]],"#dce5e4","#adc4c5");
+ poly([[x+w*.15,roof-30*q],[R+6,roof-4*q],[R+6,roof+3*q],[x+w*.15,roof-21*q]],"#aabcc0");
+ line(L-5,roof+29*q,x+w*.15,roof-21*q,"#92eee2",1.6);line(x+w*.15,roof-21*q,R+5,roof+3*q,"#92eee2",1.6);
+ // Clean white portal and cantilevered canopy, outside the rocket opening.
+ ctx.fillStyle="#d8e2de";ctx.fillRect(L,y-2,R-L,28);
+ ctx.fillRect(doorLeft-8,doorTop-4,5,ground-doorTop+3);
+ ctx.fillRect(doorLeft+doorW+3,doorTop-4,5,ground-doorTop+3);
+ poly([[L-5,y+23],[R+5,y+23],[R+2,y+28],[L-2,y+28]],"#90ccc5",edge);
+ ctx.fillStyle="#c6d5d4";ctx.fillRect(L-2,ground-3,R-L+4,3);
+ ctx.restore();
+}
+function drawModernResearchWing(ctx,{line,poly,text},L,R,y,ground,p){
+ const w=R-L,cx=(L+R)/2,roof=y+4;
+ ctx.save();const top=ground-(ground-roof+16)*p;ctx.beginPath();ctx.rect(L-5,top,w+10,ground-top+1);ctx.clip();
+ ctx.fillStyle="#294a58";ctx.fillRect(L,roof,w,ground-roof);
+ // Horizontal ribbon of glazing and a sheltered communal terrace.
+ ctx.fillStyle="#d3ddda";ctx.fillRect(L-4,roof-5,w+8,7);
+ line(L-4,roof+2,R+4,roof+2,"#a2e8d9",1.4);
+ ctx.fillStyle="#88aeb4";ctx.fillRect(L+3,roof+9,w-6,20);
+ for(let i=1;i<5;i++)line(L+w*i/5,roof+9,L+w*i/5,roof+29,"#284f64",1);
+ ctx.fillStyle="#b7c8c8";ctx.fillRect(L,roof+30,w,6);
+ ctx.fillStyle="#edd4a1";ctx.fillRect(L+5,roof+40,w-10,46);
+ for(let i=0;i<5;i++){
+   const a=L+5+(w-10)*i/5,b=L+5+(w-10)*(i+1)/5;
+   line(a,roof+40,a,roof+86,"#385864",1.5);
+   poly([[a+2,roof+42],[b-1,roof+42],[a+2,roof+69]],"#eaf4e05e");
+ }
+ line(L+5,roof+68,R-5,roof+68,"#385864",1.4);
+ // Timber panels and two planted beds integrated into the base.
+ ctx.fillStyle="#b18b5f";ctx.fillRect(L+3,roof+92,w-6,ground-roof-94);
+ for(let i=0;i<9;i++)line(L+3+(w-6)*i/9,roof+92,L+3+(w-6)*i/9,ground-2,"#8e755f",.7);
+ ctx.fillStyle="#d5e4de";ctx.fillRect(L+4,roof+96,w-8,15);
+ text("RESEARCH",cx,roof+103,Math.min(9,w*.13),"#254657",800);
+ for(const d of [-1,1]){
+   const px=cx+d*w*.32;
+   ctx.fillStyle="#657a73";ctx.fillRect(px-6,ground-9,12,8);
+   for(let j=0;j<3;j++){
+     const a=px+(j-1)*3;
+     poly([[px,ground-9],[a-3,ground-21-j%2*4],[a+3,ground-19]],["#78b49b","#a9c5a5","#508a77"][j]);
+   }
+ }
+ ctx.restore();
+}
 function drawEvaScene(ctx,world,deps,e,size,shopW,shopY){
  const {line,poly,circle,text}=deps,{ground,W,t,workshopX}=world;
- const y=ground-7,gold="#f5d89d",ink="#95e1df",blue="#16354d",q=shopW/146;
+ const y=ground-7,gold="#f5d89d",ink="#95e1df",blue="#16354d",q=shopW/146,modern=e.style==="modern";
  if(e.stage==="design"){
    // Architectural elevation held on a illuminated drawing board, distinct
    // from the existing mathematicians' blackboard.
@@ -1131,9 +1215,21 @@ function drawEvaScene(ctx,world,deps,e,size,shopW,shopY){
    ctx.fillStyle="#102d47f5";ctx.fillRect(cx-bw/2,top,bw,bh);ctx.strokeStyle=ink;ctx.strokeRect(cx-bw/2,top,bw,bh);
    for(let j=1;j<12;j++)line(cx-bw/2+j*bw/12,top+15,cx-bw/2+j*bw/12,top+bh-4,"#28516a",.55);
    for(let j=1;j<6;j++)line(cx-bw/2+3,top+15+j*11,cx+bw/2-3,top+15+j*11,"#28516a",.55);
-   text("EVA'S PALACE PLAN",cx,top+8,Math.min(10,bw*.063),gold,800);
+   text(modern?"EVA'S MODERN DESIGN":"EVA'S PALACE PLAN",cx,top+8,Math.min(10,bw*.063),gold,800);
    const p=smooth((e.s-10)/3.2),z=Math.min(1,bw/160),base=top+86,sx=cx;
    ctx.save();ctx.globalAlpha=p;
+   if(modern){
+     const L=sx-58*z,R=sx+40*z,T=base-60*z,mid=sx+13*z;
+     line(L,T+25*z,mid,T-6*z,ink,1.4);line(mid,T-6*z,R,T+8*z,ink,1.4);
+     line(L,T+25*z,L,base,ink,1.2);line(R,T+8*z,R,base,ink,1.2);line(L,base,R,base,ink,1.2);
+     line(L,T+36*z,R,T+36*z,ink,.9);
+     for(let i=0;i<4;i++){
+       const a=L+(R-L)*i/4,b=L+(R-L)*(i+1)/4;
+       const h=u=>u<mid?T+25*z-31*z*(u-L)/(mid-L):T-6*z+14*z*(u-mid)/(R-mid);
+       line(a,h(a),b,T+36*z,ink,1);line(a,T+36*z,b,h(b),ink,.65);
+     }
+     ctx.strokeStyle=ink;ctx.strokeRect(sx-6*z,base-29*z,33*z,29*z);ctx.strokeRect(L+4*z,base-29*z,38*z,26*z);
+   }else{
    ctx.strokeStyle=ink;ctx.strokeRect(sx-44*z,base-39,88*z,39);
    line(sx-49*z,base-39,sx,base-65,ink,1.3);line(sx,base-65,sx+49*z,base-39,ink,1.3);
    ctx.strokeRect(sx-18*z,base-31,36*z,31);
@@ -1143,6 +1239,7 @@ function drawEvaScene(ctx,world,deps,e,size,shopW,shopY){
    }
    const rr=7*z,pts=Array.from({length:5},(_,i)=>[sx+rr*Math.cos(i*Math.PI*2/5-Math.PI/2),base-45+rr*Math.sin(i*Math.PI*2/5-Math.PI/2)]);
    for(let i=0;i<5;i++)line(...pts[i],...pts[(i+2)%5],ink,.85);
+   }
    ctx.restore();
  }
  if(e.stage==="inspection"){
@@ -1153,7 +1250,7 @@ function drawEvaScene(ctx,world,deps,e,size,shopW,shopY){
  if(e.stage==="construction"){
    // A scaffold moves with the growing façade, disappearing before the reveal.
    const alpha=smooth((e.s-15)/1)*smooth((27-e.s)/1.2),l=workshopX-shopW/2-8,r=workshopX+shopW/2+8;
-   const top=ground-(151+75*q)*Math.max(.24,e.progress);
+   const top=ground-(151+(modern?87:75)*q)*Math.max(.24,e.progress);
    ctx.save();ctx.globalAlpha=.83*alpha;
    for(const xx of [l,r])line(xx,top,xx,ground,"#bc9463",2.4);
    for(let yy=ground-22;yy>=top;yy-=28){
@@ -1162,7 +1259,7 @@ function drawEvaScene(ctx,world,deps,e,size,shopW,shopY){
    }
    const yy=top-8,x=workshopX+Math.sin(t*2)*shopW*.30;
    line(x,yy-20,x,yy,"#b8c5c6",1);
-   ctx.fillStyle="#dcc6a0";ctx.fillRect(x-9,yy,18,8);ctx.strokeStyle="#b59b73";ctx.strokeRect(x-9,yy,18,8);
+   ctx.fillStyle=modern?"#8bc2cd":"#dcc6a0";ctx.fillRect(x-9,yy,18,8);ctx.strokeStyle=modern?"#c5dfdf":"#b59b73";ctx.strokeRect(x-9,yy,18,8);
    for(let k=0;k<6;k++){let f=(t*1.8+k/6)%1;ctx.globalAlpha=alpha*(1-f)*.5;circle(workshopX+Math.sin(k*2+t)*shopW*.46,top+f*35,1.5+f*2,"#f9d59a");}
    ctx.restore();
  }
@@ -1177,7 +1274,7 @@ function drawEvaScene(ctx,world,deps,e,size,shopW,shopY){
    ctx.restore();
  }
  if(e.stage!=="arrival"&&e.stage!=="departure"&&e.stage!=="design"){
-   const lines=e.stage==="inspection"?["Excellent mathematics!","But this workshop needs","architectural improvement."]:e.stage==="construction"?["A little geometry…","and a lot of architecture!"]:["Now THAT is a","mathematical rocket palace!"];
+   const lines=e.stage==="inspection"?["Excellent mathematics!","But this workshop needs","architectural improvement."]:e.stage==="construction"?(modern?["Glass, steel and geometry!","Let there be light."]:["A little geometry…","and a lot of architecture!"]):(modern?["Modern architecture.","Open mathematics."] : ["Now THAT is a","mathematical rocket palace!"]);
    const w=Math.min(W-16,235),cy=shopY-145*q-35,cx=Math.min(W-w/2-5,Math.max(w/2+5,W*.52)),fs=Math.min(12,w*.056),h=lines.length*(fs+5)+14;
    ctx.fillStyle="#142740f5";ctx.fillRect(cx-w/2,cy-h/2,w,h);ctx.strokeStyle="#c5a872";ctx.strokeRect(cx-w/2,cy-h/2,w,h);
    lines.forEach((s,i)=>text(s,cx,cy+(i-(lines.length-1)/2)*(fs+5),fs,"#ffe7ac",750));
@@ -1200,7 +1297,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  const banana=phase==="research"?bananaStage(world.research,age,W):null;
  const pirate=phase==="research"?pirateSceneAt(world.research,age,W):null;
  const eva=phase==="research"?evaSceneAt(world.research,age,W):null;
- const palace=world.palaceProgress??0;
+ const palace=world.palaceProgress??0,modern=world.palaceStyle==="modern";
  // A little blackboard, a writing desk and the permanent rocket workshop.
  ctx.save();
  {
@@ -1268,7 +1365,8 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    line(x,shopY+59,x+ww,shopY+59,"#766b59",1.5);
  }
  text("RESEARCH",instituteL+(instituteR-instituteL)/2,shopY+90,Math.min(9,(instituteR-instituteL)*.13),blue,750);
- if(palace>0){
+ if(palace>0&&modern)drawModernResearchWing(ctx,{line,poly,text},instituteL,instituteR,shopY,ground,palace);
+ else if(palace>0){
    const ww=instituteR-instituteL,cx=(instituteR+instituteL)/2;
    ctx.save();const top=ground-(ground-shopY+16)*palace;
    ctx.beginPath();ctx.rect(instituteL-4,top,ww+8,ground-top+1);ctx.clip();
@@ -1291,8 +1389,8 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  ctx.fillStyle="#374a60";ctx.fillRect(left,shopY,shopW,151);
  poly([[left-5,shopY],[left+9,shopY-14],[right-9,shopY-14],[right+5,shopY]],"#465b70","#8998a8");
  for(let y0=shopY+6;y0<ground;y0+=11)line(left+2,y0,right-2,y0,"#42556b",.7);
- drawMathPalace(ctx,{line,poly,circle,text},workshopX,ground,shopW,shopY,doorLeft,doorW,doorTop,palace);
- ctx.fillStyle=palace>.7?"#a58a61":"#25334a";ctx.fillRect(doorLeft-4,doorTop-4,doorW+8,doorH+5);
+ (modern?drawModernRocketHall:drawMathPalace)(ctx,{line,poly,circle,text},workshopX,ground,shopW,shopY,doorLeft,doorW,doorTop,palace);
+ ctx.fillStyle=palace>.7?(modern?"#c3d4d4":"#a58a61"):"#25334a";ctx.fillRect(doorLeft-4,doorTop-4,doorW+8,doorH+5);
  ctx.fillStyle="#101b2d";ctx.fillRect(doorLeft,doorTop,doorW,doorH);
  // Warm spill from the opening. The rocket is fully behind the shutter
  // until the first rollout, rather than appearing out of nowhere.
@@ -1332,18 +1430,21 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  // Draw the sliding shutter over the interior, from top to bottom.
  const closedH=doorH*(1-open);
  if(closedH>0.01){
-   ctx.fillStyle=palace>.7?"#3a6571":"#54667a";ctx.fillRect(doorLeft,doorTop,doorW,closedH);
-   for(let sy=doorTop+5;sy<doorTop+closedH;sy+=7)line(doorLeft+1,sy,doorLeft+doorW-1,sy,"#7c8b9a",.8);
+   ctx.fillStyle=palace>.7?(modern?"#315a6c":"#3a6571"):"#54667a";ctx.fillRect(doorLeft,doorTop,doorW,closedH);
+   if(modern&&palace>.7){
+     for(let k=1;k<5;k++)line(doorLeft+doorW*k/5,doorTop,doorLeft+doorW*k/5,doorTop+closedH,"#92b9c3",.9);
+     for(let sy=doorTop+23;sy<doorTop+closedH;sy+=23)line(doorLeft+1,sy,doorLeft+doorW-1,sy,"#7499a8",.7);
+   }else for(let sy=doorTop+5;sy<doorTop+closedH;sy+=7)line(doorLeft+1,sy,doorLeft+doorW-1,sy,"#7c8b9a",.8);
    line(doorLeft,doorTop+closedH,doorLeft+doorW,doorTop+closedH,"#c5aa75",2);
    if(closedH>28)text("EPPA",workshopX,doorTop+closedH*.60,Math.min(10,doorW*.23),blue,850);
  }
  ctx.fillStyle="#25364a";ctx.fillRect(left+3,shopY+4,shopW-6,15);
  if(palace<.88)text("ROCKET WORKSHOP",workshopX,shopY+11,Math.min(8.5,shopW*.10),blue,800);
  else {
-   ctx.fillStyle="#204a5d";ctx.fillRect(left+3,shopY+4,shopW-6,19);
-   ctx.strokeStyle="#d6b879";ctx.strokeRect(left+3,shopY+4,shopW-6,19);
-   text("MATHEMATICAL",workshopX,shopY+9,Math.min(9,shopW*.073),"#ffe6ad",850);
-   text("ROCKET PALACE",workshopX,shopY+17,Math.min(9,shopW*.073),"#ffe6ad",850);
+   ctx.fillStyle=modern?"#dce7e4":"#204a5d";ctx.fillRect(left+3,shopY+4,shopW-6,19);
+   ctx.strokeStyle=modern?"#9bbcbf":"#d6b879";ctx.strokeRect(left+3,shopY+4,shopW-6,19);
+   text("MATHEMATICAL",workshopX,shopY+9,Math.min(9,shopW*.073),modern?"#244958":"#ffe6ad",850);
+   text(modern?"ROCKET INSTITUTE":"ROCKET PALACE",workshopX,shopY+17,Math.min(9,shopW*.073),modern?"#244958":"#ffe6ad",850);
  }
  circle(left+8,doorTop-6,2.5,open>.95?"#9ae2ad":"#f2c277");
  if(["gather","rollout","recovery"].includes(phase)){

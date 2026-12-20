@@ -110,11 +110,11 @@ export function bananaStage(plan,age,W){
 
 // Eva's architectural visit is a one-off story within a research cycle.
 export const EVA_SPAN=36;
-export function scheduleEva(plan){
+export function scheduleEva(plan,style="classical"){
  const begin=Math.max(plan.start+4,plan.banana?plan.banana.end+2:0);
  const end=begin+EVA_SPAN;
  if(end>plan.end-5)throw new RangeError("No room for Eva's architectural visit");
- plan.eva={begin,end};
+ plan.eva={begin,end,style};
  // Keep this guest's construction separate from the other campus theatre.
  // Other papers keep their usual shuffled cameos and deliveries.
  const overlaps=e=>e.begin<end+1&&e.end>begin-1;
@@ -142,12 +142,13 @@ export function evaSceneAt(plan,age,W){
  const workX=stop+Math.min(20,W*.047)*Math.sin((s-15)*1.3)*smooth((s-15)/2)*smooth((27-s)/2);
  const x=lerp(edge,build?workX:stop,arrival*(1-departure));
  const stage=s<5?"arrival":s<10?"inspection":s<15?"design":s<27?"construction":s<32?"reveal":"departure";
+ const modern=e.style==="modern";
  const message=stage==="arrival"?"Eva arrives to inspect the rocket workshop."
    :stage==="inspection"?"Eva: Excellent mathematics. But this workshop needs architectural improvement!"
-   :stage==="design"?"Eva: A mathematical rocket palace — with symmetry, light and space!"
-   :stage==="construction"?"Eva rebuilds the workshop, one beautiful geometric detail at a time."
-   :stage==="reveal"?"Eva: Now THAT is a mathematics rocket palace!"
-   :"The palace stays. The rockets keep flying.";
+   :stage==="design"?(modern?"Eva: Glass, exposed structure and a roof inspired by geometry!":"Eva: A mathematical rocket palace — with symmetry, light and space!")
+   :stage==="construction"?(modern?"Eva assembles the new glass and steel rocket institute.":"Eva rebuilds the workshop, one beautiful geometric detail at a time.")
+   :stage==="reveal"?(modern?"Eva: Modern architecture, open mathematics. Ready for liftoff!":"Eva: Now THAT is a mathematics rocket palace!")
+   :(modern?"The modern institute stays. The rockets keep flying.":"The palace stays. The rockets keep flying.");
  return {...e,s,stage,x,walking:s<5||s>=32||build,pose:stage==="inspection"?"think":stage==="design"?"lecture":build?"work":stage==="reveal"?"cheer":"stand",
    facing:s<5?-1:1,progress:evaRenovationProgress(plan,age),message,blend:smooth(s/4)*smooth((36-s)/4)};
 }

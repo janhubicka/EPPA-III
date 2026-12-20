@@ -338,9 +338,12 @@ for(const W of [360,1200])for(const key of sceneKeys){
  }else if(key==='accept'){assert(seen.has('report')&&seen.has('party'));}
  else if(key==='revise'){assert(seen.has('report')&&seen.has('landing')&&seen.has('revision'));}
  else if(key==='launch'){assert(seen.has('gather')&&seen.has('rollout')&&seen.has('countdown')&&seen.has('celebration'));}
- else if(key==='eva-palace'){
+ else if(key==='eva-palace'||key==='eva-modern'){
    for(const stage of ['arrival','inspection','design','construction','reveal','departure'])assert(seen.has('eva-'+stage),stage);
-   assert(strings.has('Eva')&&strings.has("EVA'S PALACE PLAN")&&strings.has('ROCKET WORKSHOP')&&strings.has('ROCKET PALACE'));
+   const modern=key==='eva-modern';
+   assert(strings.has('Eva')&&strings.has(modern?"EVA'S MODERN DESIGN":"EVA'S PALACE PLAN")&&strings.has('ROCKET WORKSHOP')&&strings.has(modern?'ROCKET INSTITUTE':'ROCKET PALACE'));
+   assert(!strings.has(modern?'ROCKET PALACE':'ROCKET INSTITUTE'));
+   assert.equal(w.palaceStyle,modern?'modern':'classical');
    assert.equal(w.palaceProgress,1);
  }
  else if(key==='coffee')assert(seen.has('sofiaCoffee'));
@@ -359,13 +362,13 @@ console.log(sceneKeys.length+' individually selectable, isolated scene previews 
 for(const W of [360,1200,1800])for(let seed=0;seed<32;seed++){
  const w=simulation(W,700,seed);assert.equal(w.palaceProgress,0);
  w.step(w.cycleDuration);const p=w.research,e=p.eva;
- assert(e&&e.begin>=p.start&&e.end<p.end);
+ assert(e&&e.begin>=p.start&&e.end<p.end);assert.equal(e.style,seed%2===0?"modern":"classical");
  const temporal=[...p.antics,...(p.banana?[p.banana]:[]),...(p.adam?[p.adam]:[]),...(p.pirates?[p.pirates]:[]),...(p.visitor.name?[p.visitor]:[]),...w.boardEvents];
  assert(temporal.every(a=>a.end<=e.begin||a.begin>=e.end));
  assert(p.deliveries.every(d=>d.begin>e.end&&d.end<=p.end+.000001));
  w.step(e.begin+20);assert(w.palaceProgress>0&&w.palaceProgress<1);
  w.step(8);assert.equal(w.palaceProgress,1);
- w.step(w.cycleDuration-w.age+.1);assert.equal(w.palaceProgress,1);assert(!w.research.eva);
- w.step(w.cycleDuration);assert.equal(w.palaceProgress,1);assert(!w.research.eva);
+ w.step(w.cycleDuration-w.age+.1);assert.equal(w.palaceProgress,1);assert.equal(w.palaceStyle,e.style);assert(!w.research.eva);
+ w.step(w.cycleDuration);assert.equal(w.palaceProgress,1);assert.equal(w.palaceStyle,e.style);assert(!w.research.eva);
 }
 console.log("Eva's six stages, tall brown-haired architect, non-overlapping entrance, and permanent palace verified across repeat launches.");

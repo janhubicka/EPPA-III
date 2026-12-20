@@ -82,6 +82,7 @@ export const SCENE_GROUPS=[
     ["pirate-decline","Pirates: not solved yet"],
     ["bananas","Colin: bananas, a fall and a theorem"],
     ["eva-palace","Eva rebuilds the mathematical rocket palace"],
+    ["eva-modern","Eva rebuilds the rocket workshop in modern architecture"],
     ["butterflies","Manuel: relational banana butterflies"],
     ["visitor-David","David's visit"],["visitor-Manuel Bodirsky","Manuel Bodirsky's visit"],["visitor-Michael Pinsker","Michael Pinsker's visit"],
     ["adam-solo","Adam's Excel breakthrough"],["adam-sport","Adam and Sofia's run"],["adam-party","Adam and Max's pushout dance"],
@@ -119,7 +120,7 @@ export function simulation(W,H,seed=12345,preview=null){
   const referee=createRefereeDirector(seed);
   let report=referee(volume,version),boardBase="C₅";
   let researchPlan=director.next(researchStart(),reviewStart,workshopX,volume);
-  let palaceBuilt=false,missions=0;
+  let palaceBuilt=false,missions=0,palaceStyle="classical";
   let chalkEvents=boardEvents(researchStart(),reviewStart,volume,version,researchPlan.guestSeed,researchPlan);
   const assemblyStart=()=>report.outcome==="accept"?PARTY_END:TOW_END;
   const milestones=()=>researchPlan.discoveries;
@@ -228,7 +229,7 @@ export function simulation(W,H,seed=12345,preview=null){
   }
   function step(dt){
     t+=dt;
-    if(evaRenovationProgress(researchPlan,local())>=1)palaceBuilt=true;
+    if(evaRenovationProgress(researchPlan,local())>=1){palaceBuilt=true;palaceStyle=researchPlan.eva.style??"classical";}
     if(local()>=cycleDuration){
       boardBase=boardAt(cycleDuration,boardBase,chalkEvents).newDesign;
       start+=cycleDuration;
@@ -237,7 +238,7 @@ export function simulation(W,H,seed=12345,preview=null){
       launched=false;assemblyCelebrated=false;reviewCounted=false;returnCounted=false;nextShell=t;
       researchPlan=director.next(researchStart(),reviewStart,workshopX,volume);
       missions++;
-      if(!palaceBuilt&&missions===1&&!preview)scheduleEva(researchPlan);
+      if(!palaceBuilt&&missions===1&&!preview)scheduleEva(researchPlan,seed%2===0?"modern":"classical");
       chalkEvents=boardEvents(researchStart(),reviewStart,volume,version,researchPlan.guestSeed,researchPlan);
       // Re-stage without sweeping the collision volume across the screen.
       rocket.x=rocket.oldX=rollX();rocket.y=rocket.oldY=pad;
@@ -341,8 +342,8 @@ export function simulation(W,H,seed=12345,preview=null){
     p.preview=preview;p.banana=null;p.adam=null;p.pirates=null;p.antics=[];p.deliveries=[];p.visitor={name:null};
     chalkEvents=[];p.guestSeed=0;p.nextThreshold=Infinity;
     let from=begin-1,to=begin+12;
-    if(preview==="eva-palace"){
-      p.eva={begin,end:begin+EVA_SPAN};to=p.eva.end+4;
+    if(preview==="eva-palace"||preview==="eva-modern"){
+      p.eva={begin,end:begin+EVA_SPAN,style:preview==="eva-modern"?"modern":"classical"};to=p.eva.end+4;
     }else if(preview.startsWith("pirate-")){
       const outcome=preview.slice(7),span=outcome==="solve"?29:16;
       p.pirates={outcome,begin,end:begin+span,discovered:false};to=p.pirates.end+1;
@@ -385,7 +386,7 @@ export function simulation(W,H,seed=12345,preview=null){
     wave=schedule.filter(at=>rolloutStart()+at<t).length;
     nextShell=t;rocket.x=rocket.oldX=rollX();rocket.y=rocket.oldY=rocketY(t);
   }
-  return {preview,previewUntil,W,H,ground,pad,workshopX,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,setFireworkCeiling,get fireworkCeiling(){return fireworkCeiling},cycleDuration,countdown,rolloutDuration,openingDuration,gatherDuration,readyAt,reviewStart,get assemblyStart(){return assemblyStart()},get gatherStart(){return gatherStart()},get report(){return report},get version(){return version},get nextLabel(){return nextLabel()},get board(){return chalk()},get boardEvents(){return chalkEvents},get returning(){return report.outcome==="revise"?returnedRocket(local(),W,pad,workshopX):null},get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()},get rolloutStart(){return rolloutStart()},get rolloutEnd(){return rolloutEnd()},get researchStart(){return researchStart()},get milestones(){return milestones()},get research(){return researchPlan},get palaceProgress(){return palaceBuilt?1:evaRenovationProgress(researchPlan,local())},get phase(){return phase()}};
+  return {preview,previewUntil,W,H,ground,pad,workshopX,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,setFireworkCeiling,get fireworkCeiling(){return fireworkCeiling},cycleDuration,countdown,rolloutDuration,openingDuration,gatherDuration,readyAt,reviewStart,get assemblyStart(){return assemblyStart()},get gatherStart(){return gatherStart()},get report(){return report},get version(){return version},get nextLabel(){return nextLabel()},get board(){return chalk()},get boardEvents(){return chalkEvents},get returning(){return report.outcome==="revise"?returnedRocket(local(),W,pad,workshopX):null},get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()},get rolloutStart(){return rolloutStart()},get rolloutEnd(){return rolloutEnd()},get researchStart(){return researchStart()},get milestones(){return milestones()},get research(){return researchPlan},get palaceProgress(){return palaceBuilt?1:evaRenovationProgress(researchPlan,local())},get palaceStyle(){return palaceBuilt?palaceStyle:researchPlan.eva?.style??"classical"},get phase(){return phase()}};
 }
 if(typeof document!=="undefined")(function install(simulation){
   "use strict";
@@ -689,7 +690,7 @@ if(typeof document!=="undefined")(function install(simulation){
         const gag=p.anticAt(age),visitor=p.visitorAt(age);
         const adam=adamSceneAt(p,age,world.W);
         const pirates=pirateSceneAt(p,age,world.W),banana=bananaSceneAt(p,age),eva=evaSceneAt(p,age,world.W);
-         if(eva){headline="Eva’s mathematical rocket palace";message=eva.message;}
+         if(eva){headline=eva.style==="modern"?"Eva’s modern mathematical rocket institute":"Eva’s mathematical rocket palace";message=eva.message;}
          else if(pirates)message=pirates.ask?"Two pirate captains: Honza and Sofia, are the Steiner systems solved yet?":pirates.refuse?"Honza and Sofia shake their heads. Not yet!":pirates.wait?"Wait a moment…":pirates.proof?"The closure of a pair is encoded by a union of sets.":pirates.cheer?"Joint Steiner EPPA discovery!":pirates.sink>0?"Both ships sink. The proof survives!":pirates.battle?"An epic cannon salute for coherent EPPA!":pirates.solve?"Two mathematical pirate ships approach.":"The pirate ships sail away. Back to mathematics.";
          else if(adam?.kind==="party")message=adam.dance?"Adam + Max: the pushout commutes, the feet don't!":adam.fireworks?"Pushout fireworks authorised!":"A banana has met a category theorist.";
          else if(adam?.kind==="sport")message=adam.running?"Adam and Sofia's mathematical marathon · lap "+adam.lap+"/"+adam.laps:adam.finishing?"Finish-line celebration! A finite number of laps, infinite enthusiasm.":adam.joining?"Adam arrives in a tracksuit. Sofia is delighted to join him.":adam.f<.28?"Sofia and Adam: ready, set, prove!":"Back to mathematics after a cheerful run!";
