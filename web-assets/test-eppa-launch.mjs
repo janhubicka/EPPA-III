@@ -402,7 +402,7 @@ console.log("Eva's architectural and toboggan visits, all five riders, non-overl
 
 // The opera is a rare expanded Pinsker visit. Nothing in the performance
 // establishes a result, and it cannot collide with a board event or Eva.
-import { operaScoreAt } from './eppa-launch.mjs';
+import { orchestraScoreAt } from './eppa-launch-sound.mjs';
 let operaCount=0,ordinaryPinsker=0;
 for(const W of [360,1200])for(let seed=0;seed<64;seed++){
  const w=simulation(W,700,seed);
@@ -420,8 +420,10 @@ for(const W of [360,1200])for(let seed=0;seed<64;seed++){
 }
 assert(operaCount>50&&ordinaryPinsker>operaCount);
 for(let i=0;i<64;i++){
- const a=operaScoreAt(i/2);
- if(i>=8&&i<54)assert(a&&Number.isFinite(a.note)&&a.chord.length===3&&a.chord.every(Number.isFinite));
+ const a=orchestraScoreAt(i/2);
+ if(i>=8&&i<62)assert(a&&Number.isFinite(a.melody)&&a.chord.length===3&&a.chord.every(Number.isFinite));
  else assert.equal(a,null);
 }
-console.log("Rare Pinsker opera visits, six theatre sections, four robotic instruments, 46 original score events, and conflict-free scheduling verified.",{operaCount,ordinaryPinsker});
+console.log("Rare Pinsker opera visits, six theatre sections, four robotic instruments, 54 original orchestral score events, and conflict-free scheduling verified.",{operaCount,ordinaryPinsker});
+
+await import("./test-launch-sound.mjs");

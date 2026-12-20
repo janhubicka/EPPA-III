@@ -31,7 +31,7 @@ def install_launch_celebration(html):
     """Install the launch module after data validation; never modify data."""
     # Resolve local imports bottom-up so the transitive referee dependency
     # is also content-addressed; old cached entrypoints remain usable.
-    stems=("eppa-launch-referee","eppa-launch-research","eppa-launch-cabaret","eppa-launch")
+    stems=("eppa-launch-referee","eppa-launch-research","eppa-launch-cabaret","eppa-launch-sound","eppa-launch")
     dependencies={}
     def compile_module(stem):
         asset=assets/(stem+".mjs")
@@ -192,4 +192,5 @@ assert html.count('src="rehorek.webp"')==1
 assert html.count(link)==1
 assert html.index('<figure class="mascot">') < html.index('<div class="header-copy">')
 print("Applied verified Řehořek header and search sprite; data and search code unchanged.")
+
 

@@ -1,3 +1,4 @@
+import { createLaunchSound } from "./eppa-launch-sound.mjs";
 import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, drawPirateBackground, drawPirateDialogue, CABARET_COUNTS, CABARET_TITLES } from "./eppa-launch-cabaret.mjs";
 import { createResearchDirector, adamSceneAt, pirateSceneAt, bananaSceneAt, BANANA_THEOREMS, drinkReaction, scheduleEva, evaSceneAt, evaRenovationProgress, evaSlideProgress, EVA_SPAN, EVA_SLIDE_SPAN, schedulePinskerOpera, pinskerOperaAt, OPERA_SPAN, OPERA_TITLE } from "./eppa-launch-research.mjs";
 import { createRefereeDirector, REPORTS, reviewPhase, returnedRocket, boardEvents, boardAt, REVIEW_START, DELIVERY_END, READING_END, PARTY_END, TOW_END, READY_AT, CYCLE_DURATION } from "./eppa-launch-referee.mjs";
@@ -95,18 +96,6 @@ export const SCENE_GROUPS=[
   ...[["math","Proof sketches"],["joke","Cabaret sketches"]].map(([kind,label])=>({label,scenes:CABARET_TITLES[kind].map((title,index)=>[kind+"-"+index,title])}))
 ];
 const SCENE_LABELS=new Map(SCENE_GROUPS.flatMap(g=>g.scenes));
-// Original miniature chamber score for the fictional opera. One note event
-// per half-second; a minor-mode theme with a slower, descending lament.
-export function operaScoreAt(seconds){
- const beat=Math.floor(seconds*2);
- if(beat<8||beat>=54)return null;
- const melody=[62,65,69,67,65,64,62,57,60,64,67,65,64,62,61,57,
-   62,65,70,69,67,65,64,61,62,65,69,72,70,69,67,65,
-   64,62,61,57,60,58,57,55,53,52,50,45,50,50];
- const bar=Math.floor((beat-8)/4),roots=[50,46,48,45,50,46,43,45,50,46,45,50];
- const root=roots[bar%roots.length],note=melody[beat-8];
- return {beat,note,root,chord:[root,root+(root===45?4:3),root+7],accent:beat%4===0};
-}
 export function simulation(W,H,seed=12345,preview=null){
   if(preview!==null&&!SCENE_LABELS.has(preview))throw new RangeError("Unknown animation scene: "+preview);
   let rng=seed>>>0;
@@ -119,7 +108,7 @@ export function simulation(W,H,seed=12345,preview=null){
   const workshopX=W*.76;
   const rocket={x:workshopX,y:pad,oldY:pad,oldX:workshopX};
   const planes=[], shells=[], sparks=[], smoke=[], rings=[], stars=[], graphs=[], parachutes=[], captions=[];
-  const stats={rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0,flown:0,departed:0,vertexPops:0,vertexSparks:0,breakthroughs:0,mathPoints:0,meetings:0,collabSeconds:0,drinks:0,refused:0,jointBreakthroughs:0,accepted:0,revisions:0,returns:0};
+  const stats={bursts:0,rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0,flown:0,departed:0,vertexPops:0,vertexSparks:0,breakthroughs:0,mathPoints:0,meetings:0,collabSeconds:0,drinks:0,refused:0,jointBreakthroughs:0,accepted:0,revisions:0,returns:0};
   let t=0,wave=0,nextShell=5,nextPuff=0,burstNumber=0,volume=3,version=1,start=0,launched=false,assemblyCelebrated=false,reviewCounted=false,returnCounted=false;
   const cycleDuration=CYCLE_DURATION,openingDuration=5,gatherDuration=5,countdown=10,rolloutDuration=5,flightSpacing=3.4;
   const readyAt=READY_AT,reviewStart=REVIEW_START;
@@ -168,6 +157,7 @@ export function simulation(W,H,seed=12345,preview=null){
     planes.push({id:i,x,y,baseY:y,oldX:x,oldY:y,d,speed,phase:range(0,6.28),color:colors[i%colors.length],state:"flying",angle:0,vy:0,vx:0,crashedAt:0,crossingFlight,banner:label()+" launch to arXiv"});
   }
   function burst(x,y,color,count=66,kind="firework",forceGraph=false){
+    if(kind==="firework")stats.bursts++;
     rings.push({x,y,r:4,age:0,color});
     for(let i=0;i<count;i++){
       const a=i*6.283185/count+range(-.13,.13), speed=range(22,74);
@@ -443,6 +433,9 @@ if(typeof document!=="undefined")(function install(simulation){
   @media(max-width:520px){#eppaLaunchDialog .launch-score{gap:3px;padding:3px}#eppaLaunchDialog .launch-controls button{font-size:11px;padding:8px 9px;line-height:1.3}}
   #eppaLaunchDialog .launch-controls{max-width:48%;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
   #eppaLaunchDialog .launch-voice{font-size:11px;padding:6px 10px}
+  #eppaLaunchDialog .launch-sound[aria-pressed="true"]{background:#e8c980;color:#17233b;border-color:#fff1b1}
+  #eppaLaunchDialog button:disabled{opacity:.52;cursor:default}
+  @media(max-width:520px){#eppaLaunchDialog .launch-controls{gap:4px}#eppaLaunchDialog .launch-controls button{padding:7px 9px}}
   #eppaLaunchDialog button{background:#14294e;color:white;border:1px solid #b2ccee;border-radius:999px;padding:11px 16px;font:600 14px system-ui;cursor:pointer;box-shadow:0 2px 8px #08152f}
   #eppaLaunchDialog button:focus-visible,#eppaLaunchReplay:focus-visible{outline:3px solid #facc6a;outline-offset:3px}
   #eppaLaunchDialog .launch-easter{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 58px);z-index:2;padding:5px 9px;font-size:15px;line-height:1.2;opacity:.72}
@@ -471,7 +464,7 @@ if(typeof document!=="undefined")(function install(simulation){
     const showSeed=globalThis.crypto?.getRandomValues?globalThis.crypto.getRandomValues(new Uint32Array(1))[0]:Math.floor(Math.random()*4294967296);
     if(active)return;
     const dialog=document.createElement("dialog");dialog.id="eppaLaunchDialog";dialog.setAttribute("aria-label",title);
-    dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p><a class="launch-publication" hidden target="_blank" rel="noopener noreferrer"></a></div><span class="launch-announcement" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><svg viewBox="0 0 90 105" aria-hidden="true"><ellipse cx="43" cy="99" rx="29" ry="4" fill="#09152a"/><path d="M31 78L27 95H15M54 78L60 95H72" fill="none" stroke="#a9bad1" stroke-width="7" stroke-linecap="round"/><path d="M23 58L9 72" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><g class="launch-wave-arm"><path d="M64 58L80 44" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><circle cx="81" cy="43" r="6" fill="#e7c56c"/></g><rect x="23" y="48" width="40" height="33" rx="6" fill="#e7e8ea" stroke="#819dbd" stroke-width="2"/><rect x="16" y="13" width="54" height="37" rx="7" fill="#9eb3d1" stroke="#6c87a9" stroke-width="2"/><rect x="21" y="18" width="44" height="26" rx="5" fill="#243956"/><circle cx="33" cy="29" r="4" fill="#8af1e6"/><circle cx="53" cy="29" r="4" fill="#8af1e6"/><path d="M35 37Q43 43 51 37" stroke="#8af1e6" stroke-width="1.8" fill="none"/><path d="M43 13V5" stroke="#d1d9eb" stroke-width="3"/><circle cx="43" cy="5" r="4" fill="#ffe19a"/><text x="43" y="71" font-family="system-ui" font-size="24" font-weight="850" text-anchor="middle" fill="#203d61">Ř</text></svg><div class="score-copy"><b>Řehořek</b><span class="launch-tally">All proofs on board.</span></div></div><div class="launch-controls"><button type="button" class="launch-voice" aria-pressed="false">🔇 Referee voice</button><button type="button" class="launch-opera-audio" aria-pressed="false" hidden>🔇 Opera music</button><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
+    dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p><a class="launch-publication" hidden target="_blank" rel="noopener noreferrer"></a></div><span class="launch-announcement" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><svg viewBox="0 0 90 105" aria-hidden="true"><ellipse cx="43" cy="99" rx="29" ry="4" fill="#09152a"/><path d="M31 78L27 95H15M54 78L60 95H72" fill="none" stroke="#a9bad1" stroke-width="7" stroke-linecap="round"/><path d="M23 58L9 72" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><g class="launch-wave-arm"><path d="M64 58L80 44" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><circle cx="81" cy="43" r="6" fill="#e7c56c"/></g><rect x="23" y="48" width="40" height="33" rx="6" fill="#e7e8ea" stroke="#819dbd" stroke-width="2"/><rect x="16" y="13" width="54" height="37" rx="7" fill="#9eb3d1" stroke="#6c87a9" stroke-width="2"/><rect x="21" y="18" width="44" height="26" rx="5" fill="#243956"/><circle cx="33" cy="29" r="4" fill="#8af1e6"/><circle cx="53" cy="29" r="4" fill="#8af1e6"/><path d="M35 37Q43 43 51 37" stroke="#8af1e6" stroke-width="1.8" fill="none"/><path d="M43 13V5" stroke="#d1d9eb" stroke-width="3"/><circle cx="43" cy="5" r="4" fill="#ffe19a"/><text x="43" y="71" font-family="system-ui" font-size="24" font-weight="850" text-anchor="middle" fill="#203d61">Ř</text></svg><div class="score-copy"><b>Řehořek</b><span class="launch-tally">All proofs on board.</span></div></div><div class="launch-controls"><button type="button" class="launch-sound" aria-pressed="false" title="Enable original music, fictional opera and sound effects">🔇 Sound off</button><button type="button" class="launch-voice" aria-pressed="false" disabled>Referee voice</button><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
     // A small egg, not a permanent menu covering the performance.
     const egg=document.createElement("button");egg.type="button";egg.className="launch-easter";egg.textContent="🥚";
     egg.title="Easter eggs · choose a scene";egg.setAttribute("aria-label","Easter eggs: choose a scene");egg.setAttribute("aria-expanded","false");egg.setAttribute("aria-controls","eppaLaunchScenes");
@@ -491,67 +484,49 @@ if(typeof document!=="undefined")(function install(simulation){
     if(!ctx||typeof dialog.showModal!=="function"){dialog.remove();return;}
     let world=null,normalWorld=null,previewSeed=showSeed,scale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,acc=0,closed=false;
     const voiceButton=dialog.querySelector(".launch-voice"),announcement=dialog.querySelector(".launch-announcement");
-    const operaButton=dialog.querySelector(".launch-opera-audio"),Audio=window.AudioContext||window.webkitAudioContext;
-    let operaAudio=null,operaEnabled=false,lastOperaBeat=-1,operaNodes=new Set();
-    function stopOpera(){
-      for(const node of operaNodes){try{node.stop();}catch{}}
-      operaNodes.clear();lastOperaBeat=-1;
+    const soundButton=dialog.querySelector(".launch-sound"),sound=createLaunchSound(window.AudioContext||window.webkitAudioContext);
+    let soundRequested=false;
+    function soundState(){
+      soundButton.hidden=!sound.supported;
+      soundButton.setAttribute("aria-pressed",String(soundRequested&&sound.enabled));
+      soundButton.textContent=soundRequested&&sound.enabled?"🔊 Sound on":"🔇 Sound off";
+      voiceState();
     }
-    function operaTone(note,kind,volume,duration,offset=0){
-      const ctx=operaAudio,start=ctx.currentTime+offset,osc=ctx.createOscillator(),gain=ctx.createGain();
-      osc.type=kind;osc.frequency.value=440*2**((note-69)/12);
-      gain.gain.setValueAtTime(0.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.045);
-      gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-      osc.connect(gain);gain.connect(ctx.destination);operaNodes.add(osc);
-      osc.onended=()=>{operaNodes.delete(osc);osc.disconnect();gain.disconnect();};
-      osc.start(start);osc.stop(start+duration+.01);
-    }
-    function operaSound(){
-      const scene=world&&pinskerOperaAt(world.research,world.age);
-      operaButton.hidden=!scene||!Audio;
-      if(!scene||!operaEnabled||!operaAudio||operaAudio.state!=="running"||!sceneMenu.hidden){stopOpera();return;}
-      const score=operaScoreAt(scene.s);
-      if(!score||score.beat===lastOperaBeat)return;
-      lastOperaBeat=score.beat;
-      // Original synthesised voice-like melody, viola, cello and bells.
-      operaTone(score.note,"triangle",.047,.43);
-      operaTone(score.note+12,"sine",.012,.38);
-      if(score.accent){
-        operaTone(score.root-12,"sine",.045,.92);
-        for(const [i,n] of score.chord.entries())operaTone(n,"triangle",.018,.86,i*.035);
-        operaTone(score.root+12,"sine",.015,.2);
-      }else if(score.beat%2===0)operaTone(score.root+7,"sine",.025,.34);
-    }
-    operaButton.addEventListener("click",async()=>{
-      if(!Audio)return;
-      operaEnabled=!operaEnabled;
-      if(operaEnabled){try{operaAudio??=new Audio();await operaAudio.resume();}catch{operaEnabled=false;}}
-      if(!operaEnabled)stopOpera();
-      operaButton.setAttribute("aria-pressed",String(operaEnabled));
-      operaButton.textContent=operaEnabled?"🔊 Opera music":"🔇 Opera music";
+    soundButton.addEventListener("click",async()=>{
+      soundRequested=!soundRequested;
+      if(!soundRequested){sound.disable();stopVoice();said="";soundState();return;}
+      if(!await sound.enable())soundRequested=sound.enabled;
+      if(closed)return;
+      soundState();
+      if(soundRequested&&sceneMenu.hidden&&!document.hidden&&world)speakReport();
     });
+    function pauseSound(){sound.pause();stopVoice();said="";}
+    function visibilityChanged(){if(document.hidden)pauseSound();last=0;acc=0;}
+    document.addEventListener("visibilitychange",visibilityChanged);
     const speech=window.speechSynthesis,canSpeak=!!speech&&typeof window.SpeechSynthesisUtterance==="function";
     let voice=false,said="",utterance=null,announced="",publicationAnnounced=false;
-    function stopVoice(){if(utterance){speech.cancel();utterance=null;}}
+    function stopVoice(){if(utterance){speech.cancel();utterance=null;}sound.setDucked(false);}
     function voiceState(){
-      voiceButton.hidden=!canSpeak;
-      voiceButton.setAttribute("aria-pressed",String(voice));
-      voiceButton.textContent=voice?"🔊 Referee voice":"🔇 Referee voice";
+      voiceButton.hidden=!canSpeak||!sound.supported;
+      voiceButton.disabled=!soundRequested||!sound.enabled;
+      voiceButton.setAttribute("aria-pressed",String(voice&&soundRequested&&sound.enabled));
+      voiceButton.textContent=voice?"Referee voice on":"Referee voice off";
     }
     function speakReport(){
-      if(!voice||world.phase!=="report"){stopVoice();return;}
+      if(!soundRequested||!sound.enabled||!voice||document.hidden||!sceneMenu.hidden||world.phase!=="report"){stopVoice();sound.setDucked(false);return;}
       const part=world.age-DELIVERY_END<10?0:1;
       const id=world.volume+":"+world.version+":"+part;
       if(id===said)return;
       said=id;stopVoice();
       utterance=new SpeechSynthesisUtterance(world.report.lines[part]);utterance.lang="en-GB";utterance.rate=1.12;
       const current=utterance;
-      current.onend=current.onerror=()=>{if(utterance===current)utterance=null;};
-      try{speech.speak(current);}catch{utterance=null;}
+      current.onend=current.onerror=()=>{if(utterance===current){utterance=null;sound.setDucked(false);}};
+      sound.setDucked(true);
+      try{speech.speak(current);}catch{utterance=null;sound.setDucked(false);}
     }
-    voiceButton.addEventListener("click",()=>{voice=!voice;said="";voiceState();if(voice&&world)speakReport();else stopVoice();});
-    voiceState();
-    function resetSceneClock(){acc=0;last=0;said="";announced="";stopVoice();stopOpera();}
+    voiceButton.addEventListener("click",()=>{if(!soundRequested||!sound.enabled)return;voice=!voice;said="";voiceState();if(voice&&world)speakReport();else stopVoice();});
+    soundState();
+    function resetSceneClock(){acc=0;last=0;announced="";pauseSound();}
     function closeSceneMenu(){sceneMenu.hidden=true;egg.setAttribute("aria-expanded","false");egg.focus({preventScroll:true});}
     function returnToShow(){
       if(!normalWorld)return;
@@ -559,7 +534,7 @@ if(typeof document!=="undefined")(function install(simulation){
     }
     egg.addEventListener("click",()=>{
       if(!sceneMenu.hidden){closeSceneMenu();return;}
-      sceneMenu.hidden=false;egg.setAttribute("aria-expanded","true");stopVoice();stopOpera();said="";sceneSelect.focus();
+      sceneMenu.hidden=false;egg.setAttribute("aria-expanded","true");pauseSound();sceneSelect.focus();
     });
     sceneMenu.querySelector(".launch-scene-close").addEventListener("click",closeSceneMenu);
     sceneMenu.querySelector(".launch-scene-play").addEventListener("click",()=>{
@@ -727,16 +702,16 @@ if(typeof document!=="undefined")(function install(simulation){
     }
     const previous=document.activeElement;
     function stop(){
-      if(closed)return;closed=true;stopVoice();stopOpera();if(operaAudio)operaAudio.close().catch(()=>{});cancelAnimationFrame(raf);window.removeEventListener("resize",resize);
+      if(closed)return;closed=true;stopVoice();sound.close();document.removeEventListener("visibilitychange",visibilityChanged);cancelAnimationFrame(raf);window.removeEventListener("resize",resize);
       if(dialog.open)dialog.close();dialog.remove();active=null;
       if(previous&&previous.isConnected&&typeof previous.focus==="function")previous.focus({preventScroll:true});
     }
     function frame(now){
       if(closed)return;
       if(!last)last=now;acc+=Math.min(.15,(now-last)/1000);last=now;
-      if(!sceneMenu.hidden)acc=0;
+      if(!sceneMenu.hidden||document.hidden)acc=0;
       while(acc>=1/120){world.step(1/120);acc-=1/120;if(world.previewUntil!==null&&world.age>=world.previewUntil){returnToShow();break;}}
-      draw();operaSound();if(sceneMenu.hidden)speakReport();
+      draw();if(sceneMenu.hidden&&!document.hidden){sound.update(world);speakReport();}
       const t=world.t,age=world.age,ignition=world.ignition,phase=world.phase;
       const next=world.nextLabel;
       const party=["LIFTOFF!","All partial automorphisms cleared for takeoff.","Lean verified the proofs, not the flight plan.","The catalogue survived. Priorities!","The next paper awaits."];
