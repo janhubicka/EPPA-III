@@ -1,8 +1,8 @@
 {
   "schema": "eppa-order4042-recovery-batch-v1",
   "order": 40,
-  "batch": 3,
-  "first_shard": 11,
+  "batch": 4,
+  "first_shard": 12,
   "source": "8ea1e81d62c4e93a1847b9a49b8115498ecbd673",
   "index": "cb47313f842cf9d3007cf18210415df19c2ecc6b",
   "pages": "566e96f133c89fd98ea32ff452d9f16fde464f31",
@@ -15,10 +15,10 @@
   "index_inventory_sha256": "03b7f4e8e6697ecf5f0ed23ce3189acb842667233161fd33a23f7d74f551cb8f",
   "inventory_root": "eppa-tester/order4042-recovery-audits/pilot-50504950811/order40",
   "selected_shards": [
-    "degree08/shard0002.jsonl.gz"
+    "degree09/shard0000.jsonl.gz"
   ],
   "legacy_shards": [],
-  "previous_receipt": "eppa-tester/order4042-recovery-audits/order40-batch-0002-receipt.json",
+  "previous_receipt": "eppa-tester/order4042-recovery-audits/order40-batch-0003-receipt.json",
   "retirement_authorized": false,
-  "note": "Resume verified contiguous batch 0002 (run 50568007546, receipt SHA256 aaa230e3cb0616ba23e07ae40557b866e272266dec6da5c739064e4bc166ebf0). Drive-restored prefix through shard 10 is 14,952 pairs / 63,367,925 bytes, independently confirmed SHA256 27a36a457650e1aae50755e0321ca64df0d13bba7f88ddd0e5c210ce16981314. Pass 46 of the census completed before this request. Select only the final degree08 shard (3754 pairs; 2,011,479 packed result bytes) in the remaining short runner idle window; no concurrent jobs, no publication or retirement."
+  "note": "Resume verified contiguous batch 0003 (run 50573681364, receipt SHA256 948f90db2e42e489cab9f38f339b2e441bb9ad471bcc0147c9aad31987b8edf9). Drive-restored prefix through shard 11 is 18,706 pairs / 79,020,277 bytes, SHA256 7344bd871d71d6105f06f9f7de4d223f1db2bc96de42f0c64ae66364f4adc819. Pass 47 of order46 completed before this request. Select only first degree09 shard (4096 pairs; 2,155,811 packed result bytes) in remaining short runner idle window. No deletion, publication or Pages writes."
 }
