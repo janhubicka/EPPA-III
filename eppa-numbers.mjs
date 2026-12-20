@@ -106,6 +106,18 @@ function download(){
 try{
  const r=await fetch('eppa-numbers-data.json',{cache:'no-cache'});if(!r.ok)throw Error('Reverse index unavailable.');
  data=validateData(await r.json());
+ // Availability is derived from the current source-bound registry, not the
+ // historical reverse audit. Never increase lower bounds without a scan.
+ const [regRes,legacyRes,extraRes]=await Promise.all(['compact-catalogue/index.json','catalogue/index.json','large-ordinary.json'].map(p=>fetch(p,{cache:'no-cache'})));
+ if(!regRes.ok||!legacyRes.ok||!extraRes.ok)throw Error('Catalogue availability could not be verified.');
+ const [reg,legacy,extra]=await Promise.all([regRes.json(),legacyRes.json(),extraRes.json()]);
+ if(reg.schema!=='eppa-compact-registry-v1'||legacy.complete!==true||extra.schema!=='eppa-ordinary-extension-v1')throw Error('Catalogue availability schema mismatch.');
+ const all=[...legacy.orders,...extra.orders],orders=new Map(all.map(c=>[c.order,c]));
+ if(orders.size!==all.length||orders.size!==Object.keys(reg.orders).length)throw Error('Catalogue availability coverage mismatch.');
+ for(const [n,c] of orders){const x=reg.orders[n];if(!x||x.order!==n||x.records!==c.hosts||x.source_sha256!==c.sha256||!(c.scope==='ordinary-eppa-complete'?c.complete===true:c.statuses?.complete===c.hosts&&Object.keys(c.statuses).length===1&&JSON.stringify(c.min_vertices)==='[1]'))throw Error('Catalogue availability certificate mismatch: '+n);}
+ for(const s of data.scannedOrders){const c=orders.get(s.order);if(!c||s.hosts!==c.hosts||s.source_sha256!==c.sha256)throw Error('Reverse scan source has changed: '+s.order);}
+ data.publishedOrders=[...orders.keys()].sort((a,b)=>a-b);
+ validateData(data);
  try{const c=await fetch('coherent-eppa-numbers-data.json',{cache:'no-cache'});if(c.ok){coherentData=await c.json();const cache=new Map();const canon=A=>{let t=cache.get(A.length);if(!t){t=classTable(A.length);cache.set(A.length,t);}return canonicalGraph6(A,t);};coherentMap=validateCoherentData(coherentData,data,decode,canon);$('coherentProvenance').textContent='Coherent reverse audit: '+coherentData.scannedOrders.length+' host orders processed; source snapshot '+coherentData.sourcePagesCommit+'.';}}catch(e){$('coherentProvenance').textContent='Coherent reverse index could not be validated: '+e.message;}
  const published=new Set(data.publishedOrders);completePrefix=0;while(published.has(completePrefix+1))completePrefix++;
  const params=new URL(location.href).searchParams,requested=Number(params.get('n')||5),requestedLimit=Number(params.get('max')||Math.max(...data.publishedOrders));
@@ -120,7 +132,8 @@ try{
  $('useCompleteRange').onclick=()=>{$('hostLimit').value=completePrefix;render();};
  $('showUnresolved').onclick=()=>{$('numberFilter').value='unresolved';$('graphQuery').value='';render();};
  $('downloadNumbers').onclick=download;
- $('numberProvenance').append('Source catalogue snapshot: ',element('code',data.sourcePagesCommit),'. '+data.scannedOrders.length+' host orders processed; '+num(data.scannedOrders.reduce((s,x)=>s+x.hosts,0))+' host records indexed.');
+ $('numberProvenance').append('Base reverse-audit snapshot: ',element('code',data.sourcePagesCommit),'. '+data.scannedOrders.length+' host orders processed; '+num(data.scannedOrders.reduce((s,x)=>s+x.hosts,0))+' host records indexed.');
+ for(const s of data.scannedOrders.filter(s=>s.sourcePagesCommit))$('numberProvenance').append(' Order '+s.order+' reverse-audit extension: ',element('code',s.sourcePagesCommit),'.');
  $('numberControls').hidden=$('numberResults').hidden=$('extremalSection').hidden=false;
  status.textContent='Published ordinary census complete through host order '+completePrefix+'.';
  render();
