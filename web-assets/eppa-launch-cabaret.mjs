@@ -1,5 +1,5 @@
 import { REVIEW_START, DELIVERY_END, READING_END, PARTY_END, LAND_END, TOW_START, TOW_END } from "./eppa-launch-referee.mjs";
-import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt, pirateSceneAt, STEINER_CHALK } from "./eppa-launch-research.mjs";
+import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt, pirateSceneAt, evaSceneAt, STEINER_CHALK } from "./eppa-launch-research.mjs";
 // Fictional EPPA celebration sketches. Procedural drawing only.
 const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move each pair into G, extend there, then transport back."],["The equality case","§3 · A missing edge orbit at exactly half forces a bipartition or blocks."],["Two triangles, different origins","§4 · In T(n), a star and a triangle both become K₃; their common intersections differ."],["Rooks ride a triangular graph","§4 · R₄ = L(K₄,₄) sits in T(8). 16 vertices in a 28-vertex witness."],["The two-point blocks","§5 · In the Taylor-double case, each block has two vertices and G selects one."],["Taylor double: parity survives","§2,5 · Switching toggles two edges of a triple or none; odd parity is unchanged."],["The separating transversal","§5 · Choose an EPPA transversal with t(a) ≠ t(b): complementary types then agree."],["Fix v, descend to the neighbours","§7 · Fixing v extends a local map and preserves both subconstituents."],["The minimal counterexample trap","§8 · One subconstituent is again large enough; induct, then eliminate the rank-3 families."]];
 mathematicalEpisodes.push(
@@ -82,13 +82,13 @@ const activeJokes=episodes.map((_,i)=>i).filter(i=>ENABLE_KTIML_ALGEBRA_SKETCH||
 export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:activeJokes.length};
 export const CABARET_TITLES={math:mathematicalEpisodes.map(e=>e[0]),joke:activeJokes.map(i=>episodes[i][0])};
 // The same stylised cast is used on the research campus and the cabaret stage.
-const HAIR={David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Adam:"#151318",Colin:"#85705c",Manuel:"#40342c","Manuel Bodirsky":"#40342c","Michael Pinsker":"#5b4439"};
+const HAIR={Eva:"#76452e",David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Adam:"#151318",Colin:"#85705c",Manuel:"#40342c","Manuel Bodirsky":"#40342c","Michael Pinsker":"#5b4439"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
-const SHIRTS={David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5",Adam:"#f9d24b",Colin:"#749d75",Manuel:"#af8a65","Manuel Bodirsky":"#af8a65","Michael Pinsker":"#7c729d"};
+const SHIRTS={Eva:"#4c9c96",David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5",Adam:"#f9d24b",Colin:"#749d75",Manuel:"#af8a65","Manuel Bodirsky":"#af8a65","Michael Pinsker":"#7c729d"};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
- const shirt=o.sport?"#2465ae":o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(["Sofia","Mariaclara"].includes(name)?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
+ const shirt=o.sport?"#2465ae":o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(name==="Eva"?1.19:["Sofia","Mariaclara"].includes(name)?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
  const hair=HAIR[name]||"#6c5051",skin="#efc5a4",gold="#ffe39c";
  ctx.save();ctx.translate(x,y);ctx.scale(sz*facing,sz);
  if(o.tilt)ctx.rotate(o.tilt*facing);
@@ -173,6 +173,11 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  }else line(9,-30,pose==="push"?-22:18,armY,skin,3.8);
  if(name==="Sofia"){circle(0,-44,11,hair);circle(7,-37,6,hair);}
  if(name==="Mariaclara"){circle(0,-46,11,hair);circle(-7,-35,6,hair);circle(7,-35,6,hair);}
+ if(name==="Eva"){
+   // Shoulder-length brown hair and a tall, natural silhouette.
+   ctx.fillStyle=hair;ctx.beginPath();ctx.moveTo(-11,-44);ctx.quadraticCurveTo(-13,-58,0,-57);ctx.quadraticCurveTo(13,-58,11,-43);ctx.lineTo(12,-29);ctx.quadraticCurveTo(7,-26,4,-33);ctx.lineTo(-5,-33);ctx.quadraticCurveTo(-10,-25,-12,-29);ctx.closePath();ctx.fill();
+   line(-9,-42,-10,-32,"#b17b51",1.3);line(9,-42,10,-32,"#b17b51",1.3);
+ }
  if(name==="Štěpán"){ctx.fillStyle="#f0e8d5";ctx.fillRect(-7,-33,14,16);line(-7,-33,-4,-40,"#d1c5b5",2);line(7,-33,4,-40,"#d1c5b5",2);}
  if(robot){
    ctx.fillStyle="#c3d8eb";ctx.fillRect(-10,-54,20,18);
@@ -198,6 +203,8 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
      // Black hair at the sides; conspicuous bald crown.
      ctx.beginPath();ctx.moveTo(-9,-49);ctx.quadraticCurveTo(-9,-55,-4,-53);ctx.lineTo(-5,-47);ctx.lineTo(-7,-43);ctx.lineTo(-9,-44);ctx.closePath();ctx.fill();
      ctx.beginPath();ctx.moveTo(9,-49);ctx.quadraticCurveTo(9,-55,4,-53);ctx.lineTo(5,-47);ctx.lineTo(7,-43);ctx.lineTo(9,-44);ctx.closePath();ctx.fill();
+   }else if(name==="Eva"){
+     ctx.beginPath();ctx.moveTo(-9,-48);ctx.quadraticCurveTo(-10,-59,1,-57);ctx.quadraticCurveTo(11,-57,9,-45);ctx.quadraticCurveTo(6,-53,-1,-53);ctx.quadraticCurveTo(-5,-51,-9,-48);ctx.closePath();ctx.fill();
    }else ctx.fillRect(-7,-53,14,5);
    if(name==="Max"){
      ctx.beginPath();ctx.moveTo(-9,-48);ctx.quadraticCurveTo(-11,-59,0,-57);ctx.quadraticCurveTo(10,-58,9,-48);ctx.lineTo(4,-52);ctx.lineTo(-5,-50);ctx.closePath();ctx.fill();
@@ -239,12 +246,14 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    line(20,armY-9,25,armY-10,"#e1b971",2);
  }
  ctx.restore();
- text(name,x+(o.nameOffsetX||0),y-(pose==="sleep"?36:name==="Adam"&&!o.sport?81:65)*sz+(o.nameOffsetY||0),Math.max(9,10*sz),"#ffebc9",800);
+ const ny=y-(pose==="sleep"?36:name==="Adam"&&!o.sport?81:65)*sz+(o.nameOffsetY||0);
+ if(name==="Eva"){ctx.fillStyle="#19364b";ctx.fillRect(x-16*sz,ny-7*sz,32*sz,14*sz);}
+ text(name,x+(o.nameOffsetX||0),ny,Math.max(9,10*sz),"#ffebc9",800);
 }
 export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate}){
  const age=world.age,preview=world.research.previewCabaret,
    start=preview?.begin??world.research.banana?.end??world.researchStart,slots=preview?1:5,end=preview?.end??world.reviewStart??world.assemblyStart;
- if(age<start||age>=end||pirateSceneAt(world.research,age,world.W))return;
+ if(age<start||age>=end||pirateSceneAt(world.research,age,world.W)||evaSceneAt(world.research,age,world.W))return;
  const adam=adamSceneAt(world.research,age,world.W);
  if(adam?.fireworks||adam?.excel){drawAdamShow(ctx,world,{line,poly,circle,text},adam);return;}
  if(world.research.preview&&!preview)return;
@@ -810,7 +819,7 @@ function drawBibliographyScene(ctx,world,{line,poly,circle,text,actor,paper,grap
 // no influence on discoveries, proof decks, simulation or catalogue data.
 export function campusGuests(world){
  const {W,ground,age,ignition,researchStart,assemblyStart,volume,rocket}=world;
- const choice=world.research.preview?world.research.preview==="maria-ride"?0:world.research.preview==="maria-stars"?2:5:(world.research.guestSeed??(volume*2654435761>>>0))%6;
+ const choice=evaSceneAt(world.research,age,W)?5:world.research.preview?world.research.preview==="maria-ride"?0:world.research.preview==="maria-stars"?2:5:(world.research.guestSeed??(volume*2654435761>>>0))%6;
  const size=Math.max(.73,Math.min(1.03,W/600));
  let maria=null,max=null;
  // Two in six missions: enter from the edge under the stars, spot the
@@ -1052,6 +1061,129 @@ function drawBananaCampus(ctx,world,deps,b,cast,size){
  ctx.restore();
 }
 
+// Eva's design leaves the original rocket bay and launch path intact.
+// Masonry, arch, roof and mathematical ornament are progressively assembled.
+function drawMathPalace(ctx,{line,poly,circle,text},x,ground,shopW,shopY,doorLeft,doorW,doorTop,p){
+ if(p<=0)return;
+ const q=shopW/146,L=x-shopW/2-5,R=x+shopW/2+5,roof=shopY-66*q;
+ const cream="#e8dcc3",light="#fff0d4",stone="#c3ad89",gold="#ceaa64",teal="#286e79",dark="#1d455c";
+ const pillar=(cx,w,top,bottom)=>{
+   ctx.fillStyle=stone;ctx.fillRect(cx-w/2,top,w,bottom-top);
+   ctx.fillStyle=light;ctx.fillRect(cx-w/2+1.5,top,Math.max(1,w*.26),bottom-top);
+   ctx.fillStyle=cream;ctx.fillRect(cx-w*.64,top-3,w*1.28,5);
+   ctx.fillRect(cx-w*.64,bottom-5,w*1.28,5);
+   line(cx+w*.30,top+5,cx+w*.30,bottom-5,"#a18c72",.9);
+ };
+ ctx.save();
+ // Vertical reveal: lower stonework is placed first, then the upper storey,
+ // the roof, domes, and finally the tiny golden finials.
+ const top=ground-(ground-(roof-39*q))*p;
+ ctx.beginPath();ctx.rect(L-7,top,R-L+14,ground-top+1);ctx.clip();
+ ctx.fillStyle=cream;ctx.fillRect(L,shopY-17*q,R-L,ground-shopY+17*q);
+ for(let yy=shopY-9*q;yy<ground;yy+=14*q)line(L+2,yy,R-2,yy,"#d4c2a2",.7);
+ // Main central pediment and two slender matching observatory towers.
+ ctx.fillStyle=cream;ctx.fillRect(L+5,roof+16*q,R-L-10,shopY-roof-8*q);
+ poly([[L-4,roof+22*q],[x,roof-7*q],[R+4,roof+22*q]],stone,"#957f67");
+ poly([[L+5,roof+20*q],[x,roof-2*q],[R-5,roof+20*q]],teal,"#d0b680");
+ poly([[x-32*q,roof+20*q],[x,roof-2*q],[x+32*q,roof+20*q]],"#398694");
+ for(const d of [-1,1]){
+   const cx=x+d*(shopW*.43),tw=17*q,topY=roof+5*q;
+   ctx.fillStyle=cream;ctx.fillRect(cx-tw/2,topY,tw,ground-topY);
+   ctx.fillStyle=stone;ctx.fillRect(cx-tw*.62,topY,tw*1.24,5*q);
+   ctx.fillStyle=dark;ctx.fillRect(cx-tw*.22,topY+11*q,tw*.44,22*q);
+   ctx.fillStyle="#f2d28a";ctx.fillRect(cx-tw*.15,topY+12*q,tw*.30,20*q);
+   line(cx,topY+11*q,cx,topY+33*q,teal,1);
+   ctx.beginPath();ctx.moveTo(cx-tw*.65,topY);ctx.quadraticCurveTo(cx-tw*.68,topY-18*q,cx,topY-24*q);ctx.quadraticCurveTo(cx+tw*.68,topY-18*q,cx+tw*.65,topY);ctx.closePath();ctx.fillStyle=teal;ctx.fill();ctx.strokeStyle=gold;ctx.lineWidth=1;ctx.stroke();
+   line(cx,topY-24*q,cx,topY-32*q,gold,1.3);circle(cx,topY-33*q,2*q,"#ffe5a0");
+   pillar(cx,tw*.48,shopY+20,ground-4);
+ }
+ // Rose window: a genuine pentagon/star graph rendered in coloured glass.
+ const cy=shopY-16*q,r=17*q;
+ circle(x,cy,r+4*q,stone);circle(x,cy,r+2*q,gold);circle(x,cy,r,dark);
+ const pts=Array.from({length:5},(_,i)=>[x+r*.78*Math.cos(i*2*Math.PI/5-Math.PI/2),cy+r*.78*Math.sin(i*2*Math.PI/5-Math.PI/2)]);
+ for(let i=0;i<5;i++){
+   poly([[x,cy],pts[i],pts[(i+1)%5]],["#83c6c2","#e9ab72","#92afdf","#d594a6","#b7cf9c"][i],gold);
+   line(...pts[i],...pts[(i+2)%5],light,1.05);
+ }
+ for(const v of pts)circle(...v,1.6*q,gold);
+ circle(x,cy,2.4*q,light);
+ // Triangular mosaic and architrave; blank stone at the actual garage door.
+ ctx.fillStyle=stone;ctx.fillRect(L,shopY+2,R-L,20);
+ for(let k=0;k<8;k++){
+   const a=L+3+k*(R-L-6)/8,b=L+3+(k+1)*(R-L-6)/8;
+   poly([[a,shopY+3],[b,shopY+3],[(a+b)/2,shopY+8]],k%2?teal:gold);
+ }
+ ctx.fillStyle=dark;ctx.fillRect(doorLeft-3,doorTop-4,doorW+6,ground-doorTop+1);
+ // The original shutter and rocket interior will be drawn on top.
+ const colW=Math.max(5,Math.min(11*q,(shopW-doorW)/4));
+ pillar(doorLeft-colW/2-5,colW,doorTop+4,ground-2);
+ pillar(doorLeft+doorW+colW/2+5,colW,doorTop+4,ground-2);
+ ctx.fillStyle=gold;ctx.fillRect(L-2,ground-4,R-L+4,4);
+ ctx.restore();
+}
+function drawEvaScene(ctx,world,deps,e,size,shopW,shopY){
+ const {line,poly,circle,text}=deps,{ground,W,t,workshopX}=world;
+ const y=ground-7,gold="#f5d89d",ink="#95e1df",blue="#16354d",q=shopW/146;
+ if(e.stage==="design"){
+   // Architectural elevation held on a illuminated drawing board, distinct
+   // from the existing mathematicians' blackboard.
+   const bw=Math.min(208,W*.52),bh=92,cx=Math.max(bw/2+5,Math.min(W-bw/2-5,workshopX-12)),top=shopY-151;
+   ctx.fillStyle="#102d47f5";ctx.fillRect(cx-bw/2,top,bw,bh);ctx.strokeStyle=ink;ctx.strokeRect(cx-bw/2,top,bw,bh);
+   for(let j=1;j<12;j++)line(cx-bw/2+j*bw/12,top+15,cx-bw/2+j*bw/12,top+bh-4,"#28516a",.55);
+   for(let j=1;j<6;j++)line(cx-bw/2+3,top+15+j*11,cx+bw/2-3,top+15+j*11,"#28516a",.55);
+   text("EVA'S PALACE PLAN",cx,top+8,Math.min(10,bw*.063),gold,800);
+   const p=smooth((e.s-10)/3.2),z=Math.min(1,bw/160),base=top+86,sx=cx;
+   ctx.save();ctx.globalAlpha=p;
+   ctx.strokeStyle=ink;ctx.strokeRect(sx-44*z,base-39,88*z,39);
+   line(sx-49*z,base-39,sx,base-65,ink,1.3);line(sx,base-65,sx+49*z,base-39,ink,1.3);
+   ctx.strokeRect(sx-18*z,base-31,36*z,31);
+   for(const d of [-1,1]){
+      const xx=sx+d*37*z;ctx.strokeRect(xx-6*z,base-58,12*z,58);
+      line(xx-7*z,base-58,xx,base-71,ink,1);line(xx,base-71,xx+7*z,base-58,ink,1);
+   }
+   const rr=7*z,pts=Array.from({length:5},(_,i)=>[sx+rr*Math.cos(i*Math.PI*2/5-Math.PI/2),base-45+rr*Math.sin(i*Math.PI*2/5-Math.PI/2)]);
+   for(let i=0;i<5;i++)line(...pts[i],...pts[(i+2)%5],ink,.85);
+   ctx.restore();
+ }
+ if(e.stage==="inspection"){
+   ctx.save();ctx.strokeStyle=gold;ctx.setLineDash([4,3]);ctx.strokeRect(workshopX-shopW/2-4,shopY-14,shopW+8,151+14);ctx.restore();
+   const xx=workshopX-shopW/2-12;
+   line(xx,shopY-14,xx,ground,gold,1);line(xx-4,shopY-14,xx+4,shopY-14,gold,1);line(xx-4,ground,xx+4,ground,gold,1);
+ }
+ if(e.stage==="construction"){
+   // A scaffold moves with the growing façade, disappearing before the reveal.
+   const alpha=smooth((e.s-15)/1)*smooth((27-e.s)/1.2),l=workshopX-shopW/2-8,r=workshopX+shopW/2+8;
+   const top=ground-(151+75*q)*Math.max(.24,e.progress);
+   ctx.save();ctx.globalAlpha=.83*alpha;
+   for(const xx of [l,r])line(xx,top,xx,ground,"#bc9463",2.4);
+   for(let yy=ground-22;yy>=top;yy-=28){
+      line(l,yy,r,yy,"#c6a575",2.5);
+      line(l,yy,r,Math.min(ground,yy+28),"#a78d72",.85);
+   }
+   const yy=top-8,x=workshopX+Math.sin(t*2)*shopW*.30;
+   line(x,yy-20,x,yy,"#b8c5c6",1);
+   ctx.fillStyle="#dcc6a0";ctx.fillRect(x-9,yy,18,8);ctx.strokeStyle="#b59b73";ctx.strokeRect(x-9,yy,18,8);
+   for(let k=0;k<6;k++){let f=(t*1.8+k/6)%1;ctx.globalAlpha=alpha*(1-f)*.5;circle(workshopX+Math.sin(k*2+t)*shopW*.46,top+f*35,1.5+f*2,"#f9d59a");}
+   ctx.restore();
+ }
+ drawCharacter(ctx,world,{line,circle,text},"Eva",e.x,y,{scale:size,pose:e.pose,walk:e.walking?1.5:0,facing:e.facing,happy:e.stage==="reveal"||e.stage==="departure",speaking:e.stage==="inspection"||e.stage==="design"||e.stage==="reveal",nameOffsetY:-9});
+ if(e.stage==="reveal"){
+   const fade=smooth((e.s-27)/.5)*smooth((32-e.s)/.5);
+   ctx.save();ctx.globalAlpha=fade;
+   for(let k=0;k<8;k++){
+      const a=k*Math.PI/4+t*.12,xx=workshopX+Math.cos(a)*(shopW*.55+8),yy=shopY-42*q+Math.sin(a)*31*q;
+      const r=2+2*Math.abs(Math.sin(t*3+k));line(xx-r,yy,xx+r,yy,gold,1.2);line(xx,yy-r,xx,yy+r,gold,1.2);
+   }
+   ctx.restore();
+ }
+ if(e.stage!=="arrival"&&e.stage!=="departure"&&e.stage!=="design"){
+   const lines=e.stage==="inspection"?["Excellent mathematics!","But this workshop needs","architectural improvement."]:e.stage==="construction"?["A little geometry…","and a lot of architecture!"]:["Now THAT is a","mathematical rocket palace!"];
+   const w=Math.min(W-16,235),cy=shopY-145*q-35,cx=Math.min(W-w/2-5,Math.max(w/2+5,W*.52)),fs=Math.min(12,w*.056),h=lines.length*(fs+5)+14;
+   ctx.fillStyle="#142740f5";ctx.fillRect(cx-w/2,cy-h/2,w,h);ctx.strokeStyle="#c5a872";ctx.strokeRect(cx-w/2,cy-h/2,w,h);
+   lines.forEach((s,i)=>text(s,cx,cy+(i-(lines.length-1)/2)*(fs+5),fs,"#ffe7ac",750));
+ }
+}
+
 // Real ground scene, not a second overlay. No asset downloads or video.
 export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket}){
  const {W,H,ground,workshopX,pad,phase,age,t}=world;
@@ -1067,6 +1199,8 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  const guests=campusGuests(world);
  const banana=phase==="research"?bananaStage(world.research,age,W):null;
  const pirate=phase==="research"?pirateSceneAt(world.research,age,W):null;
+ const eva=phase==="research"?evaSceneAt(world.research,age,W):null;
+ const palace=world.palaceProgress??0;
  // A little blackboard, a writing desk and the permanent rocket workshop.
  ctx.save();
  {
@@ -1134,10 +1268,31 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    line(x,shopY+59,x+ww,shopY+59,"#766b59",1.5);
  }
  text("RESEARCH",instituteL+(instituteR-instituteL)/2,shopY+90,Math.min(9,(instituteR-instituteL)*.13),blue,750);
+ if(palace>0){
+   const ww=instituteR-instituteL,cx=(instituteR+instituteL)/2;
+   ctx.save();const top=ground-(ground-shopY+16)*palace;
+   ctx.beginPath();ctx.rect(instituteL-4,top,ww+8,ground-top+1);ctx.clip();
+   ctx.fillStyle="#ded0b5";ctx.fillRect(instituteL,shopY+16,ww,ground-shopY-16);
+   poly([[instituteL-4,shopY+16],[instituteL+10,shopY-6],[instituteR-10,shopY-6],[instituteR+4,shopY+16]],"#327783","#c6ab78");
+   line(instituteL+10,shopY-6,instituteR-10,shopY-6,"#f0d7a1",1.3);
+   for(const d of [-1,1]){
+     const wx=cx+d*ww*.24,h=shopY+33,r=Math.max(4,ww*.17);
+     ctx.fillStyle="#27546a";ctx.beginPath();ctx.arc(wx,h+r,r,Math.PI,0);ctx.lineTo(wx+r,h+45);ctx.lineTo(wx-r,h+45);ctx.closePath();ctx.fill();
+     ctx.strokeStyle="#b09464";ctx.lineWidth=2;ctx.stroke();
+     ctx.fillStyle="#efcb83";ctx.fillRect(wx-r+2,h+r,Math.max(1,2*r-4),Math.max(1,43-r));
+     line(wx,h+2,wx,h+45,"#547d86",1.3);line(wx-r,h+27,wx+r,h+27,"#547d86",1.3);
+     line(wx,h+r,wx-r*.68,h+r*.28,"#94d4c9",1);line(wx,h+r,wx+r*.68,h+r*.28,"#94d4c9",1);
+   }
+   for(const xx of [instituteL+3,instituteR-3]){ctx.fillStyle="#ad9877";ctx.fillRect(xx-2,shopY+19,4,ground-shopY-20);}
+   ctx.fillStyle="#27546a";ctx.fillRect(instituteL+5,shopY+82,ww-10,18);
+   text("RESEARCH",cx,shopY+91,Math.min(9,ww*.13),"#ffe6ad",800);
+   ctx.restore();
+ }
  ctx.fillStyle="#374a60";ctx.fillRect(left,shopY,shopW,151);
  poly([[left-5,shopY],[left+9,shopY-14],[right-9,shopY-14],[right+5,shopY]],"#465b70","#8998a8");
  for(let y0=shopY+6;y0<ground;y0+=11)line(left+2,y0,right-2,y0,"#42556b",.7);
- ctx.fillStyle="#25334a";ctx.fillRect(doorLeft-4,doorTop-4,doorW+8,doorH+5);
+ drawMathPalace(ctx,{line,poly,circle,text},workshopX,ground,shopW,shopY,doorLeft,doorW,doorTop,palace);
+ ctx.fillStyle=palace>.7?"#a58a61":"#25334a";ctx.fillRect(doorLeft-4,doorTop-4,doorW+8,doorH+5);
  ctx.fillStyle="#101b2d";ctx.fillRect(doorLeft,doorTop,doorW,doorH);
  // Warm spill from the opening. The rocket is fully behind the shutter
  // until the first rollout, rather than appearing out of nowhere.
@@ -1177,13 +1332,19 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  // Draw the sliding shutter over the interior, from top to bottom.
  const closedH=doorH*(1-open);
  if(closedH>0.01){
-   ctx.fillStyle="#54667a";ctx.fillRect(doorLeft,doorTop,doorW,closedH);
+   ctx.fillStyle=palace>.7?"#3a6571":"#54667a";ctx.fillRect(doorLeft,doorTop,doorW,closedH);
    for(let sy=doorTop+5;sy<doorTop+closedH;sy+=7)line(doorLeft+1,sy,doorLeft+doorW-1,sy,"#7c8b9a",.8);
    line(doorLeft,doorTop+closedH,doorLeft+doorW,doorTop+closedH,"#c5aa75",2);
    if(closedH>28)text("EPPA",workshopX,doorTop+closedH*.60,Math.min(10,doorW*.23),blue,850);
  }
  ctx.fillStyle="#25364a";ctx.fillRect(left+3,shopY+4,shopW-6,15);
- text("ROCKET WORKSHOP",workshopX,shopY+11,Math.min(8.5,shopW*.10),blue,800);
+ if(palace<.88)text("ROCKET WORKSHOP",workshopX,shopY+11,Math.min(8.5,shopW*.10),blue,800);
+ else {
+   ctx.fillStyle="#204a5d";ctx.fillRect(left+3,shopY+4,shopW-6,19);
+   ctx.strokeStyle="#d6b879";ctx.strokeRect(left+3,shopY+4,shopW-6,19);
+   text("MATHEMATICAL",workshopX,shopY+9,Math.min(9,shopW*.073),"#ffe6ad",850);
+   text("ROCKET PALACE",workshopX,shopY+17,Math.min(9,shopW*.073),"#ffe6ad",850);
+ }
  circle(left+8,doorTop-6,2.5,open>.95?"#9ae2ad":"#f2c277");
  if(["gather","rollout","recovery"].includes(phase)){
    const x=world.rocket.x;
@@ -1239,7 +1400,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      x=crewAt(workshopX,i);pose=phase==="ready"?"push":"work";facing=phase==="ready"?(i<2?-1:1):(i<2?1:-1);
    }
    let jump=0,happy=false;
-   const event=phase==="research"&&!gag?plan.reactionAt(i,age):null;
+   const event=phase==="research"&&!gag&&!eva?plan.reactionAt(i,age):null;
    if(event){
      const f=age-event.arrival;
      happy=event.reaction!=="refuse";
@@ -1288,6 +1449,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
        else if(pirate.proof||pirate.wait){pose=pirate.proof?"work":"think";walk=0;facing=i===0?1:-1;happy=false;jump=0;}
      }
    }
+   if(eva&&eva.blend>.55){pose=eva.stage==="reveal"?"cheer":"stand";walk=0;facing=1;happy=eva.stage==="reveal";jump=0;}
    const ay=y-(i%2)*3-jump+(runningSofia?(sport.sofia.lane+4)*sport.blend:0);
    castPositions.push({x,y:ay,event,pose,impact:act?.impact});
    ctx.save();
@@ -1348,7 +1510,8 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      poly([[x-12*size,yy],[x-8*size,yy-9*size],[x+12*size,yy-9*size],[x+15*size,yy]],"#f9e6bd");
      text("X ∪ Y",x+1,yy-5*size,6.5*size,"#45536a",800);
    }
-   if(banana)drawBananaCampus(ctx,world,{line,poly,circle,text},banana,castPositions,size);
+   if(eva)drawEvaScene(ctx,world,{line,poly,circle,text},eva,size,shopW,shopY);
+   else if(banana)drawBananaCampus(ctx,world,{line,poly,circle,text},banana,castPositions,size);
    else if(gag)drawResearchAntic(ctx,world,{line,poly,circle,text,graphTemplate},castPositions,gag);
    else {
      if(!pirate||pirate.f>.76)drawCollaborations(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
@@ -2036,3 +2199,4 @@ export function drawPirateDialogue(ctx,world,{line,poly,circle,text}){
  if(p.battle&&p.f>=.72&&p.f<.84)bubble(W*.5,top,["A CANNON SALUTE!","For coherent EPPA!"],Math.min(W-24,235));
  if(p.solve&&p.sink>.45&&p.f<.97)bubble(W*.5,top,["The proof floats.","The ships do not."],Math.min(W-24,220));
 }
+

@@ -108,6 +108,49 @@ export function bananaStage(plan,age,W){
  return {...e,host:{x:hostX,walking:s<16&&walking,pose:"stand",facing:-1},meals,actors,target};
 }
 
+// Eva's architectural visit is a one-off story within a research cycle.
+export const EVA_SPAN=36;
+export function scheduleEva(plan){
+ const begin=Math.max(plan.start+4,plan.banana?plan.banana.end+2:0);
+ const end=begin+EVA_SPAN;
+ if(end>plan.end-5)throw new RangeError("No room for Eva's architectural visit");
+ plan.eva={begin,end};
+ // Keep this guest's construction separate from the other campus theatre.
+ // Other papers keep their usual shuffled cameos and deliveries.
+ const overlaps=e=>e.begin<end+1&&e.end>begin-1;
+ plan.antics=plan.antics.filter(e=>!overlaps(e));
+ if(plan.visitor.name&&overlaps(plan.visitor)){
+   const span=plan.visitor.end-plan.visitor.begin;
+   let b=end+2;
+   for(const e of plan.antics)if(b<e.end+1&&b+span>e.begin-1)b=e.end+2;
+   plan.visitor=b+span<=plan.end-1?{...plan.visitor,begin:b,end:b+span}:{...plan.visitor,name:null};
+ }
+ // Serve the same refreshments afterwards, with their original recipients.
+ const from=end+1,space=(plan.end-from-6.5)/Math.max(1,plan.deliveries.length-1);
+ plan.deliveries.forEach((d,i)=>Object.assign(d,{begin:from+i*space,arrival:from+i*space+2.4,end:from+i*space+6.5}));
+ return plan.eva;
+}
+export function evaRenovationProgress(plan,age){
+ return plan.eva?smooth((age-plan.eva.begin-15)/12):0;
+}
+export function evaSceneAt(plan,age,W){
+ const e=plan.eva;
+ if(!e||age<e.begin||age>=e.end)return null;
+ const s=age-e.begin,shop=W*.76,shopW=Math.min(146,W*.29);
+ const stop=shop-shopW*.5-Math.min(33,W*.075),edge=W+46;
+ const build=s>=15&&s<27,arrival=smooth(s/5),departure=smooth((s-32)/4);
+ const workX=stop+Math.min(20,W*.047)*Math.sin((s-15)*1.3)*smooth((s-15)/2)*smooth((27-s)/2);
+ const x=lerp(edge,build?workX:stop,arrival*(1-departure));
+ const stage=s<5?"arrival":s<10?"inspection":s<15?"design":s<27?"construction":s<32?"reveal":"departure";
+ const message=stage==="arrival"?"Eva arrives to inspect the rocket workshop."
+   :stage==="inspection"?"Eva: Excellent mathematics. But this workshop needs architectural improvement!"
+   :stage==="design"?"Eva: A mathematical rocket palace — with symmetry, light and space!"
+   :stage==="construction"?"Eva rebuilds the workshop, one beautiful geometric detail at a time."
+   :stage==="reveal"?"Eva: Now THAT is a mathematics rocket palace!"
+   :"The palace stays. The rockets keep flying.";
+ return {...e,s,stage,x,walking:s<5||s>=32||build,pose:stage==="inspection"?"think":stage==="design"?"lecture":build?"work":stage==="reveal"?"cheer":"stand",
+   facing:s<5?-1:1,progress:evaRenovationProgress(plan,age),message,blend:smooth(s/4)*smooth((36-s)/4)};
+}
 // Both the renderer and research simulation use this exact visitor timeline.
 export function adamSceneAt(plan,age,W){
  const e=plan.adam;
@@ -334,6 +377,11 @@ export function createResearchDirector(seed,W,counts){
      if(special?.kind==="bananas"){
        const a=special.actors[i];return {x:lerp(x,a.x,special.blend),walking:a.walking||special.blend<.99,facing:a.facing};
      }
+     const eva=evaSceneAt(plan,age,W);
+     if(eva){
+       const target=bound(W*[.07,.15,.23,.31,.39][i]);
+       return {x:lerp(x,target,eva.blend),walking:eva.blend<.99,facing:1};
+     }
      const visit=adamSceneAt(plan,age,W);
      if(visit?.kind==="sport"&&i===0){
        return {x:bound(lerp(x,visit.sofia.x,visit.blend)),walking:visit.sofia.pose==="run",facing:visit.sofia.facing};
@@ -446,5 +494,6 @@ export function createResearchDirector(seed,W,counts){
  }
  return {next,advance};
 }
+
 
 

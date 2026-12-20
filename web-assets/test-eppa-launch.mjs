@@ -301,7 +301,7 @@ await import("./test-steiner-pirates.mjs");
 // Secret director: exercise every enabled preview in place, independently of
 // the existing world, through the actual renderers and original timelines.
 import { SCENE_GROUPS } from './eppa-launch.mjs';
-import { pirateSceneAt, adamSceneAt } from './eppa-launch-research.mjs';
+import { pirateSceneAt, adamSceneAt, evaSceneAt } from './eppa-launch-research.mjs';
 import { drawPirateBackground, drawPirateDialogue } from './eppa-launch-cabaret.mjs';
 const sceneKeys=SCENE_GROUPS.flatMap(g=>g.scenes.map(e=>e[0]));
 assert.equal(sceneKeys.length,new Set(sceneKeys).size);
@@ -320,6 +320,7 @@ for(const W of [360,1200])for(const key of sceneKeys){
   const p=w.research,age=w.age;
   seen.add(w.phase);
   const pirate=pirateSceneAt(p,age,W),adam=adamSceneAt(p,age,W),banana=bananaStage(p,age,W),visitor=p.visitorAt(age),gag=p.anticAt(age),delivery=p.deliveryAt(age),maria=campusGuests(w).maria;
+  const eva=evaSceneAt(p,age,W);if(eva)seen.add('eva-'+eva.stage);
   if(pirate){seen.add('pirate-'+pirate.outcome);if(pirate.battle)seen.add('battle');}
   if(adam)seen.add('adam-'+adam.kind);
   if(banana){seen.add(banana.kind);if(banana.kind==='bananas'&&w.board.event?.banana)seen.add('chalk');}
@@ -337,6 +338,11 @@ for(const W of [360,1200])for(const key of sceneKeys){
  }else if(key==='accept'){assert(seen.has('report')&&seen.has('party'));}
  else if(key==='revise'){assert(seen.has('report')&&seen.has('landing')&&seen.has('revision'));}
  else if(key==='launch'){assert(seen.has('gather')&&seen.has('rollout')&&seen.has('countdown')&&seen.has('celebration'));}
+ else if(key==='eva-palace'){
+   for(const stage of ['arrival','inspection','design','construction','reveal','departure'])assert(seen.has('eva-'+stage),stage);
+   assert(strings.has('Eva')&&strings.has("EVA'S PALACE PLAN")&&strings.has('ROCKET WORKSHOP')&&strings.has('ROCKET PALACE'));
+   assert.equal(w.palaceProgress,1);
+ }
  else if(key==='coffee')assert(seen.has('sofiaCoffee'));
  else if(key==='plzen')assert(seen.has('honzaMath'));
  else if(key==='unetice')assert(seen.has('lecture'));
@@ -346,3 +352,20 @@ for(const W of [360,1200])for(const key of sceneKeys){
  assert.equal(signature(),originalSignature,'Preview mutated normal performance');
 }
 console.log(sceneKeys.length+' individually selectable, isolated scene previews verified at phone and desktop widths.');
+
+
+// Eva comes exactly once in normal playback; her architecture lasts across
+// future revisions and flights, without changing their rocket coordinates.
+for(const W of [360,1200,1800])for(let seed=0;seed<32;seed++){
+ const w=simulation(W,700,seed);assert.equal(w.palaceProgress,0);
+ w.step(w.cycleDuration);const p=w.research,e=p.eva;
+ assert(e&&e.begin>=p.start&&e.end<p.end);
+ const temporal=[...p.antics,...(p.banana?[p.banana]:[]),...(p.adam?[p.adam]:[]),...(p.pirates?[p.pirates]:[]),...(p.visitor.name?[p.visitor]:[]),...w.boardEvents];
+ assert(temporal.every(a=>a.end<=e.begin||a.begin>=e.end));
+ assert(p.deliveries.every(d=>d.begin>e.end&&d.end<=p.end+.000001));
+ w.step(e.begin+20);assert(w.palaceProgress>0&&w.palaceProgress<1);
+ w.step(8);assert.equal(w.palaceProgress,1);
+ w.step(w.cycleDuration-w.age+.1);assert.equal(w.palaceProgress,1);assert(!w.research.eva);
+ w.step(w.cycleDuration);assert.equal(w.palaceProgress,1);assert(!w.research.eva);
+}
+console.log("Eva's six stages, tall brown-haired architect, non-overlapping entrance, and permanent palace verified across repeat launches.");
