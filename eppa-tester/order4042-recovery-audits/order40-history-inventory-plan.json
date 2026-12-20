@@ -1,0 +1,501 @@
+{
+  "schema": "eppa-order4042-history-plan-v1",
+  "order": 40,
+  "source": "8ea1e81d62c4e93a1847b9a49b8115498ecbd673",
+  "index": "cb47313f842cf9d3007cf18210415df19c2ecc6b",
+  "source_history": [
+    {
+      "commit": "8ea1e81d62c4e93a1847b9a49b8115498ecbd673",
+      "parents": [
+        "bc158d3fc7f2da6bb5a8df9ba1db71220b27fd83"
+      ],
+      "tree": "8e75ff9adebac4eb984884dbc1c71d10421a84cb"
+    },
+    {
+      "commit": "bc158d3fc7f2da6bb5a8df9ba1db71220b27fd83",
+      "parents": [
+        "d501103275dd56ad52dd2c5308b13e97752da26d"
+      ],
+      "tree": "f6c9381a4b3b7c775703d6bc65882a057826d0e2"
+    },
+    {
+      "commit": "d501103275dd56ad52dd2c5308b13e97752da26d",
+      "parents": [
+        "b921c6cbe6340363bb4e190fc1ad057797caf1d5"
+      ],
+      "tree": "4d3d86d1a4263cb64931dbda7e200716c2655eb5"
+    },
+    {
+      "commit": "b921c6cbe6340363bb4e190fc1ad057797caf1d5",
+      "parents": [
+        "620369515a69fbead584a411ab96c171aacc807f"
+      ],
+      "tree": "662560c98d8cf7a8e9c3912379343c325dc26f4b"
+    },
+    {
+      "commit": "620369515a69fbead584a411ab96c171aacc807f",
+      "parents": [
+        "b2ac43c82f99fd17a9bdceb4b9f140817e170006"
+      ],
+      "tree": "abd5736db750c6cb4b758465fc14be3f67431e48"
+    },
+    {
+      "commit": "b2ac43c82f99fd17a9bdceb4b9f140817e170006",
+      "parents": [
+        "de07e994708a290294a1ed06f10c620031293adf"
+      ],
+      "tree": "32e6b61e057db90a415465e920197f6d95de3a0a"
+    },
+    {
+      "commit": "de07e994708a290294a1ed06f10c620031293adf",
+      "parents": [
+        "c3c0e8517a3f18ba12f0a1b8402c00ee1eb678b1"
+      ],
+      "tree": "04bd0db87dc6a45b2a9e451194e11299b64e96ae"
+    },
+    {
+      "commit": "c3c0e8517a3f18ba12f0a1b8402c00ee1eb678b1",
+      "parents": [
+        "8fe707d05304fa12205095380df41cf639965a83"
+      ],
+      "tree": "4cc03c6f7d82df87991ef85450268d52120d7412"
+    },
+    {
+      "commit": "8fe707d05304fa12205095380df41cf639965a83",
+      "parents": [
+        "c65085e7ebae836840cc58023817715ab8ac753e"
+      ],
+      "tree": "1f3f856f75d987838a81ba1f6718157f6109b2b1"
+    },
+    {
+      "commit": "c65085e7ebae836840cc58023817715ab8ac753e",
+      "parents": [
+        "494c754ed3b73d3ac0fd68a63adcb3e73e4d2679"
+      ],
+      "tree": "df7ba9bcfd02f9ce571e450d94948c47043ea2e5"
+    },
+    {
+      "commit": "494c754ed3b73d3ac0fd68a63adcb3e73e4d2679",
+      "parents": [
+        "2424e6dec397a1926ad5d5fe287aafe8cc7ee69b"
+      ],
+      "tree": "f9ba0badd36f7b263632e2113f00967b3768be50"
+    },
+    {
+      "commit": "2424e6dec397a1926ad5d5fe287aafe8cc7ee69b",
+      "parents": [
+        "f73ea48dd9b32aaecb1385d67e24cbe325d6f29e"
+      ],
+      "tree": "9c785bf411143fba1c122fd1b414c363517eac3c"
+    },
+    {
+      "commit": "f73ea48dd9b32aaecb1385d67e24cbe325d6f29e",
+      "parents": [
+        "8701b9075aa705699102ac6a7d97be5d2044ee7b"
+      ],
+      "tree": "94c760c4bd5fd810aa4c8bb29bfd018e45cc59e5"
+    },
+    {
+      "commit": "8701b9075aa705699102ac6a7d97be5d2044ee7b",
+      "parents": [
+        "15bb4456bfd0ebeb6673ce65ed56e4c1cd18f87e"
+      ],
+      "tree": "40e806bc9dabe10da88664a2e3314331bda99946"
+    },
+    {
+      "commit": "15bb4456bfd0ebeb6673ce65ed56e4c1cd18f87e",
+      "parents": [
+        "759259991104c58942fc81688e42dabc11c378c2"
+      ],
+      "tree": "141ba3062ceca30fddb159310b7288e8a72e3d63"
+    },
+    {
+      "commit": "759259991104c58942fc81688e42dabc11c378c2",
+      "parents": [
+        "9443d93fed0e9d3bd5ccbe28e6b41fb200b4ad39"
+      ],
+      "tree": "e596be952f81e02ae869631296026dcae2262169"
+    },
+    {
+      "commit": "9443d93fed0e9d3bd5ccbe28e6b41fb200b4ad39",
+      "parents": [
+        "c2d3cfbd7b0df6b7c5069f83430bd37a858eee06"
+      ],
+      "tree": "842417eff31088510e7bd129dbfeec0f3d824d0a"
+    },
+    {
+      "commit": "c2d3cfbd7b0df6b7c5069f83430bd37a858eee06",
+      "parents": [
+        "8757fe0795ded861ca66915d548901eb9514978c"
+      ],
+      "tree": "126c4ac8a93e2cf1ddf9987e636c7ed2b40ed0e5"
+    },
+    {
+      "commit": "8757fe0795ded861ca66915d548901eb9514978c",
+      "parents": [
+        "17df65f11e45a0948bca50c2f12b6c0f6325c57a"
+      ],
+      "tree": "2c45325b504e4aa3c2d7a71421cb39fb194a1108"
+    },
+    {
+      "commit": "17df65f11e45a0948bca50c2f12b6c0f6325c57a",
+      "parents": [
+        "a4819420934952669e3f1ce205c8b19ba706abfb"
+      ],
+      "tree": "8ebb43e74f57b9fd6fdac37132da54654bacfd0a"
+    },
+    {
+      "commit": "a4819420934952669e3f1ce205c8b19ba706abfb",
+      "parents": [
+        "5eef4d6b9145d00edb9543fcd20381c60c9ce7f4"
+      ],
+      "tree": "4ae7cf871050491216b50ecda87ef25db8ae844e"
+    },
+    {
+      "commit": "5eef4d6b9145d00edb9543fcd20381c60c9ce7f4",
+      "parents": [
+        "513f9e82f2f578bda6e650e5c372dc0bc79c6a1c"
+      ],
+      "tree": "4abf33232194a36c32bfddc92ecb0e126120918b"
+    },
+    {
+      "commit": "513f9e82f2f578bda6e650e5c372dc0bc79c6a1c",
+      "parents": [],
+      "tree": "c7ac4a8619f5954f548118562efc7e933ee1c840"
+    }
+  ],
+  "index_history": [
+    {
+      "commit": "cb47313f842cf9d3007cf18210415df19c2ecc6b",
+      "parents": [
+        "d134588bf92a8edaca3f6099052bcaab4da906b9"
+      ],
+      "tree": "feb2a5d3111b942f691ad11eb37f0c74e2eb33e1"
+    },
+    {
+      "commit": "d134588bf92a8edaca3f6099052bcaab4da906b9",
+      "parents": [
+        "5921927b350e0252ae38f5f058bbca85e979f5be"
+      ],
+      "tree": "757808202ebd724aee1d38abf470246e4e0e41b8"
+    },
+    {
+      "commit": "5921927b350e0252ae38f5f058bbca85e979f5be",
+      "parents": [
+        "5b554aabe522bddcc00bf6eedefc5254e0f29c8a"
+      ],
+      "tree": "81da27aa749b6b0e9832078c5ab9d01ec6ec743d"
+    },
+    {
+      "commit": "5b554aabe522bddcc00bf6eedefc5254e0f29c8a",
+      "parents": [
+        "4ba6817c17842289d5a103a77ddff3dfc442bbcf"
+      ],
+      "tree": "1befe47cf6d1ab050563ea9418149bdbdd81d46b"
+    },
+    {
+      "commit": "4ba6817c17842289d5a103a77ddff3dfc442bbcf",
+      "parents": [
+        "646c6b8972228f44c083712af209ccb036e73a86"
+      ],
+      "tree": "951f517f32f042d75d87025dbfa569169bd1b4f8"
+    },
+    {
+      "commit": "646c6b8972228f44c083712af209ccb036e73a86",
+      "parents": [
+        "3e311c974b2e264a9da132756fb55a9fc7d0d69e"
+      ],
+      "tree": "3571db15ce79ff8fda59510541b733bd1a8ea2b2"
+    },
+    {
+      "commit": "3e311c974b2e264a9da132756fb55a9fc7d0d69e",
+      "parents": [
+        "b95867781bba8b9aaa74eb580508833f7781546b"
+      ],
+      "tree": "def88e3b1daec5c02b441f781d2ca9a99772e036"
+    },
+    {
+      "commit": "b95867781bba8b9aaa74eb580508833f7781546b",
+      "parents": [],
+      "tree": "d4061c86171db64bd715b5f41589039023843887"
+    }
+  ],
+  "tree_count": 121,
+  "delta_blobs": [
+    {
+      "sha": "097629a5dd217d52d410e8557b7c0bbd318205bc",
+      "size": 48859,
+      "path": "order40/degree18/summary.json"
+    },
+    {
+      "sha": "0a112fd66f9bcca8fe2a2ba2150f68f1293c4123",
+      "size": 59136,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "0c98053c5fdeba8644d66635efd1de2a50ea6886",
+      "size": 60199,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "0cee29cb5a3ee77b57eb6ce10a184b96183d469e",
+      "size": 9171,
+      "path": "order40/degree15/summary.json"
+    },
+    {
+      "sha": "0e48eca12f5cdb0cf4128af3968aa7e425dbb312",
+      "size": 12952,
+      "path": "order40/degree19/summary.json"
+    },
+    {
+      "sha": "145b0718024c971db7f44d1cd928cd3a25978f15",
+      "size": 9967,
+      "path": "order40/degree17/summary.json"
+    },
+    {
+      "sha": "155782ae35abaf9ddb105448c7aa0a02b058bdf4",
+      "size": 66761,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "19fca90d705ab77dd51da6bcd344925ae00bde7b",
+      "size": 62438,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "2b4cbdc01e69741419ecfed141bd554fa9be90c6",
+      "size": 27554,
+      "path": "order40/degree16/summary.json"
+    },
+    {
+      "sha": "2bda71ce538f714dd3e4e59170318e416bafc133",
+      "size": 59737,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "33226bc350268a56bbc83a4a525b8553c2d4e7af",
+      "size": 64700,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "333f9a56f56a385f5d9186683b6382459aafe534",
+      "size": 28960,
+      "path": "order40/degree19/summary.json"
+    },
+    {
+      "sha": "35bbe69ba248ec6438660b942944b8b2bbb798d2",
+      "size": 65181,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "37aa78e9baf8d1985b41f6b64f10100f6a4005fa",
+      "size": 42226,
+      "path": "order40/degree17/summary.json"
+    },
+    {
+      "sha": "397fa5ba91c2a928527686a3e9e6a0930b8c840d",
+      "size": 16335,
+      "path": "order40/degree14/summary.json"
+    },
+    {
+      "sha": "3a2c93b07f9e5a96bebb6924d045bb255ad24443",
+      "size": 1847345,
+      "path": "order40/degree17/shard0117.jsonl.gz"
+    },
+    {
+      "sha": "3f9bf1219c9a0dd94a6e9533e12f6f30667fd717",
+      "size": 66589,
+      "path": "order40/degree19/summary.json"
+    },
+    {
+      "sha": "40dbca004221dfd01c5f36ff0e1009c530b94f0b",
+      "size": 54791,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "4a3cb1e51c35611191de03f676766701f352afb5",
+      "size": 60352,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "4acfc377237c8a9624d4cfd6c593efb69e1ac7bd",
+      "size": 41022,
+      "path": "order40/degree16/summary.json"
+    },
+    {
+      "sha": "53678a3924a536b2bee396ebc95a4dde25d97b36",
+      "size": 460757,
+      "path": "order40/degree16/shard0048.jsonl.gz"
+    },
+    {
+      "sha": "59eecbe638f0c46543c63df0b9b2eeacc071f18e",
+      "size": 98959,
+      "path": "order40/degree12/shard0048.jsonl.gz"
+    },
+    {
+      "sha": "5b7677eb2dd4a1e55c39527e94cf19eea7a34628",
+      "size": 2218883,
+      "path": "order40/degree16/shard0212.jsonl.gz"
+    },
+    {
+      "sha": "60be80c094ec943e3e2c76bc48095ad850f7a0f1",
+      "size": 55594,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "620a5151245c2c11996e38a984ff742fc1051f8a",
+      "size": 55739,
+      "path": "order40/degree19/summary.json"
+    },
+    {
+      "sha": "6474e870f4341024279f86f85b5b222ca8037ceb",
+      "size": 2081078,
+      "path": "order40/degree19/shard0209.jsonl.gz"
+    },
+    {
+      "sha": "676d79dced8632b9b69ce27daa615c49d8fe55aa",
+      "size": 2412011,
+      "path": "order40/degree19/shard0194.jsonl.gz"
+    },
+    {
+      "sha": "694a817e296f64b0da9b12d89da9d90bdef3e90e",
+      "size": 10265,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "790aa939372c63089de7b62877ca0d29bf1d1cf2",
+      "size": 14346,
+      "path": "order40/degree13/summary.json"
+    },
+    {
+      "sha": "7abe96f42ae84074412fb40226c00af6abf11093",
+      "size": 25945,
+      "path": "order40/degree15/summary.json"
+    },
+    {
+      "sha": "7fd190a5e8c510a6dceb9ccb7f4d48cde525fa7a",
+      "size": 56886,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "8b9a104c8632e2ae4fb629340395498ac072660f",
+      "size": 239112,
+      "path": "order40/degree19/shard0218.jsonl.gz"
+    },
+    {
+      "sha": "8be31480353f43be39935d770a8d15f44ce6b5e0",
+      "size": 10764,
+      "path": "order40/degree16/summary.json"
+    },
+    {
+      "sha": "8f23950b5946fec57a4517a230cce4890863b299",
+      "size": 52943,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "8f30ecb8d08a9842603195dbdc2050fc1932282f",
+      "size": 500800,
+      "path": "order40/degree18/shard0071.jsonl.gz"
+    },
+    {
+      "sha": "92087bfaf8062a3ce4dbc0ff2eaba06907356a86",
+      "size": 54037,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "93f0ac9f9459df4094fda4c1e809c848930ddf11",
+      "size": 23936,
+      "path": "order40/degree17/summary.json"
+    },
+    {
+      "sha": "9b4c7d82287451a083cdd5328c5c606a5e61e715",
+      "size": 43253,
+      "path": "order40/degree19/summary.json"
+    },
+    {
+      "sha": "a26c0e79e35f8944b80959470ca563c91ca69ea2",
+      "size": 62661,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "a46cf7683ef9b2637fc4a82234b12649a2491d85",
+      "size": 31171,
+      "path": "order40/degree18/summary.json"
+    },
+    {
+      "sha": "a4c67896b97f1e8261e48a191fe8f23843717c16",
+      "size": 6582,
+      "path": "order40/degree12/summary.json"
+    },
+    {
+      "sha": "aed9bfeac922b05d9158eb9cce2235e9a2415cd1",
+      "size": 789097,
+      "path": "order40/degree16/shard0136.jsonl.gz"
+    },
+    {
+      "sha": "b3de505daeec16beca142bfbddff99f3da78dc7d",
+      "size": 54411,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "b6a2f3db7f6cc92c136f218529dc71271226e159",
+      "size": 2391861,
+      "path": "order40/degree19/shard0275.jsonl.gz"
+    },
+    {
+      "sha": "b7a667b1ce688089000cdeca5b99e44992ba92f3",
+      "size": 1750756,
+      "path": "order40/degree13/shard0061.jsonl.gz"
+    },
+    {
+      "sha": "c6a50bc50c7511788d2a0f997506d2a299d16672",
+      "size": 57675,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "d667d720f37da0c5c392b64532359f987a478300",
+      "size": 15340,
+      "path": "order40/degree18/summary.json"
+    },
+    {
+      "sha": "d7410a92a1f39fa6d7b7954d73c3a5942fcf56e0",
+      "size": 53323,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "da9e33e146cab862ef2786e0ca8b9710d2e987a5",
+      "size": 59084,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "dca4e8a1e1612fe2f4c8974b2006ace0af02766c",
+      "size": 66462,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "e76f417d0068c5d384d27de8ab98ed97939aef67",
+      "size": 56040,
+      "path": "order40/summary.json"
+    },
+    {
+      "sha": "e9b4da8c4cd8ba54feee3d717e3e41e7c1a1f425",
+      "size": 1009842,
+      "path": "order40/degree16/shard0055.jsonl.gz"
+    },
+    {
+      "sha": "eb5953fd9a6fad88094737e8875a5a8bca554032",
+      "size": 2317023,
+      "path": "order40/degree16/shard0169.jsonl.gz"
+    },
+    {
+      "sha": "fea6f1559cc8e4c4384910bebd5aac75214cbfa9",
+      "size": 53805,
+      "path": "order40/summary.json"
+    }
+  ],
+  "delta_bytes": 19894716,
+  "final_unique_blobs": 3269,
+  "retirement_authorized": false,
+  "inventory_method": "Enumerate all commit parents and recursive Git trees on the pinned orphaned refs; exclude only blobs occurring in the two final trees for this order. Object payload recovery and retained-ref reachability not yet verified.",
+  "published": false
+}
