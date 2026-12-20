@@ -301,7 +301,7 @@ await import("./test-steiner-pirates.mjs");
 // Secret director: exercise every enabled preview in place, independently of
 // the existing world, through the actual renderers and original timelines.
 import { SCENE_GROUPS } from './eppa-launch.mjs';
-import { pirateSceneAt, adamSceneAt, evaSceneAt, evaSlideActor, evaSlideLayout } from './eppa-launch-research.mjs';
+import { pirateSceneAt, adamSceneAt, evaSceneAt, evaSlideActor, evaSlideLayout, pinskerOperaAt, OPERA_TITLE, OPERA_SPAN } from './eppa-launch-research.mjs';
 import { drawPirateBackground, drawPirateDialogue } from './eppa-launch-cabaret.mjs';
 const sceneKeys=SCENE_GROUPS.flatMap(g=>g.scenes.map(e=>e[0]));
 assert.equal(sceneKeys.length,new Set(sceneKeys).size);
@@ -321,6 +321,7 @@ for(const W of [360,1200])for(const key of sceneKeys){
   seen.add(w.phase);
   const pirate=pirateSceneAt(p,age,W),adam=adamSceneAt(p,age,W),banana=bananaStage(p,age,W),visitor=p.visitorAt(age),gag=p.anticAt(age),delivery=p.deliveryAt(age),maria=campusGuests(w).maria;
   const eva=evaSceneAt(p,age,W);if(eva)seen.add('eva-'+eva.stage);
+  const opera=pinskerOperaAt(p,age);if(opera)seen.add("opera-"+opera.stage);
   for(let i=0;i<5;i++)if(evaSlideActor(eva,i,W,w.ground)?.riding)seen.add('rider-'+i);
   if(pirate){seen.add('pirate-'+pirate.outcome);if(pirate.battle)seen.add('battle');}
   if(adam)seen.add('adam-'+adam.kind);
@@ -352,6 +353,10 @@ for(const W of [360,1200])for(const key of sceneKeys){
    for(let i=0;i<5;i++)assert(seen.has('rider-'+i));
    assert(strings.has("EVA'S TOBOGGAN PLAN")&&strings.has("TOBOGGAN"));
    assert.equal(w.slideProgress,1);assert.equal(w.palaceProgress,1);
+ }
+ else if(key==='pinsker-opera'){
+   for(const stage of ["arrival","overture","aria","crisis","lament","bows"])assert(seen.has("opera-"+stage),stage);
+   for(const label of ["Michael Pinsker","Violin","Cello","Harp","Timpani","THOMAS'S CONJECTURE  ·  TRAGIC OPERA IN ONE ACT","A fictional opera, not a mathematical result."])assert(strings.has(label),label);
  }
  else if(key==='coffee')assert(seen.has('sofiaCoffee'));
  else if(key==='plzen')assert(seen.has('honzaMath'));
@@ -394,3 +399,29 @@ for(const W of [360,1200,1800])for(let seed=0;seed<32;seed++){
  w.step(w.cycleDuration);assert.equal(w.slideProgress,1);assert.equal(w.palaceProgress,1);assert(!w.research.eva);
 }
 console.log("Eva's architectural and toboggan visits, all five riders, non-overlap, and permanent campus verified across repeat launches.");
+
+// The opera is a rare expanded Pinsker visit. Nothing in the performance
+// establishes a result, and it cannot collide with a board event or Eva.
+import { operaScoreAt } from './eppa-launch.mjs';
+let operaCount=0,ordinaryPinsker=0;
+for(const W of [360,1200])for(let seed=0;seed<64;seed++){
+ const w=simulation(W,700,seed);
+ for(let mission=0;mission<12;mission++){
+   const p=w.research,v=p.visitor;
+   if(v.name==="Michael Pinsker"&&!v.opera)ordinaryPinsker++;
+   if(v.opera){
+     operaCount++;assert.equal(v.name,"Michael Pinsker");assert.equal(v.end-v.begin,OPERA_SPAN);assert(!p.eva);
+     for(const a of [...p.antics,...[p.banana,p.adam,p.pirates].filter(Boolean),...w.boardEvents])assert(v.end<=a.begin||v.begin>=a.end);
+     assert(p.deliveries.every(d=>d.begin>v.end&&d.end<=p.end+.000001));
+     assert(!pinskerOperaAt(p,v.begin-.001));assert(!pinskerOperaAt(p,v.end));assert.equal(pinskerOperaAt(p,v.begin+15.2).title,OPERA_TITLE);
+   }
+   w.step(w.cycleDuration);
+ }
+}
+assert(operaCount>50&&ordinaryPinsker>operaCount);
+for(let i=0;i<64;i++){
+ const a=operaScoreAt(i/2);
+ if(i>=8&&i<54)assert(a&&Number.isFinite(a.note)&&a.chord.length===3&&a.chord.every(Number.isFinite));
+ else assert.equal(a,null);
+}
+console.log("Rare Pinsker opera visits, six theatre sections, four robotic instruments, 46 original score events, and conflict-free scheduling verified.",{operaCount,ordinaryPinsker});

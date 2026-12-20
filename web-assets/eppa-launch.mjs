@@ -1,5 +1,5 @@
 import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, drawPirateBackground, drawPirateDialogue, CABARET_COUNTS, CABARET_TITLES } from "./eppa-launch-cabaret.mjs";
-import { createResearchDirector, adamSceneAt, pirateSceneAt, bananaSceneAt, BANANA_THEOREMS, drinkReaction, scheduleEva, evaSceneAt, evaRenovationProgress, evaSlideProgress, EVA_SPAN, EVA_SLIDE_SPAN } from "./eppa-launch-research.mjs";
+import { createResearchDirector, adamSceneAt, pirateSceneAt, bananaSceneAt, BANANA_THEOREMS, drinkReaction, scheduleEva, evaSceneAt, evaRenovationProgress, evaSlideProgress, EVA_SPAN, EVA_SLIDE_SPAN, schedulePinskerOpera, pinskerOperaAt, OPERA_SPAN, OPERA_TITLE } from "./eppa-launch-research.mjs";
 import { createRefereeDirector, REPORTS, reviewPhase, returnedRocket, boardEvents, boardAt, REVIEW_START, DELIVERY_END, READING_END, PARTY_END, TOW_END, READY_AT, CYCLE_DURATION } from "./eppa-launch-referee.mjs";
 // EPPA III launch celebration and imaginary sequels — procedural Canvas 2D.
 // EPPA III is the actual milestone; IV and later are celebratory fiction.
@@ -85,6 +85,7 @@ export const SCENE_GROUPS=[
     ["eva-modern","Eva rebuilds the rocket workshop in modern architecture"],
     ["eva-slide","Eva builds a toboggan — everyone takes a ride"],
     ["butterflies","Manuel: relational banana butterflies"],
+    ["pinsker-opera","Michael Pinsker’s tragic opera with robotic orchestra"],
     ["visitor-David","David's visit"],["visitor-Manuel Bodirsky","Manuel Bodirsky's visit"],["visitor-Michael Pinsker","Michael Pinsker's visit"],
     ["adam-solo","Adam's Excel breakthrough"],["adam-sport","Adam and Sofia's run"],["adam-party","Adam and Max's pushout dance"],
     ["maria-ride","Mariaclara rides the rocket"],["maria-stars","Mariaclara watches the stars"],["max-board","Max at the blackboard"],
@@ -94,6 +95,18 @@ export const SCENE_GROUPS=[
   ...[["math","Proof sketches"],["joke","Cabaret sketches"]].map(([kind,label])=>({label,scenes:CABARET_TITLES[kind].map((title,index)=>[kind+"-"+index,title])}))
 ];
 const SCENE_LABELS=new Map(SCENE_GROUPS.flatMap(g=>g.scenes));
+// Original miniature chamber score for the fictional opera. One note event
+// per half-second; a minor-mode theme with a slower, descending lament.
+export function operaScoreAt(seconds){
+ const beat=Math.floor(seconds*2);
+ if(beat<8||beat>=54)return null;
+ const melody=[62,65,69,67,65,64,62,57,60,64,67,65,64,62,61,57,
+   62,65,70,69,67,65,64,61,62,65,69,72,70,69,67,65,
+   64,62,61,57,60,58,57,55,53,52,50,45,50,50];
+ const bar=Math.floor((beat-8)/4),roots=[50,46,48,45,50,46,43,45,50,46,45,50];
+ const root=roots[bar%roots.length],note=melody[beat-8];
+ return {beat,note,root,chord:[root,root+(root===45?4:3),root+7],accent:beat%4===0};
+}
 export function simulation(W,H,seed=12345,preview=null){
   if(preview!==null&&!SCENE_LABELS.has(preview))throw new RangeError("Unknown animation scene: "+preview);
   let rng=seed>>>0;
@@ -122,6 +135,7 @@ export function simulation(W,H,seed=12345,preview=null){
   let report=referee(volume,version),boardBase="C₅";
   let researchPlan=director.next(researchStart(),reviewStart,workshopX,volume);
   let palaceBuilt=false,slideBuilt=false,missions=0,palaceStyle="classical";
+  if(!preview)schedulePinskerOpera(researchPlan);
   let chalkEvents=boardEvents(researchStart(),reviewStart,volume,version,researchPlan.guestSeed,researchPlan);
   const assemblyStart=()=>report.outcome==="accept"?PARTY_END:TOW_END;
   const milestones=()=>researchPlan.discoveries;
@@ -242,6 +256,7 @@ export function simulation(W,H,seed=12345,preview=null){
       missions++;
       if(!palaceBuilt&&missions===1&&!preview)scheduleEva(researchPlan,seed%2===0?"modern":"classical");
       else if(palaceBuilt&&!slideBuilt&&missions===2+((seed>>>1)%3)&&!preview)scheduleEva(researchPlan,palaceStyle,"slide");
+      if(!preview&&!researchPlan.eva)schedulePinskerOpera(researchPlan);
       chalkEvents=boardEvents(researchStart(),reviewStart,volume,version,researchPlan.guestSeed,researchPlan);
       // Re-stage without sweeping the collision volume across the screen.
       rocket.x=rocket.oldX=rollX();rocket.y=rocket.oldY=pad;
@@ -350,6 +365,9 @@ export function simulation(W,H,seed=12345,preview=null){
     }else if(preview==="eva-slide"){
       palaceBuilt=true;palaceStyle=seed%2===0?"modern":"classical";
       p.eva={begin,end:begin+EVA_SLIDE_SPAN,style:palaceStyle,kind:"slide"};to=p.eva.end+4;
+    }else if(preview==="pinsker-opera"){
+      p.visitor={name:"Michael Pinsker",begin,end:begin+OPERA_SPAN,side:1,opera:true,remark:"A tragic opera in one act."};
+      to=p.visitor.end+2;
     }else if(preview.startsWith("pirate-")){
       const outcome=preview.slice(7),span=outcome==="solve"?29:16;
       p.pirates={outcome,begin,end:begin+span,discovered:false};to=p.pirates.end+1;
@@ -453,7 +471,7 @@ if(typeof document!=="undefined")(function install(simulation){
     const showSeed=globalThis.crypto?.getRandomValues?globalThis.crypto.getRandomValues(new Uint32Array(1))[0]:Math.floor(Math.random()*4294967296);
     if(active)return;
     const dialog=document.createElement("dialog");dialog.id="eppaLaunchDialog";dialog.setAttribute("aria-label",title);
-    dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p><a class="launch-publication" hidden target="_blank" rel="noopener noreferrer"></a></div><span class="launch-announcement" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><svg viewBox="0 0 90 105" aria-hidden="true"><ellipse cx="43" cy="99" rx="29" ry="4" fill="#09152a"/><path d="M31 78L27 95H15M54 78L60 95H72" fill="none" stroke="#a9bad1" stroke-width="7" stroke-linecap="round"/><path d="M23 58L9 72" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><g class="launch-wave-arm"><path d="M64 58L80 44" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><circle cx="81" cy="43" r="6" fill="#e7c56c"/></g><rect x="23" y="48" width="40" height="33" rx="6" fill="#e7e8ea" stroke="#819dbd" stroke-width="2"/><rect x="16" y="13" width="54" height="37" rx="7" fill="#9eb3d1" stroke="#6c87a9" stroke-width="2"/><rect x="21" y="18" width="44" height="26" rx="5" fill="#243956"/><circle cx="33" cy="29" r="4" fill="#8af1e6"/><circle cx="53" cy="29" r="4" fill="#8af1e6"/><path d="M35 37Q43 43 51 37" stroke="#8af1e6" stroke-width="1.8" fill="none"/><path d="M43 13V5" stroke="#d1d9eb" stroke-width="3"/><circle cx="43" cy="5" r="4" fill="#ffe19a"/><text x="43" y="71" font-family="system-ui" font-size="24" font-weight="850" text-anchor="middle" fill="#203d61">Ř</text></svg><div class="score-copy"><b>Řehořek</b><span class="launch-tally">All proofs on board.</span></div></div><div class="launch-controls"><button type="button" class="launch-voice" aria-pressed="false">🔇 Referee voice</button><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
+    dialog.innerHTML='<canvas aria-hidden="true"></canvas><div class="launch-hud"><p class="launch-kicker">The EPPA III mission</p><h2>EPPA III launch to arXiv</h2><p class="launch-status" aria-hidden="true">Preparing for liftoff…</p><a class="launch-publication" hidden target="_blank" rel="noopener noreferrer"></a></div><span class="launch-announcement" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span><div class="launch-end"><strong>MISSION LAUNCHED!</strong><p>Graphs with small EPPA witnesses<br>Congratulations to the whole EPPA III crew.</p><button type="button" class="launch-enter">Explore the catalogue →</button></div><div class="launch-score" aria-hidden="true"><svg viewBox="0 0 90 105" aria-hidden="true"><ellipse cx="43" cy="99" rx="29" ry="4" fill="#09152a"/><path d="M31 78L27 95H15M54 78L60 95H72" fill="none" stroke="#a9bad1" stroke-width="7" stroke-linecap="round"/><path d="M23 58L9 72" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><g class="launch-wave-arm"><path d="M64 58L80 44" fill="none" stroke="#d3deef" stroke-width="7" stroke-linecap="round"/><circle cx="81" cy="43" r="6" fill="#e7c56c"/></g><rect x="23" y="48" width="40" height="33" rx="6" fill="#e7e8ea" stroke="#819dbd" stroke-width="2"/><rect x="16" y="13" width="54" height="37" rx="7" fill="#9eb3d1" stroke="#6c87a9" stroke-width="2"/><rect x="21" y="18" width="44" height="26" rx="5" fill="#243956"/><circle cx="33" cy="29" r="4" fill="#8af1e6"/><circle cx="53" cy="29" r="4" fill="#8af1e6"/><path d="M35 37Q43 43 51 37" stroke="#8af1e6" stroke-width="1.8" fill="none"/><path d="M43 13V5" stroke="#d1d9eb" stroke-width="3"/><circle cx="43" cy="5" r="4" fill="#ffe19a"/><text x="43" y="71" font-family="system-ui" font-size="24" font-weight="850" text-anchor="middle" fill="#203d61">Ř</text></svg><div class="score-copy"><b>Řehořek</b><span class="launch-tally">All proofs on board.</span></div></div><div class="launch-controls"><button type="button" class="launch-voice" aria-pressed="false">🔇 Referee voice</button><button type="button" class="launch-opera-audio" aria-pressed="false" hidden>🔇 Opera music</button><button type="button" class="launch-skip">Explore catalogue · Esc</button></div>';
     // A small egg, not a permanent menu covering the performance.
     const egg=document.createElement("button");egg.type="button";egg.className="launch-easter";egg.textContent="🥚";
     egg.title="Easter eggs · choose a scene";egg.setAttribute("aria-label","Easter eggs: choose a scene");egg.setAttribute("aria-expanded","false");egg.setAttribute("aria-controls","eppaLaunchScenes");
@@ -473,6 +491,45 @@ if(typeof document!=="undefined")(function install(simulation){
     if(!ctx||typeof dialog.showModal!=="function"){dialog.remove();return;}
     let world=null,normalWorld=null,previewSeed=showSeed,scale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,acc=0,closed=false;
     const voiceButton=dialog.querySelector(".launch-voice"),announcement=dialog.querySelector(".launch-announcement");
+    const operaButton=dialog.querySelector(".launch-opera-audio"),Audio=window.AudioContext||window.webkitAudioContext;
+    let operaAudio=null,operaEnabled=false,lastOperaBeat=-1,operaNodes=new Set();
+    function stopOpera(){
+      for(const node of operaNodes){try{node.stop();}catch{}}
+      operaNodes.clear();lastOperaBeat=-1;
+    }
+    function operaTone(note,kind,volume,duration,offset=0){
+      const ctx=operaAudio,start=ctx.currentTime+offset,osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type=kind;osc.frequency.value=440*2**((note-69)/12);
+      gain.gain.setValueAtTime(0.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+.045);
+      gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+      osc.connect(gain);gain.connect(ctx.destination);operaNodes.add(osc);
+      osc.onended=()=>{operaNodes.delete(osc);osc.disconnect();gain.disconnect();};
+      osc.start(start);osc.stop(start+duration+.01);
+    }
+    function operaSound(){
+      const scene=world&&pinskerOperaAt(world.research,world.age);
+      operaButton.hidden=!scene||!Audio;
+      if(!scene||!operaEnabled||!operaAudio||operaAudio.state!=="running"||!sceneMenu.hidden){stopOpera();return;}
+      const score=operaScoreAt(scene.s);
+      if(!score||score.beat===lastOperaBeat)return;
+      lastOperaBeat=score.beat;
+      // Original synthesised voice-like melody, viola, cello and bells.
+      operaTone(score.note,"triangle",.047,.43);
+      operaTone(score.note+12,"sine",.012,.38);
+      if(score.accent){
+        operaTone(score.root-12,"sine",.045,.92);
+        for(const [i,n] of score.chord.entries())operaTone(n,"triangle",.018,.86,i*.035);
+        operaTone(score.root+12,"sine",.015,.2);
+      }else if(score.beat%2===0)operaTone(score.root+7,"sine",.025,.34);
+    }
+    operaButton.addEventListener("click",async()=>{
+      if(!Audio)return;
+      operaEnabled=!operaEnabled;
+      if(operaEnabled){try{operaAudio??=new Audio();await operaAudio.resume();}catch{operaEnabled=false;}}
+      if(!operaEnabled)stopOpera();
+      operaButton.setAttribute("aria-pressed",String(operaEnabled));
+      operaButton.textContent=operaEnabled?"🔊 Opera music":"🔇 Opera music";
+    });
     const speech=window.speechSynthesis,canSpeak=!!speech&&typeof window.SpeechSynthesisUtterance==="function";
     let voice=false,said="",utterance=null,announced="",publicationAnnounced=false;
     function stopVoice(){if(utterance){speech.cancel();utterance=null;}}
@@ -494,7 +551,7 @@ if(typeof document!=="undefined")(function install(simulation){
     }
     voiceButton.addEventListener("click",()=>{voice=!voice;said="";voiceState();if(voice&&world)speakReport();else stopVoice();});
     voiceState();
-    function resetSceneClock(){acc=0;last=0;said="";announced="";stopVoice();}
+    function resetSceneClock(){acc=0;last=0;said="";announced="";stopVoice();stopOpera();}
     function closeSceneMenu(){sceneMenu.hidden=true;egg.setAttribute("aria-expanded","false");egg.focus({preventScroll:true});}
     function returnToShow(){
       if(!normalWorld)return;
@@ -502,7 +559,7 @@ if(typeof document!=="undefined")(function install(simulation){
     }
     egg.addEventListener("click",()=>{
       if(!sceneMenu.hidden){closeSceneMenu();return;}
-      sceneMenu.hidden=false;egg.setAttribute("aria-expanded","true");stopVoice();said="";sceneSelect.focus();
+      sceneMenu.hidden=false;egg.setAttribute("aria-expanded","true");stopVoice();stopOpera();said="";sceneSelect.focus();
     });
     sceneMenu.querySelector(".launch-scene-close").addEventListener("click",closeSceneMenu);
     sceneMenu.querySelector(".launch-scene-play").addEventListener("click",()=>{
@@ -670,7 +727,7 @@ if(typeof document!=="undefined")(function install(simulation){
     }
     const previous=document.activeElement;
     function stop(){
-      if(closed)return;closed=true;stopVoice();cancelAnimationFrame(raf);window.removeEventListener("resize",resize);
+      if(closed)return;closed=true;stopVoice();stopOpera();if(operaAudio)operaAudio.close().catch(()=>{});cancelAnimationFrame(raf);window.removeEventListener("resize",resize);
       if(dialog.open)dialog.close();dialog.remove();active=null;
       if(previous&&previous.isConnected&&typeof previous.focus==="function")previous.focus({preventScroll:true});
     }
@@ -679,7 +736,7 @@ if(typeof document!=="undefined")(function install(simulation){
       if(!last)last=now;acc+=Math.min(.15,(now-last)/1000);last=now;
       if(!sceneMenu.hidden)acc=0;
       while(acc>=1/120){world.step(1/120);acc-=1/120;if(world.previewUntil!==null&&world.age>=world.previewUntil){returnToShow();break;}}
-      draw();if(sceneMenu.hidden)speakReport();
+      draw();operaSound();if(sceneMenu.hidden)speakReport();
       const t=world.t,age=world.age,ignition=world.ignition,phase=world.phase;
       const next=world.nextLabel;
       const party=["LIFTOFF!","All partial automorphisms cleared for takeoff.","Lean verified the proofs, not the flight plan.","The catalogue survived. Priorities!","The next paper awaits."];
@@ -695,8 +752,9 @@ if(typeof document!=="undefined")(function install(simulation){
         const reaction=d&&age>=d.arrival?d.reaction:null;
         const gag=p.anticAt(age),visitor=p.visitorAt(age);
         const adam=adamSceneAt(p,age,world.W);
-        const pirates=pirateSceneAt(p,age,world.W),banana=bananaSceneAt(p,age),eva=evaSceneAt(p,age,world.W);
-         if(eva){headline=eva.kind==="slide"?"Eva’s mathematical toboggan":eva.style==="modern"?"Eva’s modern mathematical rocket institute":"Eva’s mathematical rocket palace";message=eva.message;}
+        const pirates=pirateSceneAt(p,age,world.W),banana=bananaSceneAt(p,age),eva=evaSceneAt(p,age,world.W),opera=pinskerOperaAt(p,age);
+         if(opera){headline=OPERA_TITLE;message=opera.heading+" · "+opera.lines.join(" ");}
+         else if(eva){headline=eva.kind==="slide"?"Eva’s mathematical toboggan":eva.style==="modern"?"Eva’s modern mathematical rocket institute":"Eva’s mathematical rocket palace";message=eva.message;}
          else if(pirates)message=pirates.ask?"Two pirate captains: Honza and Sofia, are the Steiner systems solved yet?":pirates.refuse?"Honza and Sofia shake their heads. Not yet!":pirates.wait?"Wait a moment…":pirates.proof?"The closure of a pair is encoded by a union of sets.":pirates.cheer?"Joint Steiner EPPA discovery!":pirates.sink>0?"Both ships sink. The proof survives!":pirates.battle?"An epic cannon salute for coherent EPPA!":pirates.solve?"Two mathematical pirate ships approach.":"The pirate ships sail away. Back to mathematics.";
          else if(adam?.kind==="party")message=adam.dance?"Adam + Max: the pushout commutes, the feet don't!":adam.fireworks?"Pushout fireworks authorised!":"A banana has met a category theorist.";
          else if(adam?.kind==="sport")message=adam.running?"Adam and Sofia's mathematical marathon · lap "+adam.lap+"/"+adam.laps:adam.finishing?"Finish-line celebration! A finite number of laps, infinite enthusiasm.":adam.joining?"Adam arrives in a tracksuit. Sofia is delighted to join him.":adam.f<.28?"Sofia and Adam: ready, set, prove!":"Back to mathematics after a cheerful run!";
@@ -745,6 +803,11 @@ if(typeof document!=="undefined")(function install(simulation){
       const report="Launch "+s.launches+" · Accepted "+s.accepted+" · Returns "+s.returns+" · Graphs "+s.graphs+" · QED "+s.rescued;
       if(tally.textContent!==report)tally.textContent=report;
       if(status.textContent!==message)status.textContent=message;
+      const operaAnnouncement=pinskerOperaAt(world.research,age);
+      if(operaAnnouncement){
+        const id="opera:"+world.volume+":"+world.version+":"+operaAnnouncement.part;
+        if(announced!==id){announced=id;announcement.textContent=operaAnnouncement.heading+". "+operaAnnouncement.lines.join(" ");}
+      }
       if(phase==="report"){
         const part=age-DELIVERY_END<10?0:1,id=world.volume+":"+world.version+":"+part;
         if(announced!==id){announced=id;announcement.textContent="Fictional referee report for "+world.label+". "+world.report.lines[part];}

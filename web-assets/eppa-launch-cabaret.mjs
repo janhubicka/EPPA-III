@@ -1,5 +1,5 @@
 import { REVIEW_START, DELIVERY_END, READING_END, PARTY_END, LAND_END, TOW_START, TOW_END } from "./eppa-launch-referee.mjs";
-import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt, pirateSceneAt, evaSceneAt, evaSlideLayout, evaSlideActor, STEINER_CHALK } from "./eppa-launch-research.mjs";
+import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt, pirateSceneAt, evaSceneAt, evaSlideLayout, evaSlideActor, pinskerOperaAt, STEINER_CHALK } from "./eppa-launch-research.mjs";
 // Fictional EPPA celebration sketches. Procedural drawing only.
 const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move each pair into G, extend there, then transport back."],["The equality case","§3 · A missing edge orbit at exactly half forces a bipartition or blocks."],["Two triangles, different origins","§4 · In T(n), a star and a triangle both become K₃; their common intersections differ."],["Rooks ride a triangular graph","§4 · R₄ = L(K₄,₄) sits in T(8). 16 vertices in a 28-vertex witness."],["The two-point blocks","§5 · In the Taylor-double case, each block has two vertices and G selects one."],["Taylor double: parity survives","§2,5 · Switching toggles two edges of a triple or none; odd parity is unchanged."],["The separating transversal","§5 · Choose an EPPA transversal with t(a) ≠ t(b): complementary types then agree."],["Fix v, descend to the neighbours","§7 · Fixing v extends a local map and preserves both subconstituents."],["The minimal counterexample trap","§8 · One subconstituent is again large enough; induct, then eliminate the rank-3 families."]];
 mathematicalEpisodes.push(
@@ -257,10 +257,88 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  if(name==="Eva"){ctx.fillStyle="#19364b";ctx.fillRect(x-16*sz,ny-7*sz,32*sz,14*sz);}
  text(name,x+(o.nameOffsetX||0),ny,Math.max(9,10*sz),"#ffebc9",800);
 }
+// A miniature proscenium: the fictional mathematical tragedy is performed
+// by the maestro and four mechanical chamber musicians, using original art.
+function drawPinskerOpera(ctx,world,deps,e){
+ const {line,poly,circle,text}=deps,{W,H,ground}=world;
+ const w=340,h=253,z=Math.min(1.48,(W-16)/w),x=W/2-w*z/2,y=Math.max(142,Math.min(H*.27,ground-110-h*z));
+ const floor=160,gold="#e8c889",rose="#e8a4ab",ivory="#fff2d6",ink="#23182d",steel="#9fbacc";
+ const show=smooth(e.s/1.6)*smooth((32-e.s)/1.5),bow=e.stage==="bows";
+ const opening=smooth((e.s-2)/2),closing=smooth((e.s-29)/2);
+ const curtain=(1-opening*(1-closing))*140;
+ ctx.save();ctx.translate(x,y);ctx.scale(z,z);ctx.globalAlpha=show;
+ ctx.fillStyle="#1c1328";ctx.fillRect(0,0,w,h);ctx.strokeStyle=gold;ctx.lineWidth=1.5;ctx.strokeRect(0,0,w,h);
+ ctx.fillStyle="#352039";ctx.fillRect(2,2,w-4,38);
+ text("THE LAMENT OF THE INFINITE REDUCTS",w/2,13,10.6,gold,850);
+ text("THOMAS'S CONJECTURE  ·  TRAGIC OPERA IN ONE ACT",w/2,29,8.1,"#e7c9bc",750);
+ ctx.save();ctx.beginPath();ctx.rect(5,41,w-10,floor+5-41);ctx.clip();
+ ctx.fillStyle="#241c35";ctx.fillRect(5,41,w-10,floor-41);
+ // Footlights and a painted moon above the symbolic tower of reducts.
+ poly([[136,40],[202,40],[262,floor],[82,floor]],"#50384b");
+ ctx.fillStyle="#352638";ctx.fillRect(5,151,w-10,15);
+ line(5,151,w-5,151,"#684b50",1);
+ for(let i=0;i<8;i++){const xx=18+i*43;circle(xx,155,2.1,"#fbd99d");}
+ // A scenic arch and descending stack of hypothetical reducts. Its
+ // incomplete dashed links stand for the missing non-definability proof.
+ const depth=e.stage==="arrival"||e.stage==="overture"?1:e.stage==="aria"?Math.min(5,1+Math.floor((e.s-9)/1.2)):5;
+ const crumble=e.stage==="lament"?smooth((e.s-21)/5.5):e.stage==="bows"?1:0;
+ for(let k=depth-1;k>=0;k--){
+   const xx=170+Math.sin(k*1.6)*crumble*65,yy=67+k*12+crumble*18+k*crumble*4;
+   if(k<depth-1){ctx.save();ctx.setLineDash([2,3]);line(xx,yy+9,170+Math.sin((k+1)*1.6)*crumble*65,yy+12+crumble*4,rose,1);ctx.restore();}
+   ctx.fillStyle="#43334f";ctx.fillRect(xx-15,yy-5,30,11);ctx.strokeStyle=k===depth-1?"#e8c889":"#987f91";ctx.strokeRect(xx-15,yy-5,30,11);
+   text("R"+(k+1),xx,yy+1,7.5,ivory,750);
+ }
+ if(depth>=5)text(crumble>.5?"… ?":"⋮",170,122+crumble*13,15,rose,850);
+ // Maestro and orchestra enter with their instruments, then take their stations.
+ const enter=smooth(e.s/4),leave=smooth((e.s-29)/3),drift=(1-enter+leave)*330;
+ const maestroX=170+drift,maestroY=150,conduct=e.stage!=="arrival"&&!bow;
+ drawCharacter(ctx,world,deps,"Michael Pinsker",maestroX,maestroY,{scale:1.04,shirt:"#572c44",pose:bow?"stand":conduct?"lecture":"run",walk:conduct||bow?0:1.7,facing:conduct?1:-1,speaking:conduct&&e.stage!=="overture",happy:bow,glasses:true,nameOffsetY:-28});
+ // A conductor's baton follows the music; the libretto is in the surtitles.
+ if(conduct){const beat=Math.sin(e.s*Math.PI*4),bx=maestroX+24,by=maestroY-43;line(bx,by,bx+14,by-17+beat*6,ivory,1.9);circle(bx+14,by-17+beat*6,1,gold);}
+ const players=[{x:39,name:"Violin",color:"#bd9362"},{x:105,name:"Cello",color:"#bd9362"},{x:235,name:"Harp",color:"#d5ac66"},{x:301,name:"Timpani",color:"#d5ac66"}];
+ for(let i=0;i<players.length;i++){
+   const player=players[i],px=player.x+drift,py=150,beat=Math.sin(e.s*Math.PI*4+i*.8),playing=conduct;
+   drawCharacter(ctx,world,deps,player.name,px,py,{robot:true,shirt:i%2?"#aa8d78":"#819aac",scale:.77,pose:bow?"cheer":playing?"stand":"run",walk:playing||bow?0:1.8,facing:i<2?1:-1,happy:bow,nameOffsetY:-4});
+   if(i===0||i===1){
+     const isCello=i===1,cx=px+(isCello?12:7),cy=py-(isCello?19:31),r=isCello?9:6;
+     circle(cx,cy,r,player.color);circle(cx,cy-r*.73,r*.67,player.color);line(cx,cy,cx+(isCello?0:13),cy-(isCello?24:7),"#805548",3);
+     line(cx,cy-r*.8,cx+(isCello?0:13),cy-(isCello?24:7),ivory,.8);
+     // Moving bows, not just instrument icons.
+     line(cx-12+(playing?beat*5:0),cy+7,cx+13+(playing?beat*5:0),cy-7,"#fbdf9c",1.3);
+     if(isCello)line(cx,cy+r,cx,py+1,steel,1.3);
+   }else if(i===2){
+     const a=px-10,b=py-32;
+     poly([[a-6,b+31],[a-6,b-4],[a+22,b+31]],"#554046",gold);
+     for(let j=1;j<=6;j++)line(a-5+j*4,b+30,a-5+j*4,b-4+j*5.5,ivory,.8);
+     circle(a+5+(playing?beat*6:0),b+17,2,steel);
+   }else{
+     for(let j=0;j<2;j++){const a=px-13+j*19,b=py-13;poly([[a-9,b-2],[a+9,b-2],[a+6,b+9],[a-6,b+9]],"#a36d59",gold);ctx.beginPath();ctx.ellipse(a,b-2,9,3,0,0,Math.PI*2);ctx.fillStyle=ivory;ctx.fill();line(a,b-5,a+(j?-7:7),b-17+(playing?beat*(j?4:-4):0),steel,1.6);}
+   }
+   if(playing&&Math.floor(e.s*2+i)%4===0)text(i%2?"♪":"♫",px,py-66,11,ivory,750);
+ }
+ ctx.restore();
+ // Curtains draw open as they enter, and close on the final chord.
+ for(const side of [-1,1]){
+   const edge=side<0?5:w-5;
+   const cw=15+curtain;
+   poly([[edge,39],[edge+side*-cw,39],[edge+side*-(cw*.72),90],[edge+side*-cw,163],[edge,163]],"#76263f","#a24f57");
+   for(let j=1;j<=5;j++){const q=j/6;line(edge+side*-cw*q,40,edge+side*-cw*q*.73,90,"#9f4b58",1.2);line(edge+side*-cw*q*.73,90,edge+side*-cw*q,162,"#4c1c37",1.2);}
+   circle(edge+side*-cw*.73,96,3,gold);
+ }
+ ctx.fillStyle="#391b31";ctx.fillRect(5,39,w-10,7);line(5,46,w-5,46,gold,1);
+ // The entire sung libretto is legible even with audio muted.
+ ctx.fillStyle="#100f20";ctx.fillRect(5,167,w-10,80);
+ text(e.heading,w/2,179,10,gold,800);
+ e.lines.forEach((s,i)=>text(s,w/2,197+15*i,Math.min(11,11*(w-20)/Math.max(1,ctx.measureText(s).width)),ivory,650));
+ text("FICTIONAL MATHEMATICAL CABARET",w/2,239,7.5,"#bca5b3",750);
+ ctx.restore();
+}
 export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate}){
  const age=world.age,preview=world.research.previewCabaret,
    start=preview?.begin??world.research.banana?.end??world.researchStart,slots=preview?1:5,end=preview?.end??world.reviewStart??world.assemblyStart;
  if(age<start||age>=end||pirateSceneAt(world.research,age,world.W)||evaSceneAt(world.research,age,world.W))return;
+ const opera=pinskerOperaAt(world.research,age);
+ if(opera){drawPinskerOpera(ctx,world,{line,poly,circle,text},opera);return;}
  const adam=adamSceneAt(world.research,age,world.W);
  if(adam?.fireworks||adam?.excel){drawAdamShow(ctx,world,{line,poly,circle,text},adam);return;}
  if(world.research.preview&&!preview)return;
@@ -826,7 +904,7 @@ function drawBibliographyScene(ctx,world,{line,poly,circle,text,actor,paper,grap
 // no influence on discoveries, proof decks, simulation or catalogue data.
 export function campusGuests(world){
  const {W,ground,age,ignition,researchStart,assemblyStart,volume,rocket}=world;
- const choice=evaSceneAt(world.research,age,W)?5:world.research.preview?world.research.preview==="maria-ride"?0:world.research.preview==="maria-stars"?2:5:(world.research.guestSeed??(volume*2654435761>>>0))%6;
+ const choice=(evaSceneAt(world.research,age,W)||pinskerOperaAt(world.research,age))?5:world.research.preview?world.research.preview==="maria-ride"?0:world.research.preview==="maria-stars"?2:5:(world.research.guestSeed??(volume*2654435761>>>0))%6;
  const size=Math.max(.73,Math.min(1.03,W/600));
  let maria=null,max=null;
  // Two in six missions: enter from the edge under the stars, spot the
@@ -1377,6 +1455,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  const banana=phase==="research"?bananaStage(world.research,age,W):null;
  const pirate=phase==="research"?pirateSceneAt(world.research,age,W):null;
  const eva=phase==="research"?evaSceneAt(world.research,age,W):null;
+ const opera=phase==="research"?pinskerOperaAt(world.research,age):null;
  const palace=world.palaceProgress??0,modern=world.palaceStyle==="modern";
  // A little blackboard, a writing desk and the permanent rocket workshop.
  ctx.save();
@@ -1582,7 +1661,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      x=crewAt(workshopX,i);pose=phase==="ready"?"push":"work";facing=phase==="ready"?(i<2?-1:1):(i<2?1:-1);
    }
    let jump=0,happy=false;
-   const event=phase==="research"&&!gag&&!eva?plan.reactionAt(i,age):null;
+   const event=phase==="research"&&!gag&&!eva&&!opera?plan.reactionAt(i,age):null;
    if(event){
      const f=age-event.arrival;
      happy=event.reaction!=="refuse";
@@ -1631,6 +1710,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
        else if(pirate.proof||pirate.wait){pose=pirate.proof?"work":"think";walk=0;facing=i===0?1:-1;happy=false;jump=0;}
      }
    }
+   if(opera&&opera.blend>.55){pose=opera.stage==="bows"?"cheer":"stand";walk=0;facing=1;happy=opera.stage==="bows";jump=0;}
    if(eva&&eva.blend>.55){pose=eva.stage==="reveal"?"cheer":"stand";walk=0;facing=1;happy=eva.stage==="reveal";jump=0;}
    const slideActor=evaSlideActor(eva,i,W,ground);
    if(slideActor){
@@ -1702,12 +1782,12 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    else if(eva)drawEvaScene(ctx,world,{line,poly,circle,text},eva,size,shopW,shopY);
    else if(banana)drawBananaCampus(ctx,world,{line,poly,circle,text},banana,castPositions,size);
    else if(gag)drawResearchAntic(ctx,world,{line,poly,circle,text,graphTemplate},castPositions,gag);
-   else {
+   else if(!opera){
      if(!pirate||pirate.f>.76)drawCollaborations(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
      drawRefreshments(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
    }
    const visitor=plan.visitorAt(age);
-   if(visitor&&!banana&&t>=60){
+   if(visitor&&!banana&&!opera&&t>=60){
      const vy=ground-8;
      drawCharacter(ctx,world,{line,circle,text},visitor.name,visitor.x,vy,{scale:size,walk:visitor.walking?1.7:0,pose:"stand",facing:visitor.facing});
      if(visitor.speak||visitor.stare){

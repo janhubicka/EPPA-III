@@ -190,6 +190,42 @@ export function evaSceneAt(plan,age,W){
  return {...e,s,stage,x,walking:s<5||s>=32||build,pose:stage==="inspection"?"think":stage==="design"?"lecture":build?"work":stage==="reveal"?"cheer":"stand",
    facing:s<5?-1:1,progress:evaRenovationProgress(plan,age),message,blend:smooth(s/4)*smooth((36-s)/4)};
 }
+// A single-act fictional opera. No mathematical claim or certificate is made.
+// The director reserves the whole event as one ordinary Pinsker visitor slot.
+export const OPERA_SPAN=32;
+export const OPERA_TITLE="The Lament of the Infinite Reducts";
+const OPERA_ACT=[
+ {at:0,stage:"arrival",heading:"The maestro arrives",lines:["Make way for Michael Pinsker","and the robotic orchestra!"]},
+ {at:4,stage:"overture",heading:"Overture · Andante",lines:["The conjecture dreamed of finite order,","a world of reducts neatly in accord."]},
+ {at:9,stage:"aria",heading:"Aria · The counterexample",lines:["But lo! A new reduct, and another!","Will their distinctions ever end?"]},
+ {at:15,stage:"crisis",heading:"Recitative · The fatal question",lines:["Are they truly not interdefinable?","Bring forth a proof, not merely a song!"]},
+ {at:21,stage:"lament",heading:"Lament · Adagio",lines:["Ah, Thomas! All the reducts we mourn…","In this imagined tragedy, the conjecture falls."]},
+ {at:27,stage:"bows",heading:"Finale · Curtain call",lines:["Bravo! Bravo! The proof is still owed.","A fictional opera, not a mathematical result."]}
+];
+export function schedulePinskerOpera(plan){
+ if(plan.eva||plan.visitor.name!=="Michael Pinsker"||(plan.guestSeed>>>14)%3!==0)return false;
+ const earliest=Math.max(plan.start+3,plan.banana?plan.banana.end+2:0,plan.volume===3?60.5:0);
+ // Leave a full refreshment interval after the curtain, and do not cut
+ // another already-booked sketch or the banana theorem.
+ const last=plan.end-17-OPERA_SPAN;
+ const starts=[];
+ for(let b=earliest;b<=last;b+=.5){
+   if(plan.antics.every(e=>b+OPERA_SPAN+1<=e.begin||b>=e.end+1))starts.push(b);
+ }
+ if(!starts.length)return false;
+ const begin=starts[(plan.guestSeed>>>20)%starts.length],end=begin+OPERA_SPAN;
+ plan.visitor={...plan.visitor,begin,end,opera:true};
+ const from=end+1,space=(plan.end-from-6.5)/Math.max(1,plan.deliveries.length-1);
+ plan.deliveries.forEach((d,i)=>Object.assign(d,{begin:from+i*space,arrival:from+i*space+2.4,end:from+i*space+6.5}));
+ return true;
+}
+export function pinskerOperaAt(plan,age){
+ const v=plan.visitor;
+ if(!v?.opera||v.name!=="Michael Pinsker"||age<v.begin||age>=v.end)return null;
+ const s=age-v.begin;
+ let part=0;while(part+1<OPERA_ACT.length&&s>=OPERA_ACT[part+1].at)part++;
+ return {...OPERA_ACT[part],part,s,begin:v.begin,end:v.end,blend:smooth(s/2)*smooth((v.end-age)/2),title:OPERA_TITLE};
+}
 // Both the renderer and research simulation use this exact visitor timeline.
 export function adamSceneAt(plan,age,W){
  const e=plan.adam;
@@ -415,6 +451,11 @@ export function createResearchDirector(seed,W,counts){
      const special=plan.banana?.kind==="bananas"?bananaStage(plan,age,W):null;
      if(special?.kind==="bananas"){
        const a=special.actors[i];return {x:lerp(x,a.x,special.blend),walking:a.walking||special.blend<.99,facing:a.facing};
+     }
+     const opera=pinskerOperaAt(plan,age);
+     if(opera){
+       const target=bound(W*[.10,.23,.36,.49,.62][i]);
+       return {x:lerp(x,target,opera.blend),walking:opera.blend<.99,facing:1};
      }
      const eva=evaSceneAt(plan,age,W);
      if(eva){
