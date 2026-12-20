@@ -1,5 +1,5 @@
 import { REVIEW_START, DELIVERY_END, READING_END, PARTY_END, LAND_END, TOW_START, TOW_END } from "./eppa-launch-referee.mjs";
-import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt, pirateSceneAt, evaSceneAt, STEINER_CHALK } from "./eppa-launch-research.mjs";
+import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt, pirateSceneAt, evaSceneAt, evaSlideLayout, evaSlideActor, STEINER_CHALK } from "./eppa-launch-research.mjs";
 // Fictional EPPA celebration sketches. Procedural drawing only.
 const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move each pair into G, extend there, then transport back."],["The equality case","§3 · A missing edge orbit at exactly half forces a bipartition or blocks."],["Two triangles, different origins","§4 · In T(n), a star and a triangle both become K₃; their common intersections differ."],["Rooks ride a triangular graph","§4 · R₄ = L(K₄,₄) sits in T(8). 16 vertices in a 28-vertex witness."],["The two-point blocks","§5 · In the Taylor-double case, each block has two vertices and G selects one."],["Taylor double: parity survives","§2,5 · Switching toggles two edges of a triple or none; odd parity is unchanged."],["The separating transversal","§5 · Choose an EPPA transversal with t(a) ≠ t(b): complementary types then agree."],["Fix v, descend to the neighbours","§7 · Fixing v extends a local map and preserves both subconstituents."],["The minimal counterexample trap","§8 · One subconstituent is again large enough; induct, then eliminate the rank-3 families."]];
 mathematicalEpisodes.push(
@@ -105,6 +105,13 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
      line(hx,hy,kx,ky,leg,4.4);line(kx,ky,fx,fy,leg,4.4);line(fx,fy,fx+d*4,fy-1,"#30303a",3.1);
    }
    ctx.translate(0,dip);
+ }else if(pose==="toboggan"){
+   // Seated, both legs forward. The rider's hip is at the track, not
+   // standing on it; keep the arms visibly up in celebration.
+   for(const d of [-1,1]){
+     line(d*4,-16,13+d*3,-12,leg,4.4);line(13+d*3,-12,22+d*3,-4,leg,4.4);
+     line(22+d*3,-4,27+d*3,-5,"#30303a",3.3);
+   }
  }else if(athletic){
    // Alternating bent knees, airborne foot, and distinct running shoes.
    for(const d of [-1,1]){
@@ -132,12 +139,12 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    line(0,-35,0,-15,"#d4e7ef",1.2);
    line(-5,-35,0,-31,"#ecf8fa",1.1);line(5,-35,0,-31,"#ecf8fa",1.1);
  }
- if(!["cheer","avoid","run","stars","ride","kazachok"].includes(pose))line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
+ if(!["cheer","avoid","run","stars","ride","toboggan","kazachok"].includes(pose))line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
  const armY=pose==="think"?-40:pose==="work"?-26+5*Math.sin(world.t*12):pose==="push"?-26:pose==="lecture"?-40:-24-s;
  if(dance){
    line(-9,-30,-16,-24,skin,3.8);line(-16,-24,8,-27,skin,3.8);
    line(9,-30,16,-24,skin,3.8);line(16,-24,-8,-27,skin,3.8);
- }else if(pose==="cheer"){
+ }else if(pose==="cheer"||pose==="toboggan"){
    // Both elbows bend outward/upwards; small open hands wave continuously.
    // Never use a single straight raised arm.
    for(const d of [-1,1]){
@@ -1205,6 +1212,79 @@ function drawModernResearchWing(ctx,{line,poly,text},L,R,y,ground,p){
  }
  ctx.restore();
 }
+// Eva's independent playground extension, with an S-curve shared by
+// the structure and every rider. Construct supports first, then the chute.
+function drawMathToboggan(ctx,world,{line,poly,circle,text},p){
+ if(p<=0)return;
+ const {W,ground}=world,l=evaSlideLayout(W,ground),z=Math.max(.65,Math.min(1,W/650));
+ const frame=smooth(p/.42),track=smooth((p-.30)/.59),base=ground-10;
+ const steel="#88b9c3",shadow="#35566d",rail="#fff4cc",chute="#ecab65";
+ ctx.save();ctx.globalAlpha=frame;
+ for(const u of [0,.23,.49,.73]){
+   const a=l.point(u),top=base+(a.y-base)*frame;
+   line(a.x,base,a.x,top,shadow,5*z);
+   line(a.x,base,a.x,top,steel,2.6*z);
+   if(u<.7){const b=l.point(Math.min(1,u+.25));line(a.x,top+7*z,b.x,base,steel,1.8*z);}
+ }
+ const lt=base+(l.top+3-base)*frame,lad=l.ladder;
+ line(lad-7*z,base,lad-7*z,lt,shadow,4*z);line(lad+7*z,base,lad+7*z,lt,shadow,4*z);
+ line(lad-7*z,base,lad-7*z,lt,steel,2*z);line(lad+7*z,base,lad+7*z,lt,steel,2*z);
+ for(let y=base-8*z;y>=lt;y-=10*z)line(lad-7*z,y,lad+7*z,y,rail,1.8*z);
+ if(p>.42){
+   ctx.fillStyle="#315b6c";ctx.fillRect(l.x-9*z,l.top-2*z,lad-l.x+19*z,5*z);
+   for(const x of [l.x-9*z,lad+10*z])line(x,l.top-2*z,x,l.top-19*z,steel,2.4*z);
+   line(l.x-9*z,l.top-19*z,lad+10*z,l.top-19*z,steel,2.4*z);
+ }
+ ctx.restore();
+ if(track>0){
+   const points=Array.from({length:Math.max(2,Math.ceil(track*54))},(_,i)=>l.point(track*i/Math.max(1,Math.ceil(track*54)-1)));
+   const stroke=(color,width,offset=0)=>{
+     ctx.beginPath();ctx.moveTo(points[0].x,points[0].y+offset);for(const q of points.slice(1))ctx.lineTo(q.x,q.y+offset);
+     ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+   };
+   ctx.save();stroke(shadow,15*z,3*z);stroke(chute,12*z);stroke("#ffe8ab",6*z);stroke(rail,1.7*z,-5*z);ctx.restore();
+ }
+ if(p>.99){
+   ctx.fillStyle="#284958";ctx.fillRect(l.x-36*z,l.top-36*z,72*z,13*z);
+   ctx.strokeStyle=steel;ctx.strokeRect(l.x-36*z,l.top-36*z,72*z,13*z);
+   text("TOBOGGAN",l.x,l.top-29.5*z,9*z,"#fce5b5",850);
+ }
+}
+function drawTobogganRider(ctx,world,deps,name,actor,size){
+ const {line,poly,circle,text}=deps,{x,y,u}=actor,z=size*.90;
+ const l=evaSlideLayout(world.W,world.ground),a=l.point(Math.max(0,u-.012)),b=l.point(Math.min(1,u+.012));
+ const angle=Math.atan2(b.y-a.y,a.x-b.x);
+ ctx.save();ctx.translate(x,y-4*z);ctx.rotate(-angle);
+ // A small red sled with a curled nose and visible runners.
+ poly([[-17*z,-7*z],[16*z,-7*z],[22*z,-12*z],[21*z,-3*z],[16*z,1*z],[-16*z,1*z]],"#d76b61","#794b51");
+ line(-20*z,3*z,18*z,3*z,"#dbe9e9",2*z);line(18*z,3*z,23*z,-3*z,"#dbe9e9",2*z);
+ ctx.restore();
+ // Color-coded speed dashes follow behind the sled, not in front of it.
+ if(u>.08&&u<.95){for(let j=0;j<3;j++){const v=l.point(Math.max(0,u-.04-j*.025));line(v.x+8*z,v.y-7*z-j*3*z,v.x+16*z,v.y-9*z-j*3*z,"#b5e6db",1.3*z);}}
+ drawCharacter(ctx,world,deps,name,x,y+12*z,{scale:z,pose:"toboggan",facing:-1,happy:true,nameOffsetY:-5});
+}
+function drawEvaTobogganScene(ctx,world,deps,e,size,shopY){
+ const {line,poly,circle,text}=deps,{ground,W,t}=world,l=evaSlideLayout(W,ground);
+ drawCharacter(ctx,world,deps,"Eva",e.x,ground-7,{scale:size,pose:e.pose,walk:e.walking?1.5:0,facing:e.facing,happy:e.stage==="rides",speaking:e.stage==="design",nameOffsetY:-9});
+ if(e.stage==="design"){
+   const w=Math.min(W-24,230),h=72,cx=W*.47,top=shopY-108;
+   ctx.fillStyle="#102d47f5";ctx.fillRect(cx-w/2,top,w,h);ctx.strokeStyle="#95e1df";ctx.strokeRect(cx-w/2,top,w,h);
+   text("EVA'S TOBOGGAN PLAN",cx,top+10,Math.min(10,w*.05),"#ffe6ad",850);
+   for(let j=0;j<24;j++){
+     const x=u=>cx+w*(.36-.72*u),y=u=>top+24+32*(.5-.5*Math.cos(Math.PI*u));
+     line(x(j/24),y(j/24),x((j+1)/24),y((j+1)/24),"#95e1df",1.5);
+   }
+   for(const u of [0,.27,.54,.81]){const x=cx+w*(.36-.72*u),y=top+24+32*(.5-.5*Math.cos(Math.PI*u));line(x,y,x,top+62,"#779fb6",1);}
+ }else if(e.stage==="construction"){
+   const f=(t*2)%1,p=l.point(Math.min(.97,e.progress));
+   for(let i=0;i<5;i++){const a=i*1.25+t;circle(p.x+Math.cos(a)*(4+17*f),p.y+Math.sin(a)*(4+17*f),1.5*(1-f),"#ffda8c");}
+ }else if(e.stage==="rides"){
+   const lines=e.s>=32?["Everyone had a turn!","Mathematics is fun!"]:["Whee!  Eva’s mathematical toboggan"];
+   const w=Math.min(W-16,245),cx=W*.47,cy=shopY-100,fs=Math.min(11,w*.048),h=16+lines.length*14;
+   ctx.fillStyle="#142740f5";ctx.fillRect(cx-w/2,cy-h/2,w,h);ctx.strokeStyle="#c5a872";ctx.strokeRect(cx-w/2,cy-h/2,w,h);
+   lines.forEach((s,i)=>text(s,cx,cy+(i-(lines.length-1)/2)*14,fs,"#ffe7ac",750));
+ }
+}
 function drawEvaScene(ctx,world,deps,e,size,shopW,shopY){
  const {line,poly,circle,text}=deps,{ground,W,t,workshopX}=world;
  const y=ground-7,gold="#f5d89d",ink="#95e1df",blue="#16354d",q=shopW/146,modern=e.style==="modern";
@@ -1447,6 +1527,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    text(modern?"ROCKET INSTITUTE":"ROCKET PALACE",workshopX,shopY+17,Math.min(9,shopW*.073),modern?"#244958":"#ffe6ad",850);
  }
  circle(left+8,doorTop-6,2.5,open>.95?"#9ae2ad":"#f2c277");
+ drawMathToboggan(ctx,world,{line,poly,circle,text},world.slideProgress??0);
  if(["gather","rollout","recovery"].includes(phase)){
    const x=world.rocket.x;
    ctx.fillStyle="#65798c";ctx.fillRect(x-26,ground-14,52,5);
@@ -1551,12 +1632,18 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      }
    }
    if(eva&&eva.blend>.55){pose=eva.stage==="reveal"?"cheer":"stand";walk=0;facing=1;happy=eva.stage==="reveal";jump=0;}
-   const ay=y-(i%2)*3-jump+(runningSofia?(sport.sofia.lane+4)*sport.blend:0);
+   const slideActor=evaSlideActor(eva,i,W,ground);
+   if(slideActor){
+     const resume=smooth((eva.s-34)/4);
+     x=slideActor.x+(x-slideActor.x)*resume;pose=resume>.4?"run":slideActor.pose;walk=resume>.4?1.6:slideActor.walk;facing=slideActor.facing;happy=true;jump=0;
+   }
+   const ay=slideActor?.y??(y-(i%2)*3-jump+(runningSofia?(sport.sofia.lane+4)*sport.blend:0));
    castPositions.push({x,y:ay,event,pose,impact:act?.impact});
    ctx.save();
    if(jump>1){ctx.globalAlpha=.30;circle(x,y+1,5+2*jump/18,"#172338");ctx.globalAlpha=1;}
-   const options={scale:size,walk,pose,facing,happy,headShake:!!(pirate?.refuse&&i<2),tilt:act?.tilt,nameOffsetX:act?.tilt?Math.sin(act.tilt)*45*size:0,nameOffsetY:act?.tilt?Math.abs(Math.sin(act.tilt))*34*size:0,speaking:phase==="report"&&i===world.report.reader,axe:gag?.kind==="proofreading"&&gag.chase&&gag.blend>.1&&i===0,athlete:!!runningSofia,stridePhase:t*13+1.3};
-   if(runningSofia&&sport.blend>.05)deferredSofia={name,x,ay,options};
+   const options={scale:slideActor&&W<500?size*.83:size,walk,pose,facing,happy,headShake:!!(pirate?.refuse&&i<2),tilt:act?.tilt,nameOffsetX:act?.tilt?Math.sin(act.tilt)*45*size:0,nameOffsetY:slideActor&&W<500&&i%2?-8:act?.tilt?Math.abs(Math.sin(act.tilt))*34*size:0,speaking:phase==="report"&&i===world.report.reader,axe:gag?.kind==="proofreading"&&gag.chase&&gag.blend>.1&&i===0,athlete:!!runningSofia,stridePhase:t*13+1.3};
+   if(slideActor?.riding)drawTobogganRider(ctx,world,{line,poly,circle,text},name,slideActor,size);
+   else if(runningSofia&&sport.blend>.05)deferredSofia={name,x,ay,options};
    else drawCharacter(ctx,world,{line,circle,text},name,x,ay,options);
    ctx.restore();
    if(phase==="research"&&!board.event?.pirates&&board.event?.author===i&&(board.event.banana||board.f>=.25&&board.f<.81)){
@@ -1611,7 +1698,8 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      poly([[x-12*size,yy],[x-8*size,yy-9*size],[x+12*size,yy-9*size],[x+15*size,yy]],"#f9e6bd");
      text("X ∪ Y",x+1,yy-5*size,6.5*size,"#45536a",800);
    }
-   if(eva)drawEvaScene(ctx,world,{line,poly,circle,text},eva,size,shopW,shopY);
+   if(eva?.kind==="slide")drawEvaTobogganScene(ctx,world,{line,poly,circle,text},eva,size,shopY);
+   else if(eva)drawEvaScene(ctx,world,{line,poly,circle,text},eva,size,shopW,shopY);
    else if(banana)drawBananaCampus(ctx,world,{line,poly,circle,text},banana,castPositions,size);
    else if(gag)drawResearchAntic(ctx,world,{line,poly,circle,text,graphTemplate},castPositions,gag);
    else {

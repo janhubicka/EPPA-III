@@ -301,7 +301,7 @@ await import("./test-steiner-pirates.mjs");
 // Secret director: exercise every enabled preview in place, independently of
 // the existing world, through the actual renderers and original timelines.
 import { SCENE_GROUPS } from './eppa-launch.mjs';
-import { pirateSceneAt, adamSceneAt, evaSceneAt } from './eppa-launch-research.mjs';
+import { pirateSceneAt, adamSceneAt, evaSceneAt, evaSlideActor, evaSlideLayout } from './eppa-launch-research.mjs';
 import { drawPirateBackground, drawPirateDialogue } from './eppa-launch-cabaret.mjs';
 const sceneKeys=SCENE_GROUPS.flatMap(g=>g.scenes.map(e=>e[0]));
 assert.equal(sceneKeys.length,new Set(sceneKeys).size);
@@ -321,6 +321,7 @@ for(const W of [360,1200])for(const key of sceneKeys){
   seen.add(w.phase);
   const pirate=pirateSceneAt(p,age,W),adam=adamSceneAt(p,age,W),banana=bananaStage(p,age,W),visitor=p.visitorAt(age),gag=p.anticAt(age),delivery=p.deliveryAt(age),maria=campusGuests(w).maria;
   const eva=evaSceneAt(p,age,W);if(eva)seen.add('eva-'+eva.stage);
+  for(let i=0;i<5;i++)if(evaSlideActor(eva,i,W,w.ground)?.riding)seen.add('rider-'+i);
   if(pirate){seen.add('pirate-'+pirate.outcome);if(pirate.battle)seen.add('battle');}
   if(adam)seen.add('adam-'+adam.kind);
   if(banana){seen.add(banana.kind);if(banana.kind==='bananas'&&w.board.event?.banana)seen.add('chalk');}
@@ -346,6 +347,12 @@ for(const W of [360,1200])for(const key of sceneKeys){
    assert.equal(w.palaceStyle,modern?'modern':'classical');
    assert.equal(w.palaceProgress,1);
  }
+ else if(key==='eva-slide'){
+   for(const stage of ['arrival','design','construction','rides','departure'])assert(seen.has('eva-'+stage),stage);
+   for(let i=0;i<5;i++)assert(seen.has('rider-'+i));
+   assert(strings.has("EVA'S TOBOGGAN PLAN")&&strings.has("TOBOGGAN"));
+   assert.equal(w.slideProgress,1);assert.equal(w.palaceProgress,1);
+ }
  else if(key==='coffee')assert(seen.has('sofiaCoffee'));
  else if(key==='plzen')assert(seen.has('honzaMath'));
  else if(key==='unetice')assert(seen.has('lecture'));
@@ -357,7 +364,7 @@ for(const W of [360,1200])for(const key of sceneKeys){
 console.log(sceneKeys.length+' individually selectable, isolated scene previews verified at phone and desktop widths.');
 
 
-// Eva comes exactly once in normal playback; her architecture lasts across
+// Eva renovates exactly once and later adds the toboggan. Her architecture lasts across
 // future revisions and flights, without changing their rocket coordinates.
 for(const W of [360,1200,1800])for(let seed=0;seed<32;seed++){
  const w=simulation(W,700,seed);assert.equal(w.palaceProgress,0);
@@ -368,7 +375,22 @@ for(const W of [360,1200,1800])for(let seed=0;seed<32;seed++){
  assert(p.deliveries.every(d=>d.begin>e.end&&d.end<=p.end+.000001));
  w.step(e.begin+20);assert(w.palaceProgress>0&&w.palaceProgress<1);
  w.step(8);assert.equal(w.palaceProgress,1);
- w.step(w.cycleDuration-w.age+.1);assert.equal(w.palaceProgress,1);assert.equal(w.palaceStyle,e.style);assert(!w.research.eva);
- w.step(w.cycleDuration);assert.equal(w.palaceProgress,1);assert.equal(w.palaceStyle,e.style);assert(!w.research.eva);
+ w.step(w.cycleDuration-w.age+.1);
+ const slideMission=2+((seed>>>1)%3);
+ let mission=2;while(mission<slideMission){assert(!w.research.eva);assert.equal(w.slideProgress,0);w.step(w.cycleDuration);mission++;}
+ assert.equal(w.research.eva.kind,"slide");assert.equal(w.palaceStyle,e.style);
+ const visit=w.research.eva;
+ const others=[...w.research.antics,...(w.research.banana?[w.research.banana]:[]),...(w.research.adam?[w.research.adam]:[]),...(w.research.pirates?[w.research.pirates]:[]),...(w.research.visitor.name?[w.research.visitor]:[]),...w.boardEvents];
+ assert(others.every(a=>a.end<=visit.begin||a.begin>=visit.end));
+ assert(w.research.deliveries.every(d=>d.begin>visit.end&&d.end<=w.research.end+.000001));
+ w.step(visit.begin+11-w.age);assert(w.slideProgress>0&&w.slideProgress<1);
+ w.step(5);assert.equal(w.slideProgress,1);
+ for(let i=0;i<5;i++){
+   const age=visit.begin+15+i*3.4+1.6,scene=evaSceneAt(w.research,age,W),a=evaSlideActor(scene,i,W,w.ground),p=evaSlideLayout(W,w.ground).point(a.u);
+   assert(a.riding&&a.x===p.x&&a.y===p.y);
+   assert.equal(Array.from({length:5},(_,j)=>evaSlideActor(scene,j,W,w.ground)).filter(a=>a?.riding).length,1);
+ }
+ w.step(w.cycleDuration-w.age+.1);assert.equal(w.slideProgress,1);assert.equal(w.palaceProgress,1);assert.equal(w.palaceStyle,e.style);assert(!w.research.eva);
+ w.step(w.cycleDuration);assert.equal(w.slideProgress,1);assert.equal(w.palaceProgress,1);assert(!w.research.eva);
 }
-console.log("Eva's six stages, tall brown-haired architect, non-overlapping entrance, and permanent palace verified across repeat launches.");
+console.log("Eva's architectural and toboggan visits, all five riders, non-overlap, and permanent campus verified across repeat launches.");

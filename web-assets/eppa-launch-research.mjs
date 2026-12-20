@@ -109,12 +109,12 @@ export function bananaStage(plan,age,W){
 }
 
 // Eva's architectural visit is a one-off story within a research cycle.
-export const EVA_SPAN=36;
-export function scheduleEva(plan,style="classical"){
+export const EVA_SPAN=36,EVA_SLIDE_SPAN=38;
+export function scheduleEva(plan,style="classical",kind="architecture"){
  const begin=Math.max(plan.start+4,plan.banana?plan.banana.end+2:0);
- const end=begin+EVA_SPAN;
+ const end=begin+(kind==="slide"?EVA_SLIDE_SPAN:EVA_SPAN);
  if(end>plan.end-5)throw new RangeError("No room for Eva's architectural visit");
- plan.eva={begin,end,style};
+ plan.eva={begin,end,style,kind};
  // Keep this guest's construction separate from the other campus theatre.
  // Other papers keep their usual shuffled cameos and deliveries.
  const overlaps=e=>e.begin<end+1&&e.end>begin-1;
@@ -131,12 +131,50 @@ export function scheduleEva(plan,style="classical"){
  return plan.eva;
 }
 export function evaRenovationProgress(plan,age){
- return plan.eva?smooth((age-plan.eva.begin-15)/12):0;
+ return plan.eva&&plan.eva.kind!=="slide"?smooth((age-plan.eva.begin-15)/12):0;
+}
+// A second, independently scheduled architectural visit builds a permanent
+// playground without obstructing the rocket bay or changing launch physics.
+export function evaSlideProgress(plan,age){
+ return plan.eva?.kind==="slide"?smooth((age-plan.eva.begin-7)/8):0;
+}
+export function evaSlideLayout(W,ground){
+ const x=W*.56,span=Math.min(300,W*.41),top=ground-Math.min(133,Math.max(92,W*.275)),bottom=ground-10;
+ const point=u=>({x:x-span*u,y:top+(bottom-top)*(.5-.5*Math.cos(Math.PI*u))});
+ return {x,span,top,bottom,point,ladder:x+Math.min(23,W*.055)};
+}
+export function evaSlideActor(scene,i,W,ground){
+ if(scene?.kind!=="slide"||scene.s<13)return null;
+ const l=evaSlideLayout(W,ground),t=scene.s-15-i*3.4,base=ground-12;
+ const wait=W*(.57+i*.067),done=W*(.065+i*.09),q=smooth((scene.s-13)/2);
+ if(scene.s<15)return {x:lerp(W*[.07,.15,.23,.31,.39][i],wait,q),y:base,pose:"run",walk:1.6,facing:1};
+ if(t<0)return {x:wait,y:base,pose:"cheer",walk:0,facing:-1};
+ if(t<.85){
+   const f=t/.85,climb=lerp(wait,l.ladder,smooth(f/.28));
+   return {x:lerp(climb,l.x,smooth((f-.78)/.22)),y:lerp(base,l.top+3,smooth((f-.23)/.55)),pose:"run",walk:1.8,facing:-1};
+ }
+ if(t<2.8){
+   // Accelerate gently down the S-shaped track. Feet are forward and the
+   // same path is used by the painted slide and the moving toboggan.
+   const f=clamp((t-.85)/1.95),u=f*f*(3-2*f),p=l.point(u);
+   return {x:p.x,y:p.y,pose:"toboggan",riding:true,walk:0,facing:-1,u};
+ }
+ if(t<3.4){const f=smooth((t-2.8)/.6);return {x:lerp(l.point(1).x,done,f),y:base,pose:"run",walk:1.6,facing:done<l.point(1).x?-1:1};}
+ return {x:done,y:base,pose:"cheer",walk:0,facing:1};
 }
 export function evaSceneAt(plan,age,W){
  const e=plan.eva;
  if(!e||age<e.begin||age>=e.end)return null;
  const s=age-e.begin,shop=W*.76,shopW=Math.min(146,W*.29);
+ if(e.kind==="slide"){
+   const stage=s<4?"arrival":s<7?"design":s<15?"construction":s<33?"rides":"departure";
+   const l=evaSlideLayout(W,0),stop=W*.925,edge=W+46;
+   const workX=l.ladder+Math.min(25,W*.064),x=stage==="construction"?lerp(stop,workX,smooth((s-7)/2)*smooth((15-s)/2)):lerp(edge,stop,smooth(s/4)*smooth((38-s)/5));
+   const rider=stage==="rides"?Math.min(4,Math.floor((s-15)/3.4)):null;
+   const message=stage==="arrival"?"Eva returns with another architectural idea.":stage==="design"?"Eva: Every mathematics institute needs a toboggan!":stage==="construction"?"Eva builds a curving slide with a beautiful geometric support structure.":stage==="rides"?(s>=32?"Everyone has had a turn. Mathematics has never been this much fun!":NAMES[rider]+" takes a joyful ride down Eva’s toboggan!"):"The toboggan stays at the mathematical rocket campus.";
+   return {...e,s,stage,x,rider,walking:stage==="arrival"||stage==="departure"||stage==="construction",pose:stage==="design"?"lecture":stage==="construction"?"work":stage==="rides"?"cheer":"stand",facing:-1,progress:evaSlideProgress(plan,age),message,blend:smooth(s/4)*smooth((38-s)/4)};
+ }
+
  const stop=shop-shopW*.5-Math.min(33,W*.075),edge=W+46;
  const build=s>=15&&s<27,arrival=smooth(s/5),departure=smooth((s-32)/4);
  const workX=stop+Math.min(20,W*.047)*Math.sin((s-15)*1.3)*smooth((s-15)/2)*smooth((27-s)/2);
