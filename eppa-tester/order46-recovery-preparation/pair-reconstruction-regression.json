@@ -1,0 +1,40 @@
+{
+  "schema": "eppa-order46-recovery-regression-v1",
+  "source": "a83ab3cea9308b1aa4cb2b92112de05afd7c0b25",
+  "index": "5b3bb5a9a5123fe30e302f7b492c4d39587c76cf",
+  "graph_index_sha256": "2f2da34b812d551f3bb54d63377e3031df4766b35f8f0ec384d70624dbf390bb",
+  "exact_packed": true,
+  "exact_raw": true,
+  "complements_checked": true,
+  "fixtures": [
+    {
+      "degree": 6,
+      "pairs": 497,
+      "graphs": 994,
+      "result_git_oid": "ac2536d0afcc931bcdec84ed2c314d5a80cc3de1",
+      "index_git_oid": "49392a6e2439b1c1ff207d342b36a681a7f0aa9c",
+      "result_raw_sha256": "faa0a88c0c4bd46e89e1d8e5997b2f999908d6d423d467717c4dfa7ce8b4a37d",
+      "index_raw_sha256": "2648f9b01aacdaaada33d38c62f0ecfb96f547cc22a317a9ab1e5127a8f303c2",
+      "result_packed_sha256": "6d76a25f0913db20bc37f9f64b4bd8d70b296cd14718fde6e932b8ec1eb79d8e",
+      "index_packed_sha256": "0d37b98ce02c4197b0007c978781d942d2f7f0a9a0b47085945e2f2807ef7659"
+    },
+    {
+      "degree": 21,
+      "pairs": 4096,
+      "graphs": 8192,
+      "result_git_oid": "cf6439fd53084a298a29c58a026282b79dcc2e0d",
+      "index_git_oid": "b995cfe42195426fbed56f9a4666fab56aa814da",
+      "result_raw_sha256": "918daf5ca772165b05a5f975085d4d5df19bf974d51ef24b0db386976cd763c1",
+      "index_raw_sha256": "51827325deb6ecabfd9f0d7e9c3b0c744516ad103f0349e00c4d3752916a054c",
+      "result_packed_sha256": "b90c027d8e86255302c662c359db12068b282aecd68a02b06c2f98ddbd2d04b4",
+      "index_packed_sha256": "85f3ce6aa9088f4e6d5223f6628c60c49f54429d7a01cc063adb1faeb4ef3652"
+    }
+  ],
+  "frozen_solver_commit": "1d2b46c74aae8343dac3fc66bebd38a9e78d2cba",
+  "date": "2026-12-20",
+  "node": "v24.24.0",
+  "python_zlib": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ] 1.4",
+  "codec_sha256": "126a7b004302f0afe9c86e5cafe85170f08626730cdf2627df706733d3f5365d",
+  "scope": "exact native pair reconstruction regression only; not full orbital or publication evidence",
+  "retirement_authorized": false
+}
