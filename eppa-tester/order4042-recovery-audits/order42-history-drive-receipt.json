@@ -1,0 +1,66 @@
+{
+  "schema": "eppa-order42-historical-delta-transfer-v1",
+  "order": 42,
+  "source": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+  "index": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
+  "independent_inventory_commit": "866d8695d08dd7f20628b4f2b6af9fc74f9a53be",
+  "history_inventory_path": "eppa-tester/order4042-recovery-audits/order42-history-inventory-plan.json",
+  "commits": 138,
+  "trees": 422,
+  "delta_blobs": 414,
+  "delta_bytes": 215724438,
+  "final_unique_blobs": 2429,
+  "all_git_object_ids_verified": true,
+  "all_parent_tree_links_verified": true,
+  "exact_final_tree_inventory_verified": true,
+  "source_inventory_sha256": "60d5d4faf0527d3c97f719c0b6f916f100ae3f96bfadd2d5ae225620b7dd647b",
+  "index_inventory_sha256": "908e9e1c9dffc70e90142f5b528b81b31faf50f8a45e51d07b0048d5e66d3743",
+  "asset_name": "order42-historical-delta.zip",
+  "zip_bytes": 211861690,
+  "zip_sha256": "9d0b35fcf628938d9ebc60efcd42f13d41e50a9e1955c440e400b32d5b598bc2",
+  "drive_folder": "111Z9GJq3ePj7eNU5UMjlAM8g6zcvg94T",
+  "drive_parts": [
+    {
+      "part": 0,
+      "file": "order42-historical-delta.zip.part-00",
+      "drive_id": "1F1-CqhGXH3ozHMeSO1v_z2UXumKdHpDA",
+      "bytes": 75000000,
+      "sha256": "dfdd00538fd8459d8816a49f900bb61fa0ae217f0875c0927b9c475b4f6df1fd",
+      "drive_metadata_verified": true,
+      "retrieved_bytes_equal": true
+    },
+    {
+      "part": 1,
+      "file": "order42-historical-delta.zip.part-01",
+      "drive_id": "1itBhqO1xK6zvHN4_cvYpBz_WJneBjLXc",
+      "bytes": 75000000,
+      "sha256": "6a7c68e7ac75489e90c180f5282379dc04cb099c6b22a6ccd5446a17dbe85569",
+      "drive_metadata_verified": true,
+      "retrieved_bytes_equal": true
+    },
+    {
+      "part": 2,
+      "file": "order42-historical-delta.zip.part-02",
+      "drive_id": "1EvmxUJaMN4A9f6UQxpaN0Vp4rtcebNJI",
+      "bytes": 61861690,
+      "sha256": "0d86a40ba62e4dc1a12339d62ad8f9f9bd391f0823bd5f63eb429952d7324984",
+      "drive_metadata_verified": true,
+      "retrieved_bytes_equal": true
+    }
+  ],
+  "drive_metadata_verified": true,
+  "drive_retrieval_exact_zip": true,
+  "drive_retrieval_all_git_object_hashes_verified": true,
+  "drive_retrieval_audit_byte_equal": true,
+  "embedded_sha256": {
+    "audit.json": "f2b1f59be7f3f42f8612b254ea4dc32d23011d69ede02917ef0b71fcaf86ecc1",
+    "metadata.json": "ee2c2b1b3cea93a66b23b65b29a557e4afc344f0bf3c695bea6abaf1dd829524",
+    "verify-history.py": "232e86779e215c3369d424be8140b24d919ed3c394a5cdb362a18ae5986af938",
+    "reconstruct.py": "442c50e0fe37eaf977cc63e0e2648c4770f24321ffea65b5b0b308b0f89fd179"
+  },
+  "restore_instruction": "Download all three exact parts; concatenate in numeric order to order42-historical-delta.zip, verify ZIP SHA256 and length, extract, run python verify-history.py and compare audit.json byte-for-byte.",
+  "method": "Exact Git commit/tree bytes reconstructed from pinned GitHub API metadata and verified against original Git object IDs; all superseded blobs fetched at original immutable commits, verified by Git object ID. Independent Drive retrieval of each of three pieces (connector 100 MiB limit), exact ZIP reconstruction and exhaustive object and historical tree traversal with exact final source/index inventories. No Actions runner used.",
+  "published": false,
+  "retained_ref_ancestry_audited": false,
+  "retirement_authorized": false
+}
