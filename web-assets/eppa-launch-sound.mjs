@@ -8,28 +8,104 @@ const mod=(n,m)=>((n%m)+m)%m;
 const floor=Math.floor;
 const chord=(root,minor=false)=>[root,root+(minor?3:4),root+7];
 
-// Each reel has its own metre, harmony and melody. Notes are original.
-const REELS={
- night:{bpm:72,metre:3,h:[chord(48),chord(43),chord(45,true),chord(41),chord(48),chord(50,true),chord(43),chord(48)],m:[76,79,72,74,71,67,72,76,69,69,65,72,76,74,72,74,77,69,71,74,67,72,67,72]},
- march:{bpm:120,metre:4,h:[chord(48),chord(53),chord(43),chord(48),chord(45,true),chord(50,true),chord(43),chord(48)],m:[72,76,79,76,77,81,84,81,79,74,71,74,72,76,79,84,81,76,72,76,74,77,81,77,79,74,71,74,72,76,79,84]},
- suspense:{bpm:96,metre:4,h:[chord(45,true),chord(41),chord(50,true),chord(40),chord(45,true),chord(43),chord(50,true),chord(40)],m:[69,72,76,72,69,65,72,65,74,77,81,77,80,76,71,76,69,72,76,81,79,74,71,74,77,74,69,74,76,80,83,80]},
- triumph:{bpm:132,metre:4,h:[chord(48),chord(55),chord(45,true),chord(53),chord(48),chord(50,true),chord(43),chord(48)],m:[72,76,79,84,83,79,74,79,81,76,72,76,77,81,84,81,79,76,72,76,74,77,81,86,83,79,74,79,84,79,76,84]},
- campus:{bpm:100,metre:4,h:[chord(48),chord(45,true),chord(50,true),chord(43),chord(52,true),chord(45,true),chord(50,true),chord(43)],m:[76,74,72,67,69,72,76,72,74,77,74,69,71,74,79,74,76,79,83,79,81,76,72,76,77,74,69,74,71,74,67,72]},
- waltz:{bpm:138,metre:3,h:[chord(53),chord(48),chord(50,true),chord(46),chord(53),chord(43,true),chord(48),chord(53)],m:[77,81,84,79,76,72,77,81,74,74,70,77,81,84,81,79,74,70,76,79,72,77,72,77]},
- rag:{bpm:148,metre:4,h:[chord(53),chord(50,true),chord(43),chord(48),chord(53),chord(46),chord(48),chord(53)],m:[77,81,84,81,77,74,69,74,79,83,86,83,84,79,76,79,77,81,84,89,86,82,77,82,84,79,76,79,77,81,84,77]},
- landing:{bpm:84,metre:3,h:[chord(50,true),chord(45,true),chord(46),chord(41),chord(50,true),chord(43,true),chord(45),chord(50,true)],m:[74,77,69,72,69,64,70,74,65,69,65,60,74,77,81,79,74,70,76,73,69,74,69,74]}
+// One continuous 4/4 score at 120 BPM. Calm scenes hear a half-time,
+// gently rolled accompaniment; animated scenes add offbeats and a brighter
+// voicing. A sixteen-bar original theme supplies a shared harmonic language.
+// Changing scenes never restarts the phrase or changes the beat grid.
+export const SCORE_BEAT=.5;
+const TICK=SCORE_BEAT/2;
+const PROGRESSION=[
+ [48,52,55,59], [47,50,55,59], [45,48,52,55], [40,47,52,55],
+ [41,48,52,57], [40,48,55,60], [50,53,57,60], [43,50,53,59],
+ [48,52,55,60], [40,47,56,62], [45,48,52,57], [41,48,53,57],
+ [50,53,57,60], [43,50,53,59], [48,52,55,60], [43,50,53,59]
+];
+// [pitch, dotted/sustained duration in eighth-notes], null is a musical rest.
+// Phrases answer one another, with passing notes and gentle cadences.
+const THEME=[
+ [[76,2],null,[79,1],[81,1],[79,2],null,[74,2],null],
+ [[74,2],null,[71,1],[74,1],[79,3],null,null,[76,1]],
+ [[72,2],null,[76,1],[79,1],[81,2],null,[79,1],[76,1]],
+ [[79,2],null,[76,2],null,[74,1],[71,1],[76,2],null],
+ [[77,2],null,[81,1],[84,1],[81,2],null,[79,1],[77,1]],
+ [[76,2],null,[79,1],[81,1],[79,2],null,[72,2],null],
+ [[74,2],null,[77,2],null,[81,1],[79,1],[77,2],null],
+ [[74,2],null,[71,1],[74,1],[79,3],null,null,[74,1]],
+ [[76,2],null,[79,1],[81,1],[84,2],null,[79,2],null],
+ [[80,2],null,[76,1],[74,1],[71,2],null,[76,2],null],
+ [[81,2],null,[76,1],[79,1],[84,2],null,[81,2],null],
+ [[81,2],null,[77,2],null,[76,1],[74,1],[72,2],null],
+ [[74,2],null,[77,1],[81,1],[84,2],null,[81,1],[77,1]],
+ [[79,2],null,[74,1],[71,1],[77,2],null,[74,2],null],
+ [[76,2],null,[79,1],[84,1],[79,1],[76,1],[72,2],null],
+ [[74,2],null,[71,1],[74,1],[79,2],null,[74,1],[71,1]]
+];
+// Performance parameters, not eight unrelated tunes; interpolate all of
+// these as the film changes mood. 0 = relaxed, 1 = animated.
+const MOODS={
+ night:{energy:.15,lilt:.32,tension:.05},
+ campus:{energy:.38,lilt:.62,tension:.06},
+ waltz:{energy:.48,lilt:.78,tension:.04},
+ landing:{energy:.22,lilt:.28,tension:.45},
+ suspense:{energy:.71,lilt:.18,tension:.85},
+ march:{energy:.75,lilt:.38,tension:.24},
+ rag:{energy:.89,lilt:.93,tension:.08},
+ triumph:{energy:1,lilt:.45,tension:.15},
+ opera:{energy:.28,lilt:.22,tension:.5}
 };
-export function pianoScoreAt(scene,seconds){
- const p=REELS[scene];
- if(!p||!Number.isFinite(seconds)||seconds<0)return null;
- const unit=60/p.bpm,b=floor(seconds/unit+1e-7),bar=floor(b/p.metre),beat=b%p.metre;
- const h=p.h[mod(bar,p.h.length)],n=p.m[mod(b,p.m.length)];
- return {id:b,unit,beat,notes:[
-  {midi:h[0]-(beat===0?12:5),amp:beat===0?.68:.37,offset:0,duration:unit*.92},
-  ...(beat===0||p.metre===3||beat===2?h.slice(1).map((m,i)=>({midi:m+12,amp:.26,offset:.019*(i+1),duration:unit*.8})):[]),
-  {midi:n,amp:beat===0?.71:.55,offset:.014,duration:unit*(beat===p.metre-1?.93:1.04)},
-  ...((p===REELS.rag||p===REELS.triumph||p===REELS.march)&&beat%2===1?[{midi:n+(beat===1?2:-2),amp:.29,offset:unit*.55,duration:unit*.42}]:[])
- ]};
+const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
+const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+export function scoreMood(reel){return {...(MOODS[reel]||MOODS.campus)};}
+export function blendScoreMood(current,reel,dt){
+ const target=scoreMood(reel),f=1-Math.exp(-Math.max(0,dt)/1.15);
+ return Object.fromEntries(Object.keys(target).map(k=>[k,current[k]+(target[k]-current[k])*f]));
+}
+export function scoreCrossfade(position){
+ if(position===null)return {piano:1,opera:0};
+ // Equal-power bridge at the curtain opening and at the final cadence.
+ const weight=smooth((position-2.7)/3.3)*(1-smooth((position-27.5)/4.5));
+ return {piano:Math.cos(weight*Math.PI/2),opera:Math.sin(weight*Math.PI/2)};
+}
+export function pianoScoreAt(scene,seconds,mood=scoreMood(scene)){
+ if(!MOODS[scene]||!Number.isFinite(seconds)||seconds<0)return null;
+ const id=floor(seconds/TICK+1e-7),bar=floor(id/8),tick=id%8;
+ const phraseBar=mod(bar,PROGRESSION.length),iteration=floor(bar/PROGRESSION.length);
+ const h=PROGRESSION[phraseBar],phrase=THEME[phraseBar];
+ const {energy:e,lilt:l,tension:s}=mood,notes=[],swing=tick%2?(.018+.037*l):0;
+ const add=(midi,amp,beats,offset=0,kind="piano")=>{
+   if(amp>.035)notes.push({midi,amp,offset:offset+swing,duration:TICK*beats,kind});
+ };
+ // Left hand: a round bass on the downbeat, alternating with offbeat
+ // chords. The gentle four-beat underpinning continues through every scene.
+ if(tick===0||tick===4)add(h[0]-12,.54+.20*e,3.8,0);
+ if(tick===2||tick===6){
+   add(h[2]-12,.23+.24*e,1.8,0);
+   add(h[1]+12,.14+.18*e,1.55,.015);
+   add(h[2]+12,.12+.17*e,1.55,.031);
+ }
+ if(tick===0||tick===4){
+   add(h[1],.17+.12*e,3.5,.018);
+   add(h[3],.15+.09*e,3.6,.035);
+ }
+ // Syncopated stride and anticipations fade in continuously; quieter
+ // scenes keep a transparent broken chord rather than percussive stabs.
+ if(tick===1||tick===3||tick===5||tick===7){
+   add(h[(tick+1)/2%h.length]+12,.06+.19*e*l,1.45,.004);
+   add(h[1]+12,.22*e*e,1.1,.019);
+ }
+ const n=phrase[tick];
+ if(n){
+   // Alternating returns of the same sixteen-bar theme vary register
+   // and inner voices. A lifted phrase gives the next reel a fresh colour.
+   const lifted=iteration%4===2&&phraseBar>=8&&n[0]<=77;
+   add(n[0]+(lifted?12:0),.48+.38*e,n[1]*.99,0);
+   if(iteration%2===1&&tick%4===0&&e>.35)add(h[3]+12,.15*e,1.8,.028);
+   if(tick===0||tick===4)add(n[0]-12,.20*e*e,1.85,.012);
+ }
+ // A restrained, low string pedal heightens suspense. It lies underneath
+ // the piano instead of competing with the motif.
+ if(tick===0&&s>.04)add(h[0]-12,.06*s,7.8,0,"cello");
+ return {id,time:id*TICK,unit:TICK,beat:floor(tick/2),bar,tick,notes};
 }
 
 // Wordless dramatic tenor phrases with an overture, aria, recitative,
@@ -118,19 +194,38 @@ export function effectCues(previous,w,scene,sameScene){
 // Web Audio instruments. All voices have finite envelopes and all created
 // sources are tracked, disconnected and stopped on pause/mute/exit.
 export function createLaunchSound(AudioContext){
- let ctx=null,master=null,bus=null,limiter=null,noise=null,enabled=false,disposed=false,epoch=0;
- let prev=null,sceneKey="",lastPiano=-1,lastOrch=-1,lastTenor=-1,lastFx=new Map(),quiet=false;
+ let ctx=null,master=null,bus=null,pianoBus=null,operaBus=null,roomWet=null,limiter=null,noise=null,enabled=false,disposed=false,epoch=0;
+ let prev=null,sceneKey="",lastPiano=-1,lastOrch=-1,lastTenor=-1,lastFx=new Map(),quiet=false,mood=null,mixPiano=1,mixOpera=0;
  const active=new Set(), waves=new Map();
  const MIN=.0001;
- function reset(){prev=null;sceneKey="";lastPiano=-1;lastOrch=-1;lastTenor=-1;lastFx.clear();}
+ function reset(){prev=null;sceneKey="";lastPiano=-1;lastOrch=-1;lastTenor=-1;lastFx.clear();mood=null;mixPiano=1;mixOpera=0;}
  function stopNodes(){
    for(const voice of [...active])voice.stop();
-   active.clear();reset();
+   active.clear();if(roomWet){roomWet.gain.cancelScheduledValues(ctx.currentTime);roomWet.gain.setValueAtTime(0,ctx.currentTime);}reset();
  }
  function create(){
    ctx=new AudioContext();
    master=ctx.createGain();master.gain.value=0;
-   bus=ctx.createGain();bus.gain.value=.65;
+   bus=ctx.createGain();bus.gain.value=.68;
+   pianoBus=ctx.createGain();operaBus=ctx.createGain();pianoBus.gain.value=1;operaBus.gain.value=0;
+   pianoBus.connect(bus);operaBus.connect(bus);
+   // A small synthetic room response warms the dry upright and strings;
+   // there are no fetched samples. All sound, wet or dry, shares master mute.
+   if(ctx.createConvolver){
+     const n=Math.floor(ctx.sampleRate*.78),impulse=ctx.createBuffer(2,n,ctx.sampleRate);
+     let seed=2137;
+     for(let c=0;c<2;c++){
+       const a=impulse.getChannelData(c);
+       for(let i=0;i<n;i++){
+         seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+         const t=i/ctx.sampleRate;
+         a[i]=(seed/2147483648-1)*Math.pow(1-i/n,3.8)*Math.min(1,t/.028);
+       }
+     }
+     const room=ctx.createConvolver(),wet=ctx.createGain();
+     room.buffer=impulse;wet.gain.value=0;roomWet=wet;
+     pianoBus.connect(room);operaBus.connect(room);room.connect(wet);wet.connect(bus);
+   }
    limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-16;limiter.knee.value=12;limiter.ratio.value=5;limiter.attack.value=.008;limiter.release.value=.24;
    bus.connect(limiter);limiter.connect(master);master.connect(ctx.destination);
  }
@@ -173,35 +268,42 @@ export function createLaunchSound(AudioContext){
    const t=ctx.currentTime+.008+offset,o=oscillator(kind,hz(note)),g=ctx.createGain(),d=Math.max(.08,duration);
    envelope(g,t,.018,d,amp);o.connect(g);g.connect(bus);o.start(t);voiceGroup([o],[g],t+d+.01);
  }
- function piano(n,amp,d,offset=0){
+ function piano(n,amp,d,offset=0,destination=pianoBus){
    const t=ctx.currentTime+.008+offset,osc=[],nodes=[],f=hz(n);
    // Stretched partials, short hammer attack, faster high partial decay,
    // lightly detuned unison. A mellow felt-upright colour.
-   const amplitudes=[1,.51,.28,.13,.075,.035];
+   const amplitudes=[1,.56,.27,.15,.077,.035];
    for(let i=0;i<amplitudes.length;i++){
      const k=i+1;if(f*k>9500)break;
-     const o=oscillator("sine",f*k*Math.sqrt(1+.00021*k*k)),g=ctx.createGain(),length=Math.min(d+.34,(d+.34)/(1+i*.36));
-     g.gain.setValueAtTime(MIN,t);g.gain.exponentialRampToValueAtTime(.046*amp*amplitudes[i],t+.006);
-     g.gain.exponentialRampToValueAtTime(Math.max(MIN,.015*amp*amplitudes[i]),t+.045);
-     g.gain.exponentialRampToValueAtTime(MIN,t+Math.max(.09,length));
-     o.connect(g);g.connect(bus);o.start(t);osc.push(o);nodes.push(g);
+     const o=oscillator("sine",f*k*Math.sqrt(1+.00021*k*k)),g=ctx.createGain(),length=Math.min(d+.55,(d+.55)/(1+i*.43));
+     g.gain.setValueAtTime(MIN,t);g.gain.exponentialRampToValueAtTime(.058*amp*amplitudes[i],t+.009);
+     g.gain.exponentialRampToValueAtTime(Math.max(MIN,.029*amp*amplitudes[i]),t+.07);
+     g.gain.exponentialRampToValueAtTime(MIN,t+Math.max(.11,length));
+     o.connect(g);g.connect(destination);o.start(t);osc.push(o);nodes.push(g);
    }
-   voiceGroup(osc,nodes,t+d+.36);
+   if(n>=60){
+     const o=oscillator("sine",f*1.00145),g=ctx.createGain();
+     g.gain.setValueAtTime(MIN,t);
+     g.gain.exponentialRampToValueAtTime(Math.max(MIN,.009*amp),t+.013);
+     g.gain.exponentialRampToValueAtTime(MIN,t+d+.47);
+     o.connect(g);g.connect(destination);o.start(t);osc.push(o);nodes.push(g);
+   }
+   voiceGroup(osc,nodes,t+d+.57);
  }
- function harp(n,amp,d,offset=0){
+ function harp(n,amp,d,offset=0,destination=operaBus){
    const t=ctx.currentTime+.008+offset,f=hz(n),osc=[],nodes=[];
    // A plucked string: quick attack, long fundamental and shorter
    // octaves. Offset the upper partials to soften the leading transient.
    for(const [k,v] of [[1,1],[2,.29],[3,.17],[4,.07]]){
      const o=oscillator("sine",f*k),g=ctx.createGain(),len=d*(1+.3/k);
-     envelope(g,t,.009,len,amp*v,.12);o.connect(g);g.connect(bus);o.start(t);osc.push(o);nodes.push(g);
+     envelope(g,t,.009,len,amp*v,.12);o.connect(g);g.connect(destination);o.start(t);osc.push(o);nodes.push(g);
    }
    voiceGroup(osc,nodes,t+d*1.3+.02);
  }
- function bowed(n,amp,d,offset=0,cello=false){
+ function bowed(n,amp,d,offset=0,cello=false,destination=operaBus){
    const t=ctx.currentTime+.008+offset,o=oscillator("sawtooth",hz(n)),f=ctx.createBiquadFilter(),g=ctx.createGain(),v=oscillator("sine",5.5),vg=ctx.createGain();
    f.type="lowpass";f.frequency.value=cello?950:1900;f.Q.value=.4;vg.gain.value=cello?6:9;v.connect(vg);vg.connect(o.detune);
-   envelope(g,t,.075,d,amp,.14);o.connect(f);f.connect(g);g.connect(bus);o.start(t);v.start(t);voiceGroup([o,v],[f,g,vg],t+d+.02);
+   envelope(g,t,.075,d,amp,.14);o.connect(f);f.connect(g);g.connect(destination);o.start(t);v.start(t);voiceGroup([o,v],[f,g,vg],t+d+.02);
  }
  // Additive spectral envelope: a glottal source with vowel formants and
  // singer's formant (2.7–3.2 kHz). Vibrato blooms after the onset.
@@ -223,7 +325,7 @@ export function createLaunchSound(AudioContext){
    const t=ctx.currentTime+.008,len=Math.max(.12,d-elapsed),o=oscillator("sine",hz(n)),g=ctx.createGain(),v=oscillator("sine",5.65),vg=ctx.createGain(),soft=ctx.createBiquadFilter(),body=ctx.createBiquadFilter();
    o.setPeriodicWave(vowelWave(n,vowel));soft.type="lowpass";soft.frequency.value=5600;body.type="peaking";body.frequency.value=3100;body.Q.value=1.2;body.gain.value=2;
    o.detune.setValueAtTime(-23,t);o.detune.linearRampToValueAtTime(2,t+.085);vg.gain.setValueAtTime(4,t);vg.gain.linearRampToValueAtTime(29,t+Math.min(.36,len*.6));
-   v.connect(vg);vg.connect(o.detune);o.connect(soft);soft.connect(body);body.connect(g);g.connect(bus);
+   v.connect(vg);vg.connect(o.detune);o.connect(soft);soft.connect(body);body.connect(g);g.connect(operaBus);
    const peak=.145*amp,attack=Math.min(.11,len*.23),release=Math.min(.20,len*.30);
    g.gain.setValueAtTime(MIN,t);g.gain.exponentialRampToValueAtTime(peak,t+attack);
    g.gain.linearRampToValueAtTime(peak*.81,t+len-release);g.gain.exponentialRampToValueAtTime(MIN,t+len);
@@ -243,10 +345,10 @@ export function createLaunchSound(AudioContext){
    envelope(g,t,Math.min(attack,duration*.3),duration,amp,Math.min(.24,duration*.3));
    o.connect(f);f.connect(g);g.connect(bus);o.start(t);voiceGroup([o],[f,g],t+duration+.01);
  }
- function sweep(a,b,kind,amp,d,offset=0){
+ function sweep(a,b,kind,amp,d,offset=0,destination=bus){
    const t=ctx.currentTime+.008+offset,o=oscillator(kind,a),g=ctx.createGain();
    o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);
-   envelope(g,t,.018,d,amp);o.connect(g);g.connect(bus);o.start(t);voiceGroup([o],[g],t+d+.01);
+   envelope(g,t,.018,d,amp);o.connect(g);g.connect(destination);o.start(t);voiceGroup([o],[g],t+d+.01);
  }
  function effect(name){
    const time=ctx.currentTime,wait={firework:.25,impact:.22,hammer:.32,cannon:.17,clink:.15,idea:1,launch:2}[name]||.12;
@@ -268,40 +370,60 @@ export function createLaunchSound(AudioContext){
     case "doorbell":tone(76,"triangle",.06,.35);tone(72,"triangle",.045,.4,.18);break;
     case "clink":tone(87,"sine",.045,.19);tone(94,"sine",.025,.15,.035);break;
     case "rescue":case "sparkle":case "idea":
-      [72,76,79,84].forEach((n,i)=>piano(n,.55,.5,i*.075));break;
-    case "revision":[69,65,61].forEach((n,i)=>piano(n,.55,.4,i*.14));break;
+      [72,76,79,84].forEach((n,i)=>piano(n,.55,.5,i*.075,bus));break;
+    case "revision":[69,65,61].forEach((n,i)=>piano(n,.55,.4,i*.14,bus));break;
     case "applause":
       for(let i=0;i<9;i++)soundNoise(.12,.085,{startHz:1850+i*83,endHz:900,type:"bandpass",q:.7,offset:i*.123+(i%3)*.035});break;
    }
  }
+ // The shared grid follows elapsed show time, not each scene's age.
+ // A small lookahead compensates for rendering jitter without building a
+ // queue of future notes. The animation owns the clock and pause/resume.
  function update(w){
    if(!enabled||disposed||!ctx||ctx.state!=="running")return;
    const scene=soundSceneAt(w),key=w.volume+":"+w.version+":"+scene.key;
-   const same=key===sceneKey;
+   // Seeking or replacing an entire preview is different from a mood change.
+   if(prev&&(w.t<prev.t||w.t-prev.t>.4))stopNodes();
+   if(!prev&&roomWet)roomWet.gain.setTargetAtTime(.075,ctx.currentTime,.25);
+   const same=key===sceneKey,dt=prev?Math.max(0,w.t-prev.t):0;
    const cues=effectCues(prev,w,scene,same);
-   if(!same){ // Cut the previous score, especially piano → opera and back.
-     stopNodes();sceneKey=key;
+   if(!same){sceneKey=key;lastOrch=-1;lastTenor=-1;}
+   mood=mood?blendScoreMood(mood,scene.reel,dt):scoreMood(scene.reel);
+   const target=scoreCrossfade(scene.reel==="opera"?scene.position:null);
+   const mixStep=prev?1-Math.exp(-dt/.22):1;
+   mixPiano+=(target.piano-mixPiano)*mixStep;
+   mixOpera+=(target.opera-mixOpera)*mixStep;
+   pianoBus.gain.setTargetAtTime(mixPiano,ctx.currentTime,.075);
+   operaBus.gain.setTargetAtTime(mixOpera,ctx.currentTime,.075);
+   // Preserve the rhythmic grid AND the harmonic phrase across all calm,
+   // dramatic and celebratory transitions. Never disconnect prior notes.
+   const lookahead=.045,score=pianoScoreAt(scene.reel,w.t+lookahead,mood);
+   if(score&&score.id!==lastPiano){
+     lastPiano=score.id;
+     const offset=Math.max(0,score.time-w.t);
+     if(mixPiano>.015)for(const n of score.notes){
+       if(n.kind==="cello")bowed(n.midi,n.amp*.30,n.duration,n.offset+offset,true,pianoBus);
+       else piano(n.midi,n.amp,n.duration,n.offset+offset);
+     }
    }
    if(scene.reel==="opera"){
      const orch=orchestraScoreAt(scene.position);
      if(orch&&orch.id!==lastOrch){
        lastOrch=orch.id;
-       // Robotic violin + cello, a picked harp and resonant timpani.
-       bowed(orch.melody,.031, .46,0,false);
-       if(orch.accent){bowed(orch.root-12,.056,.97,0,true);sweep(hz(orch.root-12),hz(orch.root-13),"sine",.063,.45);}
-       if(orch.id%2===0)orch.chord.forEach((n,i)=>harp(n+12,.029,.55,i*.065));
-       else harp(orch.root+19,.021,.52);
+       // Lyrical bowed phrases, harp arpeggios, warm sustained cello.
+       // The slower vocal swell is distinct from the ordinary piano motif.
+       bowed(orch.melody,.039,.60,0,false);
+       if(orch.accent){
+         bowed(orch.root-12,.065,1.94,0,true);
+         sweep(hz(orch.root-12),hz(orch.root-13),"sine",.042,.50,0,operaBus);
+       }
+       if(orch.id%2===0)orch.chord.forEach((n,i)=>harp(n+12,.030,.74,i*.080));
+       else harp(orch.root+19,.024,.62);
      }
      const v=tenorScoreAt(scene.position);
      if(v&&v.id!==lastTenor){
        lastTenor=v.id;const elapsed=scene.position-v.start;
        if(v.duration-elapsed>.12)tenor(v.note,v.vowel,v.duration,v.dynamic,elapsed);
-     }
-   }else{
-     const score=pianoScoreAt(scene.reel,scene.position);
-     if(score&&score.id!==lastPiano){
-       lastPiano=score.id;
-       score.notes.forEach(n=>piano(n.midi,n.amp,n.duration,n.offset));
      }
    }
    for(const name of cues)effect(name);

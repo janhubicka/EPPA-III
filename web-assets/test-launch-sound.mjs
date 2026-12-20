@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import {createLaunchSound,pianoScoreAt,tenorScoreAt,orchestraScoreAt,effectCues,soundSceneAt} from "./eppa-launch-sound.mjs";
+import {createLaunchSound,pianoScoreAt,scoreMood,blendScoreMood,scoreCrossfade,SCORE_BEAT,tenorScoreAt,orchestraScoreAt,effectCues,soundSceneAt} from "./eppa-launch-sound.mjs";
 import {simulation} from "./eppa-launch.mjs";
 
 // A real-time simulation must remain deterministically silent unless enabled.
 for(const reel of ["night","march","suspense","triumph","campus","waltz","rag","landing"]){
  for(let t=0;t<45;t+=.037){
   const x=pianoScoreAt(reel,t);
-  assert(x.notes.length>=2&&x.notes.every(n=>Number.isFinite(n.midi)&&n.midi>=24&&n.midi<=100&&n.amp>0&&n.duration>0));
+  assert(x.notes.length>=1&&x.notes.every(n=>Number.isFinite(n.midi)&&n.midi>=24&&n.midi<=100&&n.amp>0&&n.duration>0));
  }
 }
 assert.equal(tenorScoreAt(8.99),null);
@@ -33,7 +33,7 @@ for(const name of scenes){
 }
 const w=simulation(800,700,2);
 let constructed=0,started=0,stopped=0,closed=0,waves=0;
-const audioParam=()=>({value:0,setValueAtTime(v,t){assert(Number.isFinite(v)&&Number.isFinite(t));this.value=v;},exponentialRampToValueAtTime(v,t){assert(Number.isFinite(v)&&v>0&&Number.isFinite(t));this.value=v;},linearRampToValueAtTime(v,t){assert(Number.isFinite(v)&&Number.isFinite(t));this.value=v;},cancelScheduledValues(){}});
+const audioParam=()=>({value:0,setValueAtTime(v,t){assert(Number.isFinite(v)&&Number.isFinite(t));this.value=v;},exponentialRampToValueAtTime(v,t){assert(Number.isFinite(v)&&v>0&&Number.isFinite(t));this.value=v;},linearRampToValueAtTime(v,t){assert(Number.isFinite(v)&&Number.isFinite(t));this.value=v;},cancelScheduledValues(){},setTargetAtTime(v,t,k){assert(Number.isFinite(v)&&Number.isFinite(t)&&k>0);this.value=v;}});
 const node=()=>({gain:audioParam(),frequency:audioParam(),Q:audioParam(),detune:audioParam(),threshold:audioParam(),knee:audioParam(),ratio:audioParam(),attack:audioParam(),release:audioParam(),connect(){},disconnect(){},setPeriodicWave(){waves++;},start(){started++;},stop(t){if(t===undefined)stopped++;}});
 class FakeAudio{
  constructor(){constructed++;this.currentTime=0;this.state="suspended";this.destination=node();this.sampleRate=8000;}
@@ -51,4 +51,41 @@ snd.disable();const disabled=started;snd.update(op);assert.equal(started,disable
 assert(await snd.enable());snd.update(op);assert(started>disabled);
 snd.close();assert.equal(closed,1);const after=started;snd.update(w);assert.equal(started,after);assert.equal(await snd.enable(),false);
 assert.equal(await createLaunchSound(undefined).enable(),false);
-console.log("Original soundtrack: eight piano reels, timed tenor/orchestra, synchronized scenes, silent-by-default, mute, pause, re-enable and cleanup verified.");
+// Every mood shares identical bar identifiers and beat positions.
+const reels=["night","march","suspense","triumph","campus","waltz","rag","landing","opera"];
+for(let t=0;t<42;t+=.071){
+ const x=pianoScoreAt("night",t);
+ for(const reel of reels){
+  const y=pianoScoreAt(reel,t);
+  assert.equal(x.id,y.id);assert.equal(x.bar,y.bar);assert.equal(x.beat,y.beat);assert.equal(y.unit,SCORE_BEAT/2);
+ }
+}
+let m=scoreMood("night"),initial=m.energy;
+for(let i=0;i<240;i++){
+ const n=blendScoreMood(m,"triumph",1/120);
+ assert(n.energy>=m.energy&&n.energy-m.energy<.02,"no abrupt dynamics");
+ m=n;
+}
+assert(m.energy>initial+.55&&m.energy<1);
+let old=scoreCrossfade(0);
+for(let s=.01;s<=32;s+=.01){
+ const x=scoreCrossfade(s);
+ assert(Math.abs(x.opera-old.opera)<.02&&Math.abs(x.piano-old.piano)<.02);
+ assert(Math.abs(x.piano*x.piano+x.opera*x.opera-1)<1e-8);
+ old=x;
+}
+assert.equal(scoreCrossfade(12).opera,1);assert.equal(scoreCrossfade(32).piano,1);
+// Change phase and version without resetting the audio engine. Verify
+// active musical notes and launch effects are NOT abruptly stopped.
+const continuous=createLaunchSound(FakeAudio);
+assert(await continuous.enable());
+const example={...Object.fromEntries(["W","research","stats","ignition","volume","version"].map(k=>[k,w[k]])),t:0,age:0,phase:"night"};
+continuous.update(example);
+const before=stopped;
+for(let i=1;i<=120;i++){
+ const phase=i<30?"night":i<60?"gather":i<90?"countdown":"celebration";
+ continuous.update({...example,t:i/120,age:i/120,phase,version:i<90?1:2});
+}
+assert.equal(stopped,before,"scene transitions must not terminate ringing notes");
+continuous.close();
+console.log("Continuous original soundtrack: common beat grid, recurring harmonic phrase, interpolated mood dynamics, equal-power opera transitions, timed tenor and effects, silent-by-default and lifecycle verified.");
