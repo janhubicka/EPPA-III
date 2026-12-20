@@ -134,6 +134,27 @@ export function orchestraScoreAt(s){
  return {id:tick,root,chord:chord(root,!major),melody,accent:tick%4===0,coda:s>=27};
 }
 
+// Each aerial bloom lands as a resonant, pitched bass note. Its little
+// answering note falls on the score's next eighth-note; even a randomly
+// timed firework follows the harmony rather than introducing a new key.
+export function fireworkBassAt(seconds,burst,operaPosition=null){
+ if(!Number.isFinite(seconds)||seconds<0||!Number.isInteger(burst)||burst<0)return null;
+ const opera=operaPosition!==null&&scoreCrossfade(operaPosition).opera>.72;
+ const harmonyAt=offset=>{
+   const orch=opera?orchestraScoreAt(operaPosition+offset):null;
+   return orch?.chord||PROGRESSION[mod(floor((seconds+offset)/(8*TICK)),PROGRESSION.length)];
+ };
+ // Stay in a register that has a deep fundamental and remains audible
+ // on small speakers through its octave and higher harmonics.
+ const low=n=>36+mod(n-36,12);
+ const h=harmonyAt(0),mode=mod(burst-1,4);
+ const note=low(h[[0,2,1,0][mode]])+(mode===3?12:0);
+ const grid=opera?operaPosition-4:seconds;
+ const delay=(Math.ceil((grid+.115)/TICK)*TICK-grid);
+ const next=harmonyAt(delay),answer=low(next[mode===1?0:2])+12;
+ return {note,answer,delay,accent:mode===0};
+}
+
 export function soundSceneAt(w){
  const p=w.research,age=w.age,phase=w.phase;
  const op=phase==="research"?pinskerOperaAt(p,age):null;
@@ -158,6 +179,7 @@ export function effectCues(previous,w,scene,sameScene){
  const inc=(k)=>next[k]>old[k];
  if(inc("launches"))out.push("launch");
  if(inc("bursts"))out.push("firework");
+ if(inc("vertexPops"))out.push("vertex-firework");
  if(inc("rocket")||inc("fireworks"))out.push("impact");
  if(inc("returns"))out.push("touchdown");
  if(inc("rescued"))out.push("rescue");
@@ -350,8 +372,23 @@ export function createLaunchSound(AudioContext){
    o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);
    envelope(g,t,.018,d,amp);o.connect(g);g.connect(destination);o.start(t);voiceGroup([o],[g],t+d+.01);
  }
- function effect(name){
-   const time=ctx.currentTime,wait={firework:.25,impact:.22,hammer:.32,cannon:.17,clink:.15,idea:1,launch:2}[name]||.12;
+ // Rounded attack and a long fundamental decay, with independently
+ // decaying harmonics like a plucked upright bass. No pitch sweeps or
+ // subsonic boom. The upper partials keep the notes audible on phones.
+ function fireworkBass(note,amp,duration,offset=0){
+   const t=ctx.currentTime+.008+offset,f=hz(note),osc=[],nodes=[];
+   for(const [k,strength,decay] of [[1,1,1],[2,.56,.77],[3,.22,.52],[4,.105,.36]]){
+     const o=oscillator("sine",f*k),g=ctx.createGain(),d=duration*decay;
+     g.gain.setValueAtTime(MIN,t);
+     g.gain.exponentialRampToValueAtTime(Math.max(MIN,amp*strength),t+.016);
+     g.gain.exponentialRampToValueAtTime(Math.max(MIN,amp*strength*.43),t+.11);
+     g.gain.exponentialRampToValueAtTime(MIN,t+Math.max(.15,d));
+     o.connect(g);g.connect(bus);o.start(t);osc.push(o);nodes.push(g);
+   }
+   voiceGroup(osc,nodes,t+duration+.01);
+ }
+ function effect(name,w,scene){
+   const time=ctx.currentTime,wait={firework:.20,"vertex-firework":.18,impact:.22,hammer:.32,cannon:.17,clink:.15,idea:1,launch:2}[name]||.12;
    if(time-(lastFx.get(name)??-Infinity)<wait)return;
    lastFx.set(name,time);
    switch(name){
@@ -360,7 +397,23 @@ export function createLaunchSound(AudioContext){
       soundNoise(3.4,.11,{startHz:700,endHz:160,type:"bandpass",attack:.4});
       sweep(43,78,"triangle",.09,3.8);break;
     case "reentry":soundNoise(2.6,.17,{startHz:1300,endHz:140,type:"bandpass",attack:.3});sweep(110,43,"triangle",.06,2.2);break;
-    case "firework":soundNoise(.48,.15,{startHz:2400,endHz:320});soundNoise(.19,.035,{startHz:5800,endHz:900,offset:.09});break;
+    case "firework":{
+      const b=fireworkBassAt(w.t,w.stats.bursts,scene.opera?scene.position:null);
+      if(!b)break;
+      fireworkBass(b.note,b.accent?.135:.108,.88);
+      fireworkBass(b.answer,.047,.46,b.delay);
+      soundNoise(.24,.027,{startHz:2300,endHz:690,attack:.011});
+      soundNoise(.16,.012,{startHz:5200,endHz:1800,offset:.07});
+      break;
+    }
+    case "vertex-firework":{
+      // A graph's little starbursts answer in a quiet, higher register;
+      // coalesce dense clusters using the rate limit above.
+      if(time-(lastFx.get("firework")??-Infinity)<.16)break;
+      const b=fireworkBassAt(w.t,w.stats.vertexPops,scene.opera?scene.position:null);
+      if(b)fireworkBass(b.answer,.025,.42);
+      break;
+    }
     case "impact":case "cannon":soundNoise(.65,.23,{startHz:580,endHz:70});sweep(83,34,"sine",.11,.45);break;
     case "touchdown":soundNoise(.9,.19,{startHz:330,endHz:75,attack:.035});sweep(75,38,"triangle",.095,.7);break;
     case "countdown":tone(84,"sine",.042,.12);break;
@@ -426,7 +479,7 @@ export function createLaunchSound(AudioContext){
        if(v.duration-elapsed>.12)tenor(v.note,v.vowel,v.duration,v.dynamic,elapsed);
      }
    }
-   for(const name of cues)effect(name);
+   for(const name of cues)effect(name,w,scene);
    prev={t:w.t,age:w.age,phase:w.phase,ignition:w.ignition,position:scene.position,stats:{...w.stats}};
  }
  return {get enabled(){return enabled;},get supported(){return !!AudioContext;},enable,disable,pause,close,update,

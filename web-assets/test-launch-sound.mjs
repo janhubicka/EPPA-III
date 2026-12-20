@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createLaunchSound,pianoScoreAt,scoreMood,blendScoreMood,scoreCrossfade,SCORE_BEAT,tenorScoreAt,orchestraScoreAt,effectCues,soundSceneAt} from "./eppa-launch-sound.mjs";
+import {createLaunchSound,pianoScoreAt,scoreMood,blendScoreMood,scoreCrossfade,fireworkBassAt,SCORE_BEAT,tenorScoreAt,orchestraScoreAt,effectCues,soundSceneAt} from "./eppa-launch-sound.mjs";
 import {simulation} from "./eppa-launch.mjs";
 
 // A real-time simulation must remain deterministically silent unless enabled.
@@ -33,11 +33,12 @@ for(const name of scenes){
 }
 const w=simulation(800,700,2);
 let constructed=0,started=0,stopped=0,closed=0,waves=0;
+let recentContext=null;const oscillatorEvents=[];
 const audioParam=()=>({value:0,setValueAtTime(v,t){assert(Number.isFinite(v)&&Number.isFinite(t));this.value=v;},exponentialRampToValueAtTime(v,t){assert(Number.isFinite(v)&&v>0&&Number.isFinite(t));this.value=v;},linearRampToValueAtTime(v,t){assert(Number.isFinite(v)&&Number.isFinite(t));this.value=v;},cancelScheduledValues(){},setTargetAtTime(v,t,k){assert(Number.isFinite(v)&&Number.isFinite(t)&&k>0);this.value=v;}});
 const node=()=>({gain:audioParam(),frequency:audioParam(),Q:audioParam(),detune:audioParam(),threshold:audioParam(),knee:audioParam(),ratio:audioParam(),attack:audioParam(),release:audioParam(),connect(){},disconnect(){},setPeriodicWave(){waves++;},start(){started++;},stop(t){if(t===undefined)stopped++;}});
 class FakeAudio{
- constructor(){constructed++;this.currentTime=0;this.state="suspended";this.destination=node();this.sampleRate=8000;}
- createGain(){return node();} createDynamicsCompressor(){return node();} createOscillator(){return node();} createBufferSource(){return node();}createBiquadFilter(){return node();}
+ constructor(){constructed++;recentContext=this;this.currentTime=0;this.state="suspended";this.destination=node();this.sampleRate=8000;}
+ createGain(){return node();} createDynamicsCompressor(){return node();} createOscillator(){const o=node(),start=o.start;o.start=function(t){oscillatorEvents.push({frequency:o.frequency.value,time:t,type:o.type});start.call(o,t);};return o;} createBufferSource(){return node();}createBiquadFilter(){return node();}
  createBuffer(c,n){return {getChannelData(){return new Float32Array(n);}};}createPeriodicWave(r,i){assert(r.length===i.length&&i.some(x=>x!==0));return {};}
  async resume(){this.state="running";}async close(){closed++;this.state="closed";}
 }
@@ -89,3 +90,42 @@ for(let i=1;i<=120;i++){
 assert.equal(stopped,before,"scene transitions must not terminate ringing notes");
 continuous.close();
 console.log("Continuous original soundtrack: common beat grid, recurring harmonic phrase, interpolated mood dynamics, equal-power opera transitions, timed tenor and effects, silent-by-default and lifecycle verified.");
+
+// Fireworks follow the underlying chords, with a timed musical response.
+assert.equal(fireworkBassAt(-1,1),null);
+assert.equal(fireworkBassAt(1,1.5),null);
+assert.deepEqual([1,2,3,4].map(n=>fireworkBassAt(.1,n).note),[36,43,40,48]);
+const expectedChords=[[0,4,7,11],[11,2,7,11],[9,0,4,7],[4,11,4,7],[5,0,4,9],[4,0,7,0],[2,5,9,0],[7,2,5,11],[0,4,7,0],[4,11,8,2],[9,0,4,9],[5,0,5,9],[2,5,9,0],[7,2,5,11],[0,4,7,0],[7,2,5,11]];
+for(let t=0;t<66;t+=.037)for(let i=1;i<=4;i++){
+ const hit=fireworkBassAt(t,i);
+ assert(hit.note>=36&&hit.note<=59&&hit.answer>=48&&hit.answer<=59);
+ assert(expectedChords[Math.floor(t/2)%16].includes(hit.note%12));
+ assert(expectedChords[Math.floor((t+hit.delay+1e-8)/2)%16].includes(hit.answer%12));
+ assert(hit.delay>=.115-1e-8&&hit.delay<=.365+1e-8);
+ assert(Math.abs((t+hit.delay)/(SCORE_BEAT/2)-Math.round((t+hit.delay)/(SCORE_BEAT/2)))<1e-8);
+}
+for(let t=6;t<=27;t+=.031){
+ const hit=fireworkBassAt(t+100,1,t);
+ assert(orchestraScoreAt(t).chord.some(n=>n%12===hit.note%12));
+ assert(orchestraScoreAt(t+hit.delay).chord.some(n=>n%12===hit.answer%12));
+}
+// Check the actual instruments, not only the score: sustained pitched
+// fundamental and harmonics, then a different note on the next eighth.
+const bass=createLaunchSound(FakeAudio);
+const burstWorld={...example,stats:{...example.stats,bursts:0,vertexPops:0}};
+assert(await bass.enable());bass.update(burstWorld);
+const eventStart=oscillatorEvents.length;recentContext.currentTime=.1;
+bass.update({...burstWorld,t:.1,age:.1,stats:{...burstWorld.stats,bursts:1}});
+const events=oscillatorEvents.slice(eventStart);
+const f=n=>440*2**((n-69)/12),cue=fireworkBassAt(.1,1);
+for(const [note,offset] of [[cue.note,0],[cue.answer,cue.delay]])for(let k=1;k<=4;k++){
+ assert(events.some(o=>o.type==="sine"&&Math.abs(o.frequency-f(note)*k)<1e-8&&Math.abs(o.time-(.108+offset))<1e-8));
+}
+const vertexStart=oscillatorEvents.length;recentContext.currentTime=.35;
+bass.update({...burstWorld,t:.35,age:.35,stats:{...burstWorld.stats,bursts:1,vertexPops:1}});
+const vertex=fireworkBassAt(.35,1).answer;
+assert(oscillatorEvents.slice(vertexStart).some(o=>o.type==="sine"&&Math.abs(o.frequency-f(vertex))<1e-8&&Math.abs(o.time-.358)<1e-8));
+bass.disable();const mutedEvents=oscillatorEvents.length;
+bass.update({...burstWorld,t:.5,age:.5,stats:{...burstWorld.stats,bursts:2,vertexPops:2}});
+assert.equal(oscillatorEvents.length,mutedEvents);bass.close();
+console.log("Firework bass: chord tones, rhythmic answers, actual low harmonics, vertex accents and mute verified.");
