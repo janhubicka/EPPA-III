@@ -1,0 +1,69 @@
+name: Refresh source-bound EPPA Numbers availability and order44 inverse audit
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/eppa-numbers-order44-request.json']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pin current Pages snapshot and run established reverse-index tests
+        run: |
+          set -euo pipefail
+          SOURCE=$(python -c 'import json;print(json.load(open("eppa-tester/eppa-numbers-order44-request.json"))["source"])')
+          test "$SOURCE" = "$(git ls-remote --heads origin refs/heads/gh-pages | cut -f1)"
+          git fetch --depth=1 --filter=blob:none origin "$SOURCE"
+          git worktree add --detach site "$SOURCE"
+          echo "SOURCE=$SOURCE" >> "$GITHUB_ENV"
+          node webapp/test-eppa-numbers.mjs
+          python scripts/eppa_site_storage.py verify site
+      - name: Verify published coverage without claiming a new reverse scan
+        run: |
+          node scripts/extend-eppa-numbers-order44.mjs site "$SOURCE" availability
+          cp site/eppa-numbers-data.json availability.json
+      - name: Scan every order44 host index and all relevant exact details
+        id: scan
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          timeout 900 node --max-old-space-size=4096 scripts/extend-eppa-numbers-order44.mjs site "$SOURCE" scan
+      - name: Preserve independently validated availability if reverse scan unsuccessful
+        if: steps.scan.outcome != 'success'
+        run: |
+          cp availability.json site/eppa-numbers-data.json
+          echo "::warning::Order44 is published but reverse scan did not finish; no new bounds claimed."
+      - name: Stage bounded UI changes and validate the preserved site
+        run: |
+          set -euo pipefail
+          cp eppa-tester/eppa-numbers-order44-ui.mjs site/eppa-numbers.mjs
+          cp eppa-tester/eppa-numbers-order44-ui.html site/eppa-numbers.html
+          node --check site/eppa-numbers.mjs
+          git -C site add eppa-numbers-data.json eppa-numbers.mjs eppa-numbers.html
+          test "$(git -C site diff --cached --name-only | sort | tr '\n' ' ')" = "eppa-numbers-data.json eppa-numbers.html eppa-numbers.mjs "
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eppa-numbers-order44-reverse-receipt
+          path: site/eppa-numbers-data.json
+          retention-days: 30
+      - name: Publish only audited Numbers data and UI, then request Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$SOURCE" = "$(git ls-remote --heads origin refs/heads/gh-pages | cut -f1)"
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh EPPA Numbers order44 publication and reverse coverage"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
