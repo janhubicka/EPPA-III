@@ -132,8 +132,24 @@ def package(q,root,src,idx,indexed,legacy,legacy_report,pairs):
     for p in ('orbital-recipes.mjs','compact-catalogue-reader.mjs','compact-catalogue.mjs','compact-primitive.mjs','compact-pairs.mjs','orbital-labelled.mjs','core.mjs'):
         shutil.copy2('webapp/'+p,pkg/'webapp'/p)
     shutil.copy2('/tmp/eppa4042-frozen/eppa-tester/graph-index',pkg/'graph-index')
+    # Include the exact runtime dependencies of the frozen restorer, as in
+    # order44. Never silently omit a missing transitive native library.
+    dep=subprocess.check_output(['ldd',str(pkg/'graph-index')],text=True)
+    check('not found' not in dep,'unresolved restorer library')
+    (pkg/'native-dependencies.txt').write_text(dep)
+    libdir=pkg/'native-lib';libdir.mkdir()
+    for line in dep.splitlines():
+        fields=line.split()
+        if fields and fields[0].startswith(('libnauty','libcliquer')):
+            check(len(fields)>=3 and fields[1]=='=>' and Path(fields[2]).is_file(),'native dependency path')
+            shutil.copy2(fields[2],libdir/fields[0])
+    check(any(p.name.startswith('libnauty') for p in libdir.iterdir()),'missing nauty runtime')
+    check(any(p.name.startswith('libcliquer') for p in libdir.iterdir()),'missing cliquer runtime')
+    with (pkg/'runtime.txt').open('w') as f:
+        subprocess.run(['python3','-c','import sys,zlib; print(sys.version,zlib.ZLIB_VERSION,zlib.ZLIB_RUNTIME_VERSION)'],stdout=f,check=True)
+        subprocess.run(['node','--version'],stdout=f,check=True)
     with open(pkg/'frozen-source.tar.gz','wb') as f:subprocess.run("git archive 1d2b46c74aae8343dac3fc66bebd38a9e78d2cba eppa-tester | gzip -n",shell=True,stdout=f,check=True)
-    (pkg/'RESTORE.txt').write_text('Verify SHA256SUMS and frozen-source.tar.gz against frozen solver commit. Restore indexed shards with order4042-recovery-codec.mjs and verify its embedded raw and packed digests. Legacy-original files are exact packed Git blobs; verify Git OID, packed SHA256, raw SHA256, labels, complement transport and metadata from the manifest.\n')
+    (pkg/'RESTORE.txt').write_text('Verify SHA256SUMS and frozen-source.tar.gz against frozen solver commit. Restore indexed shards on matching Ubuntu 24.04 / Node 22 / Python zlib 1.3: chmod +x graph-index; LD_LIBRARY_PATH=$PWD/native-lib node scripts/order4042-recovery-codec.mjs restore orbital recovery OUTPUT ./graph-index. Verify the embedded raw and packed digests and every original Git object. Legacy-original files are exact packed Git blobs; verify Git OID, packed SHA256, raw SHA256, labels, complement transport and metadata from the manifest.\n')
     sums=[]
     for p in sorted(x for x in pkg.rglob('*') if x.is_file()):sums.append(f"{sha(p.read_bytes())}  {p.relative_to(pkg)}\n")
     (pkg/'SHA256SUMS').write_text(''.join(sums))
