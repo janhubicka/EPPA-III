@@ -1,6 +1,6 @@
 import { createLaunchSound } from "./eppa-launch-sound.mjs";
 import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, drawPirateBackground, drawPirateDialogue, CABARET_COUNTS, CABARET_TITLES } from "./eppa-launch-cabaret.mjs";
-import { createResearchDirector, adamSceneAt, pirateSceneAt, bananaSceneAt, BANANA_THEOREMS, drinkReaction, scheduleEva, evaSceneAt, evaRenovationProgress, evaSlideProgress, EVA_SPAN, EVA_SLIDE_SPAN, schedulePinskerOpera, pinskerOperaAt, OPERA_SPAN, OPERA_TITLE } from "./eppa-launch-research.mjs";
+import { createResearchDirector, adamSceneAt, pirateSceneAt, bananaSceneAt, BANANA_THEOREMS, drinkReaction, scheduleEva, evaSceneAt, evaRenovationProgress, evaSlideProgress, EVA_SPAN, EVA_SLIDE_SPAN, evaSlideLayout, scheduleSnow, snowSceneAt, SNOW_SPAN, schedulePinskerOpera, pinskerOperaAt, OPERA_SPAN, OPERA_TITLE } from "./eppa-launch-research.mjs";
 import { createRefereeDirector, REPORTS, reviewPhase, returnedRocket, boardEvents, boardAt, REVIEW_START, DELIVERY_END, READING_END, PARTY_END, TOW_END, READY_AT, CYCLE_DURATION } from "./eppa-launch-referee.mjs";
 // EPPA III launch celebration and imaginary sequels — procedural Canvas 2D.
 // EPPA III is the actual milestone; IV and later are celebratory fiction.
@@ -85,6 +85,7 @@ export const SCENE_GROUPS=[
     ["eva-palace","Eva rebuilds the mathematical rocket palace"],
     ["eva-modern","Eva rebuilds the rocket workshop in modern architecture"],
     ["eva-slide","Eva builds a toboggan — everyone takes a ride"],
+    ["sofia-snow","Sofia’s snowball battle and the campus police"],
     ["butterflies","Manuel: relational banana butterflies"],
     ["pinsker-opera","Michael Pinsker’s tragic opera with robotic orchestra"],
     ["visitor-David","David's visit"],["visitor-Manuel Bodirsky","Manuel Bodirsky's visit"],["visitor-Michael Pinsker","Michael Pinsker's visit"],
@@ -108,7 +109,7 @@ export function simulation(W,H,seed=12345,preview=null){
   const workshopX=W*.76;
   const rocket={x:workshopX,y:pad,oldY:pad,oldX:workshopX};
   const planes=[], shells=[], sparks=[], smoke=[], rings=[], stars=[], graphs=[], parachutes=[], captions=[];
-  const stats={bursts:0,rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0,flown:0,departed:0,vertexPops:0,vertexSparks:0,breakthroughs:0,mathPoints:0,meetings:0,collabSeconds:0,drinks:0,refused:0,jointBreakthroughs:0,accepted:0,revisions:0,returns:0};
+  const stats={bursts:0,rocket:0,fireworks:0,landed:0,rescued:0,graphs:0,launches:0,flown:0,departed:0,vertexPops:0,vertexSparks:0,breakthroughs:0,mathPoints:0,meetings:0,collabSeconds:0,drinks:0,refused:0,jointBreakthroughs:0,accepted:0,revisions:0,returns:0,applause:0,manualRides:0,campusResets:0,boardClicks:0};
   let t=0,wave=0,nextShell=5,nextPuff=0,burstNumber=0,volume=3,version=1,start=0,launched=false,assemblyCelebrated=false,reviewCounted=false,returnCounted=false;
   const cycleDuration=CYCLE_DURATION,openingDuration=5,gatherDuration=5,countdown=10,rolloutDuration=5,flightSpacing=3.4;
   const readyAt=READY_AT,reviewStart=REVIEW_START;
@@ -123,8 +124,9 @@ export function simulation(W,H,seed=12345,preview=null){
   const referee=createRefereeDirector(seed);
   let report=referee(volume,version),boardBase="C₅";
   let researchPlan=director.next(researchStart(),reviewStart,workshopX,volume);
-  let palaceBuilt=false,slideBuilt=false,missions=0,palaceStyle="classical";
-  if(!preview)schedulePinskerOpera(researchPlan);
+  let palaceBuilt=false,slideBuilt=false,missions=0,palaceStyle="classical",evaReturn=false,rebuildSlide=false,snowDone=false;
+  let rideQueue=0,rideStart=-Infinity,ridePerson=-1,applauseAt=-Infinity,manualBoard=null;
+  if(!preview){if((seed%2)===0)snowDone=scheduleSnow(researchPlan);if(!snowDone)schedulePinskerOpera(researchPlan);}
   let chalkEvents=boardEvents(researchStart(),reviewStart,volume,version,researchPlan.guestSeed,researchPlan);
   const assemblyStart=()=>report.outcome==="accept"?PARTY_END:TOW_END;
   const milestones=()=>researchPlan.discoveries;
@@ -142,7 +144,60 @@ export function simulation(W,H,seed=12345,preview=null){
   const rollX=()=>W*.5+(workshopX-W*.5)*(1-roll())**1.25;
   const label=()=> "EPPA "+roman(volume)+(version>1?" v"+version:"");
   const nextLabel=()=>report.outcome==="revise"?"EPPA "+roman(volume)+" v"+(version+1):"EPPA "+roman(volume+1);
-  const chalk=()=>boardAt(local(),boardBase,chalkEvents);
+  const chalk=()=>{
+    return manualBoard?boardAt(local(),manualBoard.design,chalkEvents.filter(e=>e.begin>manualBoard.age)):boardAt(local(),boardBase,chalkEvents);
+  };
+  const palaceProgress=()=>palaceBuilt?1:evaRenovationProgress(researchPlan,local());
+  const slideProgress=()=>slideBuilt?1:evaSlideProgress(researchPlan,local());
+  function cue(x,y,text){captions.push({x,y,age:0,life:2.6,text});}
+  function actionAt(x,y,shift=false){
+    if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>W||y<0||y>H)return null;
+    const l=evaSlideLayout(W,ground),shopW=Math.min(146,W*.29);
+    if(slideProgress()>.99){
+      const nearTrack=Array.from({length:25},(_,i)=>l.point(i/24)).some(p=>Math.hypot(x-p.x,y-p.y)<17);
+      if(nearTrack||(Math.abs(x-l.x)<38&&y>=l.top-40&&y<=l.top+10)||(Math.abs(x-l.ladder)<14&&y>=l.top&&y<ground-16))return shift?"reset":"ride";
+    }
+    if(palaceProgress()>.99&&x>=workshopX-shopW/2-5&&x<=workshopX+shopW/2+5&&y>=ground-205&&y<=ground-60)return "reset";
+    if(Math.abs(x-W*.18)<=Math.min(114,W*.23)/2+4&&y>=ground-116&&y<=ground-56)return "board";
+    if(Math.hypot(x-W*.84,y-H*.19)<33)return "moon";
+    if(y>=ground-56&&y<=ground+2)return "applause";
+    if(y>fireworkCeiling+55&&y<ground-40)return "fireworks";
+    return null;
+  }
+  function interact(x,y,shift=false){
+    const action=actionAt(x,y,shift);if(!action)return null;
+    if(action==="reset"){
+      if(!palaceProgress()&&!slideProgress())return null;
+      rebuildSlide=rebuildSlide||slideProgress()>.99;
+      palaceBuilt=false;slideBuilt=false;researchPlan.eva=null;evaReturn=true;rideQueue=0;rideStart=-Infinity;stats.campusResets++;
+      cue(workshopX,ground-140,"Campus reset — Eva will return!");
+      for(let i=0;i<20;i++)puff(workshopX+range(-45,45),ground-10,range(-40,40),range(-70,-12),"#d7c6a9",range(5,15),range(.8,2));
+    }else if(action==="ride"){
+      rideQueue=Math.min(5,rideQueue+1);if(preview==="eva-slide")previewUntil=Math.min(reviewStart-.1,Math.max(previewUntil,(researchPlan.eva?.end??local())+5+rideQueue*4.4));cue(x,y-14,"One more toboggan ride!");
+    }else if(action==="board"){
+      if(chalk().event){cue(x,y-12,"A mathematician is at work!");return action;}
+      const index=GRAPH_TYPES.indexOf(chalk().design);manualBoard={age:local(),design:GRAPH_TYPES[(index+1)%GRAPH_TYPES.length]};stats.boardClicks++;
+      cue(x,y-10,"New graph on the chalkboard!");
+    }else if(action==="applause"){
+      applauseAt=t;stats.applause++;cue(x,ground-72,"Bravo!");
+    }else{
+      const by=action==="moon"?Math.max(fireworkCeiling+75,H*.36):y;
+      burst(x,by,"#ffe78a",55,"firework",true);
+      if(action==="moon")burst(Math.max(32,x-W*.15),by+45,"#9fe5ef",48,"firework",true);
+    }
+    return action;
+  }
+  function manualRider(){
+    const s=t-rideStart;if(s<0||s>=4.2)return null;
+    const l=evaSlideLayout(W,ground),wait=l.ladder+12,base=ground-12;
+    if(s<1.2)return {person:ridePerson,x:wait+(l.x-wait)*Math.min(1,s/1.2),y:base+(l.top-base)*Math.min(1,s/1.2),pose:"run",walk:1.6,facing:-1};
+    if(s<3.2){const f=(s-1.2)/2,u=f*f*(3-2*f);return {person:ridePerson,...l.point(u),u,riding:true,pose:"toboggan",walk:0,facing:-1};}
+    return {person:ridePerson,x:l.point(1).x,y:base,pose:"cheer",walk:0,facing:1};
+  }
+  function sceneBusy(){
+    const a=local(),p=researchPlan;
+    return [p.eva,p.snow,p.banana,p.adam,p.pirates,p.visitor?.name?p.visitor:null,...p.antics,...chalkEvents,...p.deliveries].filter(Boolean).some(e=>a<e.end+1&&a+4.3>e.begin);
+  }
   for(let i=0;i<110;i++)stars.push({x:random()*W,y:random()*ground,r:range(.45,1.65),phase:range(0,6.28)});
   function rocketY(at){const u=Math.max(0,at-ignition);return pad-20*u-27*u*u;}
   function plane(i){
@@ -237,21 +292,28 @@ export function simulation(W,H,seed=12345,preview=null){
     if(evaRenovationProgress(researchPlan,local())>=1){palaceBuilt=true;palaceStyle=researchPlan.eva.style??"classical";}
     if(evaSlideProgress(researchPlan,local())>=1)slideBuilt=true;
     if(local()>=cycleDuration){
-      boardBase=boardAt(cycleDuration,boardBase,chalkEvents).newDesign;
+      boardBase=manualBoard?boardAt(cycleDuration,manualBoard.design,chalkEvents.filter(e=>e.begin>manualBoard.age)).newDesign:boardAt(cycleDuration,boardBase,chalkEvents).newDesign;manualBoard=null;
       start+=cycleDuration;
       if(report.outcome==="accept"){volume++;version=1;}else version++;
       report=referee(volume,version);wave=0;ignition=gatherDuration+rolloutDuration+countdown;
       launched=false;assemblyCelebrated=false;reviewCounted=false;returnCounted=false;nextShell=t;
       researchPlan=director.next(researchStart(),reviewStart,workshopX,volume);
       missions++;
-      if(!palaceBuilt&&missions===1&&!preview)scheduleEva(researchPlan,seed%2===0?"modern":"classical");
-      else if(palaceBuilt&&!slideBuilt&&missions===2+((seed>>>1)%3)&&!preview)scheduleEva(researchPlan,palaceStyle,"slide");
-      if(!preview&&!researchPlan.eva)schedulePinskerOpera(researchPlan);
+      if(!preview){
+        if(!palaceBuilt&&(missions===1||evaReturn)){scheduleEva(researchPlan,seed%2===0?"modern":"classical");evaReturn=false;}
+        else if(palaceBuilt&&!slideBuilt&&(missions===2+((seed>>>1)%3)||rebuildSlide)){scheduleEva(researchPlan,palaceStyle,"slide");rebuildSlide=false;}
+        else if(!snowDone&&missions>=2)snowDone=scheduleSnow(researchPlan);
+        if(!researchPlan.eva&&!researchPlan.snow)schedulePinskerOpera(researchPlan);
+      }
       chalkEvents=boardEvents(researchStart(),reviewStart,volume,version,researchPlan.guestSeed,researchPlan);
       // Re-stage without sweeping the collision volume across the screen.
       rocket.x=rocket.oldX=rollX();rocket.y=rocket.oldY=pad;
     }
     const age=local();
+    if(rideQueue>0&&slideBuilt&&!manualRider()&&phase()==="research"&&age+4.3<reviewStart&&!sceneBusy()){
+      rideQueue--;ridePerson=(ridePerson+1)%5;rideStart=t;stats.manualRides++;
+      if(preview)previewUntil=Math.min(reviewStart-.1,Math.max(previewUntil,age+4.4+(rideQueue?5:0)));
+    }
     rocket.oldX=rocket.x;rocket.oldY=rocket.y;
     rocket.y=rocketY(age);
     rocket.x=rollX()+(age>ignition?Math.sin((age-ignition)*2.3)*Math.min(7,(age-ignition)*1.5):0);
@@ -347,7 +409,7 @@ export function simulation(W,H,seed=12345,preview=null){
   let previewUntil=null;
   if(preview){
     const p=researchPlan,begin=64;
-    p.preview=preview;p.banana=null;p.adam=null;p.pirates=null;p.antics=[];p.deliveries=[];p.visitor={name:null};
+    p.preview=preview;p.snow=null;p.banana=null;p.adam=null;p.pirates=null;p.antics=[];p.deliveries=[];p.visitor={name:null};
     chalkEvents=[];p.guestSeed=0;p.nextThreshold=Infinity;
     let from=begin-1,to=begin+12;
     if(preview==="eva-palace"||preview==="eva-modern"){
@@ -355,6 +417,8 @@ export function simulation(W,H,seed=12345,preview=null){
     }else if(preview==="eva-slide"){
       palaceBuilt=true;palaceStyle=seed%2===0?"modern":"classical";
       p.eva={begin,end:begin+EVA_SLIDE_SPAN,style:palaceStyle,kind:"slide"};to=p.eva.end+4;
+    }else if(preview==="sofia-snow"){
+      p.snow={begin,end:begin+SNOW_SPAN};to=p.snow.end+1;
     }else if(preview==="pinsker-opera"){
       p.visitor={name:"Michael Pinsker",begin,end:begin+OPERA_SPAN,side:1,opera:true,remark:"A tragic opera in one act."};
       to=p.visitor.end+2;
@@ -400,7 +464,7 @@ export function simulation(W,H,seed=12345,preview=null){
     wave=schedule.filter(at=>rolloutStart()+at<t).length;
     nextShell=t;rocket.x=rocket.oldX=rollX();rocket.y=rocket.oldY=rocketY(t);
   }
-  return {preview,previewUntil,W,H,ground,pad,workshopX,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,setFireworkCeiling,get fireworkCeiling(){return fireworkCeiling},cycleDuration,countdown,rolloutDuration,openingDuration,gatherDuration,readyAt,reviewStart,get assemblyStart(){return assemblyStart()},get gatherStart(){return gatherStart()},get report(){return report},get version(){return version},get nextLabel(){return nextLabel()},get board(){return chalk()},get boardEvents(){return chalkEvents},get returning(){return report.outcome==="revise"?returnedRocket(local(),W,pad,workshopX):null},get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()},get rolloutStart(){return rolloutStart()},get rolloutEnd(){return rolloutEnd()},get researchStart(){return researchStart()},get milestones(){return milestones()},get research(){return researchPlan},get palaceProgress(){return palaceBuilt?1:evaRenovationProgress(researchPlan,local())},get palaceStyle(){return palaceBuilt?palaceStyle:researchPlan.eva?.style??"classical"},get slideProgress(){return slideBuilt?1:evaSlideProgress(researchPlan,local())},get phase(){return phase()}};
+  return {preview,get previewUntil(){return previewUntil},W,H,ground,pad,workshopX,rocket,planes,shells,sparks,smoke,rings,stars,graphs,parachutes,captions,stats,step,hit,crash,burst,interact,actionAt,get manualRider(){return manualRider()},get rideQueue(){return rideQueue},get applauding(){return t-applauseAt<2.2},get snow(){return snowSceneAt(researchPlan,local(),W,ground)},setFireworkCeiling,get fireworkCeiling(){return fireworkCeiling},cycleDuration,countdown,rolloutDuration,openingDuration,gatherDuration,readyAt,reviewStart,get assemblyStart(){return assemblyStart()},get gatherStart(){return gatherStart()},get report(){return report},get version(){return version},get nextLabel(){return nextLabel()},get board(){return chalk()},get boardEvents(){return chalkEvents},get returning(){return report.outcome==="revise"?returnedRocket(local(),W,pad,workshopX):null},get t(){return t},get age(){return local()},get volume(){return volume},get ignition(){return ignition},get label(){return label()},get roll(){return roll()},get rolloutStart(){return rolloutStart()},get rolloutEnd(){return rolloutEnd()},get researchStart(){return researchStart()},get milestones(){return milestones()},get research(){return researchPlan},get palaceProgress(){return palaceProgress()},get palaceStyle(){return palaceBuilt?palaceStyle:researchPlan.eva?.style??"classical"},get slideProgress(){return slideProgress()},get phase(){return phase()}};
 }
 if(typeof document!=="undefined")(function install(simulation){
   "use strict";
@@ -679,6 +743,16 @@ if(typeof document!=="undefined")(function install(simulation){
       }
       // Draw the workshop and the researchers as a persistent ground scene.
       drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket});
+      const snow=world.snow;
+      if(snow){
+        // Deterministic falling flakes wrap at pavement level, not the HUD.
+        ctx.save();ctx.globalAlpha=snow.blend*.85;
+        for(let i=0;i<92;i++){
+          const yy=(i*67.32+snow.s*(36+i%5*8))%(ground+10),xx=((i*103.17+Math.sin(snow.s*.8+i)*12)%W+W)%W;
+          circle(xx,yy,.6+(i%4)*.43,"#f1f8ff");
+        }
+        ctx.restore();
+      }
       if(!["night","revision","ready","assembly"].includes(world.phase)&&rocket.y>-75){
         const ret=world.returning;
         drawRocket(rocket.x,rocket.y,world.label,1,ret?ret.flame:world.age>world.ignition-.5);
@@ -728,7 +802,8 @@ if(typeof document!=="undefined")(function install(simulation){
         const gag=p.anticAt(age),visitor=p.visitorAt(age);
         const adam=adamSceneAt(p,age,world.W);
         const pirates=pirateSceneAt(p,age,world.W),banana=bananaSceneAt(p,age),eva=evaSceneAt(p,age,world.W),opera=pinskerOperaAt(p,age);
-         if(opera){headline=OPERA_TITLE;message=opera.heading+" · "+opera.lines.join(" ");}
+         if(world.snow){headline="A snowy day at the institute";message=world.snow.message;}
+         else if(opera){headline=OPERA_TITLE;message=opera.heading+" · "+opera.lines.join(" ");}
          else if(eva){headline=eva.kind==="slide"?"Eva’s mathematical toboggan":eva.style==="modern"?"Eva’s modern mathematical rocket institute":"Eva’s mathematical rocket palace";message=eva.message;}
          else if(pirates)message=pirates.ask?"Two pirate captains: Honza and Sofia, are the Steiner systems solved yet?":pirates.refuse?"Honza and Sofia shake their heads. Not yet!":pirates.wait?"Wait a moment…":pirates.proof?"The closure of a pair is encoded by a union of sets.":pirates.cheer?"Joint Steiner EPPA discovery!":pirates.sink>0?"Both ships sink. The proof survives!":pirates.battle?"An epic cannon salute for coherent EPPA!":pirates.solve?"Two mathematical pirate ships approach.":"The pirate ships sail away. Back to mathematics.";
          else if(adam?.kind==="party")message=adam.dance?"Adam + Max: the pushout commutes, the feet don't!":adam.fireworks?"Pushout fireworks authorised!":"A banana has met a category theorist.";
@@ -795,12 +870,18 @@ if(typeof document!=="undefined")(function install(simulation){
     dialog.addEventListener("cancel",e=>{e.preventDefault();if(!sceneMenu.hidden)closeSceneMenu();else if(normalWorld)returnToShow();else stop();});
     dialog.addEventListener("close",stop);
     skip.addEventListener("click",stop);dialog.querySelector(".launch-enter").addEventListener("click",stop);
-    let lastClick=-Infinity;
+    let lastClick=-Infinity,hoverAction=null;
+    const actionTitles={fireworks:"Click for graph fireworks",moon:"Click the moon for a fireworks salute",ride:"Click for another ride · Shift-click to reset campus",reset:"Click to knock down palace and toboggan; Eva will return",board:"Click to change the chalkboard graph",applause:"Click to applaud"};
+    function coords(e){const r=dialog.getBoundingClientRect();return [(e.clientX-r.left-offsetX)/scale,(e.clientY-r.top-offsetY)/scale];}
+    function hover(e){
+      const action=e.target===dialog&&sceneMenu.hidden&&world?world.actionAt(...coords(e),e.shiftKey):null;
+      if(action!==hoverAction){hoverAction=action;dialog.style.cursor=action?"pointer":"";dialog.title=actionTitles[action]??"";}
+    }
+    dialog.addEventListener("pointermove",hover);
+    dialog.addEventListener("pointerleave",()=>{hoverAction=null;dialog.style.cursor="";dialog.title="";});
     dialog.addEventListener("click",e=>{
-      if(e.target!==dialog||!sceneMenu.hidden||!world||world.phase==="night"||world.t-lastClick<.15)return;
-      lastClick=world.t;
-      const x=(e.clientX-offsetX)/scale,y=(e.clientY-offsetY)/scale;
-      if(x>=0&&x<=world.W&&y>world.fireworkCeiling+55&&y<world.ground-40)world.burst(x,y,"#ffe78a",55);
+      if(e.target!==dialog||!sceneMenu.hidden||!world||world.t-lastClick<.15)return;
+      if(world.interact(...coords(e),e.shiftKey))lastClick=world.t;
     });
     try{dialog.showModal();}catch{dialog.remove();return;}
     active={stop};

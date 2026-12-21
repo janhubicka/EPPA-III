@@ -139,7 +139,7 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    line(0,-35,0,-15,"#d4e7ef",1.2);
    line(-5,-35,0,-31,"#ecf8fa",1.1);line(5,-35,0,-31,"#ecf8fa",1.1);
  }
- if(!["cheer","avoid","run","stars","ride","toboggan","kazachok"].includes(pose))line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
+ if(!["cheer","avoid","run","stars","ride","toboggan","kazachok","snowthrow"].includes(pose))line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
  const armY=pose==="think"?-40:pose==="work"?-26+5*Math.sin(world.t*12):pose==="push"?-26:pose==="lecture"?-40:-24-s;
  if(dance){
    line(-9,-30,-16,-24,skin,3.8);line(-16,-24,8,-27,skin,3.8);
@@ -154,6 +154,10 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
      circle(hx,hy,2.8,skin);
      for(let f=-1;f<=1;f++)line(hx+f*1.5,hy-1,hx+f*2.1,hy-5,skin,1.2);
    }
+ }else if(pose==="snowthrow"){
+   const v=Math.sin(world.t*8);line(-9,-30,-16,-24,skin,3.8);
+   line(9,-30,18,-39,skin,3.8);line(18,-39,24+5*v,-42+6*v,skin,3.8);
+   circle(24+5*v,-42+6*v,3.7,"#f6fbff");
  }else if(pose==="ride"){
    // Left hand visibly grips the rocket; the right hand waves to the stars.
    line(-9,-31,-16,-34,skin,3.8);line(-16,-34,-16,-46,skin,3.8);circle(-16,-46,2.8,skin);
@@ -336,7 +340,7 @@ function drawPinskerOpera(ctx,world,deps,e){
 export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate}){
  const age=world.age,preview=world.research.previewCabaret,
    start=preview?.begin??world.research.banana?.end??world.researchStart,slots=preview?1:5,end=preview?.end??world.reviewStart??world.assemblyStart;
- if(age<start||age>=end||pirateSceneAt(world.research,age,world.W)||evaSceneAt(world.research,age,world.W))return;
+ if(age<start||age>=end||world.snow||pirateSceneAt(world.research,age,world.W)||evaSceneAt(world.research,age,world.W))return;
  const opera=pinskerOperaAt(world.research,age);
  if(opera){drawPinskerOpera(ctx,world,{line,poly,circle,text},opera);return;}
  const adam=adamSceneAt(world.research,age,world.W);
@@ -904,7 +908,7 @@ function drawBibliographyScene(ctx,world,{line,poly,circle,text,actor,paper,grap
 // no influence on discoveries, proof decks, simulation or catalogue data.
 export function campusGuests(world){
  const {W,ground,age,ignition,researchStart,assemblyStart,volume,rocket}=world;
- const choice=(evaSceneAt(world.research,age,W)||pinskerOperaAt(world.research,age))?5:world.research.preview?world.research.preview==="maria-ride"?0:world.research.preview==="maria-stars"?2:5:(world.research.guestSeed??(volume*2654435761>>>0))%6;
+ const choice=(world.snow||evaSceneAt(world.research,age,W)||pinskerOperaAt(world.research,age))?5:world.research.preview?world.research.preview==="maria-ride"?0:world.research.preview==="maria-stars"?2:5:(world.research.guestSeed??(volume*2654435761>>>0))%6;
  const size=Math.max(.73,Math.min(1.03,W/600));
  let maria=null,max=null;
  // Two in six missions: enter from the edge under the stars, spot the
@@ -1456,7 +1460,15 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  const pirate=phase==="research"?pirateSceneAt(world.research,age,W):null;
  const eva=phase==="research"?evaSceneAt(world.research,age,W):null;
  const opera=phase==="research"?pinskerOperaAt(world.research,age):null;
- const palace=world.palaceProgress??0,modern=world.palaceStyle==="modern";
+ const palace=world.palaceProgress??0,modern=world.palaceStyle==="modern",snow=world.snow;
+ // A light ground cover grows from the first settled flakes, and melts
+ // after the sketch. Keep the workshop and all launch physics untouched.
+ if(snow?.settled>0){
+   ctx.save();ctx.globalAlpha=snow.settled*.92;
+   ctx.fillStyle="#e4f0fa";ctx.fillRect(0,ground-13,W,16);
+   for(let j=0;j<35;j++)circle((j+.5)*W/35,ground-11+Math.sin(j*2.7)*3,3+3*(j%3),"#f0f7ff");
+   ctx.restore();
+ }
  // A little blackboard, a writing desk and the permanent rocket workshop.
  ctx.save();
  {
@@ -1712,12 +1724,17 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    }
    if(opera&&opera.blend>.55){pose=opera.stage==="bows"?"cheer":"stand";walk=0;facing=1;happy=opera.stage==="bows";jump=0;}
    if(eva&&eva.blend>.55){pose=eva.stage==="reveal"?"cheer":"stand";walk=0;facing=1;happy=eva.stage==="reveal";jump=0;}
-   const slideActor=evaSlideActor(eva,i,W,ground);
+   const manual=world.manualRider,slideActor=manual?.person===i?manual:evaSlideActor(eva,i,W,ground);
    if(slideActor){
-     const resume=smooth((eva.s-34)/4);
+     const resume=manual?.person===i?0:smooth((eva.s-34)/4);
      x=slideActor.x+(x-slideActor.x)*resume;pose=resume>.4?"run":slideActor.pose;walk=resume>.4?1.6:slideActor.walk;facing=slideActor.facing;happy=true;jump=0;
    }
-   const ay=slideActor?.y??(y-(i%2)*3-jump+(runningSofia?(sport.sofia.lane+4)*sport.blend:0));
+   let ay=slideActor?.y??(y-(i%2)*3-jump+(runningSofia?(sport.sofia.lane+4)*sport.blend:0));
+   if(snow){
+     const actor=snow.actors[i];x=x+(actor.x-x)*snow.blend;ay=ay+(actor.y-ay)*snow.blend;
+     pose=actor.pose;walk=actor.walk;facing=actor.facing;happy=actor.happy;
+   }else if(world.applauding&&!slideActor&&phase==="research"&&!eva&&!opera&&!banana&&!pirate){pose="cheer";happy=true;}
+
    castPositions.push({x,y:ay,event,pose,impact:act?.impact});
    ctx.save();
    if(jump>1){ctx.globalAlpha=.30;circle(x,y+1,5+2*jump/18,"#172338");ctx.globalAlpha=1;}
@@ -1734,6 +1751,29 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    }
  }
  if(deferredSofia){const d=deferredSofia;drawCharacter(ctx,world,{line,circle,text},d.name,d.x,d.ay,d.options);}
+ if(snow){
+   ctx.save();ctx.globalAlpha=snow.blend;
+   for(const b of snow.balls){
+     if(b.u<=1){circle(b.x,b.y,4.2*size,"#fcfdff");circle(b.x-2,b.y-1,1.4*size,"#d3e6f4");}
+     else for(let j=0;j<8;j++){const a=j*Math.PI/4,d=(b.u-1)*65;circle(b.x+Math.cos(a)*d,b.y+Math.sin(a)*d,Math.max(.5,2.2*(1-(b.u-1)*3)),"#f4fbff");}
+   }
+   if(snow.officer){
+     const o=snow.officer,z=size;drawCharacter(ctx,world,{line,circle,text},"Officer",o.x,o.y,{scale:z,shirt:"#294c75",pose:o.pose,walk:o.walk,facing:o.facing});
+     // A recognisable peaked police cap and cartoon badge, no weapon.
+     ctx.fillStyle="#213954";ctx.fillRect(o.x-10*z,o.y-54*z,20*z,6*z);
+     ctx.fillRect(o.x-15*z,o.y-49*z,28*z,3*z);circle(o.x,o.y-51*z,2*z,"#e9c66d");
+     circle(o.x+4*z,o.y-28*z,2.2*z,"#e9c66d");
+   }
+   if(snow.stage==="arrest"){
+     const a=snow.actors[0],o=snow.officer;
+     line(a.x+12*size,a.y-25*size,o.x-12*size,o.y-25*size,"#d2dee6",2.5);
+     circle(a.x+12*size,a.y-25*size,3.2*size,"#becfdf");circle(o.x-12*size,o.y-25*size,3.2*size,"#becfdf");
+   }
+   const speaker=snow.officer&&snow.stage!=="escort"?snow.officer:snow.actors[0];
+   bananaBubble(ctx,{poly,text},world,speaker.x,ground-183,snow.message,Math.max(120,speaker.y-65*size));
+   text("FICTIONAL WINTER COMEDY",W/2,ground-226,Math.min(10,W*.026),"#dbe9f5",750);
+   ctx.restore();
+ }
  if(guests.max){
    const m=guests.max;
    drawCharacter(ctx,world,{line,circle,text},"Max",m.x,m.y,{scale:size,pose:m.pose,walk:m.walk,facing:m.facing,happy:true,danceBeat:m.danceBeat});
@@ -1769,7 +1809,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      text("★",x+m.facing*25,y-25,12,gold,850);
    }
  }
- if(phase==="research"){
+ if(phase==="research"&&!snow){
    if(pirate?.proof){
      const x=(castPositions[0].x+castPositions[1].x)/2,yy=ground-43;
      ctx.fillStyle="#b79b72";ctx.fillRect(x-18*size,yy,36*size,4*size);

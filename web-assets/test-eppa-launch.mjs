@@ -321,6 +321,7 @@ for(const W of [360,1200])for(const key of sceneKeys){
   seen.add(w.phase);
   const pirate=pirateSceneAt(p,age,W),adam=adamSceneAt(p,age,W),banana=bananaStage(p,age,W),visitor=p.visitorAt(age),gag=p.anticAt(age),delivery=p.deliveryAt(age),maria=campusGuests(w).maria;
   const eva=evaSceneAt(p,age,W);if(eva)seen.add('eva-'+eva.stage);
+  if(w.snow)seen.add("snow-"+w.snow.stage);
   const opera=pinskerOperaAt(p,age);if(opera)seen.add("opera-"+opera.stage);
   for(let i=0;i<5;i++)if(evaSlideActor(eva,i,W,w.ground)?.riding)seen.add('rider-'+i);
   if(pirate){seen.add('pirate-'+pirate.outcome);if(pirate.battle)seen.add('battle');}
@@ -353,6 +354,10 @@ for(const W of [360,1200])for(const key of sceneKeys){
    for(let i=0;i<5;i++)assert(seen.has('rider-'+i));
    assert(strings.has("EVA'S TOBOGGAN PLAN")&&strings.has("TOBOGGAN"));
    assert.equal(w.slideProgress,1);assert.equal(w.palaceProgress,1);
+ }
+ else if(key==='sofia-snow'){
+   for(const stage of ['delight','settling','battle','officer','arrest','escort','return'])assert(seen.has('snow-'+stage),stage);
+   assert(strings.has('Officer')&&strings.has('FICTIONAL WINTER COMEDY'));
  }
  else if(key==='pinsker-opera'){
    for(const stage of ["arrival","overture","aria","crisis","lament","bows"])assert(seen.has("opera-"+stage),stage);
@@ -427,3 +432,31 @@ for(let i=0;i<64;i++){
 console.log("Rare Pinsker opera visits, six theatre sections, four robotic instruments, 54 original orchestral score events, and conflict-free scheduling verified.",{operaCount,ordinaryPinsker});
 
 await import("./test-launch-sound.mjs");
+
+// Pointer hit regions and state transitions, independent from the renderer.
+for(const W of [360,800,1800]){
+  const w=simulation(W,700,17,'eva-slide');
+  const y=w.ground;
+  assert.equal(w.interact(W*.84,700*.19),'moon');assert.equal(w.stats.graphs,2);
+  assert.equal(w.interact(W*.5,400),'fireworks');assert.equal(w.stats.graphs,3);
+  assert.equal(w.interact(W*.18,y-90),'board');assert.equal(w.board.design,'K₄');
+  assert.equal(w.interact(W*.4,y-15),'applause');assert(w.applauding);
+  assert.equal(w.interact(-1,y),null);
+  w.step(17);const l=evaSlideLayout(W,y),mid=l.point(.5);
+  assert.equal(w.slideProgress,1);assert.equal(w.interact(mid.x,mid.y),'ride');
+  assert.equal(w.rideQueue,1);while(w.age<104.2)w.step(.1);
+  assert.equal(w.stats.manualRides,1);assert(w.manualRider);
+  assert.equal(w.interact(mid.x,mid.y,true),'reset');assert.equal(w.palaceProgress,0);assert.equal(w.slideProgress,0);assert.equal(w.manualRider,null);
+  const normal=simulation(W,700,17);normal.step(normal.cycleDuration);
+  normal.step(normal.research.eva.begin+28);
+  assert.equal(normal.interact(normal.workshopX,y-120),'reset');assert.equal(normal.palaceProgress,0);
+  normal.step(normal.cycleDuration-normal.age+.01);assert(normal.research.eva&&normal.research.eva.kind==='architecture');
+  const snow=simulation(W,700,17,'sofia-snow');
+  let seenSnow=false,seenBalls=false,seenOfficer=false,seenArrest=false,seenEscort=false;
+  while(snow.age<snow.previewUntil){
+    const s=snow.snow;if(s){if(s.settled>0)seenSnow=true;if(s.balls.length){assert(seenSnow);seenBalls=true;}if(s.officer)seenOfficer=true;if(s.stage==='arrest'){assert(seenBalls&&seenOfficer);seenArrest=true;}if(s.stage==='escort'){assert(seenArrest);seenEscort=true;}}
+    snow.step(.1);
+  }
+  assert(seenSnow&&seenBalls&&seenOfficer&&seenArrest&&seenEscort);
+}
+console.log('Interactive sky, moon, chalkboard, applause, ride and reset, plus snow accumulation and full winter cameo verified.');

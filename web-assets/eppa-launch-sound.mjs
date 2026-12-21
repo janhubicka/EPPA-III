@@ -50,6 +50,7 @@ const MOODS={
  suspense:{energy:.71,lilt:.18,tension:.85},
  march:{energy:.75,lilt:.38,tension:.24},
  rag:{energy:.89,lilt:.93,tension:.08},
+ pushout:{energy:.96,lilt:.12,tension:.12},
  triumph:{energy:1,lilt:.45,tension:.15},
  opera:{energy:.28,lilt:.22,tension:.5}
 };
@@ -93,7 +94,8 @@ export function pianoScoreAt(scene,seconds,mood=scoreMood(scene)){
    add(h[(tick+1)/2%h.length]+12,.06+.19*e*l,1.45,.004);
    add(h[1]+12,.22*e*e,1.1,.019);
  }
- const n=phrase[tick];
+ const dance=[76,79,81,79,76,74,72,74];
+ const n=scene==="pushout"?[dance[tick]+(phraseBar%4===2?2:0),1]:phrase[tick];
  if(n){
    // Alternating returns of the same sixteen-bar theme vary register
    // and inner voices. A lifted phrase gives the next reel a fresh colour.
@@ -157,6 +159,7 @@ export function fireworkBassAt(seconds,burst,operaPosition=null){
 
 export function soundSceneAt(w){
  const p=w.research,age=w.age,phase=w.phase;
+ if(w.snow)return {key:"snow:"+w.snow.begin,reel:w.snow.stage==="battle"?"rag":w.snow.officer?"march":"waltz",position:w.snow.s,snow:w.snow};
  const op=phase==="research"?pinskerOperaAt(p,age):null;
  if(op)return {key:"opera:"+op.begin,reel:"opera",position:op.s,opera:op};
  const eva=phase==="research"?evaSceneAt(p,age,w.W):null;
@@ -165,7 +168,7 @@ export function soundSceneAt(w){
  if(pirate)return {key:"pirate:"+pirate.begin,reel:pirate.battle?"suspense":"march",position:age-pirate.begin,pirate};
  const banana=phase==="research"?bananaSceneAt(p,age):null;
  const adam=phase==="research"?adamSceneAt(p,age,w.W):null;
- if(banana||adam){const e=banana||adam;return {key:"visitor:"+e.begin,reel:banana?.kind==="butterflies"?"waltz":"rag",position:age-e.begin,banana,adam};}
+ if(banana||adam){const e=banana||adam;return {key:"visitor:"+e.begin,reel:adam?.dance?"pushout":banana?.kind==="butterflies"?"waltz":"rag",position:age-e.begin,banana,adam};}
  const reel={night:"night",gather:"march",rollout:"march",countdown:"suspense",celebration:"triumph",research:"campus",delivery:"suspense",report:"night",party:"waltz",landing:"landing",recovery:"landing",revision:"campus",assembly:"march",ready:"triumph"}[phase]||"campus";
  return {key:"phase:"+reel,reel,position:age};
 }
@@ -184,7 +187,10 @@ export function effectCues(previous,w,scene,sameScene){
  if(inc("returns"))out.push("touchdown");
  if(inc("rescued"))out.push("rescue");
  if(inc("breakthroughs"))out.push("idea");
- if(inc("accepted"))out.push("applause");
+ if(inc("accepted")||inc("applause"))out.push("applause");
+ if(inc("campusResets"))out.push("impact");
+ if(inc("boardClicks"))out.push("sparkle");
+ if(inc("manualRides"))out.push("slide");
  if(inc("revisions"))out.push("revision");
  if(inc("drinks"))out.push("clink");
  if(w.phase==="countdown"&&(previous.phase!=="countdown"||Math.ceil(w.ignition-w.age)!==Math.ceil(previous.ignition-previous.age)))out.push("countdown");
@@ -192,6 +198,7 @@ export function effectCues(previous,w,scene,sameScene){
  if(w.phase==="landing"&&previous.phase!=="landing")out.push("reentry");
  if(sameScene){
    const a=previous.position,b=scene.position;
+   if(scene.snow){if(crossed(a,b,22))out.push("snow-whistle");for(let j=0;j<23;j++)if(crossed(a,b,7.78+j*.62))out.push("snow-puff");}
    if(scene.eva){
      const e=scene.eva;
      if(e.stage==="construction"&&floor(a*1.65)!==floor(b*1.65))out.push("hammer");
@@ -419,6 +426,8 @@ export function createLaunchSound(AudioContext){
     case "countdown":tone(84,"sine",.042,.12);break;
     case "hammer":soundNoise(.13,.095,{startHz:2600,endHz:1250,type:"bandpass",q:1.5});tone(70,"triangle",.035,.10);break;
     case "slide":soundNoise(1.7,.10,{startHz:340,endHz:2400,type:"bandpass",attack:.17});sweep(600,180,"sine",.032,1.55);break;
+    case "snow-whistle":sweep(1100,1550,"sine",.055,.24);sweep(1450,900,"sine",.05,.36,.33);break;
+    case "snow-puff":soundNoise(.13,.07,{startHz:1600,endHz:450,attack:.01});break;
     case "slip":sweep(660,95,"triangle",.076,.65);soundNoise(.18,.1,{startHz:460,endHz:190,offset:.57});break;
     case "doorbell":tone(76,"triangle",.06,.35);tone(72,"triangle",.045,.4,.18);break;
     case "clink":tone(87,"sine",.045,.19);tone(94,"sine",.025,.15,.035);break;

@@ -130,6 +130,58 @@ export function scheduleEva(plan,style="classical",kind="architecture"){
  plan.deliveries.forEach((d,i)=>Object.assign(d,{begin:from+i*space,arrival:from+i*space+2.4,end:from+i*space+6.5}));
  return plan.eva;
 }
+// The snow falls continuously before the first snowball is possible. The
+// whole comic interlude is reserved as one guest scene, just like Eva.
+export const SNOW_SPAN=38;
+export function scheduleSnow(plan){
+ const begin=Math.max(plan.start+5,plan.banana?plan.banana.end+2:0),end=begin+SNOW_SPAN;
+ if(end>plan.end-8)return false;
+ plan.snow={begin,end};
+ const overlaps=e=>e.begin<end+1&&e.end>begin-1;
+ plan.antics=plan.antics.filter(e=>!overlaps(e));
+ if(plan.visitor.name&&overlaps(plan.visitor)){
+   const span=plan.visitor.end-plan.visitor.begin;let b=end+2;
+   for(const e of plan.antics)if(b<e.end+1&&b+span>e.begin-1)b=e.end+2;
+   plan.visitor=b+span<=plan.end-1?{...plan.visitor,begin:b,end:b+span}:{...plan.visitor,name:null};
+ }
+ const from=end+1,space=(plan.end-from-6.5)/Math.max(1,plan.deliveries.length-1);
+ plan.deliveries.forEach((d,i)=>Object.assign(d,{begin:from+i*space,arrival:from+i*space+2.4,end:from+i*space+6.5}));
+ return true;
+}
+export function snowSceneAt(plan,age,W,ground=645){
+ const e=plan.snow;if(!e||age<e.begin||age>=e.end)return null;
+ const s=age-e.begin,blend=smooth(s/2)*smooth((e.end-age)/2);
+ const settled=smooth((s-4)/8)*(1-smooth((s-34)/4));
+ const stage=s<4?"delight":s<7?"settling":s<22?"battle":s<27?"officer":s<31?"arrest":s<36?"escort":"return";
+ const message={delight:"Sofia: Snow! SNOW!",settling:"The first snow settles. Sofia is already making a snowball.",battle:"Sofia starts an epic snowball battle!",officer:"Uh-oh. The campus snowball police are coming!",arrest:"Officer: You’re under arrest for excessive winter enthusiasm!",escort:"Sofia is escorted away. The snowball battle is adjourned!",return:"A fictional winter comedy. Back to mathematics."}[stage];
+ const base=ground-12,positions=[.19,.52,.67,.80,.93];
+ const actors=positions.map((q,i)=>{
+   let x=W*q,pose="stand",walk=0,facing=i===0?1:-1,happy=true,jump=0;
+   if(s<7){pose=i===0?"cheer":"stars";jump=i===0?Math.abs(Math.sin(s*8))*8:0;}
+   else if(s<22){const f=(s-7)*1.25+i*.91;x+=Math.sin(f*.75)*Math.min(18,W*.04);pose=Math.cos(f*2)>.15?"snowthrow":"avoid";walk=.8;jump=pose==="avoid"?3:0;}
+   else if(i===0){pose=s<27?"avoid":s<31?"stand":s<36?"run":"stand";happy=s<27;walk=s>=31&&s<36?1.3:0;if(s>=31){x=lerp(W*positions[0],-35,smooth((s-31)/5));facing=-1;}}
+   else pose=s<27?"think":"stand";
+   return {x,y:base-jump,pose,walk,facing,happy};
+ });
+ // The officer enters from the opposite pavement, holds up a badge,
+ // then walks beside Sofia. No real police incident is depicted.
+ let officer=null;
+ if(s>=22&&s<36){
+   const target=W*positions[0]+Math.min(39,W*.115),x=s<27?lerp(W+38,target,smooth((s-22)/5)):s<31?target:lerp(target,-35+Math.min(37,W*.10),smooth((s-31)/5));
+   officer={x,y:base,pose:s<27||s>=31?"run":"lecture",walk:s<27||s>=31?1.5:0,facing:-1};
+ }
+ // Each projectile has a start, destination and an actual parabolic path.
+ // Multiple mathematicians throw back; snowballs disappear in a powder puff.
+ const balls=[];
+ for(let k=0;k<23;k++){
+   const at=7.1+k*.62,u=(s-at)/.68;if(u<0||u>1.24)continue;
+   const from=k%3===0?0:1+k%4,to=from===0?1+k%4:0;
+   const ax=W*positions[from],bx=W*positions[to],x=lerp(ax,bx,Math.min(1,u));
+   const y=base-34-4*58*Math.min(1,u)*(1-Math.min(1,u));
+   balls.push({x,y,u,from,to});
+ }
+ return {...e,s,blend,settled,stage,message,actors,officer,balls};
+}
 export function evaRenovationProgress(plan,age){
  return plan.eva&&plan.eva.kind!=="slide"?smooth((age-plan.eva.begin-15)/12):0;
 }
@@ -203,7 +255,7 @@ const OPERA_ACT=[
  {at:27,stage:"bows",heading:"Finale · Curtain call",lines:["Bravo! Bravo! The proof is still owed.","A fictional opera, not a mathematical result."]}
 ];
 export function schedulePinskerOpera(plan){
- if(plan.eva||plan.visitor.name!=="Michael Pinsker"||(plan.guestSeed>>>14)%3!==0)return false;
+ if(plan.eva||plan.snow||plan.visitor.name!=="Michael Pinsker"||(plan.guestSeed>>>14)%3!==0)return false;
  const earliest=Math.max(plan.start+3,plan.banana?plan.banana.end+2:0,plan.volume===3?60.5:0);
  // Leave a full refreshment interval after the curtain, and do not cut
  // another already-booked sketch or the banana theorem.

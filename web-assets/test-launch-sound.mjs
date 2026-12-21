@@ -15,7 +15,7 @@ assert.equal(orchestraScoreAt(2),null);
 assert.equal(orchestraScoreAt(31),null);
 assert(tenorScoreAt(10.9).note>tenorScoreAt(9.1).note);
 assert(orchestraScoreAt(27).coda);
-const scenes=["launch","eva-palace","eva-modern","eva-slide","pirate-solve","bananas","butterflies","pinsker-opera","accept","revise","coffee","adam-party"];
+const scenes=["launch","eva-palace","eva-modern","eva-slide","pirate-solve","bananas","butterflies","pinsker-opera","accept","revise","coffee","adam-party","sofia-snow"];
 for(const name of scenes){
  const w=simulation(800,700,17,name);let prev=null,lastSceneKey="",heard=new Set(),reels=new Set(),tenor=new Set();
  while(w.age<w.previewUntil){
@@ -27,8 +27,9 @@ for(const name of scenes){
   for(const cue of effectCues(prev,w,scene,lastSceneKey===scene.key))heard.add(cue);
   prev={t:w.t,age:w.age,phase:w.phase,position:scene.position,stats:{...w.stats},ignition:w.ignition};lastSceneKey=scene.key;w.step(1/30);
  }
- const expected={launch:["countdown","launch","firework"],"eva-palace":["hammer","idea"],"eva-modern":["hammer","idea"],"eva-slide":["hammer","slide","clink"],"pirate-solve":["cannon"],bananas:["slip"],butterflies:["sparkle"],"pinsker-opera":["applause"],accept:["applause"],revise:["revision","reentry","touchdown"]}[name]||[];
+ const expected={launch:["countdown","launch","firework"],"eva-palace":["hammer","idea"],"eva-modern":["hammer","idea"],"eva-slide":["hammer","slide","clink"],"pirate-solve":["cannon"],bananas:["slip"],butterflies:["sparkle"],"sofia-snow":["snow-puff","snow-whistle"],"pinsker-opera":["applause"],accept:["applause"],revise:["revision","reentry","touchdown"]}[name]||[];
  for(const cue of expected)assert(heard.has(cue),name+" lacks "+cue);
+ if(name==="adam-party")assert(reels.has("pushout"));
  if(name==="pinsker-opera"){assert(reels.has("opera")&&tenor.size===15);}
 }
 const w=simulation(800,700,2);
