@@ -14,6 +14,7 @@ import shutil
 import sys
 
 from eppa_paper_links import load_citation, update_home, update_lessons
+from eppa_catalogue_pause import install_catalogue_pause
 
 site=Path(sys.argv[1])
 assets=Path(sys.argv[2])
@@ -31,32 +32,27 @@ def install_launch_celebration(html):
     """Install the launch module after data validation; never modify data."""
     # Resolve local imports bottom-up so the transitive referee dependency
     # is also content-addressed; old cached entrypoints remain usable.
-    stems=("eppa-launch-referee","eppa-launch-research","eppa-launch-cabaret","eppa-launch-sound","eppa-launch")
+    stems=("eppa-catalogue-activity","eppa-archive-worker","eppa-catalogue-client","eppa-launch-referee","eppa-launch-research","eppa-launch-cabaret","eppa-launch-sound","eppa-launch")
     dependencies={}
     def compile_module(stem):
         asset=assets/(stem+".mjs")
         source=asset.read_bytes()
         for other in stems:
-            dependency=('"./'+other+'.mjs"').encode("ascii")
-            if dependency in source:
-                if other not in dependencies:
-                    raise ValueError("unexpected launch dependency "+other)
-                source=source.replace(dependency,('"./'+dependencies[other][0]+'"').encode("ascii"))
+            for quote in ('"', "'"):
+                dependency=(quote+"./"+other+".mjs"+quote).encode("ascii")
+                if dependency in source:
+                    if other not in dependencies:
+                        raise ValueError("unexpected launch dependency "+other)
+                    source=source.replace(dependency,(quote+"./"+dependencies[other][0]+quote).encode("ascii"))
         name=stem+"-"+hashlib.sha256(source).hexdigest()[:12]+".mjs"
         dependencies[stem]=(name,source)
         return name
     for stem in stems:
         name=compile_module(stem)
-    tag=f'<script type="module" src="{name}"></script>'
     clean=re.sub(r'<script type="module" src="eppa-launch-[0-9a-f]{12}\.mjs"></script>\n?', '', html)
-    if clean.count("</body>")!=1:
-        raise ValueError("expected exactly one body")
-    result=clean.replace("</body>",tag+"\n</body>",1)
-    assert result.replace(tag+"\n","",1)==clean
-    assert result.count(tag)==1
     for dependency_name,module_source in dependencies.values():
         (site/dependency_name).write_bytes(module_source)
-    return result
+    return install_catalogue_pause(site,clean,dependencies)
 
 # The refreshed catalogue header is already part of the tested snapshot.
 # Preserve it and install only the original search animation, scoped to the

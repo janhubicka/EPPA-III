@@ -1,3 +1,4 @@
+import {catalogueActivity} from "./eppa-catalogue-activity.mjs";
 import { createLaunchSound } from "./eppa-launch-sound.mjs";
 import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, drawPirateBackground, drawPirateDialogue, CABARET_COUNTS, CABARET_TITLES } from "./eppa-launch-cabaret.mjs";
 import { createResearchDirector, adamSceneAt, pirateSceneAt, bananaSceneAt, BANANA_THEOREMS, drinkReaction, scheduleEva, evaSceneAt, evaRenovationProgress, evaSlideProgress, EVA_SPAN, EVA_SLIDE_SPAN, evaSlideLayout, scheduleSnow, snowSceneAt, SNOW_SPAN, schedulePinskerOpera, pinskerOperaAt, OPERA_SPAN, OPERA_TITLE } from "./eppa-launch-research.mjs";
@@ -777,7 +778,7 @@ if(typeof document!=="undefined")(function install(simulation){
     const previous=document.activeElement;
     function stop(){
       if(closed)return;closed=true;stopVoice();sound.close();document.removeEventListener("visibilitychange",visibilityChanged);cancelAnimationFrame(raf);window.removeEventListener("resize",resize);
-      if(dialog.open)dialog.close();dialog.remove();active=null;
+      if(dialog.open)dialog.close();dialog.remove();active=null;catalogueActivity.resume();
       if(previous&&previous.isConnected&&typeof previous.focus==="function")previous.focus({preventScroll:true});
     }
     function frame(now){
@@ -884,9 +885,10 @@ if(typeof document!=="undefined")(function install(simulation){
       if(world.interact(...coords(e),e.shiftKey))lastClick=world.t;
     });
     try{dialog.showModal();}catch{dialog.remove();return;}
+    catalogueActivity.pause();
     active={stop};
     try{sessionStorage.setItem(key,"1");}catch{}
-    skip.focus();resize();updateFireworkCeiling();window.addEventListener("resize",resize);raf=requestAnimationFrame(frame);
+    try{skip.focus();resize();updateFireworkCeiling();window.addEventListener("resize",resize);raf=requestAnimationFrame(frame);}catch(e){stop();console.error("Launch animation could not start",e);}
   }
   replay.addEventListener("click",launch);
   let seen=false;
