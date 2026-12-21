@@ -82,13 +82,13 @@ const activeJokes=episodes.map((_,i)=>i).filter(i=>ENABLE_KTIML_ALGEBRA_SKETCH||
 export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:activeJokes.length};
 export const CABARET_TITLES={math:mathematicalEpisodes.map(e=>e[0]),joke:activeJokes.map(i=>episodes[i][0])};
 // The same stylised cast is used on the research campus and the cabaret stage.
-const HAIR={Eva:"#76452e",David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Adam:"#151318",Colin:"#85705c",Manuel:"#40342c","Manuel Bodirsky":"#40342c","Michael Pinsker":"#5b4439"};
+const HAIR={"Jařík":"#f5f4ed",Petra:"#e9ca79",Eva:"#76452e",David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Adam:"#151318",Colin:"#85705c",Manuel:"#40342c","Manuel Bodirsky":"#40342c","Michael Pinsker":"#5b4439"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
-const SHIRTS={Eva:"#4c9c96",David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5",Adam:"#f9d24b",Colin:"#749d75",Manuel:"#af8a65","Manuel Bodirsky":"#af8a65","Michael Pinsker":"#7c729d"};
+const SHIRTS={"Jařík":"#bc2838",Petra:"#428c9a",Eva:"#4c9c96",David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5",Adam:"#f9d24b",Colin:"#749d75",Manuel:"#af8a65","Manuel Bodirsky":"#af8a65","Michael Pinsker":"#7c729d"};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
- const shirt=o.sport?"#2465ae":o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(name==="Eva"?1.19:["Sofia","Mariaclara"].includes(name)?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
+export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
+ const shirt=o.sport?"#2465ae":o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(name==="Eva"?1.19:name==="Jařík"?.94:["Sofia","Mariaclara"].includes(name)?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
  const hair=HAIR[name]||"#6c5051",skin="#efc5a4",gold="#ffe39c";
  ctx.save();ctx.translate(x,y);ctx.scale(sz*facing,sz);
  if(o.tilt)ctx.rotate(o.tilt*facing);
@@ -124,6 +124,7 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    }
  }else{line(-4,-16,-6+stride,0,leg,4);line(5,-16,7-stride,0,o.sport||name==="Max"?leg:"#aebed5",4);}
  ctx.fillStyle=shirt;ctx.fillRect(-10,-35,20,20);
+ if(o.santa){ctx.fillStyle="#f8f2e7";ctx.fillRect(-2,-35,4,20);ctx.fillRect(-11,-17,22,4);ctx.fillStyle="#251e26";ctx.fillRect(-11,-23,22,5);ctx.strokeStyle="#f6ca52";ctx.strokeRect(-3,-23,6,5);}
  if(name==="Adam"&&!o.sport){
    // Curved full-body banana costume, with the face exposed.
    ctx.fillStyle="#f8d44d";ctx.strokeStyle="#c09432";ctx.lineWidth=1.2;
@@ -227,9 +228,15 @@ function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    }
    if(name==="DBW"||name==="Peter"||name==="Andrew"||o.glasses){ctx.strokeStyle="#303e54";ctx.lineWidth=1;ctx.strokeRect(-6,-48,5,4);ctx.strokeRect(1,-48,5,4);line(-1,-46,1,-46,"#303e54");}
    if(name==="Peter")circle(0,-40,4,"#f5f3ed");
+   if(name==="Petra"){ctx.fillStyle=hair;ctx.fillRect(-9,-54,18,6);ctx.fillRect(-9,-51,3,7);}
+   if(o.santa){
+     ctx.fillStyle="#f7f5ea";ctx.beginPath();ctx.moveTo(-8,-43);ctx.quadraticCurveTo(-11,-31,0,-28);ctx.quadraticCurveTo(11,-31,8,-43);ctx.lineTo(3,-40);ctx.lineTo(-3,-40);ctx.closePath();ctx.fill();
+     ctx.fillStyle="#c22c40";ctx.beginPath();ctx.moveTo(-11,-53);ctx.quadraticCurveTo(-2,-75,13,-63);ctx.lineTo(15,-55);ctx.lineTo(8,-53);ctx.closePath();ctx.fill();
+     line(-11,-53,11,-53,"#fff9ec",4);circle(15,-55,4,"#fff9ec");
+   }
    if(o.spy){ctx.fillStyle="#28324c";ctx.fillRect(-13,-54,26,4);ctx.fillRect(-8,-63,16,11);ctx.fillRect(-8,-48,16,5);}
    else if(o.shades){ctx.fillStyle="#232833";ctx.fillRect(-7,-49,14,5);line(-8,-48,-10,-49,"#232833",1.5);line(8,-48,10,-49,"#232833",1.5);}
-   else if(pose!=="sleep"){circle(-3,-45,1,"#233b57");circle(3,-45,1,"#233b57");if(o.speaking){ctx.fillStyle="#934a48";ctx.beginPath();ctx.ellipse(0,-39,2.2,1.0+1.1*Math.abs(Math.sin(world.t*9)),0,0,Math.PI*2);ctx.fill();}else if(o.happy||pose==="cheer"){line(-3,-40,0,-38,"#974f43",1);line(0,-38,3,-40,"#974f43",1);}}
+   else if(pose!=="sleep"){circle(-3,-45,1,"#233b57");circle(3,-45,1,"#233b57");if(o.speaking){ctx.fillStyle="#934a48";ctx.beginPath();ctx.ellipse(0,-39,2.2,1.0+1.1*Math.abs(Math.sin(world.t*9)),0,0,Math.PI*2);ctx.fill();}else if(o.sad){line(-3,-38,0,-41,"#974f43",1);line(0,-41,3,-38,"#974f43",1);}else if(o.happy||pose==="cheer"){line(-3,-40,0,-38,"#974f43",1);line(0,-38,3,-40,"#974f43",1);}}
    if(name==="Max"){
      // Full ginger beard ending in a long tied plait (cop), over a white shirt.
      ctx.fillStyle=hair;ctx.beginPath();ctx.moveTo(-8,-43);ctx.quadraticCurveTo(-10,-35,-4,-29);ctx.lineTo(-4,-23);ctx.quadraticCurveTo(0,-18,4,-23);ctx.lineTo(4,-29);ctx.quadraticCurveTo(10,-35,8,-43);ctx.lineTo(4,-40);ctx.lineTo(-4,-40);ctx.closePath();ctx.fill();
@@ -1461,14 +1468,6 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  const eva=phase==="research"?evaSceneAt(world.research,age,W):null;
  const opera=phase==="research"?pinskerOperaAt(world.research,age):null;
  const palace=world.palaceProgress??0,modern=world.palaceStyle==="modern",snow=world.snow;
- // A light ground cover grows from the first settled flakes, and melts
- // after the sketch. Keep the workshop and all launch physics untouched.
- if(snow?.settled>0){
-   ctx.save();ctx.globalAlpha=snow.settled*.92;
-   ctx.fillStyle="#e4f0fa";ctx.fillRect(0,ground-13,W,16);
-   for(let j=0;j<35;j++)circle((j+.5)*W/35,ground-11+Math.sin(j*2.7)*3,3+3*(j%3),"#f0f7ff");
-   ctx.restore();
- }
  // A little blackboard, a writing desk and the permanent rocket workshop.
  ctx.save();
  {

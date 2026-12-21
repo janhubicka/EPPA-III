@@ -60,7 +60,9 @@ jobs:
           rm -rf site/.git
           touch site/.nojekyll
       - name: Test trusted launch choreography
-        run: node presentation/web-assets/test-eppa-launch.mjs
+        run: |
+          node presentation/web-assets/test-eppa-launch.mjs
+          node presentation/web-assets/test-eppa-christmas.mjs
       - name: Test catalogue suspension and exact request restart
         run: node presentation/web-assets/test-eppa-catalogue-pause.mjs
       - name: Test article links and presentation-only updates

@@ -1,3 +1,4 @@
+import {christmasScoreBetween} from "./eppa-launch-christmas.mjs";
 // Original silent-film accompaniment and fictional opera, synthesised locally.
 // No recordings, external requests or AudioContext before the Sound button.
 // The tenor is an invented, wordless operatic instrument, not a voice clone.
@@ -224,10 +225,11 @@ export function effectCues(previous,w,scene,sameScene){
 // sources are tracked, disconnected and stopped on pause/mute/exit.
 export function createLaunchSound(AudioContext){
  let ctx=null,master=null,bus=null,pianoBus=null,operaBus=null,roomWet=null,limiter=null,noise=null,enabled=false,disposed=false,epoch=0;
+ let christmasLast=null;
  let prev=null,sceneKey="",lastPiano=-1,lastOrch=-1,lastTenor=-1,lastFx=new Map(),quiet=false,mood=null,mixPiano=1,mixOpera=0;
  const active=new Set(), waves=new Map();
  const MIN=.0001;
- function reset(){prev=null;sceneKey="";lastPiano=-1;lastOrch=-1;lastTenor=-1;lastFx.clear();mood=null;mixPiano=1;mixOpera=0;}
+ function reset(){christmasLast=null;prev=null;sceneKey="";lastPiano=-1;lastOrch=-1;lastTenor=-1;lastFx.clear();mood=null;mixPiano=1;mixOpera=0;}
  function stopNodes(){
    for(const voice of [...active])voice.stop();
    active.clear();if(roomWet){roomWet.gain.cancelScheduledValues(ctx.currentTime);roomWet.gain.setValueAtTime(0,ctx.currentTime);}reset();
@@ -491,6 +493,23 @@ export function createLaunchSound(AudioContext){
    for(const name of cues)effect(name,w,scene);
    prev={t:w.t,age:w.age,phase:w.phase,ignition:w.ignition,position:scene.position,stats:{...w.stats}};
  }
- return {get enabled(){return enabled;},get supported(){return !!AudioContext;},enable,disable,pause,close,update,
+ // The same muted/paused master handles the fictional Christmas special.
+ function updateChristmas(t){
+   if(!enabled||disposed||!ctx||ctx.state!=="running")return;
+   if(christmasLast===null){christmasLast=Math.max(-.01,t-.08);operaBus.gain.setTargetAtTime(.90,ctx.currentTime,.08);pianoBus.gain.setTargetAtTime(.85,ctx.currentTime,.08);if(roomWet)roomWet.gain.setTargetAtTime(.22,ctx.currentTime,.15);}
+   const until=t+.045;
+   for(const e of christmasScoreBetween(christmasLast,until)){
+     const offset=Math.max(0,e.time-t);
+     if(e.kind==='voice')tenor(e.note,e.v,e.duration,.65);
+     else if(e.kind==='guitar')harp(e.note,.10,e.duration,offset,pianoBus);
+     else if(e.kind==='cello')bowed(e.note,.085,e.duration,offset,true,pianoBus);
+     else if(e.kind==='clarinet'){
+       for(const [k,a] of [[1,.068],[3,.016],[5,.004]])tone(e.note+12*Math.log2(k),'sine',a,e.duration,offset);
+     }else if(e.kind==='star'){harp(e.note,.075,e.duration+.5,offset,pianoBus);piano(e.note+12,.53,e.duration,offset);}
+     else if(e.kind==='pad'){bowed(e.note,.026,e.duration,offset,true,pianoBus);harp(e.note+12,.024,e.duration,offset,pianoBus);}
+   }
+   christmasLast=until;
+ }
+ return {get enabled(){return enabled;},get supported(){return !!AudioContext;},enable,disable,pause,close,update,updateChristmas,
    setDucked(value){if(quiet===value)return;quiet=value;if(enabled)gainNow(value?.54:.85,.08);}};
 }

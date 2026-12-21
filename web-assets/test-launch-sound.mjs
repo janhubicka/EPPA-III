@@ -130,3 +130,13 @@ bass.disable();const mutedEvents=oscillatorEvents.length;
 bass.update({...burstWorld,t:.5,age:.5,stats:{...burstWorld.stats,bursts:2,vertexPops:2}});
 assert.equal(oscillatorEvents.length,mutedEvents);bass.close();
 console.log("Firework bass: chord tones, rhythmic answers, actual low harmonics, vertex accents and mute verified.");
+for(const [time,kind] of [[27,'voice'],[43,'guitar'],[55,'cello'],[67,'clarinet'],[84,'star']]){
+ const festive=createLaunchSound(FakeAudio);const before=started;
+ festive.updateChristmas(time);assert.equal(started,before);
+ assert(await festive.enable());recentContext.currentTime=time;festive.updateChristmas(time);assert(started>before,kind);
+ const active=started;festive.updateChristmas(time);assert.equal(started,active,'duplicate note '+kind);
+ festive.pause();assert(stopped>0);
+ festive.disable();festive.updateChristmas(time+1);assert.equal(started,active);
+ festive.close();
+}
+console.log("Christmas vocal synthesis, guitar, cello, clarinet, finale, no duplicate notes and mute/close verified.");

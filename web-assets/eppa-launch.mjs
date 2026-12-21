@@ -1,3 +1,5 @@
+import {createSnowfall} from "./eppa-launch-snow.mjs";
+import {christmasKeyMatcher,createChristmas,christmasStage,drawChristmas,CHRISTMAS_END} from "./eppa-launch-christmas.mjs";
 import {catalogueActivity} from "./eppa-catalogue-activity.mjs";
 import { createLaunchSound } from "./eppa-launch-sound.mjs";
 import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, drawPirateBackground, drawPirateDialogue, CABARET_COUNTS, CABARET_TITLES } from "./eppa-launch-cabaret.mjs";
@@ -524,7 +526,7 @@ if(typeof document!=="undefined")(function install(simulation){
   if(nav)nav.append(replay);else document.body.prepend(replay);
   let active=null;
   const rnd=(a,b)=>a+(b-a)*Math.random();
-  function launch(){
+  function launch(christmasMode=false){
     // Fresh entropy for each replay, stable throughout that performance.
     const showSeed=globalThis.crypto?.getRandomValues?globalThis.crypto.getRandomValues(new Uint32Array(1))[0]:Math.floor(Math.random()*4294967296);
     if(active)return;
@@ -547,6 +549,7 @@ if(typeof document!=="undefined")(function install(simulation){
       publicationLink.setAttribute("aria-label","Read the published EPPA III preprint, arXiv:"+article.id+" (opens in a new tab)");
     }
     if(!ctx||typeof dialog.showModal!=="function"){dialog.remove();return;}
+    let christmas=null,normalSnow=null,snowWorld=null,snowBegin=null;
     let world=null,normalWorld=null,previewSeed=showSeed,scale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,acc=0,closed=false;
     const voiceButton=dialog.querySelector(".launch-voice"),announcement=dialog.querySelector(".launch-announcement");
     const soundButton=dialog.querySelector(".launch-sound"),sound=createLaunchSound(window.AudioContext||window.webkitAudioContext);
@@ -563,7 +566,7 @@ if(typeof document!=="undefined")(function install(simulation){
       if(!await sound.enable())soundRequested=sound.enabled;
       if(closed)return;
       soundState();
-      if(soundRequested&&sceneMenu.hidden&&!document.hidden&&world)speakReport();
+      if(soundRequested&&!christmas&&sceneMenu.hidden&&!document.hidden&&world)speakReport();
     });
     function pauseSound(){sound.pause();stopVoice();said="";}
     function visibilityChanged(){if(document.hidden)pauseSound();last=0;acc=0;}
@@ -572,13 +575,13 @@ if(typeof document!=="undefined")(function install(simulation){
     let voice=false,said="",utterance=null,announced="",publicationAnnounced=false;
     function stopVoice(){if(utterance){speech.cancel();utterance=null;}sound.setDucked(false);}
     function voiceState(){
-      voiceButton.hidden=!canSpeak||!sound.supported;
+      voiceButton.hidden=!!christmas||!canSpeak||!sound.supported;
       voiceButton.disabled=!soundRequested||!sound.enabled;
       voiceButton.setAttribute("aria-pressed",String(voice&&soundRequested&&sound.enabled));
       voiceButton.textContent=voice?"Referee voice on":"Referee voice off";
     }
     function speakReport(){
-      if(!soundRequested||!sound.enabled||!voice||document.hidden||!sceneMenu.hidden||world.phase!=="report"){stopVoice();sound.setDucked(false);return;}
+      if(christmas||!soundRequested||!sound.enabled||!voice||document.hidden||!sceneMenu.hidden||world.phase!=="report"){stopVoice();sound.setDucked(false);return;}
       const part=world.age-DELIVERY_END<10?0:1;
       const id=world.volume+":"+world.version+":"+part;
       if(id===said)return;
@@ -591,6 +594,19 @@ if(typeof document!=="undefined")(function install(simulation){
     }
     voiceButton.addEventListener("click",()=>{if(!soundRequested||!sound.enabled)return;voice=!voice;said="";voiceState();if(voice&&world)speakReport();else stopVoice();});
     soundState();
+    function startChristmas(){
+      if(christmas||closed)return;
+      christmas=createChristmas(world.W,world.H,world.ground);normalWorld=null;
+      resetSceneClock();sceneMenu.hidden=true;egg.hidden=true;publicationLink.hidden=true;
+      dialog.querySelector(".launch-score").style.display="none";voiceButton.hidden=true;
+      heading.textContent="Christmas at the institute";kicker.textContent="A fictional Christmas special";
+      status.dataset.countdown="false";status.textContent=christmasStage(0)[1];
+      announcement.textContent="Christmas special. Fictional festive wishes, not research announcements.";
+      dialog.style.cursor="";dialog.title="";
+      // This intentional keyboard gesture enables the musical performance;
+      // the normal sound control remains available at every moment.
+      if(sound.supported&&!soundRequested){soundRequested=true;sound.enable().then(ok=>{if(closed)return;if(!ok)soundRequested=sound.enabled;soundState();});}
+    }
     function resetSceneClock(){acc=0;last=0;announced="";pauseSound();}
     function closeSceneMenu(){sceneMenu.hidden=true;egg.setAttribute("aria-expanded","false");egg.focus({preventScroll:true});}
     function returnToShow(){
@@ -701,6 +717,13 @@ if(typeof document!=="undefined")(function install(simulation){
       const px=W*.5;
       ctx.fillStyle="#45516b";ctx.fillRect(px-47,ground-9,94,9);ctx.fillRect(px-27,ground-14,54,5);
       for(let i=0;i<5;i++){line(px-46+i*18,ground-8,px-40+i*18,ground-1,"#e8bf73",3);}
+      const snow=world.snow;
+      if(snow){
+        if(!normalSnow||snowWorld!==world||snowBegin!==snow.begin||normalSnow.t>snow.s+1e-6){
+          normalSnow=createSnowfall(W,ground);snowWorld=world;snowBegin=snow.begin;
+        }
+        normalSnow.advanceTo(snow.s);normalSnow.drawGround(ctx,snow.blend);
+      }else normalSnow=null;
       for(const s of smoke){ctx.globalAlpha=.42*(1-s.age/s.life);circle(s.x,s.y,s.r,s.color);}ctx.globalAlpha=1;
       // Clip only celebratory effects, not the rocket, people or background.
       ctx.save();ctx.beginPath();ctx.rect(0,world.fireworkCeiling,W,H-world.fireworkCeiling);ctx.clip();
@@ -744,16 +767,6 @@ if(typeof document!=="undefined")(function install(simulation){
       }
       // Draw the workshop and the researchers as a persistent ground scene.
       drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket});
-      const snow=world.snow;
-      if(snow){
-        // Deterministic falling flakes wrap at pavement level, not the HUD.
-        ctx.save();ctx.globalAlpha=snow.blend*.85;
-        for(let i=0;i<92;i++){
-          const yy=(i*67.32+snow.s*(36+i%5*8))%(ground+10),xx=((i*103.17+Math.sin(snow.s*.8+i)*12)%W+W)%W;
-          circle(xx,yy,.6+(i%4)*.43,"#f1f8ff");
-        }
-        ctx.restore();
-      }
       if(!["night","revision","ready","assembly"].includes(world.phase)&&rocket.y>-75){
         const ret=world.returning;
         drawRocket(rocket.x,rocket.y,world.label,1,ret?ret.flame:world.age>world.ignition-.5);
@@ -774,6 +787,7 @@ if(typeof document!=="undefined")(function install(simulation){
       drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate});
       drawPirateDialogue(ctx,world,{line,poly,circle,text});
       drawEditorialScene(ctx,world,{line,poly,circle,text,roman});
+      if(snow&&normalSnow)normalSnow.drawAir(ctx,snow.blend);
     }
     const previous=document.activeElement;
     function stop(){
@@ -785,6 +799,16 @@ if(typeof document!=="undefined")(function install(simulation){
       if(closed)return;
       if(!last)last=now;acc+=Math.min(.15,(now-last)/1000);last=now;
       if(!sceneMenu.hidden||document.hidden)acc=0;
+      if(christmas){
+        if(acc>0){christmas.step(acc);acc=0;}
+        if(christmas.t>=CHRISTMAS_END){stop();return;}
+        ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#09162f";ctx.fillRect(0,0,canvas.width/dpr,canvas.height/dpr);
+        ctx.translate(offsetX,offsetY);ctx.scale(scale,scale);drawChristmas(ctx,christmas);
+        const [stage,message]=christmasStage(christmas.t);
+        if(status.textContent!==message){status.textContent=message;announcement.textContent=message;}
+        if(!document.hidden)sound.updateChristmas(christmas.t);
+        raf=requestAnimationFrame(frame);return;
+      }
       while(acc>=1/120){world.step(1/120);acc-=1/120;if(world.previewUntil!==null&&world.age>=world.previewUntil){returnToShow();break;}}
       draw();if(sceneMenu.hidden&&!document.hidden){sound.update(world);speakReport();}
       const t=world.t,age=world.age,ignition=world.ignition,phase=world.phase;
@@ -868,29 +892,36 @@ if(typeof document!=="undefined")(function install(simulation){
       updateFireworkCeiling();
       raf=requestAnimationFrame(frame);
     }
-    dialog.addEventListener("cancel",e=>{e.preventDefault();if(!sceneMenu.hidden)closeSceneMenu();else if(normalWorld)returnToShow();else stop();});
+    dialog.addEventListener("cancel",e=>{e.preventDefault();if(!sceneMenu.hidden)closeSceneMenu();else if(normalWorld&&!christmas)returnToShow();else stop();});
     dialog.addEventListener("close",stop);
     skip.addEventListener("click",stop);dialog.querySelector(".launch-enter").addEventListener("click",stop);
     let lastClick=-Infinity,hoverAction=null;
     const actionTitles={fireworks:"Click for graph fireworks",moon:"Click the moon for a fireworks salute",ride:"Click for another ride · Shift-click to reset campus",reset:"Click to knock down palace and toboggan; Eva will return",board:"Click to change the chalkboard graph",applause:"Click to applaud"};
     function coords(e){const r=dialog.getBoundingClientRect();return [(e.clientX-r.left-offsetX)/scale,(e.clientY-r.top-offsetY)/scale];}
     function hover(e){
-      const action=e.target===dialog&&sceneMenu.hidden&&world?world.actionAt(...coords(e),e.shiftKey):null;
+      const action=!christmas&&e.target===dialog&&sceneMenu.hidden&&world?world.actionAt(...coords(e),e.shiftKey):null;
       if(action!==hoverAction){hoverAction=action;dialog.style.cursor=action?"pointer":"";dialog.title=actionTitles[action]??"";}
     }
     dialog.addEventListener("pointermove",hover);
     dialog.addEventListener("pointerleave",()=>{hoverAction=null;dialog.style.cursor="";dialog.title="";});
     dialog.addEventListener("click",e=>{
-      if(e.target!==dialog||!sceneMenu.hidden||!world||world.t-lastClick<.15)return;
+      if(christmas||e.target!==dialog||!sceneMenu.hidden||!world||world.t-lastClick<.15)return;
       if(world.interact(...coords(e),e.shiftKey))lastClick=world.t;
     });
     try{dialog.showModal();}catch{dialog.remove();return;}
     catalogueActivity.pause();
-    active={stop};
+    active={stop,startChristmas};
     try{sessionStorage.setItem(key,"1");}catch{}
-    try{skip.focus();resize();updateFireworkCeiling();window.addEventListener("resize",resize);raf=requestAnimationFrame(frame);}catch(e){stop();console.error("Launch animation could not start",e);}
+    try{skip.focus();resize();if(christmasMode===true)startChristmas();updateFireworkCeiling();window.addEventListener("resize",resize);raf=requestAnimationFrame(frame);}catch(e){stop();console.error("Launch animation could not start",e);}
   }
-  replay.addEventListener("click",launch);
+  replay.addEventListener("click",()=>launch());
+  const christmasKeys=christmasKeyMatcher();
+  document.addEventListener("keydown",event=>{
+    if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+    const target=event.target;
+    if(target?.closest?.("input,textarea,select,[contenteditable]:not([contenteditable='false'])"))return;
+    if(christmasKeys(event.key,performance.now())){if(active)active.startChristmas();else launch(true);}
+  });
   let seen=false;
   try{seen=sessionStorage.getItem(key)==="1";}catch{}
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;

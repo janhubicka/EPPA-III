@@ -32,7 +32,7 @@ def install_launch_celebration(html):
     """Install the launch module after data validation; never modify data."""
     # Resolve local imports bottom-up so the transitive referee dependency
     # is also content-addressed; old cached entrypoints remain usable.
-    stems=("eppa-catalogue-activity","eppa-archive-worker","eppa-catalogue-client","eppa-launch-referee","eppa-launch-research","eppa-launch-cabaret","eppa-launch-sound","eppa-launch")
+    stems=("eppa-catalogue-activity","eppa-archive-worker","eppa-catalogue-client","eppa-launch-referee","eppa-launch-research","eppa-launch-snow","eppa-launch-cabaret","eppa-launch-christmas","eppa-launch-sound","eppa-launch")
     dependencies={}
     def compile_module(stem):
         asset=assets/(stem+".mjs")
