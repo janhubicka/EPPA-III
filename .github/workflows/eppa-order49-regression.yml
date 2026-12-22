@@ -77,6 +77,8 @@ jobs:
           q=eppa-tester/order49-regression-request.json
           test "$(sha256sum scripts/generate-order49-source.cpp | cut -d' ' -f1)" = "$(python3 -c 'import json;print(json.load(open("'"$q"'"))["generator_sha256"])')"
           test "$(sha256sum scripts/test-order49-odd-regression.py | cut -d' ' -f1)" = "$(python3 -c 'import json;print(json.load(open("'"$q"'"))["regression_sha256"])')"
+          test "$(sha256sum webapp/orbital-record-layout.mjs | cut -d' ' -f1)" = "$(python3 -c 'import json;print(json.load(open("'"$q"'"))["orbital_layout_module_sha256"])')"
+          test "$(sha256sum scripts/test-order49-orbital-layout.mjs | cut -d' ' -f1)" = "$(python3 -c 'import json;print(json.load(open("'"$q"'"))["orbital_layout_test_sha256"])')"
           gate=$(python3 -c 'import json;print(json.load(open("'"$q"'"))["frozen_solver"])')
           git fetch --depth=1 --filter=blob:none origin "$gate"
           mkdir -p /tmp/eppa49-frozen
@@ -97,6 +99,12 @@ jobs:
             --pairs /tmp/order49-pairs.txt \
             --graph-index /tmp/eppa49-frozen/eppa-tester/graph-index \
             --out /tmp/order49-regression
+      - name: Regress singleton-aware orbital publication record layout
+        run: |
+          set -euo pipefail
+          node scripts/test-order49-orbital-layout.mjs \
+            /tmp/order49-regression/sample-results.jsonl.gz \
+            /tmp/order49-orbital-layout
       - name: Write a small non-authorizing receipt
         run: |
           set -euo pipefail
@@ -105,6 +113,7 @@ jobs:
           from pathlib import Path
           q=json.load(open("eppa-tester/order49-regression-request.json"))
           s=json.load(open("/tmp/order49-regression/summary.json"))
+          o=json.load(open("/tmp/order49-orbital-layout/summary.json"))
           refs=json.load(open("/tmp/refs.json"))
           total,used,free=shutil.disk_usage(".")
           receipt=dict(schema="eppa-order49-regression-receipt-v1",
@@ -120,7 +129,7 @@ jobs:
             order49_raw_or_index_refs_absent=not any("order49" in x.lower() for x in refs),
             source_mask_stream_verified=True,solver_invoked=False,
             raw_git_storage_created=False,recovery_asset_uploaded=False,pages_written=False,
-            regression=s,solve_authorized=False,
+            regression=s,orbital_layout=o,solve_authorized=False,
             blockers=["GitHub repository remains above the recommended 10 GB limit",
               "orders 40/42 raw-ref retirement has not completed"]+
               ([] if os.environ["BILLING_API_STATUS"]=="200" else
