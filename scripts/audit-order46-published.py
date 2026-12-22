@@ -57,9 +57,9 @@ def verify_original_inventories(d,q,m):
         ('index',4229,'83bd881fa19c87e4af70807800557d78d2fa658edd4ef37e1b864121d6bd8ad4'),
     ):
         p=d/(k+'-inventory.tsv')
-        assert len(inv(p))==n
         key=k+'_inventory_sha256'
         assert sha(p)==q[key]==m[key]==audit[key]==receipt[key]==digest
+        assert len(inv(p))==n
 def main():
     q=read(Path(sys.argv[1]));pubpath=Path(q['publication_receipt']);pub=read(pubpath)
     assert os.environ['GITHUB_REPOSITORY']==REPO and sha(pubpath)==q['publication_receipt_sha256']
