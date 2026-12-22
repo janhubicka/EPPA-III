@@ -1,5 +1,5 @@
 import {createSnowfall} from "./eppa-launch-snow.mjs";
-import {christmasKeyMatcher,createChristmas,christmasStage,drawChristmas,CHRISTMAS_END,shouldStartChristmas} from "./eppa-launch-christmas.mjs";
+import {christmasKeyMatcher,createChristmas,christmasStage,drawChristmas,CHRISTMAS_END,shouldStartChristmas,christmasSkyClear} from "./eppa-launch-christmas.mjs";
 import {catalogueActivity} from "./eppa-catalogue-activity.mjs";
 import { createLaunchSound } from "./eppa-launch-sound.mjs";
 import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, drawPirateBackground, drawPirateDialogue, CABARET_COUNTS, CABARET_TITLES } from "./eppa-launch-cabaret.mjs";
@@ -122,7 +122,10 @@ export function simulation(W,H,seed=12345,preview=null){
   const gatherStart=()=>volume===3&&version===1?openingDuration:0;
   const rolloutStart=()=>gatherStart()+gatherDuration;
   const rolloutEnd=()=>rolloutStart()+rolloutDuration;
-  const researchStart=()=>ignition+22;
+  // Leave room for the first mission's aircraft, banners and rescued proofs
+  // to clear naturally before the Christmas handoff. Later missions and
+  // on-demand previews retain their usual timetable.
+  const researchStart=()=>ignition+(volume===3&&version===1&&!preview?33:22);
   const director=createResearchDirector(seed,W,CABARET_COUNTS);
   const referee=createRefereeDirector(seed);
   let report=referee(volume,version),boardBase="C₅";
@@ -549,7 +552,7 @@ if(typeof document!=="undefined")(function install(simulation){
       publicationLink.setAttribute("aria-label","Read the published EPPA III preprint, arXiv:"+article.id+" (opens in a new tab)");
     }
     if(!ctx||typeof dialog.showModal!=="function"){dialog.remove();return;}
-    let christmas=null,christmasPlayed=false,lastCrew=[],normalSnow=null,snowWorld=null,snowBegin=null;
+    let christmas=null,christmasPlayed=false,christmasPending=false,lastCrew=[],normalSnow=null,snowWorld=null,snowBegin=null;
     let world=null,normalWorld=null,previewSeed=showSeed,scale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,acc=0,closed=false;
     const voiceButton=dialog.querySelector(".launch-voice"),announcement=dialog.querySelector(".launch-announcement");
     const soundButton=dialog.querySelector(".launch-sound"),sound=createLaunchSound(window.AudioContext||window.webkitAudioContext);
@@ -594,10 +597,16 @@ if(typeof document!=="undefined")(function install(simulation){
     }
     voiceButton.addEventListener("click",()=>{if(!soundRequested||!sound.enabled)return;voice=!voice;said="";voiceState();if(voice&&world)speakReport();else stopVoice();});
     soundState();
-    function startChristmas(manual=true){
+    function startChristmas(manual=true,deferred=false){
       if(christmas||closed)return;
-      christmasPlayed=true;
+      if(!christmasSkyClear(world)){
+        if(manual){christmasPending=true;announcement.textContent="Christmas is waiting for the aircraft and fireworks to clear.";}
+        return;
+      }
+      christmasPending=false;christmasPlayed=true;
+      draw(); // capture the exact last visible crew positions at the handoff.
       christmas=createChristmas(world.W,world.H,world.ground,showSeed^Date.now(),lastCrew);
+      christmas.fireworkCeiling=world.fireworkCeiling;
       // Preserve ringing launch notes for the musical cadence into Christmas.
       resetSceneClock(true);sceneMenu.hidden=true;egg.hidden=true;publicationLink.hidden=true;
       dialog.querySelector(".launch-score").style.display="none";voiceButton.hidden=true;
@@ -607,7 +616,7 @@ if(typeof document!=="undefined")(function install(simulation){
       dialog.style.cursor="";dialog.title="";
       // Only an intentional keyboard gesture enables sound if muted;
       // automatic Christmas preserves the current sound preference.
-      if(manual&&sound.supported&&!soundRequested){soundRequested=true;sound.enable().then(ok=>{if(closed)return;if(!ok)soundRequested=sound.enabled;soundState();});}
+      if(manual&&!deferred&&sound.supported&&!soundRequested){soundRequested=true;sound.enable().then(ok=>{if(closed)return;if(!ok)soundRequested=sound.enabled;soundState();});}
     }
     function finishChristmas(){
       christmas=null;resetSceneClock();egg.hidden=false;
@@ -822,7 +831,9 @@ if(typeof document!=="undefined")(function install(simulation){
         raf=requestAnimationFrame(frame);return;
       }
       while(acc>=1/120){world.step(1/120);acc-=1/120;if(world.previewUntil!==null&&world.age>=world.previewUntil){returnToShow();break;}}
-      if(sceneMenu.hidden&&!document.hidden&&shouldStartChristmas(world,christmasPlayed)){startChristmas(false);draw();raf=requestAnimationFrame(frame);return;}
+      if(sceneMenu.hidden&&!document.hidden&&(christmasPending&&christmasSkyClear(world)||shouldStartChristmas(world,christmasPlayed))){
+        startChristmas(christmasPending,true);draw();raf=requestAnimationFrame(frame);return;
+      }
       draw();if(sceneMenu.hidden&&!document.hidden){sound.update(world);speakReport();}
       const t=world.t,age=world.age,ignition=world.ignition,phase=world.phase;
       const next=world.nextLabel;

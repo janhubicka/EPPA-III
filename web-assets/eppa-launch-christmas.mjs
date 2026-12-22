@@ -2,9 +2,9 @@ import {drawCharacter} from "./eppa-launch-cabaret.mjs";
 import {createSnowfall} from "./eppa-launch-snow.mjs";
 const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const lerp=(a,b,t)=>a+(b-a)*t;
-export const CHRISTMAS_END=193;
+export const CHRISTMAS_END=209;
 export const CHRISTMAS_CAST=['Sofia','Honza','DBW','Peter','Řehořek','Jarik','Petra'];
-export const SONG_START=102, SONG_END=134, GIVE_END=155, GIFTS_END=181;
+export const SONG_START=102, SONG_END=134, GIVE_END=155, FIREWORKS_START=181, GIFTS_END=197;
 export const SAD_START=97, RESCUE_START=99;
 export const CHRISTMAS_SOLOS=[
  {i:5,stage:'carol',name:'Jarik',label:'Jarik · Pásli ovce valaši',depart:23,start:27,end:42,join:44.5,kind:'voice',tonic:43},
@@ -22,9 +22,15 @@ const REACTIONS={
  "Jarik":["Aha! Such a short proof!","Wonderful, let's tell everyone!"],
  Petra:["My very own secretary!","Wonderful! No more paperwork!"]
 };
+// Do not freeze any visible part of the launch spectacle behind Christmas.
+// A plane's trailing banner, smoke, graph fragments and rescued proofs must
+// also be gone; merely checking the launch timer is not enough.
+export function christmasSkyClear(world){
+ return ['planes','shells','sparks','smoke','rings','graphs','parachutes','captions'].every(k=>world[k].length===0);
+}
 // The first real launch sets the scene; previews and subsequent missions do not.
 export function shouldStartChristmas(world,played){
- return !played&&!world.preview&&world.volume===3&&world.version===1&&world.stats.launches===1&&world.age>=world.ignition+12&&world.age<world.researchStart;
+ return !played&&!world.preview&&world.volume===3&&world.version===1&&world.stats.launches===1&&world.age>=world.ignition+12&&world.rocket.y<=-75&&christmasSkyClear(world);
 }
 // These are fictional mathematical wishes, never claims of actual results.
 export const GIFT_POOLS=[
@@ -60,7 +66,8 @@ export function christmasStage(t){
  if(t<RESCUE_START)return ['sad','Honza: I have no talent…'];
  if(t<SONG_START)return ['rescue','Řehořek: Honza, you make the theorems. I’ll sing!'];
  if(t<GIVE_END)return ['give','Řehořek brings a gift to each friend.'];
- if(t<GIFTS_END)return ['gift','Christmas wishes come true!'];
+ if(t<FIREWORKS_START)return ['gift','Christmas wishes come true!'];
+ if(t<GIFTS_END)return ['fireworks','A sky full of fireworks for the Christmas theorems!'];
  return ['farewell','Petra takes Vánoční stromeček home. Veselé Vánoce!'];
 }
 // The choreography is evaluated from absolute time, not frame count. Each
@@ -73,7 +80,7 @@ export function createChristmas(W,H,ground,seed=251226,origins=[]){
  const order=gifts.map((_,i)=>({i,r:rand()})).sort((a,b)=>a.r-b.r);
  const unwrap=Object.fromEntries(order.map(({i},k)=>[gifts[i][0],{start:GIVE_END+.35+k*1.35+rand()*.65,duration:1.55+rand()*1.20,reaction:REACTIONS[gifts[i][0]][rand()<.5?0:1]}]));
  const home=CHRISTMAS_CAST.slice(0,5).map((name,i)=>{const a=origins[i];return a&&Number.isFinite(a.x)&&Number.isFinite(a.y)?{x:a.x,y:a.y,scale:a.scale??sz,pose:a.pose??'stand',facing:a.facing??1}:{x:W*(.15+.7*i/4),y:ground-12,scale:sz,pose:'stand',facing:1};});
- return {W,H,ground,snow,gifts,home,unwrap,t:0,step(dt){this.t=Math.min(CHRISTMAS_END,this.t+dt);snow.advanceTo(this.t);}};
+ return {W,H,ground,snow,gifts,home,unwrap,fireworks:makeFireworks(seed),fireworkCeiling:H*.23,t:0,step(dt){this.t=Math.min(CHRISTMAS_END,this.t+dt);snow.advanceTo(this.t);}};
 }
 const point=(x,y)=>({x,y});
 const mixPoint=(a,b,f)=>point(lerp(a.x,b.x,f),lerp(a.y,b.y,f));
@@ -154,6 +161,10 @@ export function christmasActors(w,t=w.t){
       speaking=d>.25&&d<2.8;
     }
   }
+  if(stage==='fireworks'){
+    pose='cheer';speaking=false;
+    jump=sz*(i===0?10:5)*Math.abs(Math.sin(t*(3.7+.3*i)+i))*smooth((t-FIREWORKS_START)/.8)*smooth((GIFTS_END-t)/2);
+  }
   if(t>=GIFTS_END&&i!==6)pose=walk>.25?'stand':'cheer';
   if((t<.12||t>=CHRISTMAS_END-1)&&i<5)pose=w.home[i].pose;
   const scale=i<5?lerp(w.home[i].scale,sz,smooth(t/3)*(1-smooth((t-GIFTS_END)/11))):sz;
@@ -167,6 +178,85 @@ export function giftState(w,name,t=w.t){
  const reveal=u.start+u.duration,open=smooth((t-u.start)/u.duration);
  return {...u,reveal,open,revealed:t>=reveal,age:t-reveal};
 }
+// Independent, deterministic fireworks: no collisions or changes to the
+// paused launch world.  A rising sequence, two salvos and a grand finale.
+export const FIREWORK_TIMES=Object.freeze([
+  182.0,182.7,183.3,184.05,184.55,185.1,185.55,186.1,
+  186.65,187.15,187.6,188.05,188.55,189.05,189.4,189.85,
+  190.25,190.65,191.05,191.4,191.7,192.05,192.35,192.7,193.0,193.25,193.55,193.8
+]);
+const FESTIVE_COLORS=['#ffd064','#ff7ba6','#86eadc','#8abfff','#ef9bf5','#fff5ba'];
+function makeFireworks(seed){
+ let state=(seed^0xffd064)>>>0;
+ const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+ return FIREWORK_TIMES.map((time,i)=>{
+   // Three lanes leave space for the tree and smiling mathematician stars.
+   const lane=[.21,.77,.44,.60,.12,.87][i%6];
+   const particles=Array.from({length:52},(_,j)=>{
+     const angle=2*Math.PI*(j/52+(rand()-.5)*.021),r=.56+.44*rand();
+     return {x:Math.cos(angle)*r,y:Math.sin(angle)*r,life:1.75+rand()*.95,phase:rand()*8};
+   });
+   const graph=i%4===2||i%5===4, n=i%3===0?5:6;
+   const points=Array.from({length:n},(_,j)=>[Math.cos(j*2*Math.PI/n),Math.sin(j*2*Math.PI/n)]);
+   const edges=points.flatMap((_,j)=>[[j,(j+1)%n],...(j<n/2&&n===6?[[j,j+3]]:[])]);
+   return {time,launch:time-(.72+rand()*.19),life:2.9,x:lane+(rand()-.5)*.055,y:rand(),color:FESTIVE_COLORS[i%FESTIVE_COLORS.length],
+     particles,graph,points,edges,radius:55+rand()*35};
+ });
+}
+export function activeChristmasFireworks(w,t=w.t){
+ return w.fireworks.filter(b=>t>=b.launch&&t<b.time+b.life);
+}
+function drawChristmasFireworks(ctx,w){
+ const {W,ground:g,t}=w,sz=Math.min(1.45,W/430);
+ const active=activeChristmasFireworks(w);if(!active.length)return;
+ const treeHeight=Math.min(235*sz,W<850?230:g-365),crown=g-11*sz-treeHeight;
+ // Keep the star portraits and labels clear, and no display over the HUD.
+ const top=Math.max(245,w.fireworkCeiling+8);
+ ctx.save();ctx.beginPath();ctx.rect(0,top,W,Math.max(1,g-top));ctx.clip();
+ for(const b of active){
+   const x=W*b.x,age=t-b.time;
+   const nearTree=Math.abs(x-W/2)<treeHeight*.52;
+   // Large side bouquets occupy the open sky above the campus. Smaller
+   // central ones stay above the tree's crown rather than hiding behind it.
+   const bottom=Math.max(top+34,nearTree?crown-10:g-135*sz);
+   const zone=bottom-top,range=Math.max(15,Math.min(82*sz,zone*.39,W*.14));
+   const y=top+range+(zone-2*range)*b.y;
+   const r=Math.min(b.radius*sz,range);
+   if(age<0){
+     const u=clamp((t-b.launch)/(b.time-b.launch)),sx=W*(b.x<.5?.10:.90),sy=g-4;
+     const pos=f=>[lerp(sx,x,f),lerp(sy,y,1-(1-f)**1.4)];
+     const [px,py]=pos(u);
+     for(let j=7;j>=1;j--){const [tx,ty]=pos(Math.max(0,u-j*.032));ctx.globalAlpha=(1-j/8)*.70;ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(tx,ty,Math.max(.7,(3-j*.29)*sz),0,Math.PI*2);ctx.fill();}
+     ctx.globalAlpha=.95;ctx.fillStyle='#fffbea';ctx.beginPath();ctx.arc(px,py,2.4*sz,0,Math.PI*2);ctx.fill();
+     continue;
+   }
+   const expand=1-Math.exp(-age*2.35),fall=5*sz*age*age;
+   if(age<.32){
+     ctx.globalAlpha=.48*(1-age/.32);ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(x,y,Math.max(1,r*.48*(.3+age*2)),0,Math.PI*2);ctx.fill();
+     ctx.globalAlpha=.92*(1-age/.32);ctx.fillStyle='#fffde8';ctx.beginPath();ctx.arc(x,y,Math.max(1,5*sz*(1-age/.32)),0,Math.PI*2);ctx.fill();
+   }
+   // Draw faint sparkling trails behind each coloured point.
+   ctx.strokeStyle=b.color;ctx.fillStyle=b.color;ctx.lineWidth=Math.max(.65,sz*.9);
+   for(const p of b.particles){
+     if(age>=p.life)continue;
+     const alpha=(1-age/p.life)**.78*(.70+.30*Math.sin(age*15+p.phase)**2);
+     const xx=x+p.x*r*expand,yy=y+p.y*r*expand+fall;
+     const old=Math.max(0,age-.19),back=1-Math.exp(-old*2.35);
+     ctx.globalAlpha=alpha*.72;ctx.beginPath();ctx.moveTo(x+p.x*r*back,y+p.y*r*back+5*sz*old*old);ctx.lineTo(xx,yy);ctx.stroke();
+     ctx.globalAlpha=alpha;ctx.beginPath();ctx.arc(xx,yy,Math.max(.8,sz*(2.2-age*.39)),0,Math.PI*2);ctx.fill();
+   }
+   // Some bouquets form illuminated cycles or prism graphs.
+   if(b.graph&&age<2.55){
+     const alpha=smooth(age/.36)*(1-smooth((age-1.25)/1.3)),q=r*.78*expand;
+     const xy=b.points.map(([u,v])=>[x+u*q,y+v*q+fall]);
+     ctx.globalAlpha=alpha*.65;ctx.strokeStyle=b.color;ctx.lineWidth=1.5*sz;ctx.beginPath();
+     for(const [a,d] of b.edges){ctx.moveTo(...xy[a]);ctx.lineTo(...xy[d]);}ctx.stroke();
+     ctx.globalAlpha=alpha;ctx.fillStyle='#fff7d6';for(const [u,v] of xy){ctx.beginPath();ctx.arc(u,v,2.7*sz,0,Math.PI*2);ctx.fill();}
+   }
+ }
+ ctx.restore();
+}
+
 export function drawChristmas(ctx,w){
  const {W,H,ground:g,t,snow,gifts}=w,stage=christmasStage(t)[0],c=W/2,sz=Math.min(1.45,W/430);
  const line=(a,b,x,y,color,width=1)=>{ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.moveTo(a,b);ctx.lineTo(x,y);ctx.stroke();};
@@ -180,6 +270,7 @@ export function drawChristmas(ctx,w){
  // launch pad, snowfall accumulation, and permanent workshop.
  const base=g-3,treeY=g-11*sz,tableY=g-21*sz;
  const treeX=treePosition(w,t).x;
+ drawChristmasFireworks(ctx,w);
  function tree(x,y){
    const h=Math.min(235*sz,W<850?230:g-365),r=h*.34;
    ctx.fillStyle='#805137';ctx.fillRect(x-6*sz,y-25*sz,12*sz,25*sz);
@@ -287,7 +378,7 @@ export function drawChristmas(ctx,w){
    const cw=Math.min(284,W*.46),ch=W<540?65:67,top=234,fs=Math.min(13,W*.031);
    for(let i=0;i<gifts.length;i++){
      const [name,gift]=gifts[i],col=Math.floor(i/3),row=i%3,x=col?W-cw/2-5:cw/2+5,y=top+row*(ch+4);
-     const state=giftState(w,name),f=smooth((t-state.reveal)/.65);if(f<=0)continue;
+     const state=giftState(w,name),f=smooth((t-state.reveal)/.65)*(1-smooth((t-(FIREWORKS_START-1.6))/1.6));if(f<=0)continue;
      ctx.save();ctx.globalAlpha=f;
      ctx.fillStyle='#142e46ee';ctx.fillRect(x-cw/2,y,cw,ch);ctx.strokeStyle='#e8cc8d';ctx.strokeRect(x-cw/2+.5,y+.5,cw-1,ch-1);
      text(name+' · HURRAH!',x,y+10,fs,'#ffe39c');
@@ -406,7 +497,11 @@ for(let i=0;i<hymn.length;i++){
  add(t+.02,chord[2]+12,.8,'bell',i>=8?.68:.38);
  add(t+1,chord[4]+12,.8,'bell',i>=8?.65:.35);
 }
-chamber(SONG_END,GIFTS_END,[...deck,...finale],.45,'guitar',[C,F,G,C,Am,Dm,G,C]);
+chamber(SONG_END,FIREWORKS_START,[...deck,...finale],.45,'guitar',[C,F,G,C,Am,Dm,G,C]);
+chamber(FIREWORKS_START,GIFTS_END,finale,.44,'star',[C,F,G,C,Am,F,G,C]);
+for(const [i,time] of FIREWORK_TIMES.entries()){
+ add(time,[36,43,48,36,43,48][i%6],.86,'festive-firework',i>=FIREWORK_TIMES.length-5?1:.76);
+}
 chamber(GIFTS_END,CHRISTMAS_END,[[76],[74],[72,2],[67],[72,3]],.51,'star',[F,G,C]);
 EVENTS.sort((a,b)=>a.time-b.time);
 export function christmasScoreBetween(from,to){return EVENTS.filter(e=>e.time>from&&e.time<=to);}

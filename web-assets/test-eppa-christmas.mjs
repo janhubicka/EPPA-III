@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {simulation,graphTemplate} from './eppa-launch.mjs';
 import {drawResearchCampus} from './eppa-launch-cabaret.mjs';
 import {createSnowfall} from './eppa-launch-snow.mjs';
-import {christmasKeyMatcher,christmasStage,createChristmas,drawChristmas,christmasScoreBetween,CHRISTMAS_END,GIFTS,GIFT_POOLS,christmasGifts,christmasActors,giftState,shouldStartChristmas,christmasLyricAt,CAROL_LINES,GIVE_END,GIFTS_END,CHRISTMAS_SOLOS,SONG_START,SONG_END,SAD_START,RESCUE_START} from './eppa-launch-christmas.mjs';
+import {christmasKeyMatcher,christmasStage,createChristmas,drawChristmas,christmasScoreBetween,CHRISTMAS_END,GIFTS,GIFT_POOLS,christmasGifts,christmasActors,giftState,shouldStartChristmas,christmasLyricAt,CAROL_LINES,GIVE_END,GIFTS_END,FIREWORKS_START,FIREWORK_TIMES,activeChristmasFireworks,christmasSkyClear,CHRISTMAS_SOLOS,SONG_START,SONG_END,SAD_START,RESCUE_START} from './eppa-launch-christmas.mjs';
 for(const spelling of ['chrismas','christmas','CHRISTMAS']){
  const match=christmasKeyMatcher();let results=[...spelling].map((k,i)=>match(k,i*100));
  assert.equal(results.filter(Boolean).length,1);assert.equal(results.at(-1),true);
@@ -32,10 +32,10 @@ for(const W of [360,800,1800]){
  // Observe depth ordering directly: a back dancer is drawn before the tree's label, a front dancer after it.
  w.t=33;const order=[];const prior=ctx.fillText;ctx.fillText=(s,...p)=>{order.push(s);prior(s,...p);};drawChristmas(ctx,w);ctx.fillText=prior;
  const tree=order.indexOf('Vánoční stromeček');const people=['Sofia','Honza','DBW','Peter','Řehořek','Jarik','Petra'];assert(people.some(n=>order.indexOf(n)<tree));assert(people.some(n=>order.indexOf(n)>tree));
- assert.deepEqual([...stages],['snow','battle','arrival','carol','dance','guitar','cello','clarinet','sad','rescue','comet','give','gift','farewell']);
+ assert.deepEqual([...stages],['snow','battle','arrival','carol','dance','guitar','cello','clarinet','sad','rescue','comet','give','gift','fireworks','farewell']);
  for(const name of ['Sofia','Honza','Jarik','Petra','Řehořek','Erdős','Euler','Gauss','Secretary','Vánoční stromeček'])assert(words.has(name),name);
  for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
- words.clear();w.t=GIFTS_END-5;drawChristmas(ctx,w);for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
+ words.clear();w.t=FIREWORKS_START-5;drawChristmas(ctx,w);for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
  for(const name of ['Erdős','Euler','Gauss'])assert(words.has(name));
 }
 const events=christmasScoreBetween(-1,CHRISTMAS_END);
@@ -54,7 +54,7 @@ for(const W of [360,800,1800]){
  const reveals=GIFTS.map(([n])=>giftState(w,n).reveal);
  assert(new Set(reveals).size===6 && Math.max(...reveals)-Math.min(...reveals)>5);
  assert(GIFTS.every(([n])=>giftState(w,n,GIVE_END).open===0));
- assert(GIFTS.every(([n])=>giftState(w,n,GIFTS_END-5).revealed));
+ assert(GIFTS.every(([n])=>giftState(w,n,FIREWORKS_START-5).revealed));
  let prior=christmasActors(w,0);
  for(let t=.02;t<=CHRISTMAS_END;t+=.02){
   const next=christmasActors(w,t);
@@ -65,7 +65,38 @@ for(const W of [360,800,1800]){
  }
  for(let i=0;i<5;i++){const a=christmasActors(w,CHRISTMAS_END)[i];assert(Math.abs(a.x-w.home[i].x)<1e-6&&Math.abs(a.y-w.home[i].y)<1e-6);}
 }
-const normal=simulation(800,700,19);normal.step(normal.ignition+11.8);assert(!shouldStartChristmas(normal,false));normal.step(.25);assert(shouldStartChristmas(normal,false));assert(!shouldStartChristmas(normal,true));
+// Do not cut away at a fixed timer when a plane, banner, rescued proof
+// or fireworks can still be visible. Check 96 full first-flight simulations.
+let normal;
+for(const W of [360,800,1800])for(let seed=1;seed<=32;seed++){
+  const w=simulation(W,700,seed*98413);
+  let triggered=false;
+  for(let k=0;k<1200;k++){
+    w.step(.05);
+    if(!christmasSkyClear(w))assert(!shouldStartChristmas(w,false));
+    if(shouldStartChristmas(w,false)){
+      assert(w.stats.launches===1&&w.age>=w.ignition+12);
+      assert(w.age<w.researchStart,'Christmas must fit before the next scene');
+      assert(christmasSkyClear(w)&&w.rocket.y<=-75);
+      assert(!shouldStartChristmas(w,true));
+      normal=w;triggered=true;break;
+    }
+  }
+  assert(triggered,'Every launch must reach Christmas');
+}
+for(const k of ['planes','shells','sparks','smoke','rings','graphs','parachutes','captions']){
+  assert(!christmasSkyClear({...normal,[k]:[{}]}));
+  assert(!shouldStartChristmas({...normal,[k]:[{}]},false));
+}
+assert.deepEqual(events.filter(e=>e.kind==='festive-firework').map(e=>e.time),FIREWORK_TIMES);
+assert(FIREWORK_TIMES.length>=24);
+const finale=createChristmas(800,700,645,17);
+assert(GIFTS.every(([name])=>giftState(finale,name,FIREWORKS_START).revealed));
+assert.equal(activeChristmasFireworks(finale,FIREWORKS_START-.01).length,0);
+assert.equal(activeChristmasFireworks(finale,GIFTS_END).length,0);
+assert.equal(activeChristmasFireworks(finale,CHRISTMAS_END).length,0);
+assert(christmasActors(finale,FIREWORKS_START+4).every(a=>a.pose==='cheer'));
+assert(activeChristmasFireworks(finale,FIREWORKS_START+11).length>=5);
 assert(!shouldStartChristmas({...normal,preview:'launch'},false));assert(!shouldStartChristmas({...normal,volume:4},false));
 for(const [i,s] of CHRISTMAS_SOLOS.slice(0,4).entries()){
  const notes=events.filter(e=>e.time>=s.start&&e.time<s.end);

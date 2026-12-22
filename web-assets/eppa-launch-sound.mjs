@@ -540,6 +540,10 @@ export function createLaunchSound(AudioContext){
      else if(e.kind==='solo-bed'){bowed(e.note,.012*e.amp,e.duration,offset,true,pianoBus);}
      else if(e.kind==='hymn-bass'){bowed(e.note,.042*e.amp,e.duration,offset,true,pianoBus);}
      else if(e.kind==='hymn-pad'){bowed(e.note,.022*e.amp,e.duration,offset,false,pianoBus);}
+     else if(e.kind==='festive-firework'){
+       fireworkBass(e.note,.095*e.amp,e.duration,offset);
+       soundNoise(.23,.021*e.amp,{startHz:2500,endHz:740,attack:.01,offset});
+     }
    }
    christmasLast=until;
  }
