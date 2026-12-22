@@ -1,0 +1,197 @@
+{
+  "assets": {
+    "index-inventory.tsv": {
+      "browser_download_url": "https://github.com/janhubicka/EPPA-III/releases/download/untagged-dba5cfeb35c797cb8949/index-inventory.tsv",
+      "digest": "sha256:03b7f4e8e6697ecf5f0ed23ce3189acb842667233161fd33a23f7d74f551cb8f",
+      "id": 920556012,
+      "size": 124027
+    },
+    "order40-complete-drive-audit.json": {
+      "browser_download_url": "https://github.com/janhubicka/EPPA-III/releases/download/untagged-dba5cfeb35c797cb8949/order40-complete-drive-audit.json",
+      "digest": "sha256:e5497b536a2aa88a9b69608de88837f29f338aaf301fb7d364db218687d39ab4",
+      "id": 920556063,
+      "size": 41435
+    },
+    "order40-recovery-part-0000.zip": {
+      "browser_download_url": "https://github.com/janhubicka/EPPA-III/releases/download/untagged-dba5cfeb35c797cb8949/order40-recovery-part-0000.zip",
+      "digest": "sha256:2858495c21cf3a1b97e43f687e044ebbc314b072a3ef242edce50ce2ef3991ab",
+      "id": 920556133,
+      "size": 1044674
+    },
+    "order40-recovery-part-0001.zip": {
+      "browser_download_url": "https://github.com/janhubicka/EPPA-III/releases/download/untagged-dba5cfeb35c797cb8949/order40-recovery-part-0001.zip",
+      "digest": "sha256:8c27893c105e11e9878663f06b426e3f51b693e659fd2b69d18b715b039e4f42",
+      "id": 920556189,
+      "size": 568317
+    },
+    "order40-recovery-part-0002.zip": {
+      "browser_download_url": "https://github.com/janhubicka/EPPA-III/releases/download/untagged-dba5cfeb35c797cb8949/order40-recovery-part-0002.zip",
+      "digest": "sha256:5fa74d3acb798c7e99fee7a8203b878147221a93226d3bd956466b1c00bed574",
+      "id": 920556260,
+      "size": 1415499
+    },
+    "order40-recovery-part-0003.zip": {
+      "browser_download_url": "https://github.com/janhubicka/EPPA-III/releases/download/untagged-dba5cfeb35c797cb8949/order40-recovery-part-0003.zip",
+      "digest": "sha256:a3fc076ac1b4d6eb6fd29e8f083d3365896a5256aaa4d45def302a243ddb8830",
+      "id": 920556337,
+      "size": 1102265
+    },
+    "order40-recovery-part-0004.zip": {
+      "browser_download_url": "https://github.com/janhubicka/EPPA-III/releases/download/untagged-dba5cfeb35c797cb8949/order40-recovery-part-0004.zip",
+      "digest": "sha256:05d651dd2b11912e111f645499498d0b4299b1da299f5b05adb3bc84417049d4",
+      "id": 920556403,
+      "size": 1094940
+    },
+    "order40-recovery-part-0005.zip": {
+      "browser_download_url": "https://github.com/janhubicka/EPPA-III/releases/download/untagged-dba5cfeb35c797cb8949/order40-recovery-part-0005.zip",
+      "digest": "sha256:1570ae13824ab3ba4779b68064c0f511c5100ee8c44ed5be2eabfb6a2097c61f",
+      "id": 920556484,
+      "size": 2557683
+    },
+    "order40-recovery-part-0006.zip": {
+      "browser_download_url": "https://github.com/janhubicka/EPPA-III/releases/download/untagged-dba5cfeb35c797cb8949/order40-recovery-part-0006.zip",
+      "digest": "sha256:ccc146c013f23f6081df79088bd0e1b6633b1c7161c89f8dd1e1b204c18cc961",
+      "id": 920801915,
+      "size": 11630093
+    },
+    "order40-recovery-part-0007.zip": {
+      "browser_download_url": "https://github.com/janhubicka/EPPA-III/releases/download/untagged-dba5cfeb35c797cb8949/order40-recovery-part-0007.zip",
+      "digest": "sha256:7474681a8c27136b7936a994430247b3230143147f3fd89ce7470cedf32dbf7e",
+      "id": 921053686,
+      "size": 21746352
+    },
+    "source-inventory.tsv": {
+      "browser_download_url": "https://github.com/janhubicka/EPPA-III/releases/download/untagged-dba5cfeb35c797cb8949/source-inventory.tsv",
+      "digest": "sha256:b0d9490828ea44d6a2dbe7a6b6bd583ec9e7b5e18d63f507fc734b2f1b6d37d2",
+      "id": 920556556,
+      "size": 125671
+    }
+  },
+  "draft": true,
+  "drive_audit_sha256": "e5497b536a2aa88a9b69608de88837f29f338aaf301fb7d364db218687d39ab4",
+  "first_batch": 0,
+  "head_sha": "c92abe5f965a25f78efe27b7bb9ec9f9e69a2868",
+  "id": 492504609,
+  "index": "cb47313f842cf9d3007cf18210415df19c2ecc6b",
+  "parts": [
+    {
+      "artifact_id": 17336789232,
+      "batch": 0,
+      "first_shard": 0,
+      "format": "original-orbital-recovery-v1",
+      "head_sha": "3900155a8d980116240e1845c61614c850b64b31",
+      "pairs": 6325,
+      "run": 50557004734,
+      "sha256": "2858495c21cf3a1b97e43f687e044ebbc314b072a3ef242edce50ce2ef3991ab",
+      "size": 1044674,
+      "stop_shard": 8
+    },
+    {
+      "artifact_id": 17339733281,
+      "batch": 1,
+      "first_shard": 8,
+      "format": "original-orbital-recovery-v1",
+      "head_sha": "32692a68035ea7ddba7f816c8e7a68ebfc5018ec",
+      "pairs": 435,
+      "run": 50562995116,
+      "sha256": "8c27893c105e11e9878663f06b426e3f51b693e659fd2b69d18b715b039e4f42",
+      "size": 568317,
+      "stop_shard": 9
+    },
+    {
+      "artifact_id": 17341404276,
+      "batch": 2,
+      "first_shard": 9,
+      "format": "original-orbital-recovery-v1",
+      "head_sha": "f30852a3340d2268f14f63da7643c4a37f3618ca",
+      "pairs": 8192,
+      "run": 50568007546,
+      "sha256": "5fa74d3acb798c7e99fee7a8203b878147221a93226d3bd956466b1c00bed574",
+      "size": 1415499,
+      "stop_shard": 11
+    },
+    {
+      "artifact_id": 17344159778,
+      "batch": 3,
+      "first_shard": 11,
+      "format": "original-orbital-recovery-v1",
+      "head_sha": "ebff9fd891251ae4900ce3409bc29a413aff8605",
+      "pairs": 3754,
+      "run": 50573681364,
+      "sha256": "a3fc076ac1b4d6eb6fd29e8f083d3365896a5256aaa4d45def302a243ddb8830",
+      "size": 1102265,
+      "stop_shard": 12
+    },
+    {
+      "artifact_id": 17346399952,
+      "batch": 4,
+      "first_shard": 12,
+      "format": "original-orbital-recovery-v1",
+      "head_sha": "ec5e25f50b2cc118dd41405f5aeb3cba5f443733",
+      "pairs": 4096,
+      "run": 50578990615,
+      "sha256": "05d651dd2b11912e111f645499498d0b4299b1da299f5b05adb3bc84417049d4",
+      "size": 1094940,
+      "stop_shard": 13
+    },
+    {
+      "artifact_id": 17350731453,
+      "batch": 5,
+      "first_shard": 13,
+      "format": "original-orbital-recovery-v1",
+      "head_sha": "29280e9d821a719f31f04f3f0a2ecba62c1e9bb4",
+      "pairs": 23313,
+      "run": 50587244922,
+      "sha256": "1570ae13824ab3ba4779b68064c0f511c5100ee8c44ed5be2eabfb6a2097c61f",
+      "size": 2557683,
+      "stop_shard": 19
+    },
+    {
+      "batch": 6,
+      "drive_manifest_sha256": "4f68c1cd68e065322b478594bfacd73c12e935d8cec1694002d660454e808cc3",
+      "drive_sha256": "adddf1d86d6177c0dd3460c46ab06b414e9d22ee91037816eedb60f534d1f2cf",
+      "first_shard": 19,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "fd8fb777afcf1fd2332e1afb7e375f9a04d6adcf",
+      "local_sha256": "37a8bcafd40b710cd7674739fa235813f35f9af09511fcd724cd2140f0a2dd32",
+      "package_manifest_sha256": "05d47b1b9469d284416d80d56e2af380d1d9da50e8b1bec296f20deff39e58b9",
+      "packed_fallbacks": 0,
+      "pairs": 58457,
+      "public_manifest_sha256": "f220b4128dc68ad297dd183ca0077d8f0f62f04f4dc5cd657b0f1394f6cf9bd9",
+      "raw_bytes": 249885048,
+      "restore_audit_sha256": "24475ee15f13903e8f5682021ef8dfe6fbba8c848d9b4f68ddf23f6c022444ff",
+      "run": 51026140132,
+      "sha256": "ccc146c013f23f6081df79088bd0e1b6633b1c7161c89f8dd1e1b204c18cc961",
+      "size": 11630093,
+      "stop_shard": 34
+    },
+    {
+      "batch": 7,
+      "drive_manifest_sha256": "fef6fdb08df5927f451610487ffb8b255bdd0f346a7ab46ac8fa78ba90d4fda4",
+      "drive_sha256": "680697e1562c35a7067e07cb54d286b72d7439d1fcc196efc765c4848c45dba3",
+      "first_shard": 34,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "c92abe5f965a25f78efe27b7bb9ec9f9e69a2868",
+      "local_sha256": "deedf3636298ee676e4bd7b3d5c3e12e5712c98c7fdc37673fc1efec135a72a9",
+      "package_manifest_sha256": "dbd83a86e12b9274f539f287255291f2d2330cfebde96a679689f55362b68480",
+      "packed_fallbacks": 0,
+      "pairs": 111860,
+      "public_manifest_sha256": "aebcd9b42656ceab088a0e56a5dcd1f5593092ed1b393daeff372ec4243929e0",
+      "raw_bytes": 481189528,
+      "restore_audit_sha256": "dd9571b681e98bc219690bbb547b30a1b0cac49f5cf5bcd77063f721cdd2dddb",
+      "run": 51037153521,
+      "sha256": "7474681a8c27136b7936a994430247b3230143147f3fd89ce7470cedf32dbf7e",
+      "size": 21746352,
+      "stop_shard": 62
+    }
+  ],
+  "previous_receipt_sha256": "e2f88228598cfa5c79127f9f82076892302bed85b6924b1f19f42b73dbcf7b64",
+  "published": false,
+  "retirement_authorized": false,
+  "run": 51037153521,
+  "schema": "eppa-order40-draft-batch-v1",
+  "source": "8ea1e81d62c4e93a1847b9a49b8115498ecbd673",
+  "stop_batch": 8,
+  "tag": "order40-exact-recovery-v1",
+  "target_commit": "128cc16469a002763e84091258ccbbd2f7d3268b"
+}

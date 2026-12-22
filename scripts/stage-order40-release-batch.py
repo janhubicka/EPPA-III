@@ -47,6 +47,13 @@ def runtime(pkg,old,tmp):
     shutil.copyfile('scripts/order40-public-index-seeded-codec.mjs',pkg/'index-seeded-codec.mjs')
     (pkg/'runtime.txt').write_bytes(subprocess.check_output(['python3','-c','import sys,zlib; print(sys.version,zlib.ZLIB_VERSION,zlib.ZLIB_RUNTIME_VERSION)'])+subprocess.check_output(['node','--version']))
 
+def bounded_batch(batch, shards, pairs, packed_bytes, raw_bytes):
+    # The validated Drive part 8 is larger than the normal cap.
+    # Limit the exception to that exact part; retain all other limits.
+    max_shards, max_pairs = (49, 200000) if batch == 8 else (40, 180000)
+    return (0 < shards <= max_shards and 0 < pairs <= max_pairs
+            and 0 < packed_bytes < 180_000_000 and 0 < raw_bytes <= 900_000_000)
+
 def prepare(q,old,d,src,idx,shards,tmp):
     i=q['batch']; spec=d['parts'][i]
     stem=BASE/f'order40-batch-{i:04d}'
@@ -72,7 +79,7 @@ def prepare(q,old,d,src,idx,shards,tmp):
     orig=tmp/'original';files=[]
     for p in paths:
         kind,n=p.split('/',1);files.append((orig/p,*(src if kind=='results' else idx)[n]))
-    assert len(sel)<=40 and spec['pairs']<=180000 and sum(n for _,_,n in files)<180_000_000
+    assert bounded_batch(i,len(sel),spec['pairs'],sum(n for _,_,n in files),pre['local_bytes']), 'bounded batch resource gate'
     R.restore(files)
     pkg=tmp/'recovery-package';pkg.mkdir();runtime(pkg,old,tmp)
     for n,b in [('source-inventory.tsv',E.inventory_bytes(src)),('index-inventory.tsv',E.inventory_bytes(idx))]: (pkg/n).write_bytes(b)
