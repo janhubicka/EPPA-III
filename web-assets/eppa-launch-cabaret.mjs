@@ -140,7 +140,7 @@ export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    line(0,-35,0,-15,"#d4e7ef",1.2);
    line(-5,-35,0,-31,"#ecf8fa",1.1);line(5,-35,0,-31,"#ecf8fa",1.1);
  }
- if(!["cheer","avoid","run","stars","ride","toboggan","kazachok","snowthrow"].includes(pose))line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
+ if(!["cheer","avoid","run","stars","ride","toboggan","kazachok","snowthrow","ears","catch","guitar"].includes(pose))line(-9,-30,pose==="push"?-22:-17,pose==="push"?-26:-24+s,skin,3.8);
  const armY=pose==="think"?-40:pose==="work"?-26+5*Math.sin(world.t*12):pose==="push"?-26:pose==="lecture"?-40:-24-s;
  if(dance){
    line(-9,-30,-16,-24,skin,3.8);line(-16,-24,8,-27,skin,3.8);
@@ -154,6 +154,14 @@ export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
      line(d*9,-31,ex,ey,o.sport?shirt:skin,3.8);line(ex,ey,hx,hy,o.sport?shirt:skin,3.8);
      circle(hx,hy,2.8,skin);
      for(let f=-1;f<=1;f++)line(hx+f*1.5,hy-1,hx+f*2.1,hy-5,skin,1.2);
+   }
+ }else if(pose==="guitar"){
+   // The front-facing instrument renderer supplies both playing arms.
+ }else if(pose==="ears"||pose==="catch"){
+   for(const d of [-1,1]){
+     const h=pose==="ears"?-46:-57,dx=pose==="ears"?10:13;
+     line(d*9,-30,d*18,-36,skin,3.8);line(d*18,-36,d*dx,h,skin,3.8);
+     circle(d*dx,h,3,skin);
    }
  }else if(pose==="snowthrow"){
    const v=Math.sin(world.t*8);line(-9,-30,-16,-24,skin,3.8);
@@ -247,6 +255,8 @@ export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    if(name==="Petra"){ctx.fillStyle=hair;ctx.fillRect(-9,-54,18,6);ctx.fillRect(-9,-51,3,7);}
    if(o.santa){
      ctx.fillStyle="#f7f5ea";ctx.beginPath();ctx.moveTo(-8,-43);ctx.quadraticCurveTo(-11,-31,0,-28);ctx.quadraticCurveTo(11,-31,8,-43);ctx.lineTo(3,-40);ctx.lineTo(-3,-40);ctx.closePath();ctx.fill();
+   }
+   if(o.santaHat??o.santa){
      ctx.fillStyle="#c22c40";ctx.beginPath();ctx.moveTo(-11,-53);ctx.quadraticCurveTo(-2,-75,13,-63);ctx.lineTo(15,-55);ctx.lineTo(8,-53);ctx.closePath();ctx.fill();
      line(-11,-53,11,-53,"#fff9ec",4);circle(15,-55,4,"#fff9ec");
    }

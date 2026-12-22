@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {simulation,graphTemplate} from './eppa-launch.mjs';
 import {drawResearchCampus} from './eppa-launch-cabaret.mjs';
 import {createSnowfall} from './eppa-launch-snow.mjs';
-import {christmasKeyMatcher,christmasStage,createChristmas,drawChristmas,christmasScoreBetween,CHRISTMAS_END,GIFTS,GIFT_POOLS,christmasGifts,christmasActors,giftState,shouldStartChristmas,christmasLyricAt,CAROL_LINES,GIVE_END,GIFTS_END,FIREWORKS_START,FIREWORK_TIMES,activeChristmasFireworks,christmasSkyClear,CHRISTMAS_SOLOS,SONG_START,SONG_END,SAD_START,RESCUE_START,PENGUIN_START,FAREWELL_START} from './eppa-launch-christmas.mjs';
+import {christmasKeyMatcher,christmasStage,createChristmas,drawChristmas,christmasScoreBetween,CHRISTMAS_END,GIFTS,GIFT_POOLS,christmasGifts,christmasActors,giftState,shouldStartChristmas,christmasLyricAt,CAROL_LINES,GIVE_END,GIFTS_END,FIREWORKS_START,FIREWORK_TIMES,activeChristmasFireworks,christmasSkyClear,CHRISTMAS_SOLOS,SONG_START,SONG_END,SAD_START,RESCUE_START,PENGUIN_START,FAREWELL_START,HONZA_START,HONZA_TUNE,HAT_PASSES,christmasHatState,christmasGuitarState,christmasVocalActive} from './eppa-launch-christmas.mjs';
 for(const spelling of ['chrismas','christmas','CHRISTMAS']){
  const match=christmasKeyMatcher();let results=[...spelling].map((k,i)=>match(k,i*100));
  assert.equal(results.filter(Boolean).length,1);assert.equal(results.at(-1),true);
@@ -32,7 +32,7 @@ for(const W of [360,800,1800]){
  // Observe depth ordering directly: a back dancer is drawn before the tree's label, a front dancer after it.
  w.t=33;const order=[];const prior=ctx.fillText;ctx.fillText=(s,...p)=>{order.push(s);prior(s,...p);};drawChristmas(ctx,w);ctx.fillText=prior;
  const tree=order.indexOf('Vánoční stromeček');const people=['Sofia','Honza','DBW','Peter','Řehořek','Jarik','Petra'];assert(people.some(n=>order.indexOf(n)<tree));assert(people.some(n=>order.indexOf(n)>tree));
- assert.deepEqual([...stages],['snow','battle','arrival','carol','dance','guitar','cello','clarinet','sad','rescue','comet','give','gift','fireworks','penguins','farewell']);
+ assert.deepEqual([...stages],['snow','battle','arrival','carol','dance','guitar','cello','clarinet','bad-carol','sad','rescue','comet','give','gift','fireworks','penguins','farewell']);
  for(const name of ['Sofia','Honza','Jarik','Petra','Řehořek','Erdős','Euler','Gauss','Secretary','Vánoční stromeček','Jakub','Ramsey','Halpern','Läuchli','Milliken','Hales','Jewett','Hindman','PIGEONHOLE PRINCIPLE','7 > 6  ⇒  two penguins in one box'])assert(words.has(name),name);
  for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
  words.clear();w.t=FIREWORKS_START-5;drawChristmas(ctx,w);for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
@@ -100,7 +100,7 @@ assert(activeChristmasFireworks(finale,FIREWORKS_START+11).length>=5);
 assert(!shouldStartChristmas({...normal,preview:'launch'},false));assert(!shouldStartChristmas({...normal,volume:4},false));
 for(const [i,s] of CHRISTMAS_SOLOS.slice(0,4).entries()){
  const notes=events.filter(e=>e.time>=s.start&&e.time<s.end);
- assert(notes.every(e=>e.kind===s.kind||e.kind==='solo-bed'));
+ assert(notes.every(e=>e.kind===s.kind||e.kind==='solo-bed'||s.kind==='guitar'&&['peter-voice','guitar-strum'].includes(e.kind)));
  const lead=notes.filter(e=>e.kind===s.kind);
  assert(lead.at(-1).time+lead.at(-1).duration<s.end);
  assert(lead.at(-1).duration>lead.at(-2).duration);
@@ -130,6 +130,44 @@ for(const W of [360,800,1800]){
  const d=christmasActors(w,SONG_END+4).find(a=>a.name==='DBW');
  assert(d.contactY>w.ground+7*sz,'DBW stands in front of table');
 }
+// The exact same hat moves continuously from head to head, with a toss
+// and catch between solos, including the rescue and the return to Santa.
+for(const W of [360,800,1800]){
+ const w=createChristmas(W,700,645);
+ assert.equal(christmasHatState(w,18.99),null);
+ assert.equal(christmasHatState(w,27).holder,5);
+ for(const p of HAT_PASSES){
+   const before=christmasHatState(w,p.start-1e-5),begin=christmasHatState(w,p.start),middle=christmasHatState(w,(p.start+p.end)/2),end=christmasHatState(w,p.end-1e-5),after=christmasHatState(w,p.end);
+   assert.equal(before.holder,p.from);assert.equal(begin.holder,null);assert.equal(middle.holder,null);assert.equal(after.holder,p.to);
+   assert(Math.hypot(begin.x-before.x,begin.y-before.y)<.02);
+   assert(Math.hypot(end.x-after.x,end.y-after.y)<.02);
+   assert(middle.y<(begin.y+after.y)/2-30);
+   assert.equal(christmasActors(w,p.start)[p.from].pose,'catch');
+   assert.equal(christmasActors(w,p.end)[p.to].pose,'catch');
+ }
+ for(const s of CHRISTMAS_SOLOS)assert.equal(christmasHatState(w,s.start+.1).holder,s.i);
+ const bad=christmasActors(w,HONZA_START+3);
+ assert(bad.filter(a=>a.i!==1).every(a=>a.distressed&&a.pose==='ears'));
+ assert(!bad[1].distressed);
+ assert(christmasActors(w,HONZA_START+.2)[1].speaking);
+ assert(christmasActors(w,SAD_START+.2)[1].sad);
+ assert(christmasActors(w,48.2)[3].speaking);
+ assert.equal(christmasActors(w,48.2)[3].pose,'guitar');
+}
+const badNotes=events.filter(e=>e.kind==='bad-voice');
+assert.equal(badNotes.length,HONZA_TUNE.length);
+assert(badNotes.every((e,i)=>e.note!==HONZA_TUNE[i]&&e.time>=HONZA_START&&e.time+e.duration<SAD_START));
+assert(new Set(badNotes.map(e=>e.duration)).size>=8);
+assert(events.filter(e=>e.time>=HONZA_START&&e.time<SAD_START).every(e=>e.kind==='bad-voice'));
+assert(christmasVocalActive(HONZA_START+.2,'bad-voice'));
+assert(!christmasVocalActive(SAD_START,'bad-voice'));
+const peter=CHRISTMAS_SOLOS[1],lead=events.filter(e=>e.kind==='guitar'&&e.time>=peter.start&&e.time<peter.end);
+const peterVoice=events.filter(e=>e.kind==='peter-voice');
+assert.equal(lead.length,peterVoice.length);
+assert(lead.every((e,i)=>e.note===peterVoice[i].note+12&&e.time===peterVoice[i].time));
+assert(events.filter(e=>e.kind==='guitar-strum').length>40);
+assert(christmasGuitarState(48+.1).stroke>.9);
+assert(new Set(Array.from({length:100},(_,i)=>christmasGuitarState(48+i*.1).fret)).size>=3);
 assert(CAROL_LINES.every((line,i)=>christmasLyricAt(SONG_START+i*4+.1)===line));
 const first=createChristmas(360,700,645,1);const before=JSON.stringify(first.gifts);first.step(SONG_END+1);assert.equal(JSON.stringify(first.gifts),before);
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {createLaunchSound,pianoScoreAt,scoreMood,blendScoreMood,scoreCrossfade,fireworkBassAt,SCORE_BEAT,tenorScoreAt,orchestraScoreAt,effectCues,soundSceneAt} from "./eppa-launch-sound.mjs";
+import {HONZA_START,SONG_START} from "./eppa-launch-christmas.mjs";
 import {simulation} from "./eppa-launch.mjs";
 
 // A real-time simulation must remain deterministically silent unless enabled.
@@ -130,10 +131,11 @@ bass.disable();const mutedEvents=oscillatorEvents.length;
 bass.update({...burstWorld,t:.5,age:.5,stats:{...burstWorld.stats,bursts:2,vertexPops:2}});
 assert.equal(oscillatorEvents.length,mutedEvents);bass.close();
 console.log("Firework bass: chord tones, rhythmic answers, actual low harmonics, vertex accents and mute verified.");
-for(const [time,kind] of [[27,'voice'],[48,'guitar'],[65,'cello'],[83,'clarinet'],[102,'ai-voice']]){
+for(const [time,kind] of [[27,'voice'],[48,'guitar'],[65,'cello'],[83,'clarinet'],[HONZA_START,'bad-voice'],[SONG_START,'ai-voice']]){
  const festive=createLaunchSound(FakeAudio);const before=started;
  festive.updateChristmas(time);assert.equal(started,before);
  assert(await festive.enable());recentContext.currentTime=time;festive.updateChristmas(time);assert(started>before,kind);
+ if(kind==='guitar'||kind==='bad-voice')assert(waves>0,'voice formants');
  const active=started;festive.updateChristmas(time);assert.equal(started,active,'duplicate note '+kind);
  festive.pause();assert(stopped>0);
  festive.disable();festive.updateChristmas(time+1);assert.equal(started,active);
@@ -146,7 +148,7 @@ console.log("Christmas vocal synthesis, guitar, cello, clarinet, finale, no dupl
 const christmas=createLaunchSound(FakeAudio);
 assert(await christmas.enable());christmas.update(w);
 const priorStops=stopped, priorWaves=waves;
-christmas.updateChristmas(102);
+christmas.updateChristmas(SONG_START);
 assert(stopped>priorStops);assert(waves>priorWaves);
 christmas.close();
 

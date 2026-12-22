@@ -352,10 +352,11 @@ export function createLaunchSound(AudioContext){
    }
    const wave=ctx.createPeriodicWave(real,imag);waves.set(key,wave);return wave;
  }
- function tenor(n,vowel,d,amp,elapsed=0,offset=0,destination=operaBus){
+ function tenor(n,vowel,d,amp,elapsed=0,offset=0,destination=operaBus,offKey=false){
    const t=ctx.currentTime+.008+offset,len=Math.max(.12,d-elapsed),o=oscillator("sine",hz(n)),g=ctx.createGain(),v=oscillator("sine",5.65),vg=ctx.createGain(),soft=ctx.createBiquadFilter(),body=ctx.createBiquadFilter();
    o.setPeriodicWave(vowelWave(n,vowel));soft.type="lowpass";soft.frequency.value=5600;body.type="peaking";body.frequency.value=3100;body.Q.value=1.2;body.gain.value=2;
-   o.detune.setValueAtTime(-23,t);o.detune.linearRampToValueAtTime(2,t+.085);vg.gain.setValueAtTime(4,t);vg.gain.linearRampToValueAtTime(29,t+Math.min(.36,len*.6));
+   o.detune.setValueAtTime(offKey?-90:-23,t);o.detune.linearRampToValueAtTime(offKey?48:2,t+Math.min(.085,len*.3));vg.gain.setValueAtTime(offKey?25:4,t);vg.gain.linearRampToValueAtTime(offKey?80:29,t+Math.min(.36,len*.6));
+   if(offKey)o.detune.linearRampToValueAtTime(-60,t+len*.85);
    v.connect(vg);vg.connect(o.detune);o.connect(soft);soft.connect(body);body.connect(g);g.connect(destination);
    const peak=.145*amp,attack=Math.min(.11,len*.23),release=Math.min(.20,len*.30);
    g.gain.setValueAtTime(MIN,t);g.gain.exponentialRampToValueAtTime(peak,t+attack);
@@ -528,6 +529,9 @@ export function createLaunchSound(AudioContext){
    for(const e of christmasScoreBetween(christmasLast,until)){
      const offset=Math.max(0,e.time-t);
      if(e.kind==='voice')tenor(e.note,e.v,e.duration,.88*e.amp,0,offset);
+     else if(e.kind==='peter-voice')tenor(e.note,e.v,e.duration,e.amp*.88,0,offset);
+     else if(e.kind==='bad-voice')tenor(e.note,e.v,e.duration,e.amp*.62,0,offset,operaBus,true);
+     else if(e.kind==='guitar-strum')harp(e.note,.067*e.amp,e.duration,offset,pianoBus);
      else if(e.kind==='ai-voice')tenor(e.note,e.v,e.duration,e.amp*1.15,0,offset);
      else if(e.kind==='choir')tenor(e.note,e.v,e.duration,e.amp*.36,0,offset);
      else if(e.kind==='guitar')harp(e.note,.12*e.amp,e.duration,offset,pianoBus);

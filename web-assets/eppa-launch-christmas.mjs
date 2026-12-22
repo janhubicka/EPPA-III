@@ -4,17 +4,25 @@ import {createSnowfall} from "./eppa-launch-snow.mjs";
 const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const lerp=(a,b,t)=>a+(b-a)*t;
 export const CHRISTMAS_CAST=['Sofia','Honza','DBW','Peter','Řehořek','Jarik','Petra'];
-export const SONG_START=102, SONG_END=134, GIVE_END=155, FIREWORKS_START=181, GIFTS_END=197;
-export const SAD_START=97, RESCUE_START=99;
+export const HONZA_START=100, SAD_START=110, RESCUE_START=112;
+export const SONG_START=115, SONG_END=147, GIVE_END=168, FIREWORKS_START=194, GIFTS_END=210;
 export const PENGUIN_START=GIFTS_END, FAREWELL_START=PENGUIN_START+PENGUIN_SPAN;
 export const CHRISTMAS_END=FAREWELL_START+12;
 export const CHRISTMAS_SOLOS=[
  {i:5,stage:'carol',name:'Jarik',label:'Jarik · Pásli ovce valaši',depart:23,start:27,end:42,join:44.5,kind:'voice',tonic:43},
- {i:3,stage:'guitar',name:'Peter',label:'Peter · Deck the Halls · guitar',depart:45,start:48,end:59,join:61.5,kind:'guitar',tonic:48},
+ {i:3,stage:'guitar',name:'Peter',label:'Peter · Deck the Halls · guitar & singing',depart:45,start:48,end:59,join:61.5,kind:'guitar',tonic:48},
  {i:0,stage:'cello',name:'Sofia',label:'Sofia · O Tannenbaum · cello',depart:62,start:65,end:77,join:79.5,kind:'cello',tonic:48},
  {i:2,stage:'clarinet',name:'DBW',label:'David Bradley · God Rest Ye Merry, Gentlemen · clarinet',depart:80,start:83,end:94,join:96.5,kind:'clarinet',tonic:45},
+ {i:1,stage:'bad-carol',name:'Honza',label:'Honza · Narodil se Kristus Pán…',depart:97,start:HONZA_START,end:SAD_START,join:SONG_START,kind:'bad-voice',tonic:48},
  {i:4,stage:'comet',name:'Řehořek',label:'Řehořek · A Star for Every Theorem · an original AI carol',depart:RESCUE_START,start:SONG_START,end:SONG_END,join:SONG_END+3,kind:'ai-voice',tonic:48}
 ];
+// All six performers share one hat, handed off while the next musician is
+// still in the ring. After the rescue carol it returns to Santa.
+export const HAT_PASSES=CHRISTMAS_SOLOS.map((s,k)=>({
+ from:s.i,to:CHRISTMAS_SOLOS[k+1]?.i??5,
+ start:s.stage==='bad-carol'?SAD_START+.65:s.end+.12,
+ end:s.stage==='bad-carol'?RESCUE_START-.08:s.end+1.50
+}));
 const soloAt=t=>CHRISTMAS_SOLOS.find(s=>t>=s.start&&t<s.end);
 const REACTIONS={
  Sofia:["A theorem! Look, look!","We can finally prove it!"],
@@ -100,7 +108,11 @@ function actorPoint(w,i,t){
    i===5?point(lerp(-38*sz,W*.10,smooth((t-19)/8)),base):point(tree.x+22*sz,tree.y+8*sz);
  // Dissolve the round into the audience gradually. The orbit continues under
  // the formation blend, so no discontinuity occurs even at a solo handover.
- const a=(t-27)*.62+i*2*Math.PI/7,rx=Math.min(W*.28,140*sz);
+ // When the carol goes wrong the ring slows to a horrified standstill,
+ // then gently regains its rhythm after the apology.
+ const u=t-HONZA_START,v=t-RESCUE_START;
+ const ringTime=u<=0?t:u<2?HONZA_START+u-u*u/4:v<=0?HONZA_START+1:v<2?HONZA_START+1+v*v/4:HONZA_START+v;
+ const a=(ringTime-27)*.62+i*2*Math.PI/7,rx=Math.min(W*.28,140*sz);
  const ring=point(c+Math.cos(a)*rx,tree.y+Math.sin(a)*29*sz);
  const entry=i<5?battle(Math.min(t,19)):i===5?point(W*.10,base):point(c+22*sz,tree.y+8*sz);
  let p=t<19?start:t<27? (i<5?mixPoint(battle(19),entry,smooth((t-19)/8)):start):mixPoint(entry,ring,smooth((t-27)/3.2));
@@ -109,13 +121,10 @@ function actorPoint(w,i,t){
  const soloPoint=i=>i===4?point(Math.min(W-30*sz,c+rx+72*sz),g+23*sz):point(Math.max(28*sz,c-rx-54*sz),base-1);
  for(const solo of CHRISTMAS_SOLOS){
    if(i!==solo.i)continue;
-   const weight=smooth((t-solo.depart)/(solo.start-solo.depart))*(1-smooth((t-solo.end)/(solo.join-solo.end)));
+   const leave=solo.i===1?RESCUE_START:solo.end;
+   const weight=smooth((t-solo.depart)/(solo.start-solo.depart))*(1-smooth((t-leave)/(solo.join-leave)));
    p=mixPoint(p,soloPoint(i),weight);
  }
- // Honza takes the exact same performance station as the instrumentalists.
- // He returns to the round when Řehořek comes to rescue the performance.
- const rescue=smooth((t-(SAD_START-3))/3)*(1-smooth((t-RESCUE_START)/3));
- if(i===1)p=mixPoint(p,soloPoint(i),rescue);
  // Move into the gift formation while the last phrase is still ringing.
  // The giver walks between the waiting recipients on the foreground path.
  const slots=[1,2,3,4,0,5,6],span=Math.min(W*.84,420*sz),giftX=j=>c-span/2+span*j/6,giftY=j=>g+(j===3?25:16-(j%2)*4)*sz;
@@ -151,15 +160,23 @@ export function christmasActors(w,t=w.t){
  return CHRISTMAS_CAST.map((name,i)=>{
   const p=actorPoint(w,i,t),a=actorPoint(w,i,Math.max(0,t-.025)),b=actorPoint(w,i,Math.min(CHRISTMAS_END,t+.025)),speed=Math.hypot(b.x-a.x,b.y-a.y)/.05;
   const walk=Math.min(2,speed/(13*sz)),facing=Math.abs(b.x-a.x)>.12?(b.x<a.x?-1:1):1;
-  let pose='stand',jump=0,sad=false,speaking=false;
+  let pose='stand',jump=0,sad=false,speaking=false,distressed=false;
   if(t<7&&i===0){pose='cheer';jump=4*sz*Math.abs(Math.sin(t*7))*smooth(t/1.5);}
   else if(t<7&&i<5)pose=walk>.3?'stand':'stars';
   else if(t>=7&&t<19&&i<5)pose=Math.sin(t*5+i)>0?'snowthrow':'avoid';
   else if(i===6&&t>=19&&t<27||i===6&&t>=FAREWELL_START+1)pose='push';
   else if(t>=27&&t<SONG_END){pose=CHRISTMAS_SOLOS.some(s=>s.i===i&&((t>=s.depart&&t<s.start)||(t>=s.end&&t<s.join)))?'stand':'cheer';}
-  const stage=christmasStage(t)[0],musician={carol:'Jarik',guitar:'Peter',cello:'Sofia',clarinet:'DBW',comet:'Řehořek'}[stage];
-  if(musician===name){pose=stage==='comet'?'lecture':'stand';speaking=stage==='carol'||stage==='comet';}
-  if(name==='Honza'&&t>=SAD_START&&t<RESCUE_START){pose='stand';sad=true;speaking=true;}
+  const stage=christmasStage(t)[0],musician={carol:'Jarik',guitar:'Peter',cello:'Sofia',clarinet:'DBW','bad-carol':'Honza',comet:'Řehořek'}[stage];
+  if(musician===name){pose=stage==='comet'?'lecture':'stand';speaking=stage==='carol'||stage==='comet'||((stage==='guitar'||stage==='bad-carol')&&christmasVocalActive(t,stage==='guitar'?'peter-voice':'bad-voice'));if(stage==='guitar')pose='guitar';}
+  // Reactions start individually, grow increasingly horrified, then
+  // relax as Honza apologizes. Everyone other than Honza covers their ears.
+  if(i!==1&&t>=HONZA_START+.40+(i%4)*.36&&t<SAD_START){
+    pose='ears';sad=true;distressed=true;
+  }
+  if(i!==1&&t>=SAD_START&&t<RESCUE_START)pose='stand';
+  const pass=HAT_PASSES.find(p=>t>=p.start-.22&&t<p.end+.24);
+  if(pass&&(i===pass.from&&t<pass.start+.22||i===pass.to&&t>pass.end-.42))pose='catch';
+  if(name==='Honza'&&t>=SAD_START&&t<RESCUE_START){pose=pass&&i===pass.from&&t<pass.start+.22?'catch':'stand';sad=true;speaking=t<SAD_START+.65;}
   if(name==='Honza'&&t>=RESCUE_START&&t<SONG_START+7)pose=t<SONG_START+2?'stars':'cheer';
   const gift=w.unwrap[name],elapsed=gift?t-gift.start:-1,reveal=gift?gift.start+gift.duration:Infinity;
   if(t>=GIVE_END&&t<GIFTS_END&&gift){
@@ -180,8 +197,27 @@ export function christmasActors(w,t=w.t){
   if(t>=FAREWELL_START&&i!==6)pose=walk>.25?'stand':'cheer';
   if((t<.12||t>=CHRISTMAS_END-1)&&i<5)pose=w.home[i].pose;
   const scale=i<5?lerp(w.home[i].scale,sz,smooth(t/3)*(1-smooth((t-FAREWELL_START)/11))):sz;
-  return {name,i,x:p.x,y:p.y-jump,contactY:p.y,walk,pose,facing:i<5&&(t<.12||t>=CHRISTMAS_END-1)?w.home[i].facing:i===6&&pose==='push'?-1:facing,scale,sad,speaking,visible:i<5||t>=19||p.x>0&&p.x<w.W};
+  return {name,i,x:p.x,y:p.y-jump,contactY:p.y,walk,pose,facing:i<5&&(t<.12||t>=CHRISTMAS_END-1)?w.home[i].facing:i===6&&pose==='push'?-1:facing,scale,sad,speaking,distressed,visible:i<5||t>=19||p.x>0&&p.x<w.W};
  });
+}
+// The airborne hat follows the actual moving recipients, with a parabolic
+// arc, and shares the same geometry as the worn hat. No duplicate prop.
+function hatAnchor(a){
+ const z=a.scale*(a.i===5?.94:a.i===0?.88:1);
+ return {x:a.x,y:a.y-(a.i===4?55:53)*z,z};
+}
+export function christmasHatState(w,t=w.t,actors=christmasActors(w,t)){
+ if(t<19)return null;
+ let holder=5;
+ for(const p of HAT_PASSES){
+   if(t<p.start)break;
+   if(t<p.end){
+     const u=(t-p.start)/(p.end-p.start),a=hatAnchor(christmasActors(w,p.start)[p.from]),b=hatAnchor(christmasActors(w,p.end)[p.to]);
+     return {holder:null,from:p.from,to:p.to,x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u)-4*u*(1-u)*Math.min(96,65*a.z),z:lerp(a.z,b.z,u),rotation:Math.sin(u*Math.PI)*Math.sin(u*2*Math.PI)*.9};
+   }
+   holder=p.to;
+ }
+ return {holder,...hatAnchor(actors[holder]),rotation:0};
 }
 const DELIVERY_ROUTE=['Sofia','Honza','DBW','Peter','Jarik','Petra'];
 const deliveryTime=name=>SONG_END+2.5+(DELIVERY_ROUTE.indexOf(name)+.90)*(GIVE_END-SONG_END-2.5)/6;
@@ -193,10 +229,10 @@ export function giftState(w,name,t=w.t){
 // Independent, deterministic fireworks: no collisions or changes to the
 // paused launch world.  A rising sequence, two salvos and a grand finale.
 export const FIREWORK_TIMES=Object.freeze([
-  182.0,182.7,183.3,184.05,184.55,185.1,185.55,186.1,
-  186.65,187.15,187.6,188.05,188.55,189.05,189.4,189.85,
-  190.25,190.65,191.05,191.4,191.7,192.05,192.35,192.7,193.0,193.25,193.55,193.8
-]);
+  1,1.7,2.3,3.05,3.55,4.1,4.55,5.1,
+  5.65,6.15,6.6,7.05,7.55,8.05,8.4,8.85,
+  9.25,9.65,10.05,10.4,10.7,11.05,11.35,11.7,12.0,12.25,12.55,12.8
+].map(dt=>FIREWORKS_START+dt));
 const FESTIVE_COLORS=['#ffd064','#ff7ba6','#86eadc','#8abfff','#ef9bf5','#fff5ba'];
 function makeFireworks(seed){
  let state=(seed^0xffd064)>>>0;
@@ -293,12 +329,39 @@ export function drawChristmas(ctx,w){
    text('Vánoční stromeček',x,y-(stage==='penguins'?120:46)*sz,Math.min(11*sz,W*.032),'#fff4d1');
  }
 
- const actor=(name,x,y,options={})=>{const z=options.scale??sz;ellipse(x,y+2,11*z,3*z,'#111f3766');drawCharacter(ctx,w,{line,circle,text},name,x,y,{scale:z,happy:true,...options,santa:name==='Jarik',nameOffsetY:options.nameOffsetY??(name==='Jarik'?-10*z:0)});};
- const positions=christmasActors(w);
- const musician={carol:'Jarik',guitar:'Peter',cello:'Sofia',clarinet:'DBW',comet:'Řehořek'}[stage];
+ const actor=(name,x,y,options={})=>{const z=options.scale??sz;ellipse(x,y+2,11*z,3*z,'#111f3766');drawCharacter(ctx,w,{line,circle,text},name,x,y,{scale:z,happy:true,...options,santa:name==='Jarik',santaHat:false,nameOffsetY:options.nameOffsetY??(name==='Jarik'?-10*z:0)});};
+ const positions=christmasActors(w),hat=christmasHatState(w,t,positions);
+ function drawHat(h){
+   ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.rotation);ctx.scale(h.z,h.z);
+   ctx.beginPath();ctx.moveTo(-11,0);ctx.quadraticCurveTo(-3,-22,13,-10);ctx.lineTo(15,-2);ctx.lineTo(8,0);ctx.closePath();
+   ctx.fillStyle='#c22c40';ctx.fill();line(-11,0,11,0,'#fff9ec',4);circle(15,-2,4,'#fff9ec');ctx.restore();
+ }
+ const musician={carol:'Jarik',guitar:'Peter',cello:'Sofia',clarinet:'DBW','bad-carol':'Honza',comet:'Řehořek'}[stage];
  function instrument(a){
    const {x,y,name}=a;ctx.save();ctx.translate(x,y);ctx.scale(sz,sz);
-   if(name==='Peter'){ellipse(8,-25,9,10,'#c48c4e');ellipse(14,-31,6,7,'#e1a557');circle(11,-29,3,'#65432d');line(14,-34,29,-45,'#b67e45',5);line(8,-27,29,-45,'#f3d9b2',.7);line(8,-26,15,-32,'#efc5a4',2);}
+   if(name==='Peter'){
+     // Visible fretting, an angled fretboard, strumming wrist and strings
+     // move with the actual accompaniment's scheduled chord strikes.
+     const play=christmasGuitarState(t),strum=play.stroke;
+     ctx.save();ctx.rotate(-.07*Math.sin((t-48)*3));
+     ctx.save();ctx.translate(8,-26);ctx.rotate(-.58);
+     ellipse(-3,0,11,10,'#805035');ellipse(3,0,10,9,'#d59a53');ellipse(-5,0,8.5,9,'#edb974');
+     circle(4,0,3.5,'#56402d');line(12,0,36,0,'#754a34',6);
+     line(35,0,42,0,'#c68b4d',7);
+     for(let k=0;k<6;k++){line(15+k*3,-3,15+k*3,3,'#ddc8a9',.65);line(-7,-1.7+k*.68,40,-1.7+k*.68,'#f6ead1',.36);}
+     line(-7,-4,-7,4,'#65432c',2);
+     for(let k=0;k<3;k++){circle(37+k*1.7,-4,1,'#e9d8b8');circle(37+k*1.7,4,1,'#e9d8b8');}
+     const fret=18+play.fret*3;
+     // Pick hand crosses the sound hole on alternating down/up strokes.
+     const pickY=5.5*strum;
+     line(-5,6,-1,pickY,'#efc5a4',3.3);circle(-1,pickY,2.2,'#efc5a4');
+     for(let j=0;j<3;j++)line(fret+j*2,-5,fret+j*2,-.8+(j%2)*2,'#efc5a4',1.8);
+     ctx.restore();
+     const angle=-.58,fx=8+fret*Math.cos(angle)+4*Math.sin(angle),fy=-26+fret*Math.sin(angle)-4*Math.cos(angle);
+     line(-9,-32,-14,-20,'#efc5a4',3.8);line(-14,-20,8-1*Math.cos(angle)-pickY*Math.sin(angle),-26-Math.sin(angle)+pickY*Math.cos(angle),'#efc5a4',3.3);
+     line(9,-31,19,-22,'#efc5a4',3.8);line(19,-22,fx,fy,'#efc5a4',3.3);circle(fx,fy,2.4,'#efc5a4');
+     ctx.restore();
+   }
    if(name==='Sofia'){ellipse(8,-14,8,13,'#b77139');ellipse(8,-25,6,8,'#d39054');line(8,-21,8,-45,'#724731',4);line(8,-40,8,-2,'#f1e0a6',.7);line(8,-2,8,4,'#795d42',1);line(-3+4*Math.sin(t*6),-20,21+4*Math.sin(t*6),-16,'#e6d5bd',2);}
    if(name==='DBW'){line(2,-40,16,-14,'#171c29',4);for(let i=0;i<5;i++)circle(5+i*2.1,-34+i*3.8,1,'#f7d8ab');ellipse(16,-14,3,2,'#11202b');}
    ctx.restore();
@@ -315,8 +378,13 @@ export function drawChristmas(ctx,w){
    line(c,tableY,c,tableY-17*sz,'#fff0c9',3);circle(c,tableY-19*sz,3*sz,'#ffd472');ctx.restore();
  }});
  for(const a of positions.filter(a=>a.visible))layers.push({y:a.contactY,draw(){
-   actor(a.name==='Řehořek'&&t>=CHRISTMAS_END-1?'Řehoř':a.name,a.x,a.y,{pose:a.pose,walk:a.walk,facing:a.facing,scale:a.scale,sad:a.sad,happy:!a.sad,speaking:a.speaking,nameOffsetY:t>=SONG_END+2.5&&t<GIFTS_END?(a.name==='DBW'?76*sz:W<540?(a.i%2?7:-9)*sz:undefined):undefined});
+   actor(a.name==='Řehořek'&&t>=CHRISTMAS_END-1?'Řehoř':a.name,a.x,a.y,{pose:a.pose,walk:a.walk,facing:a.facing,scale:a.scale,sad:a.sad,happy:!a.sad,headShake:a.distressed,speaking:a.speaking,nameOffsetY:hat?.holder===a.i?-16*a.scale:t>=SONG_END+2.5&&t<GIFTS_END?(a.name==='DBW'?76*sz:W<540?(a.i%2?7:-9)*sz:undefined):undefined});
    if(musician===a.name&&['guitar','cello','clarinet'].includes(stage))instrument(a);
+   if(hat?.holder===a.i)drawHat(hat);
+   if(a.distressed&&[0,2,3,5,6,4][Math.min(5,Math.floor((t-HONZA_START)/1.6))]===a.i){
+     const msg=['Oh no!','', 'The wrong key!', 'Not that note!', 'Pitch error!', 'Ach jo…','My ears!'][a.i];
+     text(msg,Math.max(46,Math.min(W-46,a.x)),a.y-85*a.scale,Math.min(11*a.scale,W*.029),'#ffb8a6');
+   }
    const gift=giftState(w,a.name),i=gifts.findIndex(q=>q[0]===a.name);
    if(gift&&t>=deliveryTime(a.name)&&t<GIFTS_END+1){
      const f=clamp((t-deliveryTime(a.name))/.45);
@@ -338,6 +406,7 @@ export function drawChristmas(ctx,w){
    }
  }});
  layers.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
+ if(hat&&hat.holder===null)drawHat(hat);
  if(stage==='battle'&&snow.landed>0){for(let k=0;k<28;k++){let u=(t-7-k*.39)/.78;if(u<0||u>1)continue;let from=k%2?1+k%4:0,to=from===0?1+k%4:0;let a=positions[from],b=positions[to];circle(lerp(a.x,b.x,u),lerp(a.y,b.y,u)-34*sz-160*sz*u*(1-u),3.7*sz,'#fff');}}
  if(stage==='give'){
    const name=DELIVERY_ROUTE.find(name=>t>=deliveryTime(name)-.55&&t<deliveryTime(name));
@@ -372,11 +441,23 @@ export function drawChristmas(ctx,w){
      ctx.restore();
    }
  }
+ if(stage==='guitar'){
+   const verse=t<51.5?'Deck the halls with boughs of holly':t<55?'Fa la la la la…':'…la la la la!';
+   text(verse,c,Math.min(175,H*.25),Math.min(19,W*.04),'#fff4d1');
+ }
  if(stage==='carol'){
    const verse=t<33?'Pásli ovce valaši':t<37?'při betlémské salaši':'Hajdom, hajdom, tydlidom!';
    text(verse,c,Math.min(175,H*.25),Math.min(19,W*.046),'#fff4d1');
  }
- if(stage==='sad'){const a=positions[1];text('I have no talent…',a.x,a.y-84*sz,Math.min(15*sz,W*.037),'#d0e7ff');}
+ if(stage==='bad-carol'){
+   const a=positions[1],u=t-HONZA_START;
+   text(u<5?'Narodil se Kristus Pán…':'…veselme se?',c,Math.min(175,H*.25),Math.min(19,W*.046),'#fff4d1');
+   for(let j=0;j<3;j++){
+     const f=(u*.9+j/3)%1;
+     ctx.save();ctx.globalAlpha=(1-f)*.85;text(['♪','♯?','♭!'][j],a.x+Math.sin(j*3.1+u*5)*22*sz,a.y-69*sz-f*42*sz,12*sz,'#ffb8a6');ctx.restore();
+   }
+ }
+ if(stage==='sad'){const a=positions[1];text('I have no talent…',Math.max(70,Math.min(W-70,a.x)),a.y-95*sz,Math.min(15*sz,W*.037),'#d0e7ff');}
  if(stage==='rescue'||stage==='comet'){
    const h=positions[1];
    if(t<SONG_START+1.5)text('Honza, you make the theorems. I’ll sing!',c,235,Math.min(18,W*.036),'#ffe3a2');
@@ -426,7 +507,7 @@ function fillPhrase(start,end,phrase,b,kind){let out=[],t=start;
  while(t<end){out.push(...score(t,phrase,b,kind).filter(e=>e.time<end).map(e=>({...e,duration:Math.min(e.duration,end-e.time)})));t+=length;}
  return out;
 }
-const EVENTS=[];
+const EVENTS=[],GUITAR_STROKES=[];
 function add(time,note,duration,kind,amp=1,v='ah'){
  if(time<CHRISTMAS_END&&duration>0)EVENTS.push({time,note,duration:Math.min(duration,CHRISTMAS_END-time),kind,amp,v});
 }
@@ -461,15 +542,51 @@ for(const [i,s] of CHRISTMAS_SOLOS.slice(0,4).entries()){
  let time=s.start;
  for(let k=0;k<phrase.length;k++){
    const [note,,v='ah']=phrase[k],length=tempo[k]*scale;
-   add(time,note,length*(k===phrase.length-1?.97:.95),s.kind,k===phrase.length-1?.66:k===phrase.length-2?.82:.94,v);
+   const duration=length*(k===phrase.length-1?.97:.95),amp=k===phrase.length-1?.66:k===phrase.length-2?.82:.94;
+   add(time,note,duration,s.kind,amp,v);
+   if(s.kind==='guitar')add(time,note-12,duration,'peter-voice',amp*.93,['ah','eh','oh','ah'][k%4]);
    time+=length;
  }
  // Sparse, almost inaudible tonic support; no second melody.
- for(let t=s.start;t<s.end-tail-.1;t+=2.0)add(t,s.tonic,Math.min(2.02,s.end-tail-t),'solo-bed',.20);
+ if(s.kind==='guitar'){
+   // Guitar voicings in the verse, then a clearly resolved final C chord.
+   const beat=scale,voicings=[[48,52,55,60,64],[41,48,53,57,60,65],[43,47,50,55,59,67]];
+   const melody=EVENTS.filter(e=>e.kind==='peter-voice');
+   for(let t=s.start,k=0;t<s.end-tail-.16;t+=beat,k++){
+     const pitch=melody.findLast(e=>e.time<=t+.012)?.note%12;
+     const chordIndex=pitch===5?1:pitch===2||pitch===11?2:0,chord=voicings[chordIndex];
+     const down=k%2===0,strings=down?chord:[...chord].reverse();
+     for(const [j,n] of strings.entries()){
+       const at=t+j*.025;
+       add(at,n,Math.min(beat*.74,s.end-tail-at),'guitar-strum',down?.57:.32);
+     }
+     GUITAR_STROKES.push({time:t,down,fret:chordIndex});
+   }
+ }else for(let t=s.start;t<s.end-tail-.1;t+=2.0)add(t,s.tonic,Math.min(2.02,s.end-tail-t),'solo-bed',.20);
  const next=CHRISTMAS_SOLOS[i+1];
- transitionMusic(s.end,i===3?SAD_START:next.start,s.tonic);
+ transitionMusic(s.end,next.start,s.tonic);
 }
 transitionMusic(25,27,48);
+// The traditional opening of Narodil se Kristus Pán (Franus hymnal,
+// 1505; notes transposed to C), with increasingly wrong pitches and timing.
+// Traditional melody source: https://www.pavelhokr.cz/soubory/noty/Narodil%20se%20kristus%20pan.pdf
+export const HONZA_TUNE=[60,60,62,64,66,67,67,67,66,67,69,67];
+const wrong=[.38,-.75,.2,1.6,-1.1,.65,2.7,-.9,1.4,-2.3,.73,-3.1];
+const irregular=[.61,.29,.88,.36,.91,.44,1.38,.22,.52,.79,.34,1.47];
+let honzaAt=HONZA_START;
+for(const [i,n] of HONZA_TUNE.entries()){
+ const d=irregular[i],amp=i===11?.48:.73;
+ add(honzaAt,n+wrong[i],Math.min(d*.82,SAD_START-honzaAt-.3),'bad-voice',amp,['ah','oh','ih','eh'][i%4]);
+ honzaAt+=d+(i===6?.31:.11);
+}
+// No other music competes with the attempted singing. The final botched
+// note stops before the apology; the usual two-second sigh follows.
+export function christmasVocalActive(t,kind){return EVENTS.some(e=>e.kind===kind&&t>=e.time&&t<e.time+e.duration);}
+export function christmasGuitarState(t){
+ const s=GUITAR_STROKES.findLast(q=>q.time<=t)??GUITAR_STROKES[0];
+ const u=clamp((t-s.time)/.20);
+ return {stroke:(s.down?1:-1)*Math.sin(u*Math.PI),fret:s.fret,beat:s.time};
+}
 // Honza's two-second sigh, then an ORIGINAL 16-bar carol. The robot's
 // voiced, legato melody and warm answering choir take the foreground.
 // Lyrics are original and synchronized to phrases as sung-vowel subtitles.
