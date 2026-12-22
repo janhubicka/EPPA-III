@@ -1,0 +1,30 @@
+name: Stage order 40 recovery release first six exact artifacts
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: [eppa-tester/order40-release-early-request.json]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Validate exact independent backup evidence and stage existing artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/stage-order40-release-early.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order40-draft-early-receipt
+          path: order40-draft-early-receipt.json
+          retention-days: 30
+          if-no-files-found: warn
