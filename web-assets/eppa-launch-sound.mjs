@@ -506,6 +506,8 @@ export function createLaunchSound(AudioContext){
      else if(e.kind==='clarinet'){
        for(const [k,a] of [[1,.068],[3,.016],[5,.004]])tone(e.note+12*Math.log2(k),'sine',a,e.duration,offset);
      }else if(e.kind==='star'){harp(e.note,.075,e.duration+.5,offset,pianoBus);piano(e.note+12,.53,e.duration,offset);}
+     else if(e.kind==='bell'){harp(e.note+12,.035,e.duration,offset,pianoBus);}
+     else if(e.kind==='bass'){bowed(e.note,.048,e.duration,offset,true,pianoBus);}
      else if(e.kind==='pad'){bowed(e.note,.026,e.duration,offset,true,pianoBus);harp(e.note+12,.024,e.duration,offset,pianoBus);}
    }
    christmasLast=until;

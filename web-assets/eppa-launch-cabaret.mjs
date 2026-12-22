@@ -1451,7 +1451,7 @@ function drawEvaScene(ctx,world,deps,e,size,shopW,shopY){
 }
 
 // Real ground scene, not a second overlay. No asset downloads or video.
-export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket}){
+export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket,sceneryOnly=false}){
  const {W,H,ground,workshopX,pad,phase,age,t}=world;
  const size=Math.max(.73,Math.min(1.03,W/600)),y=ground-12,boardX=W*.18,deskX=W*.39;
  const bw=Math.min(114,W*.23),bh=54,by=ground-112;
@@ -1623,6 +1623,8 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    ctx.fillStyle="#65798c";ctx.fillRect(x-26,ground-14,52,5);
    for(const dx of [-17,17]){circle(x+dx,ground-6,5,"#16273c");circle(x+dx,ground-6,1.7,"#bdcadc");}
  }
+ // Christmas uses the exact same campus geometry without duplicate researchers.
+ if(sceneryOnly){ctx.restore();return;}
  // Each researcher takes a route between genuine stations, with smooth stops
  // for conversations. All paths end in the same workshop formation.
  const safe=world.research.safe;
