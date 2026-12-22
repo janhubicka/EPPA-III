@@ -1,0 +1,39 @@
+{
+  "schema": "eppa-order46-retirement-storage-impact-v1",
+  "order": 46,
+  "retirement_run": 51082839462,
+  "retirement_receipt": "eppa-tester/order46-published-audits/retirement-receipt.json",
+  "retirement_receipt_sha256": "61d5a1fd761b16dc5a6c03f9fa718494a402e3acb74e024b624142679177c93e",
+  "repo_size_before_kb": 25781551,
+  "repo_size_immediate_after_kb": 25781551,
+  "observations": [
+    {
+      "observed_at": "2026-12-22T16:13:36.491Z",
+      "size_kb": 10387688,
+      "source": "GitHub repository API"
+    },
+    {
+      "observed_at": "2026-12-22T16:13:36.491Z",
+      "size_kb": 10387688,
+      "source": "independent GitHub repository metadata read after 10-second stability check"
+    }
+  ],
+  "proven_reclaimed_since_pre_retirement_observation_kb": 15393863,
+  "percent_reduction": 59.71,
+  "current_repo_size_kb": 10387688,
+  "recommended_repo_size_kb": 10000000,
+  "remaining_above_recommended_kb": 387688,
+  "order46_source_ref_absent": true,
+  "order46_index_ref_absent": true,
+  "order40_source_and_index_refs_retained": true,
+  "order42_source_and_index_refs_retained": true,
+  "attribution": "The measured repository reduction occurred after the atomic order46 ref retirement. GitHub does not expose object-GC timing or a per-ref byte attribution, so the full reduction is not claimed as order46-only savings.",
+  "no_history_rewrite": true,
+  "no_force_push": true,
+  "order49_solve_authorized": false,
+  "blockers": [
+    "Repository remains above the 10,000,000 KB recommended limit",
+    "Orders 40/42 retirement is still in progress",
+    "Account billing headroom is not readable by the workflow token"
+  ]
+}
