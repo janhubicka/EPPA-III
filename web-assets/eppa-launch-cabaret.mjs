@@ -82,13 +82,13 @@ const activeJokes=episodes.map((_,i)=>i).filter(i=>ENABLE_KTIML_ALGEBRA_SKETCH||
 export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:activeJokes.length};
 export const CABARET_TITLES={math:mathematicalEpisodes.map(e=>e[0]),joke:activeJokes.map(i=>episodes[i][0])};
 // The same stylised cast is used on the research campus and the cabaret stage.
-const HAIR={"Jařík":"#f5f4ed",Petra:"#e9ca79",Eva:"#76452e",David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Adam:"#151318",Colin:"#85705c",Manuel:"#40342c","Manuel Bodirsky":"#40342c","Michael Pinsker":"#5b4439"};
+const HAIR={"Jarik":"#f5f4ed",Petra:"#e9ca79",Eva:"#76452e",David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Adam:"#151318",Colin:"#85705c",Manuel:"#40342c","Manuel Bodirsky":"#40342c","Michael Pinsker":"#5b4439"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
-const SHIRTS={"Jařík":"#bc2838",Petra:"#428c9a",Eva:"#4c9c96",David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5",Adam:"#f9d24b",Colin:"#749d75",Manuel:"#af8a65","Manuel Bodirsky":"#af8a65","Michael Pinsker":"#7c729d"};
+const SHIRTS={"Jarik":"#bc2838",Petra:"#428c9a",Eva:"#4c9c96",David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5",Adam:"#f9d24b",Colin:"#749d75",Manuel:"#af8a65","Manuel Bodirsky":"#af8a65","Michael Pinsker":"#7c729d"};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
- const shirt=o.sport?"#2465ae":o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(name==="Eva"?1.19:name==="Jařík"?.94:["Sofia","Mariaclara"].includes(name)?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
+ const shirt=o.sport?"#2465ae":o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(name==="Eva"?1.19:name==="Jarik"?.94:["Sofia","Mariaclara"].includes(name)?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
  const hair=HAIR[name]||"#6c5051",skin="#efc5a4",gold="#ffe39c";
  ctx.save();ctx.translate(x,y);ctx.scale(sz*facing,sz);
  if(o.tilt)ctx.rotate(o.tilt*facing);

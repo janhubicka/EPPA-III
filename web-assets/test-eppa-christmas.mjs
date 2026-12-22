@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {simulation,graphTemplate} from './eppa-launch.mjs';
 import {drawResearchCampus} from './eppa-launch-cabaret.mjs';
 import {createSnowfall} from './eppa-launch-snow.mjs';
-import {christmasKeyMatcher,christmasStage,createChristmas,drawChristmas,christmasScoreBetween,CHRISTMAS_END,GIFTS,GIFT_POOLS,christmasGifts,christmasActors,giftState,shouldStartChristmas,christmasLyricAt,CAROL_LINES,GIVE_END,GIFTS_END} from './eppa-launch-christmas.mjs';
+import {christmasKeyMatcher,christmasStage,createChristmas,drawChristmas,christmasScoreBetween,CHRISTMAS_END,GIFTS,GIFT_POOLS,christmasGifts,christmasActors,giftState,shouldStartChristmas,christmasLyricAt,CAROL_LINES,GIVE_END,GIFTS_END,CHRISTMAS_SOLOS,SONG_START,SONG_END,SAD_START,RESCUE_START} from './eppa-launch-christmas.mjs';
 for(const spelling of ['chrismas','christmas','CHRISTMAS']){
  const match=christmasKeyMatcher();let results=[...spelling].map((k,i)=>match(k,i*100));
  assert.equal(results.filter(Boolean).length,1);assert.equal(results.at(-1),true);
@@ -19,6 +19,11 @@ for(const W of [360,800,1800]){
  const m=snow.deposited,b=snow.bins.slice();snow.advanceTo(12);
  assert(snow.deposited>m);assert(snow.bins.every((x,i)=>x>=b[i]));
  const w=createChristmas(W,700,645),stages=new Set(),words=new Set();
+ const heavy=createSnowfall(W,645),ramp=createChristmas(W,700,645).snow;
+ assert(ramp.flakes.length<heavy.flakes.length*.08,'gradual initial flakes');
+ const opening=ramp.flakes.length;
+ ramp.advanceTo(3);assert(ramp.flakes.length<heavy.flakes.length*.20);
+ ramp.advanceTo(15);assert(ramp.flakes.length>opening*3);
  let depth=0;const finite=(...args)=>{assert(args.every(Number.isFinite));};
  const ctx=new Proxy({globalAlpha:1,save(){depth++;},restore(){assert(depth>0);depth--;},createLinearGradient(){return {addColorStop(){}};},measureText(s){return {width:String(s).length*6}},fillText(s,...p){words.add(s);finite(...p);},moveTo:finite,lineTo:finite,translate:finite,scale:finite,arc:finite,ellipse:finite,fillRect:finite,strokeRect:finite,rotate:finite,quadraticCurveTo:finite},{get(o,k){return k in o?o[k]:()=>{};}});
  const campus=simulation(W,700,82),deps={line:(a,b,c,d)=>finite(a,b,c,d),poly:p=>p.forEach(q=>finite(...q)),circle:(a,b,c)=>finite(a,b,c),text:(s,x,y,z)=>{words.add(s);finite(x,y,z);},roman:n=>String(n),graphTemplate,drawRocket:()=>{},sceneryOnly:true};
@@ -26,20 +31,22 @@ for(const W of [360,800,1800]){
  for(let t=0;t<CHRISTMAS_END;t+=.5){w.step(t-w.t);stages.add(christmasStage(t)[0]);drawChristmas(ctx,w);assert.equal(depth,0);}
  // Observe depth ordering directly: a back dancer is drawn before the tree's label, a front dancer after it.
  w.t=33;const order=[];const prior=ctx.fillText;ctx.fillText=(s,...p)=>{order.push(s);prior(s,...p);};drawChristmas(ctx,w);ctx.fillText=prior;
- const tree=order.indexOf('Vánoční stromeček');const people=['Sofia','Honza','DBW','Peter','Řehořek','Jařík','Petra'];assert(people.some(n=>order.indexOf(n)<tree));assert(people.some(n=>order.indexOf(n)>tree));
- assert.deepEqual([...stages],['snow','battle','arrival','carol','guitar','cello','clarinet','sad','comet','give','gift','farewell']);
- for(const name of ['Sofia','Honza','Jařík','Petra','Řehořek','Erdős','Euler','Gauss','Secretary','Vánoční stromeček'])assert(words.has(name),name);
+ const tree=order.indexOf('Vánoční stromeček');const people=['Sofia','Honza','DBW','Peter','Řehořek','Jarik','Petra'];assert(people.some(n=>order.indexOf(n)<tree));assert(people.some(n=>order.indexOf(n)>tree));
+ assert.deepEqual([...stages],['snow','battle','arrival','carol','dance','guitar','cello','clarinet','sad','rescue','comet','give','gift','farewell']);
+ for(const name of ['Sofia','Honza','Jarik','Petra','Řehořek','Erdős','Euler','Gauss','Secretary','Vánoční stromeček'])assert(words.has(name),name);
  for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
  words.clear();w.t=GIFTS_END-5;drawChristmas(ctx,w);for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
  for(const name of ['Erdős','Euler','Gauss'])assert(words.has(name));
 }
 const events=christmasScoreBetween(-1,CHRISTMAS_END);
-for(const [kind,start,end] of [['voice',27,43],['guitar',43,55],['cello',55,67],['clarinet',67,79],['ai-voice',81,113],['choir',81,113],['hymn-pad',81,113]]){
+for(const [kind,start,end] of [...CHRISTMAS_SOLOS.map(s=>[s.kind,s.start,s.end]),['choir',SONG_START,SONG_END],['hymn-pad',SONG_START,SONG_END]]){
  const notes=events.filter(e=>e.kind===kind&&e.time>=start&&e.time<end);assert(notes.length>=(kind==='choir'?8:12),kind);
 }
 assert(events.every(e=>e.time>=0&&e.time<CHRISTMAS_END&&e.duration>0));
-for(let t=0;t<CHRISTMAS_END;t+=.1)assert(events.some(e=>e.time<=t+1e-8&&e.time+e.duration>=t),`musical gap at ${t}`);
-assert.equal(christmasStage(81)[0],'comet');
+// The opening cadence is played by the ordinary soundtrack engine;
+ // the quiet handoffs deliberately allow a little acoustic decay.
+ for(let t=3;t<CHRISTMAS_END;t+=.1)assert(events.some(e=>e.time<=t+.65&&e.time+e.duration>=t-.65),`musical gap at ${t}`);
+assert.equal(christmasStage(SONG_START)[0],'comet');
 for(const [name,pool] of GIFT_POOLS){const values=new Set(Array.from({length:100},(_,i)=>christmasGifts(i*98413+17).find(x=>x[0]===name)[1]));assert.equal(values.size,pool.length,name);}
 // All distinct gift titles are chosen once per show and never change during it.
 for(const W of [360,800,1800]){
@@ -60,8 +67,31 @@ for(const W of [360,800,1800]){
 }
 const normal=simulation(800,700,19);normal.step(normal.ignition+11.8);assert(!shouldStartChristmas(normal,false));normal.step(.25);assert(shouldStartChristmas(normal,false));assert(!shouldStartChristmas(normal,true));
 assert(!shouldStartChristmas({...normal,preview:'launch'},false));assert(!shouldStartChristmas({...normal,volume:4},false));
-for(const [start,end,kind] of [[27,43,'voice'],[43,55,'guitar'],[55,67,'cello'],[67,79,'clarinet']])assert(events.filter(e=>e.time>=start&&e.time<end).every(e=>e.kind===kind||e.kind==='solo-bed'));
-assert(CAROL_LINES.every((line,i)=>christmasLyricAt(81+i*4+.1)===line));
-const first=createChristmas(360,700,645,1);const before=JSON.stringify(first.gifts);first.step(114);assert.equal(JSON.stringify(first.gifts),before);
+for(const [i,s] of CHRISTMAS_SOLOS.slice(0,4).entries()){
+ const notes=events.filter(e=>e.time>=s.start&&e.time<s.end);
+ assert(notes.every(e=>e.kind===s.kind||e.kind==='solo-bed'));
+ const lead=notes.filter(e=>e.kind===s.kind);
+ assert(lead.at(-1).time+lead.at(-1).duration<s.end);
+ assert(lead.at(-1).duration>lead.at(-2).duration);
+ assert(lead.at(-1).amp<lead.at(-2).amp);
+ assert.equal(lead.at(-1).note%12,s.tonic%12);
+ assert(s.join<CHRISTMAS_SOLOS[i+1].depart,'musicians alternate, never leave together');
+}
+for(const W of [360,800,1800]){
+ const w=createChristmas(W,700,645),sz=Math.min(1.45,W/430);
+ for(const s of CHRISTMAS_SOLOS.slice(0,4)){
+   const a=christmasActors(w,s.join+.05)[s.i];
+   assert.equal(a.pose,'cheer');
+   assert(Math.abs(a.x-W/2)<=Math.min(W*.28,140*sz)+1e-6);
+ }
+ for(let t=SONG_START;t<SONG_END;t+=.1){
+   const actors=christmasActors(w,t),robot=actors[4];
+   assert(actors.every(a=>a.i===4||robot.x-a.x>40*sz),'soloist must be spatially distinct from all dancers');
+ }
+ const d=christmasActors(w,SONG_END+4).find(a=>a.name==='DBW');
+ assert(d.contactY>w.ground+7*sz,'DBW stands in front of table');
+}
+assert(CAROL_LINES.every((line,i)=>christmasLyricAt(SONG_START+i*4+.1)===line));
+const first=createChristmas(360,700,645,1);const before=JSON.stringify(first.gifts);first.step(SONG_END+1);assert.equal(JSON.stringify(first.gifts),before);
 
 console.log('Christmas secret keyboard trigger, dense drifting precipitation with physical landings, all musical scenes, gift recipients and complete choreography verified.');

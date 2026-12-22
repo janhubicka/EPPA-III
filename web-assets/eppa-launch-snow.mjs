@@ -1,6 +1,6 @@
 // Seeded precipitation: every visible deposit comes from a flake striking
 // the ground. No wrapping, pre-existing snowbank, or time-based white fill.
-export function createSnowfall(width,ground,seed=1729){
+export function createSnowfall(width,ground,seed=1729,{rampSeconds=0,initialFraction=.70}={}){
   let t=0,next=0,flakes=[],landed=0,deposited=0;
   const bins=new Float32Array(Math.ceil(width/8)),step=width/bins.length;
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -11,12 +11,15 @@ export function createSnowfall(width,ground,seed=1729){
     flakes.push({x:initial?rand()*width:left?-5:rand()*width,y,
       vx:19+rand()*15,vy:24+rand()*17,r:.8+rand()*1.7,phase:rand()*6.283});
   }
-  for(let i=0;i<Math.round(rate*ground/39*.70);i++)emit(true);
+  // An optional gradual onset starts with only a few widely scattered flakes;
+  // the existing winter cameo retains its established precipitation density.
+  for(let i=0;i<Math.round(rate*ground/39*initialFraction);i++)emit(true);
+  const emissionRate=time=>{if(!rampSeconds)return rate;const x=Math.min(1,time/rampSeconds);return rate*(.045+.955*x*x*(3-2*x));};
   function advanceTo(time){
     if(time<t-1e-6)throw Error('snow clock reversed');
     while(t<time-1e-8){
       const dt=Math.min(.05,time-t);t+=dt;
-      while(next<=t){emit();next+=1/rate;}
+      while(next<=t){emit();next+=1/emissionRate(t);}
       const live=[];
       for(const f of flakes){
         f.x+=(f.vx+4*Math.sin(t*1.2+f.phase))*dt;f.y+=f.vy*dt;

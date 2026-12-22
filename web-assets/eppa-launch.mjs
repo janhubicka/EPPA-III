@@ -598,7 +598,8 @@ if(typeof document!=="undefined")(function install(simulation){
       if(christmas||closed)return;
       christmasPlayed=true;
       christmas=createChristmas(world.W,world.H,world.ground,showSeed^Date.now(),lastCrew);
-      resetSceneClock();sceneMenu.hidden=true;egg.hidden=true;publicationLink.hidden=true;
+      // Preserve ringing launch notes for the musical cadence into Christmas.
+      resetSceneClock(true);sceneMenu.hidden=true;egg.hidden=true;publicationLink.hidden=true;
       dialog.querySelector(".launch-score").style.display="none";voiceButton.hidden=true;
       heading.textContent="Christmas at the institute";kicker.textContent="A fictional Christmas special";
       status.dataset.countdown="false";status.textContent=christmasStage(0)[1];
@@ -613,7 +614,7 @@ if(typeof document!=="undefined")(function install(simulation){
       dialog.querySelector(".launch-score").style.display="";voiceState();
       announcement.textContent="Veselé Vánoce! Back to the rocket launch exactly where it paused.";
     }
-    function resetSceneClock(){acc=0;last=0;announced="";pauseSound();}
+    function resetSceneClock(preserveMusic=false){acc=0;last=0;announced="";if(preserveMusic){stopVoice();said="";}else pauseSound();}
     function closeSceneMenu(){sceneMenu.hidden=true;egg.setAttribute("aria-expanded","false");egg.focus({preventScroll:true});}
     function returnToShow(){
       if(!normalWorld)return;

@@ -225,11 +225,11 @@ export function effectCues(previous,w,scene,sameScene){
 // sources are tracked, disconnected and stopped on pause/mute/exit.
 export function createLaunchSound(AudioContext){
  let ctx=null,master=null,bus=null,pianoBus=null,operaBus=null,roomWet=null,limiter=null,noise=null,enabled=false,disposed=false,epoch=0;
- let christmasLast=null;
+ let christmasLast=null,christmasIntro=false;
  let prev=null,sceneKey="",lastPiano=-1,lastOrch=-1,lastTenor=-1,lastFx=new Map(),quiet=false,mood=null,mixPiano=1,mixOpera=0;
  const active=new Set(), waves=new Map();
  const MIN=.0001;
- function reset(){christmasLast=null;prev=null;sceneKey="";lastPiano=-1;lastOrch=-1;lastTenor=-1;lastFx.clear();mood=null;mixPiano=1;mixOpera=0;}
+ function reset(){christmasLast=null;christmasIntro=false;prev=null;sceneKey="";lastPiano=-1;lastOrch=-1;lastTenor=-1;lastFx.clear();mood=null;mixPiano=1;mixOpera=0;}
  function stopNodes(){
    for(const voice of [...active])voice.stop();
    active.clear();if(roomWet){roomWet.gain.cancelScheduledValues(ctx.currentTime);roomWet.gain.setValueAtTime(0,ctx.currentTime);}reset();
@@ -497,18 +497,44 @@ export function createLaunchSound(AudioContext){
  // The same muted/paused master handles the fictional Christmas special.
  function updateChristmas(t){
    if(!enabled||disposed||!ctx||ctx.state!=="running")return;
-   if(christmasLast===null){stopNodes();christmasLast=Math.max(-.01,t-.08);operaBus.gain.setTargetAtTime(.95,ctx.currentTime,.04);pianoBus.gain.setTargetAtTime(.82,ctx.currentTime,.04);if(roomWet)roomWet.gain.setTargetAtTime(.22,ctx.currentTime,.12);}
+   // The soundtrack stops scheduling the old theme, but its sounding
+   // notes remain alive. Resolve the common C-major harmony with a short
+   // measured cadence, then let its natural decay lead into festive bells.
+   if(christmasLast===null){
+     if(t<.35){
+       christmasIntro=true;
+       operaBus.gain.setTargetAtTime(0,ctx.currentTime,.25);
+       pianoBus.gain.setTargetAtTime(.86,ctx.currentTime,.12);
+       // G7 -> C, a small rallentando at the end of the launch cue.
+       for(const [j,n] of [43,55,59,65].entries())piano(n,.32,.55,.18+j*.035);
+       for(const [j,n] of [48,55,60,64,67,72].entries())piano(n,.40,.95,.98+j*.04);
+     }else{
+       stopNodes();
+       operaBus.gain.setTargetAtTime(.95,ctx.currentTime,.04);
+       pianoBus.gain.setTargetAtTime(.82,ctx.currentTime,.04);
+       if(roomWet)roomWet.gain.setTargetAtTime(.22,ctx.currentTime,.12);
+     }
+     christmasLast=Math.max(-.01,t-.08);
+   }
+   if(christmasIntro&&t>=2.8){
+     // The final cadence has had time to decay. Make absolutely sure the
+     // old show (including effects) cannot bleed into a later solo.
+     const previous=christmasLast;stopNodes();christmasLast=previous;
+     operaBus.gain.setTargetAtTime(.95,ctx.currentTime,.08);
+     pianoBus.gain.setTargetAtTime(.82,ctx.currentTime,.08);
+     if(roomWet)roomWet.gain.setTargetAtTime(.22,ctx.currentTime,.12);
+   }
    const until=t+.045;
    for(const e of christmasScoreBetween(christmasLast,until)){
      const offset=Math.max(0,e.time-t);
-     if(e.kind==='voice')tenor(e.note,e.v,e.duration,.88,0,offset);
+     if(e.kind==='voice')tenor(e.note,e.v,e.duration,.88*e.amp,0,offset);
      else if(e.kind==='ai-voice')tenor(e.note,e.v,e.duration,e.amp*1.15,0,offset);
      else if(e.kind==='choir')tenor(e.note,e.v,e.duration,e.amp*.36,0,offset);
-     else if(e.kind==='guitar')harp(e.note,.12,e.duration,offset,pianoBus);
-     else if(e.kind==='cello')bowed(e.note,.105,e.duration,offset,true,pianoBus);
+     else if(e.kind==='guitar')harp(e.note,.12*e.amp,e.duration,offset,pianoBus);
+     else if(e.kind==='cello')bowed(e.note,.105*e.amp,e.duration,offset,true,pianoBus);
      else if(e.kind==='clarinet'){
-       for(const [k,a] of [[1,.068],[3,.016],[5,.004]])tone(e.note+12*Math.log2(k),'sine',a,e.duration,offset);
-     }else if(e.kind==='star'){harp(e.note,.075,e.duration+.5,offset,pianoBus);piano(e.note+12,.53,e.duration,offset);}
+       for(const [k,a] of [[1,.068],[3,.016],[5,.004]])tone(e.note+12*Math.log2(k),'sine',a*e.amp,e.duration,offset);
+     }else if(e.kind==='star'){const a=.5+.5*clamp((e.time-3)/4);harp(e.note,.075*a,e.duration+.5,offset,pianoBus);piano(e.note+12,.53*a,e.duration,offset);}
      else if(e.kind==='bell'){harp(e.note+12,.035*e.amp,e.duration,offset,pianoBus);}
      else if(e.kind==='bass'){bowed(e.note,.048*e.amp,e.duration,offset,true,pianoBus);}
      else if(e.kind==='solo-bed'){bowed(e.note,.012*e.amp,e.duration,offset,true,pianoBus);}

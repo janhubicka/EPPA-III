@@ -130,7 +130,7 @@ bass.disable();const mutedEvents=oscillatorEvents.length;
 bass.update({...burstWorld,t:.5,age:.5,stats:{...burstWorld.stats,bursts:2,vertexPops:2}});
 assert.equal(oscillatorEvents.length,mutedEvents);bass.close();
 console.log("Firework bass: chord tones, rhythmic answers, actual low harmonics, vertex accents and mute verified.");
-for(const [time,kind] of [[27,'voice'],[43,'guitar'],[55,'cello'],[67,'clarinet'],[81,'ai-voice']]){
+for(const [time,kind] of [[27,'voice'],[48,'guitar'],[65,'cello'],[83,'clarinet'],[102,'ai-voice']]){
  const festive=createLaunchSound(FakeAudio);const before=started;
  festive.updateChristmas(time);assert.equal(started,before);
  assert(await festive.enable());recentContext.currentTime=time;festive.updateChristmas(time);assert(started>before,kind);
@@ -146,6 +146,20 @@ console.log("Christmas vocal synthesis, guitar, cello, clarinet, finale, no dupl
 const christmas=createLaunchSound(FakeAudio);
 assert(await christmas.enable());christmas.update(w);
 const priorStops=stopped, priorWaves=waves;
-christmas.updateChristmas(81);
+christmas.updateChristmas(102);
 assert(stopped>priorStops);assert(waves>priorWaves);
 christmas.close();
+
+// During the real opening, the old notes are allowed to finish, the
+// resolving piano chord sounds, and only then do the festive bells enter.
+const handoff=createLaunchSound(FakeAudio);
+assert(await handoff.enable());handoff.update(w);
+const ringing=stopped,original=started;handoff.updateChristmas(0);
+assert.equal(stopped,ringing);assert(started>original,'cadence scheduled');
+const cadence=started;recentContext.currentTime=1.5;handoff.updateChristmas(1.5);
+assert.equal(started,cadence);assert.equal(stopped,ringing);
+recentContext.currentTime=2.8;handoff.updateChristmas(2.8);
+assert(stopped>ringing);
+recentContext.currentTime=3;handoff.updateChristmas(3);
+assert(started>cadence,'festive bells after cadence');
+handoff.close();
