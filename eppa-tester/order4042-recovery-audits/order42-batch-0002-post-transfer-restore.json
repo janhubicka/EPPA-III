@@ -1,0 +1,21 @@
+{
+  "schema": "eppa-order4042-post-transfer-restore-v1",
+  "order": 42,
+  "batch": 2,
+  "shards": 40,
+  "pairs": 160362,
+  "graphs": 320724,
+  "raw_bytes": 690065100,
+  "index_raw_bytes": 48304995,
+  "exact_packed": true,
+  "exact_raw": true,
+  "exact_metadata": true,
+  "complements_checked": true,
+  "exact_witness_transport": true,
+  "unique_graph_labels": true,
+  "unique_canonical_labels": true,
+  "original_git_objects": 85,
+  "original_git_objects_verified": true,
+  "source": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+  "index": "78ac25133a83e2bf063c98ceaa092e742fcb7936"
+}

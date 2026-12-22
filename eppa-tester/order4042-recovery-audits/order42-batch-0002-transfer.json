@@ -1,0 +1,79 @@
+{
+  "batch": 2,
+  "evidence": {
+    "batch_receipt": {
+      "path": "order42-batch-0002-receipt.json",
+      "sha256": "da17e798442e07ed62629ea946b8528636cd87ecd4d53139d72f9ecdd91d2c7a"
+    },
+    "indexed_report": {
+      "path": "order42-batch-0002-indexed-report.json",
+      "sha256": "1547686b91504af3a67ac7204cbf7f2cc7ccc8d984d5d465824c3c10a0e7e19e"
+    },
+    "orbital_audit": {
+      "path": "order42-batch-0002-orbital-audit.json",
+      "sha256": "3f044e4509a1eff03969a66b42f2e5a0f650b685f91cc5109014e0e4151d1a28"
+    },
+    "post_transfer_restore": {
+      "path": "order42-batch-0002-post-transfer-restore.json",
+      "sha256": "2edb73cb86631ffbd17ca93bdf4b9a3b7cf30fe391bb0e2a77737ad7f078cd9c"
+    },
+    "restored_prefix": {
+      "path": "order42-batch-0002-drive-prefix.json",
+      "sha256": "c740f72aa3b91ccffff62a33cfcf5397de033ab37fd3b3b321b40a45f777284c"
+    },
+    "resumable_state": {
+      "path": "order42-batch-0002-drive-state.txt",
+      "sha256": "65ce6a35d3c6378ac805f3ebabaf4196d7e836534ddf5961ef4740cd1765005f"
+    }
+  },
+  "github_artifact": {
+    "bytes": 13216796,
+    "expires_at": "2027-01-21T18:53:06Z",
+    "id": 17580849547,
+    "name": "order42-recovery-part-0002",
+    "sha256": "16c2facd6e6fc40186ee8bc9f1438399f8903e7fd4d514ad6ed53926d334b5f4"
+  },
+  "independent_copy": {
+    "byte_equal_to_github_artifact": true,
+    "bytes": 13216796,
+    "file_id": "1EtcREerYFNZuDCqOr6GTKtGG-ypYiaJF",
+    "folder_id": "111Z9GJq3ePj7eNU5UMjlAM8g6zcvg94T",
+    "internal_sha256s_checked": true,
+    "provider": "Google Drive",
+    "retrieved_after_transfer": true,
+    "sha256": "16c2facd6e6fc40186ee8bc9f1438399f8903e7fd4d514ad6ed53926d334b5f4",
+    "url": "https://drive.google.com/file/d/1EtcREerYFNZuDCqOr6GTKtGG-ypYiaJF/view?usp=drivesdk",
+    "zip_integrity_checked": true
+  },
+  "independent_restore": {
+    "complements_checked": true,
+    "exact_metadata": true,
+    "exact_packed": true,
+    "exact_raw": true,
+    "exact_witness_transport": true,
+    "graphs": 320724,
+    "index_raw_bytes": 48304995,
+    "original_git_objects": 85,
+    "original_git_objects_verified": true,
+    "pairs": 160362,
+    "raw_bytes": 690065100,
+    "shards": 40,
+    "unique_canonical_labels": true,
+    "unique_graph_labels": true
+  },
+  "index": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
+  "order": 42,
+  "prefix_after_batch": {
+    "pairs": 370463,
+    "raw_bytes": 1587856549,
+    "shards": 183,
+    "stop_shard": 183,
+    "stream_sha256": "e18c4a11b153f7bc44920b31ec4aa3da2957cee9d70eda548efcd3d5320449d3"
+  },
+  "published": false,
+  "retirement_authorized": false,
+  "schema": "eppa-order4042-package-transfer-receipt-v1",
+  "source": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+  "workflow_head_sha": "1b2e8545b167d6e8515d052374b175bdb89cce17",
+  "workflow_run": 51139380974
+}
