@@ -530,6 +530,13 @@ export function createLaunchSound(AudioContext){
      const offset=Math.max(0,e.time-t);
      if(e.kind==='voice')tenor(e.note,e.v,e.duration,.88*e.amp,0,offset);
      else if(e.kind==='peter-voice')tenor(e.note,e.v,e.duration,e.amp*.88,0,offset);
+     else if(e.kind==='sofia-mum'||e.kind==='sofia-dad'||e.kind==='sofia-chris')tenor(e.note,e.v,e.duration,e.amp*.63,0,offset);
+     else if(e.kind==='espresso-beep'){
+       tone(e.note,'sine',.043*e.amp,e.duration,offset);
+       tone(e.note+12,'sine',.007*e.amp,e.duration,offset);
+     }else if(e.kind==='espresso-pour'){
+       soundNoise(e.duration,.011*e.amp,{startHz:1600,endHz:430,attack:.035,offset});
+     }
      else if(e.kind==='bad-voice')tenor(e.note,e.v,e.duration,e.amp*.62,0,offset,operaBus,true);
      else if(e.kind==='guitar-strum')harp(e.note,.067*e.amp,e.duration,offset,pianoBus);
      else if(e.kind==='ai-voice')tenor(e.note,e.v,e.duration,e.amp*1.15,0,offset);

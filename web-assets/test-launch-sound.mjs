@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createLaunchSound,pianoScoreAt,scoreMood,blendScoreMood,scoreCrossfade,fireworkBassAt,SCORE_BEAT,tenorScoreAt,orchestraScoreAt,effectCues,soundSceneAt} from "./eppa-launch-sound.mjs";
-import {HONZA_START,SONG_START} from "./eppa-launch-christmas.mjs";
+import {HONZA_START,SONG_START,christmasCoffeeCues} from "./eppa-launch-christmas.mjs";
 import {simulation} from "./eppa-launch.mjs";
 
 // A real-time simulation must remain deterministically silent unless enabled.
@@ -135,13 +135,27 @@ for(const [time,kind] of [[27,'voice'],[48,'guitar'],[65,'cello'],[83,'clarinet'
  const festive=createLaunchSound(FakeAudio);const before=started;
  festive.updateChristmas(time);assert.equal(started,before);
  assert(await festive.enable());recentContext.currentTime=time;festive.updateChristmas(time);assert(started>before,kind);
- if(kind==='guitar'||kind==='bad-voice')assert(waves>0,'voice formants');
+ if(kind==='guitar'||kind==='bad-voice'||kind==='cello')assert(waves>0,'voice formants');
  const active=started;festive.updateChristmas(time);assert.equal(started,active,'duplicate note '+kind);
  festive.pause();assert(stopped>0);
  festive.disable();festive.updateChristmas(time+1);assert.equal(started,active);
  festive.close();
 }
-console.log("Christmas vocal synthesis, guitar, cello, clarinet, finale, no duplicate notes and mute/close verified.");
+// A real scheduler dispatches three voices at Sofia’s opening, and the
+// pitched espresso beeps at each tonic return, with no duplicate cue.
+const cafe=createLaunchSound(FakeAudio);assert(await cafe.enable());
+let priorOsc=oscillatorEvents.length;recentContext.currentTime=65;cafe.updateChristmas(65);
+assert(oscillatorEvents.slice(priorOsc).some(o=>Math.abs(o.frequency-f(67))<1e-8));
+assert(oscillatorEvents.slice(priorOsc).some(o=>Math.abs(o.frequency-f(48))<1e-8));
+assert(oscillatorEvents.slice(priorOsc).some(o=>Math.abs(o.frequency-f(64))<1e-8));
+for(const cue of christmasCoffeeCues()){
+ priorOsc=oscillatorEvents.length;
+ recentContext.currentTime=cue.time;cafe.updateChristmas(cue.time);
+ assert(oscillatorEvents.slice(priorOsc).some(o=>o.type==='sine'&&Math.abs(o.frequency-f(cue.note+24))<1e-8));
+ const count=started;cafe.updateChristmas(cue.time);assert.equal(started,count);
+}
+cafe.close();
+console.log("Christmas vocal synthesis, guitar, cello, family choir, pitched espresso, clarinet, finale, no duplicate notes and mute/close verified.");
 
 // An explicit transition stops the ordinary soundtrack and then starts the
 // solo. The original AI carol uses actual synthesized singing formants.

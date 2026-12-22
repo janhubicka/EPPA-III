@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {simulation,graphTemplate} from './eppa-launch.mjs';
 import {drawResearchCampus} from './eppa-launch-cabaret.mjs';
 import {createSnowfall} from './eppa-launch-snow.mjs';
-import {christmasKeyMatcher,christmasStage,createChristmas,drawChristmas,christmasScoreBetween,CHRISTMAS_END,GIFTS,GIFT_POOLS,christmasGifts,christmasActors,giftState,shouldStartChristmas,christmasLyricAt,CAROL_LINES,GIVE_END,GIFTS_END,FIREWORKS_START,FIREWORK_TIMES,activeChristmasFireworks,christmasSkyClear,CHRISTMAS_SOLOS,SONG_START,SONG_END,SAD_START,RESCUE_START,PENGUIN_START,FAREWELL_START,HONZA_START,HONZA_TUNE,HAT_PASSES,christmasHatState,christmasGuitarState,christmasVocalActive} from './eppa-launch-christmas.mjs';
+import {christmasKeyMatcher,christmasStage,createChristmas,drawChristmas,christmasScoreBetween,CHRISTMAS_END,GIFTS,GIFT_POOLS,christmasGifts,christmasActors,giftState,shouldStartChristmas,christmasLyricAt,CAROL_LINES,GIVE_END,GIFTS_END,FIREWORKS_START,FIREWORK_TIMES,activeChristmasFireworks,christmasSkyClear,CHRISTMAS_SOLOS,SONG_START,SONG_END,SAD_START,RESCUE_START,PENGUIN_START,FAREWELL_START,HONZA_START,HONZA_TUNE,HAT_PASSES,christmasHatState,christmasGuitarState,christmasVocalActive,christmasFamilyState,christmasCoffeeCues,FAMILY_ARRIVAL,FAMILY_EXIT} from './eppa-launch-christmas.mjs';
 for(const spelling of ['chrismas','christmas','CHRISTMAS']){
  const match=christmasKeyMatcher();let results=[...spelling].map((k,i)=>match(k,i*100));
  assert.equal(results.filter(Boolean).length,1);assert.equal(results.at(-1),true);
@@ -34,6 +34,7 @@ for(const W of [360,800,1800]){
  const tree=order.indexOf('Vánoční stromeček');const people=['Sofia','Honza','DBW','Peter','Řehořek','Jarik','Petra'];assert(people.some(n=>order.indexOf(n)<tree));assert(people.some(n=>order.indexOf(n)>tree));
  assert.deepEqual([...stages],['snow','battle','arrival','carol','dance','guitar','cello','clarinet','bad-carol','sad','rescue','comet','give','gift','fireworks','penguins','farewell']);
  for(const name of ['Sofia','Honza','Jarik','Petra','Řehořek','Erdős','Euler','Gauss','Secretary','Vánoční stromeček','Jakub','Ramsey','Halpern','Läuchli','Milliken','Hales','Jewett','Hindman','PIGEONHOLE PRINCIPLE','7 > 6  ⇒  two penguins in one box'])assert(words.has(name),name);
+ for(const name of ['Mum','Dad','Chris','Espresso','C!'])assert(words.has(name),name);
  for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
  words.clear();w.t=FIREWORKS_START-5;drawChristmas(ctx,w);for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
  for(const name of ['Erdős','Euler','Gauss'])assert(words.has(name));
@@ -100,7 +101,7 @@ assert(activeChristmasFireworks(finale,FIREWORKS_START+11).length>=5);
 assert(!shouldStartChristmas({...normal,preview:'launch'},false));assert(!shouldStartChristmas({...normal,volume:4},false));
 for(const [i,s] of CHRISTMAS_SOLOS.slice(0,4).entries()){
  const notes=events.filter(e=>e.time>=s.start&&e.time<s.end);
- assert(notes.every(e=>e.kind===s.kind||e.kind==='solo-bed'||s.kind==='guitar'&&['peter-voice','guitar-strum'].includes(e.kind)));
+ assert(notes.every(e=>e.kind===s.kind||e.kind==='solo-bed'||s.kind==='guitar'&&['peter-voice','guitar-strum'].includes(e.kind)||s.kind==='cello'&&['sofia-mum','sofia-dad','sofia-chris','espresso-beep','espresso-pour'].includes(e.kind)));
  const lead=notes.filter(e=>e.kind===s.kind);
  assert(lead.at(-1).time+lead.at(-1).duration<s.end);
  assert(lead.at(-1).duration>lead.at(-2).duration);
@@ -168,6 +169,48 @@ assert(lead.every((e,i)=>e.note===peterVoice[i].note+12&&e.time===peterVoice[i].
 assert(events.filter(e=>e.kind==='guitar-strum').length>40);
 assert(christmasGuitarState(48+.1).stroke>.9);
 assert(new Set(Array.from({length:100},(_,i)=>christmasGuitarState(48+i*.1).fret)).size>=3);
+// The family arrives and leaves continuously, each member sings his/her
+// own part; the machine plays pitched beeps and makes precisely one
+// espresso on each new arrival on the tonic (not every repeated C).
+const sofia=CHRISTMAS_SOLOS[2],melody=events.filter(e=>e.kind==='cello'),coffees=christmasCoffeeCues();
+const returns=melody.filter((e,i)=>e.note%12===sofia.tonic%12&&(i===0||melody[i-1].note%12!==e.note%12));
+assert.deepEqual(coffees.map(e=>e.time),returns.map(e=>e.time));
+assert.equal(coffees.length,2);
+assert.deepEqual(events.filter(e=>e.kind==='espresso-pour').map(e=>[e.time,e.note,e.duration]),coffees.map(e=>[e.time,e.note,e.duration]));
+for(const kind of ['sofia-mum','sofia-dad','sofia-chris']){
+ const part=events.filter(e=>e.kind===kind);
+ assert.equal(part.length,melody.length);
+ assert(part.every((e,i)=>e.time===melody[i].time&&e.duration===melody[i].duration&&e.note>=41&&e.note<=84));
+}
+for(const beep of events.filter(e=>e.kind==='espresso-beep')){
+ const current=melody.findLast(e=>e.time<=beep.time);
+ assert.equal(beep.note%12,current.note%12);
+ assert(beep.time>=sofia.start&&beep.time+beep.duration<sofia.end);
+}
+for(const W of [360,800,1800]){
+ const w=createChristmas(W,700,645);
+ assert.equal(christmasFamilyState(w,FAMILY_ARRIVAL-.01),null);
+ assert.equal(christmasFamilyState(w,FAMILY_EXIT),null);
+ const entrance=christmasFamilyState(w,FAMILY_ARRIVAL),onstage=christmasFamilyState(w,sofia.start+.1);
+ assert(entrance.singers.every(a=>a.x<0)&&onstage.singers.every(a=>a.x>0&&a.x<W&&a.speaking));
+ assert(onstage.machine.visible&&onstage.machine.x>0&&onstage.machine.x<W);
+ assert.equal(onstage.machine.cups.length,0);
+ for(let i=0;i<coffees.length;i++){
+   const cue=coffees[i];
+   const before=christmasFamilyState(w,cue.time-.001).machine,begin=christmasFamilyState(w,cue.time).machine,mid=christmasFamilyState(w,cue.time+cue.duration/2).machine,after=christmasFamilyState(w,cue.time+cue.duration+.01).machine;
+   assert.equal(before.cups.length,i);assert.equal(begin.cups.length,i+1);assert(begin.beeping&&begin.brewing);
+   assert.equal(begin.cups[i].fill,0);assert(mid.cups[i].fill>0&&mid.cups[i].fill<1);
+   assert.equal(after.brewing,null);assert(after.cups.every(c=>c.fill===1));
+ }
+ let prev=entrance;
+ for(let t=FAMILY_ARRIVAL+.02;t<FAMILY_EXIT;t+=.02){
+   const next=christmasFamilyState(w,t);
+   assert(next.singers.every((a,i)=>Math.abs(a.x-prev.singers[i].x)<W*.025+2));
+   assert(Math.abs(next.machine.x-prev.machine.x)<W*.025+2);
+   prev=next;
+ }
+ assert(prev.singers.every(a=>a.x<0));
+}
 assert(CAROL_LINES.every((line,i)=>christmasLyricAt(SONG_START+i*4+.1)===line));
 const first=createChristmas(360,700,645,1);const before=JSON.stringify(first.gifts);first.step(SONG_END+1);assert.equal(JSON.stringify(first.gifts),before);
 

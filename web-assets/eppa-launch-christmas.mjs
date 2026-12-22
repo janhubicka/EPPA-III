@@ -11,7 +11,7 @@ export const CHRISTMAS_END=FAREWELL_START+12;
 export const CHRISTMAS_SOLOS=[
  {i:5,stage:'carol',name:'Jarik',label:'Jarik · Pásli ovce valaši',depart:23,start:27,end:42,join:44.5,kind:'voice',tonic:43},
  {i:3,stage:'guitar',name:'Peter',label:'Peter · Deck the Halls · guitar & singing',depart:45,start:48,end:59,join:61.5,kind:'guitar',tonic:48},
- {i:0,stage:'cello',name:'Sofia',label:'Sofia · O Tannenbaum · cello',depart:62,start:65,end:77,join:79.5,kind:'cello',tonic:48},
+ {i:0,stage:'cello',name:'Sofia',label:'Sofia · O Tannenbaum · family choir & espresso machine',depart:62,start:65,end:77,join:79.5,kind:'cello',tonic:48},
  {i:2,stage:'clarinet',name:'DBW',label:'David Bradley · God Rest Ye Merry, Gentlemen · clarinet',depart:80,start:83,end:94,join:96.5,kind:'clarinet',tonic:45},
  {i:1,stage:'bad-carol',name:'Honza',label:'Honza · Narodil se Kristus Pán…',depart:97,start:HONZA_START,end:SAD_START,join:SONG_START,kind:'bad-voice',tonic:48},
  {i:4,stage:'comet',name:'Řehořek',label:'Řehořek · A Star for Every Theorem · an original AI carol',depart:RESCUE_START,start:SONG_START,end:SONG_END,join:SONG_END+3,kind:'ai-voice',tonic:48}
@@ -23,6 +23,12 @@ export const HAT_PASSES=CHRISTMAS_SOLOS.map((s,k)=>({
  start:s.stage==='bad-carol'?SAD_START+.65:s.end+.12,
  end:s.stage==='bad-carol'?RESCUE_START-.08:s.end+1.50
 }));
+export const FAMILY_ARRIVAL=60.3, FAMILY_EXIT=80.3;
+const FAMILY_SINGERS=[
+ {name:'Mum',kind:'sofia-mum',shirt:'#ac7298'},
+ {name:'Dad',kind:'sofia-dad',shirt:'#6c819d'},
+ {name:'Chris',kind:'sofia-chris',shirt:'#4da4c6'}
+];
 const soloAt=t=>CHRISTMAS_SOLOS.find(s=>t>=s.start&&t<s.end);
 const REACTIONS={
  Sofia:["A theorem! Look, look!","We can finally prove it!"],
@@ -114,6 +120,13 @@ function actorPoint(w,i,t){
  const ringTime=u<=0?t:u<2?HONZA_START+u-u*u/4:v<=0?HONZA_START+1:v<2?HONZA_START+1+v*v/4:HONZA_START+v;
  const a=(ringTime-27)*.62+i*2*Math.PI/7,rx=Math.min(W*.28,140*sz);
  const ring=point(c+Math.cos(a)*rx,tree.y+Math.sin(a)*29*sz);
+ // For the visiting ensemble the other dancers gently yield the left
+ // foreground, then return to the same round as the family departs.
+ const familyBlend=smooth((t-62)/3)*(1-smooth((t-77)/3.3));
+ if(i!==0&&familyBlend>0){
+   const f=(i-1)%3,row=Math.floor((i-1)/3),right=point(W*(.65+.135*f),g+(row?18:-33)*sz);
+   Object.assign(ring,mixPoint(ring,right,familyBlend));
+ }
  const entry=i<5?battle(Math.min(t,19)):i===5?point(W*.10,base):point(c+22*sz,tree.y+8*sz);
  let p=t<19?start:t<27? (i<5?mixPoint(battle(19),entry,smooth((t-19)/8)):start):mixPoint(entry,ring,smooth((t-27)/3.2));
  // The soloists have an actual performance station outside the dancers'
@@ -218,6 +231,29 @@ export function christmasHatState(w,t=w.t,actors=christmasActors(w,t)){
    holder=p.to;
  }
  return {holder,...hatAnchor(actors[holder]),rotation:0};
+}
+// All entrances, voice activity, brewing and cup levels use the same
+// absolute score clock, so replay, frame rate and resizing cannot duplicate
+// a coffee or move the machine out of musical time.
+export function christmasFamilyState(w,t=w.t){
+ const {W,ground:g}=w,sz=Math.min(1.45,W/430),solo=CHRISTMAS_SOLOS[2];
+ if(t<FAMILY_ARRIVAL||t>=FAMILY_EXIT)return null;
+ const x=Math.max(28*sz,W/2-Math.min(W*.28,140*sz)-54*sz);
+ const wide=x>=160*sz;
+ const targets=(wide?[-104,-66,38]:[34,67,100]).map(d=>x+d*sz);
+ const exit=smooth((t-solo.end)/(FAMILY_EXIT-solo.end));
+ const singers=FAMILY_SINGERS.map((p,i)=>{
+   const arrive=smooth((t-FAMILY_ARRIVAL-i*.21)/(solo.start-FAMILY_ARRIVAL-i*.21));
+   const from=-(i===2?140:35+43*i)*sz;
+   return {...p,x:lerp(lerp(from,targets[i],arrive),from,exit),y:g-4+(i===1?-8:0)*sz,
+     scale:sz*.92,walk:t<solo.start||t>=solo.end?1.5:0,
+     facing:t>=solo.end?-1:1,speaking:christmasVocalActive(t,p.kind)};
+ });
+ const chris=singers[2],machineX=chris.x+34*sz;
+ const cups=SOFIA_COFFEES.filter(e=>t>=e.time).map(e=>({...e,fill:smooth((t-e.time)/e.duration)}));
+ const brewing=cups.find(e=>e.fill<1);
+ return {singers,machine:{x:machineX,y:g+6*sz,scale:sz,cups,brewing:brewing??null,
+   beeping:christmasVocalActive(t,'espresso-beep'),visible:machineX>-40*sz&&machineX<W+40*sz}};
 }
 const DELIVERY_ROUTE=['Sofia','Honza','DBW','Peter','Jarik','Petra'];
 const deliveryTime=name=>SONG_END+2.5+(DELIVERY_ROUTE.indexOf(name)+.90)*(GIVE_END-SONG_END-2.5)/6;
@@ -369,6 +405,58 @@ export function drawChristmas(ctx,w){
  // Painter's algorithm based on each object’s contact with the ground.
  // Back dancers are genuinely occluded by both the tree and the table.
  const layers=[];
+ const family=christmasFamilyState(w,t);
+ if(family){
+   for(const a of family.singers)layers.push({y:a.y,draw(){
+     actor(a.name,a.x,a.y,{scale:a.scale,shirt:a.shirt,walk:a.walk,facing:a.name==='Chris'&&a.walk?-1:a.facing,pose:a.name==='Chris'&&a.walk?'push':'stand',speaking:a.speaking,nameOffsetY:a.name==='Dad'?-3*a.scale:0});
+     if(a.speaking){
+       const f=(t*1.35+(a.name==='Mum'?.1:a.name==='Dad'?.45:.75))%1;
+       ctx.save();ctx.globalAlpha=(1-f)*.8;text('♪',a.x+12*a.scale,a.y-(70+24*f)*a.scale,13*a.scale,'#ffe2a1');ctx.restore();
+     }
+   }});
+   const m=family.machine;
+   if(m.visible)layers.push({y:m.y,draw(){
+     ctx.save();ctx.translate(m.x,m.y);ctx.scale(m.scale,m.scale);
+     // A compact mobile stainless steel espresso bar: wheels, reservoir,
+     // pressure gauge, brew head, portafilter, lit controls, and cups.
+     ellipse(0,1,18,3,'#111f3766');
+     for(const d of [-1,1]){
+       line(d*14,-12,d*14,-2,'#9b9ba0',2.2);circle(d*14,-1,3.2,'#283043');
+     }
+     ctx.fillStyle='#75523d';ctx.fillRect(-18,-16,36,4);
+     ctx.fillStyle='#576879';ctx.fillRect(-16,-51,32,35);
+     ctx.fillStyle='#d2deea';ctx.fillRect(-14,-49,28,12);
+     ctx.fillStyle='#a1afbc';ctx.fillRect(-16,-37,4,21);ctx.fillRect(12,-37,4,21);
+     ctx.fillStyle='#29384a';ctx.fillRect(-12,-37,24,17);
+     circle(-7,-44,3.4,'#eaf3f3');line(-7,-44,-5.5,-46,'#59697a',1);
+     circle(8,-44,2.4,m.beeping?'#ffde72':'#87c6aa');
+     ctx.fillStyle='#aebeca';ctx.fillRect(-8,-37,16,3);ctx.fillRect(-5,-34,10,2);
+     line(5,-35,12,-32,'#c7ccd1',2.3);
+     ctx.fillStyle='#d7e0e5';ctx.fillRect(-14,-19,28,3);
+     // One cup per distinct return to C, with a stream only during brewing.
+     // The first cup slides to the side when the second arrives.
+     const first=m.cups[0],second=m.cups[1],cupX=i=>i===0?lerp(0,-8,second?smooth((t-second.time)/.22):0):lerp(8,3,second?smooth((t-second.time)/.22):0);
+     function cup(x,fill){
+       ellipse(x,-18.5,4.7,1.3,'#243140');
+       ctx.fillStyle='#f8edd8';ctx.fillRect(x-3.5,-26,7,7);
+       ctx.strokeStyle='#f8edd8';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(x+4,-23,2.6,-Math.PI/2,Math.PI/2);ctx.stroke();
+       ctx.fillStyle='#815034';ctx.fillRect(x-2.7,-20.3-5.0*fill,5.4,5*fill);
+       ellipse(x,-20.3-5*fill,2.7,.65,'#d7aa67');
+     }
+     if(!first)cup(0,0);
+     else{cup(cupX(0),first.fill);if(second)cup(cupX(1),second.fill);}
+     if(m.brewing){
+       const cx=m.brewing===first?cupX(0):cupX(1);
+       line(0,-32,cx,-26,'#d39b61',1.8);
+       for(let j=0;j<3;j++){const f=((t-m.brewing.time)*1.6+j/3)%1;ctx.save();ctx.globalAlpha=(1-f)*.65;line(cx+Math.sin(f*4+j)*2,-27-8*f,cx+Math.sin(f*5+j)*3,-30-8*f,'#f8f2df',1);ctx.restore();}
+     }
+     if(m.beeping){text('♫',18,-48,11,'#ffde72');circle(8,-44,3,'#ffe590');}
+     ctx.restore();
+     text('Espresso',m.x,W<540?m.y+14*m.scale:m.y-58*m.scale,Math.min(11*m.scale,W*.031),'#ffe3a2');
+     if(m.brewing)text('C!',m.x,m.y-72*m.scale,Math.min(13*m.scale,W*.035),'#aef0c2');
+   }});
+ }
+
  if(t>=19&&t<FAREWELL_START+8)layers.push({y:treeY,draw(){tree(treeX,treeY);}});
  if(t>=24&&t<GIFTS_END+4)layers.push({y:tableY+28*sz,draw(){
    ctx.save();ctx.translate(lerp(W+120*sz-c,0,smooth((t-24)/3))+lerp(0,-W*.5-65*sz,smooth((t-GIFTS_END)/4)),0);
@@ -441,6 +529,11 @@ export function drawChristmas(ctx,w){
      ctx.restore();
    }
  }
+ if(stage==='cello'){
+   const verse=t<69.3?'O Tannenbaum, o Tannenbaum,':'wie treu sind deine Blätter!';
+   text(verse,c,Math.min(175,H*.25),Math.min(19,W*.04),'#fff4d1');
+   text('Sofia, Mum, Dad & Chris · espresso in C',c,Math.min(202,H*.30),Math.min(13,W*.032),'#b8e4cf');
+ }
  if(stage==='guitar'){
    const verse=t<51.5?'Deck the halls with boughs of holly':t<55?'Fa la la la la…':'…la la la la!';
    text(verse,c,Math.min(175,H*.25),Math.min(19,W*.04),'#fff4d1');
@@ -507,7 +600,7 @@ function fillPhrase(start,end,phrase,b,kind){let out=[],t=start;
  while(t<end){out.push(...score(t,phrase,b,kind).filter(e=>e.time<end).map(e=>({...e,duration:Math.min(e.duration,end-e.time)})));t+=length;}
  return out;
 }
-const EVENTS=[],GUITAR_STROKES=[];
+const EVENTS=[],GUITAR_STROKES=[],SOFIA_COFFEES=[];
 function add(time,note,duration,kind,amp=1,v='ah'){
  if(time<CHRISTMAS_END&&duration>0)EVENTS.push({time,note,duration:Math.min(duration,CHRISTMAS_END-time),kind,amp,v});
 }
@@ -545,6 +638,25 @@ for(const [i,s] of CHRISTMAS_SOLOS.slice(0,4).entries()){
    const duration=length*(k===phrase.length-1?.97:.95),amp=k===phrase.length-1?.66:k===phrase.length-2?.82:.94;
    add(time,note,duration,s.kind,amp,v);
    if(s.kind==='guitar')add(time,note-12,duration,'peter-voice',amp*.93,['ah','eh','oh','ah'][k%4]);
+   if(s.kind==='cello'){
+     // Three separate voices harmonize the cello in C major. The parents
+     // and Chris have intentionally distinct registers, not voice clones.
+     const pc=note%12,chord=pc===5?[41,57]:pc===2||pc===11?[43,59]:[48,64];
+     const vowel=['oh','ah','eh','ah','oo'][k%5];
+     add(time,note+12,duration,'sofia-mum',amp*.48,vowel);
+     add(time,chord[0],duration,'sofia-dad',amp*.51,'oo');
+     add(time,chord[1],duration,'sofia-chris',amp*.45,vowel);
+     // The espresso machine beeps quietly in tune at selected notes, and
+     // always gives a distinctive double tonic beep on a return to C.
+     const tonic=pc===s.tonic%12&&(k===0||phrase[k-1][0]%12!==pc);
+     if(k%2===0||tonic)add(time,note+24,Math.min(.13,length*.45),'espresso-beep',tonic?.8:.40);
+     if(tonic){
+       add(time+.16,note+24,.12,'espresso-beep',.58);
+       const pour=Math.min(.85,s.end-time-.15);
+       SOFIA_COFFEES.push({time,duration:pour,note});
+       add(time,note,pour,'espresso-pour',.70);
+     }
+   }
    time+=length;
  }
  // Sparse, almost inaudible tonic support; no second melody.
@@ -581,6 +693,7 @@ for(const [i,n] of HONZA_TUNE.entries()){
 }
 // No other music competes with the attempted singing. The final botched
 // note stops before the apology; the usual two-second sigh follows.
+export function christmasCoffeeCues(){return SOFIA_COFFEES.map(e=>({...e}));}
 export function christmasVocalActive(t,kind){return EVENTS.some(e=>e.kind===kind&&t>=e.time&&t<e.time+e.duration);}
 export function christmasGuitarState(t){
  const s=GUITAR_STROKES.findLast(q=>q.time<=t)??GUITAR_STROKES[0];
