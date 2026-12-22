@@ -1,0 +1,28 @@
+{
+  "schema": "eppa-order46-retirement-storage-observation-v1",
+  "order": 46,
+  "retirement_run": 51082839462,
+  "artifact_id": 17556377950,
+  "artifact_sha256": "74fef379aaf041d5cb7e391af1db90d6f891ae84448f424750c1b345c055d5e0",
+  "receipt_path": "eppa-tester/order46-published-audits/retirement-receipt.json",
+  "receipt_sha256": "61d5a1fd761b16dc5a6c03f9fa718494a402e3acb74e024b624142679177c93e",
+  "source_ref_absent": true,
+  "index_ref_absent": true,
+  "other_refs_unchanged": true,
+  "pages": "35f829f9ab6df823d0fa8260fbe172b1c23f5e12",
+  "observations": [
+    {
+      "time": "2026-12-22T14:30:58Z",
+      "size_kb": 25781551,
+      "source": "GitHub API immediately after atomic retirement"
+    },
+    {
+      "time": "2026-12-22 14:31:53 UTC",
+      "size_kb": 25781551,
+      "source": "Independent post-retirement API read"
+    }
+  ],
+  "repo_size_before_kb": 25781551,
+  "proven_reclaimed_kb": 0,
+  "follow_up": "Monitor actual GitHub compressed repository size after garbage collection; do not rewrite or destroy any history. If size remains unchanged investigate GitHub support; order49 must not add substantial raw Git storage."
+}
