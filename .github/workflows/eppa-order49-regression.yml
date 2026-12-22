@@ -1,0 +1,124 @@
+name: Order 49 odd-order and storage regression
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: [eppa-tester/order49-regression-request.json]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-order49-preflight
+  cancel-in-progress: false
+jobs:
+  regress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require completed order 46 and an exclusive non-writing slot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-order46-published-predecessor.py
+          python3 - <<'PY'
+          import json,os,subprocess
+          q=json.load(open("eppa-tester/order49-regression-request.json"))
+          assert q["schema"]=="eppa-order49-regression-request-v1" and q["order"]==49
+          assert q["frozen_solver"]=="1d2b46c74aae8343dac3fc66bebd38a9e78d2cba"
+          assert q["predecessor_release_id"]==492207374 and not q["solve_authorized"]
+          assert not any(q[k] for k in ("creates_raw_git_refs","uploads_recovery_assets","writes_pages"))
+          current=int(os.environ["GITHUB_RUN_ID"]);repo=os.environ["GITHUB_REPOSITORY"]
+          busy=("order 40","order40","order 42","order42","pages","release","archive","census")
+          for state in ("queued","in_progress","waiting","requested","pending"):
+              data=json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/actions/runs?status={state}&per_page=100"]))
+              assert not any(r["id"]!=current and any(s in r["name"].lower() for s in busy)
+                             for r in data["workflow_runs"]), "competing census/archive/Pages job"
+          refs=subprocess.check_output(["git","ls-remote","--heads","origin"],text=True)
+          names={line.split("refs/heads/",1)[1] for line in refs.splitlines()}
+          assert not any("order49" in n.lower() or "order48" in n.lower() for n in names)
+          open("/tmp/refs.json","w").write(json.dumps(sorted(names))+"\n")
+          PY
+      - name: Audit live repository and billing visibility without exposing billing data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo_json=$(mktemp); billing_json=$(mktemp)
+          gh api "repos/${GITHUB_REPOSITORY}" > "$repo_json"
+          REPO_KB=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["size"])' "$repo_json")
+          test "$REPO_KB" -gt 10000000
+          code=$(curl -sS -o "$billing_json" -w '%{http_code}' \
+            -H 'Accept: application/vnd.github+json' \
+            -H 'X-GitHub-Api-Version: 2022-11-28' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/users/${GITHUB_REPOSITORY_OWNER}/settings/billing/usage/summary?year=2026&month=12")
+          case "$code" in 200|403|404) ;; *) echo "Unexpected billing API status $code"; exit 1;; esac
+          printf 'REPO_KB=%s\nBILLING_API_STATUS=%s\n' "$REPO_KB" "$code" >> "$GITHUB_ENV"
+          rm -f "$repo_json" "$billing_json"
+          df -B1 . > /tmp/runner-disk.txt
+      - name: Build only the frozen canonicalizer and reproduce the complete mask stream
+        run: |
+          set -euo pipefail
+          q=eppa-tester/order49-regression-request.json
+          test "$(sha256sum scripts/generate-order49-source.cpp | cut -d' ' -f1)" = "$(python3 -c 'import json;print(json.load(open("'"$q"'"))["generator_sha256"])')"
+          test "$(sha256sum scripts/test-order49-odd-regression.py | cut -d' ' -f1)" = "$(python3 -c 'import json;print(json.load(open("'"$q"'"))["regression_sha256"])')"
+          gate=$(python3 -c 'import json;print(json.load(open("'"$q"'"))["frozen_solver"])')
+          git fetch --depth=1 --filter=blob:none origin "$gate"
+          mkdir -p /tmp/eppa49-frozen
+          git archive "$gate" eppa-tester | tar -x -C /tmp/eppa49-frozen
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y --no-install-recommends libnauty-dev pkg-config
+          python3 -m pip install --disable-pip-version-check networkx
+          make -C /tmp/eppa49-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index -j2
+          g++ -O3 -std=c++17 scripts/generate-order49-source.cpp -o /tmp/generate49
+          /tmp/generate49 --emit > /tmp/order49-pairs.txt 2> /tmp/order49-counts.txt
+          test "$(sha256sum /tmp/order49-pairs.txt | cut -d' ' -f1)" = "$(python3 -c 'import json;print(json.load(open("'"$q"'"))["mask_stream_sha256"])')"
+          test "$(wc -l < /tmp/order49-pairs.txt)" = 408410
+          test "$(awk '$2==$3{n++} END{print n+0}' /tmp/order49-pairs.txt)" = 90
+      - name: Regress singleton transport, unique-record counting and exact recovery
+        run: |
+          set -euo pipefail
+          PYTHONPATH=/tmp/eppa49-frozen/eppa-tester python3 scripts/test-order49-odd-regression.py \
+            --pairs /tmp/order49-pairs.txt \
+            --graph-index /tmp/eppa49-frozen/eppa-tester/graph-index \
+            --out /tmp/order49-regression
+      - name: Write a small non-authorizing receipt
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,shutil,subprocess
+          from pathlib import Path
+          q=json.load(open("eppa-tester/order49-regression-request.json"))
+          s=json.load(open("/tmp/order49-regression/summary.json"))
+          refs=json.load(open("/tmp/refs.json"))
+          total,used,free=shutil.disk_usage(".")
+          receipt=dict(schema="eppa-order49-regression-receipt-v1",
+            run=int(os.environ["GITHUB_RUN_ID"]),head_sha=os.environ["GITHUB_SHA"],
+            source_receipt_commit=q["source_receipt_commit"],
+            frozen_solver=q["frozen_solver"],repo_kb=int(os.environ["REPO_KB"]),
+            recommended_repo_kb=10000000,repo_over_recommended_limit=True,
+            billing_api_status=int(os.environ["BILLING_API_STATUS"]),
+            billing_headroom_verified=os.environ["BILLING_API_STATUS"]=="200",
+            runner_disk_bytes=dict(total=total,used=used,free=free),
+            order46_predecessor_verified=True,
+            order48_refs_absent=not any("order48" in x.lower() for x in refs),
+            order49_raw_or_index_refs_absent=not any("order49" in x.lower() for x in refs),
+            source_mask_stream_verified=True,solver_invoked=False,
+            raw_git_storage_created=False,recovery_asset_uploaded=False,pages_written=False,
+            regression=s,solve_authorized=False,
+            blockers=["GitHub repository remains above the recommended 10 GB limit",
+              "orders 40/42 raw-ref retirement has not completed"]+
+              ([] if os.environ["BILLING_API_STATUS"]=="200" else
+               ["workflow token cannot read account billing headroom"]))
+          Path("order49-regression-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print(json.dumps({k:receipt[k] for k in ("repo_kb","billing_api_status","solver_invoked","solve_authorized","blockers")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order49-regression-receipt
+          path: order49-regression-receipt.json
+          retention-days: 30
