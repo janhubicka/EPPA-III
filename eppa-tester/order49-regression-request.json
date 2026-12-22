@@ -6,7 +6,7 @@
   "predecessor_release_id": 492207374,
   "source_receipt_commit": "9af72b1e7bd18dc608475c0f2aa0ddf68bef0131",
   "generator_sha256": "8e2885b2017c02fc9918b9de7a3eec4c2417fddf4a85aefb8f2f871e36ad679c",
-  "regression_sha256": "30d13adcdf3862cd195cadb54bc00fe69b9b9faa8893dcd69c27e6fbd8073907",
+  "regression_sha256": "12f5c09a8181f71a7e06866b0321f0319cc5a528a10d35b4e79eadc116a0e9bd",
   "mask_stream_sha256": "c56d76c05a57ff62a56e1b80c4c09b29aaf7cc8bde40a57595937f506b907aef",
   "canonical_pairs_sha256": "17a8d98701e27e6da9e809286057b281915cdfafee6604996a8b5e3f2fcf23ab",
   "work_units": 408410,
@@ -18,11 +18,11 @@
   "uploads_recovery_assets": false,
   "writes_pages": false,
   "note": "Bounded source, record-accounting, exact-recovery and orbital-layout regression only. No EPPA solver invocation and no persistent result data.",
-  "attempt": 4,
+  "attempt": 5,
   "orbital_layout_module_sha256": "b48282321aca4bd9bf947d6544800a63dd42320a588d21417cf1abd62dc9ce4c",
-  "orbital_layout_test_sha256": "7d60feeada8f6db83b27f11c34875e200cd9101ae6dd47e2c8478df74eb297ed",
+  "orbital_layout_test_sha256": "a34c3b6cdc1c4fb56c13800e940b5c95a555f0a7d80b244ec7e940a9950a28f3",
   "extends_verified_run": 51094147033,
   "extension_reason": "Regress the singleton-aware orbital record layout; legacy orbital-v1 assumes exactly two records per complement group.",
-  "retry_of_run": 51120228226,
-  "retry_reason": "The first layout regression incorrectly equated a source label with its canonical graph6 label. Preserve and test the literal complement label instead."
+  "retry_of_run": 51121017833,
+  "retry_reason": "The prior retry still emitted an independently relabelled graph6 complement. Store the production validator's exact source counterpart label; singleton groups therefore point to their own literal source label."
 }

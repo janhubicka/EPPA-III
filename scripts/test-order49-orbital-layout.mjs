@@ -27,7 +27,9 @@ for(const g of groups){
     assert.equal(g.rows[1].host_graph6,g.rows[0].complement_graph6);
   }else{
     assert.equal(g.rows[0].complement_transport,false);
-    assert.notEqual(g.rows[0].complement_graph6,g.rows[0].host_graph6);
+    // Production odd-order records preserve the exact source counterpart.
+    // A singleton therefore points to its own literal source label.
+    assert.equal(g.rows[0].complement_graph6,g.rows[0].host_graph6);
     assert(g.rows[0].canonical_graph6);
   }
 }

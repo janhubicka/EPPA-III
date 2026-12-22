@@ -77,10 +77,13 @@ def one_witness(x):
 saved=[]
 for group in groups:
     base=group[0];w=[one_witness(base)]
-    for target in group:
+    for i,target in enumerate(group):
         transported=C.transport(base,target,w)
         graph=C.read(target["graph6"])
-        complement=C.nx.to_graph6_bytes(C.nx.complement(graph),header=False).decode().strip()
+        # The catalogue stores the exact source counterpart label.  For a
+        # self-complementary singleton this is the same literal source label;
+        # it is not an independently relabelled graph6 encoding.
+        complement=group[-1-i]["graph6"]
         record={"schema":"eppa-catalogue-v1","host_graph6":target["graph6"],
           "canonical_graph6":target["canonical"],"order":49,"edges":target["edges"],
           "generators":target["generators"],"connected":C.nx.is_connected(graph),
