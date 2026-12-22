@@ -1,0 +1,21 @@
+{
+  "schema": "eppa-order49-regression-request-v1",
+  "order": 49,
+  "frozen_solver": "1d2b46c74aae8343dac3fc66bebd38a9e78d2cba",
+  "predecessor_release": "order46-exact-recovery-v1",
+  "predecessor_release_id": 492207374,
+  "source_receipt_commit": "9af72b1e7bd18dc608475c0f2aa0ddf68bef0131",
+  "generator_sha256": "8e2885b2017c02fc9918b9de7a3eec4c2417fddf4a85aefb8f2f871e36ad679c",
+  "regression_sha256": "a3eb1b8df20473669fc08af37d571fef9232457e3198a527abff38c26e8f5f59",
+  "mask_stream_sha256": "c56d76c05a57ff62a56e1b80c4c09b29aaf7cc8bde40a57595937f506b907aef",
+  "canonical_pairs_sha256": "17a8d98701e27e6da9e809286057b281915cdfafee6604996a8b5e3f2fcf23ab",
+  "work_units": 408410,
+  "graphs": 816730,
+  "self_complementary": 90,
+  "proper_pairs": 408320,
+  "solve_authorized": false,
+  "creates_raw_git_refs": false,
+  "uploads_recovery_assets": false,
+  "writes_pages": false,
+  "note": "Bounded source and record-accounting regression only. No EPPA solver invocation and no persistent result data."
+}
