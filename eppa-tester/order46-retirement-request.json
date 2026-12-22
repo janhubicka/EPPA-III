@@ -1,0 +1,33 @@
+{
+  "schema": "eppa-order46-retirement-request-v1",
+  "order": 46,
+  "source": "88f43f90d5e1732a1805324aa2bfd94fc4c94685",
+  "index": "5b3bb5a9a5123fe30e302f7b492c4d39587c76cf",
+  "only_delete": [
+    "refs/heads/eppa-order46-data",
+    "refs/heads/eppa-order46-index-data"
+  ],
+  "release_id": 492207374,
+  "pages": "35f829f9ab6df823d0fa8260fbe172b1c23f5e12",
+  "main": "1a6f864c1642e5881a71f48481da6fa5571917b0",
+  "migration_test_run": 51082358101,
+  "migration_git_blobs": {
+    "scripts/verify-order46-published-predecessor.py": "32d1063404e584cebd596435da9d34ad78afc72a",
+    ".github/workflows/eppa-order46-history-delta.yml": "110dcdb6317f74c43f497f02f166ab1d27a6aa7c",
+    ".github/workflows/eppa-order46-migration-test.yml": "18d3e04c4f734a5204d53aabbf8d0d57ee057614",
+    "scripts/verify-order44-published-predecessor.py": "3a76ad1d51e5ac5db2308dda1ae4ee0854e4c499",
+    ".github/workflows/eppa-order46-release.yml": "7ea2aecf487c3553cb9a7252477971edf79daf9d",
+    "scripts/restore-order46-historical-delta.py": "063575b77e91cf2d9a3b2f30498e1eb52f6ab092",
+    ".github/workflows/eppa-order46-source.yml": "0af37ac0b23ef46faadf8f9391f823aff7681942",
+    ".github/workflows/eppa-order46-indexed.yml": "f9beb065d4fc29a29fb99d17bd78e73657449968",
+    "eppa-tester/order46-published-audits/original-summary.json": "7c67d640895aff9cb84fed90b56c020093af3209",
+    "scripts/restore-order46-batch.py": "ed3709cdd4062963802e52a354efcfc936812919",
+    "eppa-tester/order46-published-audits/historical-drive-receipt.json": "a6e651b31a10802be0b2ba2b9c42af4c40df6e19",
+    ".github/workflows/eppa-order46-recovery-batch.yml": "a736621c04f8cd55a095841aa25eb21c5e09d156",
+    "scripts/audit-order46-published.py": "663473a7f4b5bd8a691b7eaa6dcf9f20b7f87f7a",
+    "eppa-tester/order46-published-audits/historical-audit.json": "5ff9a21d2b99a32556acf523b59a6faa8a7e5aa9",
+    "eppa-tester/order46-published-audits/HISTORY-RECOVERY.md": "f7ba24e2701cadd32f3e6738877674fe1d8423bb"
+  },
+  "historical_drive_receipt_sha256": "cce2ddfb0dce6e684c6914ab1abeee233d25961a2b30918281d8275f9bda3886",
+  "authorization": "User-authorized safe retirement after complete immutable published restoration, independent durable copy, deployment, historical preservation and dependency migration."
+}

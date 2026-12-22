@@ -1,0 +1,28 @@
+name: Safely retire verified isolated order 46 data and index branches
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order46-retirement-request.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  retire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit live release, durable history, migration and all retained refs before exact atomic retirement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/retire-order46-recovered-refs.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order46-retirement-receipt
+          path: retirement-receipt.json
+          retention-days: 30
+          if-no-files-found: warn
