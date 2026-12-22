@@ -300,6 +300,7 @@ await import("./test-steiner-pirates.mjs");
 
 // Secret director: exercise every enabled preview in place, independently of
 // the existing world, through the actual renderers and original timelines.
+import { penguinSceneAt, penguinLayout, PENGUIN_NAMES, PENGUIN_SPAN } from "./eppa-launch-research.mjs";
 import { SCENE_GROUPS } from './eppa-launch.mjs';
 import { pirateSceneAt, adamSceneAt, evaSceneAt, evaSlideActor, evaSlideLayout, pinskerOperaAt, OPERA_TITLE, OPERA_SPAN } from './eppa-launch-research.mjs';
 import { drawPirateBackground, drawPirateDialogue } from './eppa-launch-cabaret.mjs';
@@ -323,6 +324,7 @@ for(const W of [360,1200])for(const key of sceneKeys){
   const eva=evaSceneAt(p,age,W);if(eva)seen.add('eva-'+eva.stage);
   if(w.snow)seen.add("snow-"+w.snow.stage);
   const opera=pinskerOperaAt(p,age);if(opera)seen.add("opera-"+opera.stage);
+  const penguins=penguinSceneAt(p,age);if(penguins)seen.add("penguins-"+penguins.stage);
   for(let i=0;i<5;i++)if(evaSlideActor(eva,i,W,w.ground)?.riding)seen.add('rider-'+i);
   if(pirate){seen.add('pirate-'+pirate.outcome);if(pirate.battle)seen.add('battle');}
   if(adam)seen.add('adam-'+adam.kind);
@@ -358,6 +360,10 @@ for(const W of [360,1200])for(const key of sceneKeys){
  else if(key==='sofia-snow'){
    for(const stage of ['delight','settling','battle','officer','arrest','escort','return'])assert(seen.has('snow-'+stage),stage);
    assert(strings.has('Officer')&&strings.has('FICTIONAL WINTER COMEDY'));
+ }
+ else if(key==='jakub-penguins'){
+   for(const stage of ["arrival","count","choose","squeeze","proof","departure"])assert(seen.has("penguins-"+stage),stage);
+   for(const label of ["Jakub",...PENGUIN_NAMES,"PIGEONHOLE PRINCIPLE","7 > 6  ⇒  two penguins in one box"])assert(strings.has(label),label);
  }
  else if(key==='pinsker-opera'){
    for(const stage of ["arrival","overture","aria","crisis","lament","bows"])assert(seen.has("opera-"+stage),stage);
@@ -460,3 +466,38 @@ for(const W of [360,800,1800]){
   assert(seenSnow&&seenBalls&&seenOfficer&&seenArrest&&seenEscort);
 }
 console.log('Interactive sky, moon, chalkboard, applause, ride and reset, plus snow accumulation and full winter cameo verified.');
+
+// The regular rotation reserves its own full, conflict-free campus interval.
+// Every proof concretely has seven named characters in six boxes, exactly
+// one pair, without teleportation or an offscreen seventh penguin.
+let penguinVisits=0;
+for(const W of [360,800,1800]){
+ const z=Math.min(1.45,W/430),g=645;
+ const a=penguinLayout(W,g,z,18);
+ assert.equal(a.slots.length,6);assert.deepEqual(a.slots.map(b=>b.occupants.length),[1,1,1,1,1,1]);
+ assert.equal(a.penguins.length,7);assert.equal(new Set(a.penguins.map(p=>p.name)).size,7);assert(!a.penguins[6].settled);
+ const b=penguinLayout(W,g,z,23);
+ assert.deepEqual(b.slots.map(q=>q.occupants.length),[1,1,1,1,1,2]);
+ assert.deepEqual(b.slots.flatMap(q=>q.occupants),[0,1,2,3,4,5,6]);
+ for(const p of b.penguins){assert(p.x>0&&p.x<W&&p.y>g&&p.y<700);}
+ let last=penguinLayout(W,g,z,0);
+ for(let t=.02;t<=PENGUIN_SPAN;t+=.02){
+   const next=penguinLayout(W,g,z,t);
+   for(let i=0;i<7;i++)assert(Math.hypot(next.penguins[i].x-last.penguins[i].x,next.penguins[i].y-last.penguins[i].y)<W*.025+2);
+   last=next;
+ }
+ for(let seed=0;seed<12;seed++){
+   const w=simulation(W,700,seed);let visits=0;
+   for(let mission=0;mission<16;mission++){
+     const p=w.research,e=p.penguins;
+     if(e){visits++;penguinVisits++;
+       assert.equal(e.end-e.begin,PENGUIN_SPAN);assert(e.begin>=p.start&&e.end<p.end);
+       assert([p.eva,p.snow,p.banana,p.adam,p.pirates,p.visitor.name?p.visitor:null,...p.antics,...w.boardEvents,...p.deliveries].filter(Boolean).every(q=>q.end<=e.begin||q.begin>=e.end));
+       assert(penguinSceneAt(p,e.begin+23).stage==="proof");
+     }
+     w.step(w.cycleDuration);
+   }
+   assert(visits>0,"Jakub must recur on every regular show seed");
+ }
+}
+console.log("Shared penguin choreography: 7 distinct named penguins, 6 boxes, exactly one pair, continuous movement and exclusive normal-mode scheduling",{penguinVisits});

@@ -67,7 +67,7 @@ export function returnedRocket(age,W,pad,workshopX){
 export function boardEvents(start,end,volume,version,guestSeed,plan){
   // Authors have actual journeys to the board. Reserve quiet gaps between
   // the existing sketches/visitor so neither actor is in two places at once.
-  const busy=[...plan.antics,...(plan.visitor.name?[plan.visitor]:[]),...(plan.banana?[plan.banana]:[]),...(plan.eva?[plan.eva]:[]),...(plan.snow?[plan.snow]:[])].map(e=>[e.begin-1,e.end+1]);
+  const busy=[...plan.antics,...(plan.visitor.name?[plan.visitor]:[]),...(plan.banana?[plan.banana]:[]),...(plan.eva?[plan.eva]:[]),...(plan.snow?[plan.snow]:[]),...(plan.penguins?[plan.penguins]:[])].map(e=>[e.begin-1,e.end+1]);
   const choice=(guestSeed??0)%6;
   const result=[];
   // The slapstick discovery is an actual authored board event. It survives

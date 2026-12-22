@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {simulation,graphTemplate} from './eppa-launch.mjs';
 import {drawResearchCampus} from './eppa-launch-cabaret.mjs';
 import {createSnowfall} from './eppa-launch-snow.mjs';
-import {christmasKeyMatcher,christmasStage,createChristmas,drawChristmas,christmasScoreBetween,CHRISTMAS_END,GIFTS,GIFT_POOLS,christmasGifts,christmasActors,giftState,shouldStartChristmas,christmasLyricAt,CAROL_LINES,GIVE_END,GIFTS_END,FIREWORKS_START,FIREWORK_TIMES,activeChristmasFireworks,christmasSkyClear,CHRISTMAS_SOLOS,SONG_START,SONG_END,SAD_START,RESCUE_START} from './eppa-launch-christmas.mjs';
+import {christmasKeyMatcher,christmasStage,createChristmas,drawChristmas,christmasScoreBetween,CHRISTMAS_END,GIFTS,GIFT_POOLS,christmasGifts,christmasActors,giftState,shouldStartChristmas,christmasLyricAt,CAROL_LINES,GIVE_END,GIFTS_END,FIREWORKS_START,FIREWORK_TIMES,activeChristmasFireworks,christmasSkyClear,CHRISTMAS_SOLOS,SONG_START,SONG_END,SAD_START,RESCUE_START,PENGUIN_START,FAREWELL_START} from './eppa-launch-christmas.mjs';
 for(const spelling of ['chrismas','christmas','CHRISTMAS']){
  const match=christmasKeyMatcher();let results=[...spelling].map((k,i)=>match(k,i*100));
  assert.equal(results.filter(Boolean).length,1);assert.equal(results.at(-1),true);
@@ -32,8 +32,8 @@ for(const W of [360,800,1800]){
  // Observe depth ordering directly: a back dancer is drawn before the tree's label, a front dancer after it.
  w.t=33;const order=[];const prior=ctx.fillText;ctx.fillText=(s,...p)=>{order.push(s);prior(s,...p);};drawChristmas(ctx,w);ctx.fillText=prior;
  const tree=order.indexOf('Vánoční stromeček');const people=['Sofia','Honza','DBW','Peter','Řehořek','Jarik','Petra'];assert(people.some(n=>order.indexOf(n)<tree));assert(people.some(n=>order.indexOf(n)>tree));
- assert.deepEqual([...stages],['snow','battle','arrival','carol','dance','guitar','cello','clarinet','sad','rescue','comet','give','gift','fireworks','farewell']);
- for(const name of ['Sofia','Honza','Jarik','Petra','Řehořek','Erdős','Euler','Gauss','Secretary','Vánoční stromeček'])assert(words.has(name),name);
+ assert.deepEqual([...stages],['snow','battle','arrival','carol','dance','guitar','cello','clarinet','sad','rescue','comet','give','gift','fireworks','penguins','farewell']);
+ for(const name of ['Sofia','Honza','Jarik','Petra','Řehořek','Erdős','Euler','Gauss','Secretary','Vánoční stromeček','Jakub','Euclid','Hilbert','Noether','PIGEONHOLE PRINCIPLE','7 > 6  ⇒  two penguins in one box'])assert(words.has(name),name);
  for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
  words.clear();w.t=FIREWORKS_START-5;drawChristmas(ctx,w);for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
  for(const name of ['Erdős','Euler','Gauss'])assert(words.has(name));
@@ -119,6 +119,14 @@ for(const W of [360,800,1800]){
    const actors=christmasActors(w,t),robot=actors[4];
    assert(actors.every(a=>a.i===4||robot.x-a.x>40*sz),'soloist must be spatially distinct from all dancers');
  }
+ const honza=christmasActors(w,SAD_START+.2)[1];
+ for(const solo of CHRISTMAS_SOLOS.slice(0,4)){
+   const a=christmasActors(w,solo.start+.1)[solo.i];
+   assert(Math.abs(a.x-honza.x)<1e-6&&Math.abs(a.contactY-honza.contactY)<1e-6,'Honza uses the same performer station');
+ }
+ assert.equal(christmasStage(PENGUIN_START)[0],'penguins');
+ assert.equal(christmasStage(FAREWELL_START)[0],'farewell');
+ assert.equal(activeChristmasFireworks(w,PENGUIN_START).length,0);
  const d=christmasActors(w,SONG_END+4).find(a=>a.name==='DBW');
  assert(d.contactY>w.ground+7*sz,'DBW stands in front of table');
 }

@@ -1,5 +1,5 @@
 import { REVIEW_START, DELIVERY_END, READING_END, PARTY_END, LAND_END, TOW_START, TOW_END } from "./eppa-launch-referee.mjs";
-import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt, pirateSceneAt, evaSceneAt, evaSlideLayout, evaSlideActor, pinskerOperaAt, STEINER_CHALK } from "./eppa-launch-research.mjs";
+import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt, pirateSceneAt, evaSceneAt, evaSlideLayout, evaSlideActor, pinskerOperaAt, penguinSceneAt, penguinLayout, PENGUIN_SPAN, STEINER_CHALK } from "./eppa-launch-research.mjs";
 // Fictional EPPA celebration sketches. Procedural drawing only.
 const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move each pair into G, extend there, then transport back."],["The equality case","§3 · A missing edge orbit at exactly half forces a bipartition or blocks."],["Two triangles, different origins","§4 · In T(n), a star and a triangle both become K₃; their common intersections differ."],["Rooks ride a triangular graph","§4 · R₄ = L(K₄,₄) sits in T(8). 16 vertices in a 28-vertex witness."],["The two-point blocks","§5 · In the Taylor-double case, each block has two vertices and G selects one."],["Taylor double: parity survives","§2,5 · Switching toggles two edges of a triple or none; odd parity is unchanged."],["The separating transversal","§5 · Choose an EPPA transversal with t(a) ≠ t(b): complementary types then agree."],["Fix v, descend to the neighbours","§7 · Fixing v extends a local map and preserves both subconstituents."],["The minimal counterexample trap","§8 · One subconstituent is again large enough; induct, then eliminate the rank-3 families."]];
 mathematicalEpisodes.push(
@@ -269,6 +269,109 @@ export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  if(name==="Eva"){ctx.fillStyle="#19364b";ctx.fillRect(x-16*sz,ny-7*sz,32*sz,14*sz);}
  text(name,x+(o.nameOffsetX||0),ny,Math.max(9,10*sz),"#ffebc9",800);
 }
+// One shared campus performance, not a cutaway or a second animation world.
+export function drawPenguinShow(ctx,world,deps,s){
+ const {W,ground:g}=world,{line,circle,text}=deps;
+ const z=Math.min(1.45,W/430),a=penguinLayout(W,g,z,s);
+ const ellipse=(x,y,rx,ry,color)=>{ctx.beginPath();ctx.fillStyle=color;ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();};
+ const polygon=(points,color)=>{ctx.beginPath();ctx.moveTo(...points[0]);points.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fillStyle=color;ctx.fill();};
+ const ink='#192a40',gold='#ffdfa3',wood='#c58a53';
+ const {host,slots,penguins,unfold}=a;
+ // Jakub brings a stack of foldable boxes which expand into six identical
+ // numbered boxes. Their front panels hide the feet of actual occupants.
+ if(s<9&&s>=4.5){
+   ctx.save();ctx.globalAlpha=1-unfold;ctx.fillStyle=wood;
+   for(let i=0;i<6;i++)ctx.fillRect(host.x+12*z,host.y-(8+i*3)*z,18*z,2.1*z);
+   ctx.restore();
+ }
+ if(unfold>0){
+   for(const box of slots){
+     const x=box.x,by=box.y+13*z,rx=box.width/2,h=20*z*unfold;
+     ctx.save();ctx.globalAlpha=unfold;
+     polygon([[x-rx,by-h],[x+rx,by-h],[x+rx*.76,by-h-6*z],[x-rx*.76,by-h-6*z]],'#714b39');
+     ctx.fillStyle='#9f704d';ctx.fillRect(x-rx,by-h,2*rx,h);
+     line(x-rx,by-h,x+rx,by-h,'#efc68e',1.2*z);
+     ctx.restore();
+   }
+ }
+ // Original caricatures: human-height penguins with distinctive historical
+ // hair, clothes and props, all drawn at the same scale as Jakub.
+ function penguin(p){
+   const {i,x,y,walking,cheer,settled}=p;
+   const bob=walking?Math.abs(Math.sin(s*9+i*.72))*2.2*z:cheer?3*z*Math.abs(Math.sin(s*6+i)):0;
+   ellipse(x,y+1,13*z,3*z,'#0e203788');
+   ctx.save();ctx.translate(x,y-bob);ctx.scale(z,z);ctx.rotate(walking?.08*Math.sin(s*9+i):0);
+   const accent=['#8ba875','#a3c4e0','#bc9567','#9ea9c2','#937ab8','#9b6b66','#d3ac69'][i];
+   const stride=walking?Math.sin(s*9+i)*3.1:0;
+   for(const d of [-1,1])ellipse(d*7+stride*d,-1,6,2.8,'#e4ad55');
+   ellipse(0,-25,13,25,'#253145');ellipse(0,-22,9.3,18.3,'#f8f2de');
+   for(const d of [-1,1]){
+     ctx.save();ctx.translate(d*11,-29);ctx.rotate(d*(cheer?.8+.35*Math.sin(s*9+i):.22+.16*Math.sin(s*9+i)*Number(walking)));
+     ellipse(0,7,3.8,12.7,'#35445a');ctx.restore();
+   }
+   ellipse(0,-45,12,12,'#273248');ellipse(0,-44,8.5,9.4,'#fff2dc');
+   if(i===0){ // Euclid: laurel and long ivory beard
+     for(const d of [-1,1])for(let k=0;k<4;k++)ellipse(d*(10-k*1.1),-50-k*1.45,2,1.3,'#92b881');
+     polygon([[-6,-40],[0,-30],[6,-40]],'#d9d4c6');
+   }else if(i===1){ // Euler: white curled wig
+     for(const d of [-1,1]){for(let k=0;k<3;k++)ellipse(d*(10-k*.65),-47+k*3,3.6,3.5,'#e7e5dc');}
+     ellipse(0,-55,9,3.8,'#e9eadf');
+   }else if(i===2){ // Gauss: dark cap
+     polygon([[-12,-50],[-10,-58],[8,-58],[13,-50]],'#704b55');line(-13,-50,13,-50,'#c7a46d',1.8);
+   }else if(i===3){ // Hilbert: brimmed hat
+     ctx.fillStyle='#747682';ctx.fillRect(-8,-57,16,6);ellipse(0,-51,14,2.4,'#515a69');
+   }else if(i===4){ // Noether: bobbed hair and violet scarf
+     ellipse(-9,-47,3,7,'#665044');ellipse(9,-47,3,7,'#665044');ellipse(0,-54,9,3.6,'#665044');
+   }else if(i===5){ // Ramsey: hair sweep and Oxford tie
+     ellipse(-2,-54,9,3.8,'#9b795a');
+   }else{ // Erdős: receding grey hair, round glasses, little satchel
+     ellipse(-9,-51,3.7,3,'#cbd2d5');ellipse(9,-51,3.7,3,'#cbd2d5');
+     line(-9,-29,11,-10,'#b99966',1.5);ctx.fillStyle='#96764f';ctx.fillRect(7,-20,8,11);
+   }
+   circle(-3.6,-45,1.1,ink);circle(3.6,-45,1.1,ink);
+   if([3,6].includes(i)){ctx.strokeStyle='#595d68';ctx.lineWidth=.85;for(const d of [-1,1]){ctx.beginPath();ctx.arc(d*4,-45,3,0,Math.PI*2);ctx.stroke();}line(-1,-45,1,-45,'#595d68',.9);}
+   polygon([[-3.4,-41],[3.4,-41],[0,-37]],'#df9e4e');
+   line(-8,-35,8,-35,accent,3.5);
+   polygon([[-2,-34],[2,-34],[3.6,-22],[0,-18],[-3.6,-22]],accent);
+   if(i===0) { // little Euclidean triangle on his belly
+     ctx.strokeStyle='#617d65';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(-5,-22);ctx.lineTo(-5,-12);ctx.lineTo(5,-12);ctx.closePath();ctx.stroke();
+   }
+   ctx.restore();
+   // Offset the last two names vertically so both remain legible as they share.
+   const shared=smooth((s-19)/2.45),off=(i===5?-6:i===6?6:0)*z*shared;
+   const ny=y-65*z-bob-(i===5?13*z*shared:0);
+   text(p.name,x+off,ny,Math.min(11*z,W*.027),gold,800);
+ }
+ const layers=[...penguins.map(p=>({y:p.y,draw:()=>penguin(p)})),{y:host.y,draw:()=>drawCharacter(ctx,{...world,t:s},deps,"Jakub",host.x,host.y,{shirt:'#5c8fa9',scale:z,pose:host.walking?'stand':s>=22?'cheer':'lecture',walk:host.walking?1.7:0,facing:host.facing,happy:true,speaking:s>=7&&s<26})}];
+ layers.sort((p,q)=>p.y-q.y).forEach(p=>p.draw());
+ if(unfold>0){
+   for(const b of slots){
+     const rx=b.width/2,h=12*z*unfold,by=b.y+13*z,shared=b.occupants.length===2;
+     ctx.save();ctx.globalAlpha=unfold;
+     ctx.fillStyle=shared?'#d8aa55':wood;ctx.fillRect(b.x-rx,by-h,rx*2,h);
+     ctx.strokeStyle=shared?'#fff0a8':'#eec18f';ctx.lineWidth=shared?2*z:1*z;ctx.strokeRect(b.x-rx,by-h,rx*2,h);
+     text(String(b.i+1),b.x,by-h/2,Math.max(8,9*z),ink,850);
+     if(shared&&s>=22){
+       const rr=rx+4*z;ctx.strokeStyle='#ffe897';ctx.lineWidth=2*z;ctx.beginPath();ctx.ellipse(b.x,b.y-26*z,rr,37*z,0,0,2*Math.PI);ctx.stroke();
+     }
+     ctx.restore();
+   }
+ }
+ // The mathematical explanation sits in the middle sky, well below the HUD
+ // and above the scenery, rather than obscuring the animals or audience.
+ const message=s<7?'JAKUB AND THE SEVEN MATHEMATICAL PENGUINS':s<10?'7 penguins · 6 identical boxes':s<18?'One penguin per box…':s<22?'The seventh must share!':'7 > 6  ⇒  two penguins in one box';
+ const width=Math.min(W-20,390*z),cy=Math.max(270,g-280),fs=Math.min(17*z,W*.040);
+ ctx.save();ctx.globalAlpha=smooth(s/.8)*smooth((PENGUIN_SPAN-s)/1.5);
+ ctx.fillStyle='#142c47e8';ctx.fillRect(W/2-width/2,cy-24*z,width,48*z);
+ ctx.strokeStyle=s>=22?'#ffe191':'#87b6d2';ctx.lineWidth=1.3;ctx.strokeRect(W/2-width/2,cy-24*z,width,48*z);
+ text('PIGEONHOLE PRINCIPLE',W/2,cy-12*z,Math.min(10*z,W*.027),'#9ce5d2',850);
+ let labelSize=fs;
+ if(message.length*labelSize*.56>width-12)labelSize=(width-12)/(message.length*.56);
+ text(message,W/2,cy+4*z,labelSize,gold,850);
+ if(s>=22&&s<26)text('Q.E.D. — happy penguins!',W/2,cy+17*z,Math.min(10*z,W*.027),'#9ce5d2',750);
+ ctx.restore();
+}
+
 // A miniature proscenium: the fictional mathematical tragedy is performed
 // by the maestro and four mechanical chamber musicians, using original art.
 function drawPinskerOpera(ctx,world,deps,e){
@@ -348,7 +451,7 @@ function drawPinskerOpera(ctx,world,deps,e){
 export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate}){
  const age=world.age,preview=world.research.previewCabaret,
    start=preview?.begin??world.research.banana?.end??world.researchStart,slots=preview?1:5,end=preview?.end??world.reviewStart??world.assemblyStart;
- if(age<start||age>=end||world.snow||pirateSceneAt(world.research,age,world.W)||evaSceneAt(world.research,age,world.W))return;
+ if(age<start||age>=end||world.snow||penguinSceneAt(world.research,age)||pirateSceneAt(world.research,age,world.W)||evaSceneAt(world.research,age,world.W))return;
  const opera=pinskerOperaAt(world.research,age);
  if(opera){drawPinskerOpera(ctx,world,{line,poly,circle,text},opera);return;}
  const adam=adamSceneAt(world.research,age,world.W);
@@ -916,7 +1019,7 @@ function drawBibliographyScene(ctx,world,{line,poly,circle,text,actor,paper,grap
 // no influence on discoveries, proof decks, simulation or catalogue data.
 export function campusGuests(world){
  const {W,ground,age,ignition,researchStart,assemblyStart,volume,rocket}=world;
- const choice=(world.snow||evaSceneAt(world.research,age,W)||pinskerOperaAt(world.research,age))?5:world.research.preview?world.research.preview==="maria-ride"?0:world.research.preview==="maria-stars"?2:5:(world.research.guestSeed??(volume*2654435761>>>0))%6;
+ const choice=(world.snow||penguinSceneAt(world.research,age)||evaSceneAt(world.research,age,W)||pinskerOperaAt(world.research,age))?5:world.research.preview?world.research.preview==="maria-ride"?0:world.research.preview==="maria-stars"?2:5:(world.research.guestSeed??(volume*2654435761>>>0))%6;
  const size=Math.max(.73,Math.min(1.03,W/600));
  let maria=null,max=null;
  // Two in six missions: enter from the edge under the stars, spot the
@@ -1468,6 +1571,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
  const pirate=phase==="research"?pirateSceneAt(world.research,age,W):null;
  const eva=phase==="research"?evaSceneAt(world.research,age,W):null;
  const opera=phase==="research"?pinskerOperaAt(world.research,age):null;
+ const penguins=phase==="research"?penguinSceneAt(world.research,age):null;
  const palace=world.palaceProgress??0,modern=world.palaceStyle==="modern",snow=world.snow;
  // A little blackboard, a writing desk and the permanent rocket workshop.
  ctx.save();
@@ -1675,7 +1779,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      x=crewAt(workshopX,i);pose=phase==="ready"?"push":"work";facing=phase==="ready"?(i<2?-1:1):(i<2?1:-1);
    }
    let jump=0,happy=false;
-   const event=phase==="research"&&!gag&&!eva&&!opera?plan.reactionAt(i,age):null;
+   const event=phase==="research"&&!gag&&!eva&&!opera&&!penguins?plan.reactionAt(i,age):null;
    if(event){
      const f=age-event.arrival;
      happy=event.reaction!=="refuse";
@@ -1724,6 +1828,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
        else if(pirate.proof||pirate.wait){pose=pirate.proof?"work":"think";walk=0;facing=i===0?1:-1;happy=false;jump=0;}
      }
    }
+   if(penguins&&penguins.blend>.55){pose=penguins.stage==="proof"?"cheer":"stand";walk=0;facing=x<W/2?1:-1;happy=penguins.stage==="proof";jump=0;}
    if(opera&&opera.blend>.55){pose=opera.stage==="bows"?"cheer":"stand";walk=0;facing=1;happy=opera.stage==="bows";jump=0;}
    if(eva&&eva.blend>.55){pose=eva.stage==="reveal"?"cheer":"stand";walk=0;facing=1;happy=eva.stage==="reveal";jump=0;}
    const manual=world.manualRider,slideActor=manual?.person===i?manual:evaSlideActor(eva,i,W,ground);
@@ -1732,10 +1837,15 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      x=slideActor.x+(x-slideActor.x)*resume;pose=resume>.4?"run":slideActor.pose;walk=resume>.4?1.6:slideActor.walk;facing=slideActor.facing;happy=true;jump=0;
    }
    let ay=slideActor?.y??(y-(i%2)*3-jump+(runningSofia?(sport.sofia.lane+4)*sport.blend:0));
+   if(penguins){
+     const z=Math.min(1.45,W/430),watchX=W*[.08,.22,.38,.77,.91][i];
+     x=bound(x+(watchX-x)*penguins.blend);ay-=((i%2?39:28)*z)*penguins.blend;
+     if(penguins.blend<.99){walk=1.5;pose="stand";}
+   }
    if(snow){
      const actor=snow.actors[i];x=x+(actor.x-x)*snow.blend;ay=ay+(actor.y-ay)*snow.blend;
      pose=actor.pose;walk=actor.walk;facing=actor.facing;happy=actor.happy;
-   }else if(world.applauding&&!slideActor&&phase==="research"&&!eva&&!opera&&!banana&&!pirate){pose="cheer";happy=true;}
+   }else if(world.applauding&&!slideActor&&phase==="research"&&!eva&&!opera&&!banana&&!pirate&&!penguins){pose="cheer";happy=true;}
 
    castPositions.push({x,y:ay,event,pose,impact:act?.impact});
    ctx.save();
@@ -1825,12 +1935,12 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    else if(eva)drawEvaScene(ctx,world,{line,poly,circle,text},eva,size,shopW,shopY);
    else if(banana)drawBananaCampus(ctx,world,{line,poly,circle,text},banana,castPositions,size);
    else if(gag)drawResearchAntic(ctx,world,{line,poly,circle,text,graphTemplate},castPositions,gag);
-   else if(!opera){
+   else if(!opera&&!penguins){
      if(!pirate||pirate.f>.76)drawCollaborations(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
      drawRefreshments(ctx,world,{line,poly,circle,text,graphTemplate},castPositions);
    }
    const visitor=plan.visitorAt(age);
-   if(visitor&&!banana&&!opera&&t>=60){
+   if(visitor&&!banana&&!opera&&!penguins&&t>=60){
      const vy=ground-8;
      drawCharacter(ctx,world,{line,circle,text},visitor.name,visitor.x,vy,{scale:size,walk:visitor.walking?1.7:0,pose:"stand",facing:visitor.facing});
      if(visitor.speak||visitor.stare){
@@ -1839,6 +1949,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      }
    }
  }
+ if(penguins)drawPenguinShow(ctx,world,{line,poly,circle,text},penguins.s);
  ctx.restore();
 }
 

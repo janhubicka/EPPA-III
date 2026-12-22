@@ -242,6 +242,68 @@ export function evaSceneAt(plan,age,W){
  return {...e,s,stage,x,walking:s<5||s>=32||build,pose:stage==="inspection"?"think":stage==="design"?"lecture":build?"work":stage==="reveal"?"cheer":"stand",
    facing:s<5?-1:1,progress:evaRenovationProgress(plan,age),message,blend:smooth(s/4)*smooth((36-s)/4)};
 }
+// Seven life-sized mathematical penguins, six boxes. The shared timeline is
+// used in the normal campus and in the Christmas finale.
+export const PENGUIN_SPAN=32;
+export const PENGUIN_NAMES=Object.freeze(["Euclid","Euler","Gauss","Hilbert","Noether","Ramsey","Erdős"]);
+export function penguinStage(s){
+ if(s<7)return {stage:"arrival",message:"Jakub arrives with seven mathematical penguins!"};
+ if(s<10)return {stage:"count",message:"Jakub: Seven penguins, only six boxes. Can everyone have their own?"};
+ if(s<18)return {stage:"choose",message:"One penguin per box… until every box is occupied."};
+ if(s<22)return {stage:"squeeze",message:"Erdős: No empty box? Ramsey, make room!"};
+ if(s<26)return {stage:"proof",message:"7 > 6: at least two penguins must share a box. Q.E.D.!"};
+ return {stage:"departure",message:"Jakub and his mathematical penguins waddle away. Q.E.D.!"};
+}
+export function penguinSceneAt(plan,age){
+ const e=plan.penguins;
+ if(!e||age<e.begin||age>=e.end)return null;
+ const s=age-e.begin;
+ return {...e,s,...penguinStage(s),blend:smooth(s/3)*smooth((e.end-age)/3)};
+}
+export function schedulePenguins(plan){
+ if(plan.eva||plan.snow)return false;
+ const begin=Math.max(plan.start+5,plan.banana?plan.banana.end+2:0),end=begin+PENGUIN_SPAN;
+ if(end>plan.end-8)return false;
+ plan.penguins={begin,end};
+ const overlaps=e=>e.begin<end+1&&e.end>begin-1;
+ plan.antics=plan.antics.filter(e=>!overlaps(e));
+ if(plan.visitor.name&&overlaps(plan.visitor)){
+   const span=plan.visitor.end-plan.visitor.begin;let b=end+2;
+   for(const e of plan.antics)if(b<e.end+1&&b+span>e.begin-1)b=e.end+2;
+   plan.visitor=b+span<=plan.end-1?{...plan.visitor,begin:b,end:b+span}:{...plan.visitor,name:null};
+ }
+ // Keep all original deliveries, but serve them after the show.
+ const from=end+1,space=(plan.end-from-6.5)/Math.max(1,plan.deliveries.length-1);
+ plan.deliveries.forEach((d,i)=>Object.assign(d,{begin:from+i*space,arrival:from+i*space+2.4,end:from+i*space+6.5}));
+ return true;
+}
+export function penguinLayout(W,ground,z,s){
+ const step=Math.min(W*.117,48*z),left=W/2-step*3.5,floor=ground+36;
+ const boxX=i=>left+step*(i+1);
+ const slots=Array.from({length:6},(_,i)=>({i,x:boxX(i),y:floor-13*z,width:step*.91,occupants:[]}));
+ // The sixth penguin is already in its box before the seventh approaches.
+ // It moves a little backwards to make room, visibly sharing one box.
+ const penguins=PENGUIN_NAMES.map((name,i)=>{
+   const lineX=left+(i+1)*step,edge=W+(i+1)*step+24*z;
+   const arrival=smooth((s-i*.20)/5.5),leave=smooth((s-26-i*.09)/4.85);
+   const enter=i<6?10+i*1.14:19,settled=enter+(i===6?2.45:1.75);
+   const f=smooth((s-enter)/(settled-enter));
+   const target=slots[Math.min(i,5)];
+   const squeeze=smooth((s-19)/2.45);
+   const dx=i===5?-10.2*z*squeeze:i===6?10.2*z:0;
+   const dy=i===5?-9*z*squeeze:i===6?5*z:0;
+   let x=lerp(lerp(edge,lineX,arrival),target.x+dx,f);
+   let y=lerp(floor,target.y+dy,f);
+   if(s>=settled&&s<26)target.occupants.push(i);
+   x=lerp(x,edge,leave);y=lerp(y,floor,leave);
+   const walking=(arrival>0&&arrival<1)||(f>0&&f<1)||(leave>0&&leave<1)||(i===5&&squeeze>0&&squeeze<1);
+   return {i,name,x,y,walking,facing:s>=26?1:s<7?-1:target.x+dx<lineX?-1:1,cheer:s>=22&&s<26,settled:s>=settled&&s<26};
+ });
+ const hostEnter=smooth(s/4.5),hostLeave=smooth((s-26)/5.6);
+ const host={x:lerp(lerp(W+42*z,left,hostEnter),W+42*z,hostLeave),y:floor,walking:s<4.5||s>=26,facing:s<4.5?-1:1};
+ return {z,slots,penguins,host,unfold:smooth((s-7)/2)*(1-smooth((s-26)/2)),...penguinStage(s)};
+}
+
 // A single-act fictional opera. No mathematical claim or certificate is made.
 // The director reserves the whole event as one ordinary Pinsker visitor slot.
 export const OPERA_SPAN=32;
@@ -255,7 +317,7 @@ const OPERA_ACT=[
  {at:27,stage:"bows",heading:"Finale · Curtain call",lines:["Bravo! Bravo! The proof is still owed.","A fictional opera, not a mathematical result."]}
 ];
 export function schedulePinskerOpera(plan){
- if(plan.eva||plan.snow||plan.visitor.name!=="Michael Pinsker"||(plan.guestSeed>>>14)%3!==0)return false;
+ if(plan.eva||plan.snow||plan.penguins||plan.visitor.name!=="Michael Pinsker"||(plan.guestSeed>>>14)%3!==0)return false;
  const earliest=Math.max(plan.start+3,plan.banana?plan.banana.end+2:0,plan.volume===3?60.5:0);
  // Leave a full refreshment interval after the curtain, and do not cut
  // another already-booked sketch or the banana theorem.
@@ -503,6 +565,11 @@ export function createResearchDirector(seed,W,counts){
      const special=plan.banana?.kind==="bananas"?bananaStage(plan,age,W):null;
      if(special?.kind==="bananas"){
        const a=special.actors[i];return {x:lerp(x,a.x,special.blend),walking:a.walking||special.blend<.99,facing:a.facing};
+     }
+     const penguins=penguinSceneAt(plan,age);
+     if(penguins){
+       const target=bound(W*[.10,.30,.50,.70,.90][i]);
+       return {x:lerp(x,target,penguins.blend),walking:penguins.blend<.99,facing:target<W*.5?1:-1};
      }
      const opera=pinskerOperaAt(plan,age);
      if(opera){

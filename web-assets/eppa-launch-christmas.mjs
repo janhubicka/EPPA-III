@@ -1,11 +1,13 @@
-import {drawCharacter} from "./eppa-launch-cabaret.mjs";
+import {drawCharacter,drawPenguinShow} from "./eppa-launch-cabaret.mjs";
+import {PENGUIN_SPAN,penguinStage} from "./eppa-launch-research.mjs";
 import {createSnowfall} from "./eppa-launch-snow.mjs";
 const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const lerp=(a,b,t)=>a+(b-a)*t;
-export const CHRISTMAS_END=209;
 export const CHRISTMAS_CAST=['Sofia','Honza','DBW','Peter','Řehořek','Jarik','Petra'];
 export const SONG_START=102, SONG_END=134, GIVE_END=155, FIREWORKS_START=181, GIFTS_END=197;
 export const SAD_START=97, RESCUE_START=99;
+export const PENGUIN_START=GIFTS_END, FAREWELL_START=PENGUIN_START+PENGUIN_SPAN;
+export const CHRISTMAS_END=FAREWELL_START+12;
 export const CHRISTMAS_SOLOS=[
  {i:5,stage:'carol',name:'Jarik',label:'Jarik · Pásli ovce valaši',depart:23,start:27,end:42,join:44.5,kind:'voice',tonic:43},
  {i:3,stage:'guitar',name:'Peter',label:'Peter · Deck the Halls · guitar',depart:45,start:48,end:59,join:61.5,kind:'guitar',tonic:48},
@@ -68,6 +70,7 @@ export function christmasStage(t){
  if(t<GIVE_END)return ['give','Řehořek brings a gift to each friend.'];
  if(t<FIREWORKS_START)return ['gift','Christmas wishes come true!'];
  if(t<GIFTS_END)return ['fireworks','A sky full of fireworks for the Christmas theorems!'];
+ if(t<FAREWELL_START)return ['penguins',penguinStage(t-PENGUIN_START).message];
  return ['farewell','Petra takes Vánoční stromeček home. Veselé Vánoce!'];
 }
 // The choreography is evaluated from absolute time, not frame count. Each
@@ -86,7 +89,7 @@ const point=(x,y)=>({x,y});
 const mixPoint=(a,b,f)=>point(lerp(a.x,b.x,f),lerp(a.y,b.y,f));
 function treePosition(w,t){
  const {W,ground:g}=w,sz=Math.min(1.45,W/430);
- return point(t<27?lerp(W+65*sz,W/2,smooth((t-19)/8)):t<GIFTS_END+1?W/2:lerp(W/2,W+100*sz,smooth((t-GIFTS_END-1)/7)),g-11*sz);
+ return point(t<27?lerp(W+65*sz,W/2,smooth((t-19)/8)):t<FAREWELL_START+1?W/2:lerp(W/2,W+100*sz,smooth((t-FAREWELL_START-1)/7)),g-11*sz);
 }
 
 function actorPoint(w,i,t){
@@ -109,9 +112,10 @@ function actorPoint(w,i,t){
    const weight=smooth((t-solo.depart)/(solo.start-solo.depart))*(1-smooth((t-solo.end)/(solo.join-solo.end)));
    p=mixPoint(p,soloPoint(i),weight);
  }
- // Honza walks towards the singer after the last instrumental performance.
- const rescue=smooth((t-(SAD_START-2))/2)*(1-smooth((t-(SONG_START+7))/4));
- if(i===1)p=mixPoint(p,point(c+rx*.78,g+12*sz),rescue);
+ // Honza takes the exact same performance station as the instrumentalists.
+ // He returns to the round when Řehořek comes to rescue the performance.
+ const rescue=smooth((t-(SAD_START-3))/3)*(1-smooth((t-RESCUE_START)/3));
+ if(i===1)p=mixPoint(p,soloPoint(i),rescue);
  // Move into the gift formation while the last phrase is still ringing.
  // The giver walks between the waiting recipients on the foreground path.
  const slots=[1,2,3,4,0,5,6],span=Math.min(W*.84,420*sz),giftX=j=>c-span/2+span*j/6,giftY=j=>g+(j===3?25:16-(j%2)*4)*sz;
@@ -127,11 +131,18 @@ function actorPoint(w,i,t){
    p=mixPoint(p,visit,smooth((t-(SONG_END+2.5))/.4));
  }
 
- if(t>=GIFTS_END){
-   const f=smooth((t-GIFTS_END)/(CHRISTMAS_END-GIFTS_END-1));
-   if(i<5)p=mixPoint(i===4?point(giftX(6)-22*sz,g+36*sz):dest,home[i],f);
-   else if(i===5)p=mixPoint(dest,point(-60*sz,base),f);
-   else p=mixPoint(dest,point(tree.x+22*sz,tree.y+8*sz),smooth((t-GIFTS_END)/2.0));
+ if(t>=PENGUIN_START){
+   // Walk from the gift row to a rear viewing area on both sides of the
+   // tree. Leave the entire foreground clear for Jakub and his penguins.
+   const audience=point(W*[.075,.20,.27,.745,.90,.80,.95][i],g-[29,53,29,53,29,20,68][i]*sz);
+   const from=i===4?point(giftX(6)-22*sz,g+36*sz):dest;
+   p=mixPoint(from,audience,smooth((t-PENGUIN_START)/4.3));
+   if(t>=FAREWELL_START){
+     const f=smooth((t-FAREWELL_START)/(CHRISTMAS_END-FAREWELL_START-1));
+     if(i<5)p=mixPoint(audience,home[i],f);
+     else if(i===5)p=mixPoint(audience,point(-60*sz,base),f);
+     else p=mixPoint(audience,point(tree.x+22*sz,tree.y+8*sz),smooth((t-FAREWELL_START)/2.0));
+   }
  }
  return p;
 }
@@ -144,7 +155,7 @@ export function christmasActors(w,t=w.t){
   if(t<7&&i===0){pose='cheer';jump=4*sz*Math.abs(Math.sin(t*7))*smooth(t/1.5);}
   else if(t<7&&i<5)pose=walk>.3?'stand':'stars';
   else if(t>=7&&t<19&&i<5)pose=Math.sin(t*5+i)>0?'snowthrow':'avoid';
-  else if(i===6&&t>=19&&t<27||i===6&&t>=GIFTS_END+1)pose='push';
+  else if(i===6&&t>=19&&t<27||i===6&&t>=FAREWELL_START+1)pose='push';
   else if(t>=27&&t<SONG_END){pose=CHRISTMAS_SOLOS.some(s=>s.i===i&&((t>=s.depart&&t<s.start)||(t>=s.end&&t<s.join)))?'stand':'cheer';}
   const stage=christmasStage(t)[0],musician={carol:'Jarik',guitar:'Peter',cello:'Sofia',clarinet:'DBW',comet:'Řehořek'}[stage];
   if(musician===name){pose=stage==='comet'?'lecture':'stand';speaking=stage==='carol'||stage==='comet';}
@@ -165,9 +176,10 @@ export function christmasActors(w,t=w.t){
     pose='cheer';speaking=false;
     jump=sz*(i===0?10:5)*Math.abs(Math.sin(t*(3.7+.3*i)+i))*smooth((t-FIREWORKS_START)/.8)*smooth((GIFTS_END-t)/2);
   }
-  if(t>=GIFTS_END&&i!==6)pose=walk>.25?'stand':'cheer';
+  if(t>=PENGUIN_START&&t<FAREWELL_START){pose=walk>.25?'stand':penguinStage(t-PENGUIN_START).stage==='proof'?'cheer':'stand';}
+  if(t>=FAREWELL_START&&i!==6)pose=walk>.25?'stand':'cheer';
   if((t<.12||t>=CHRISTMAS_END-1)&&i<5)pose=w.home[i].pose;
-  const scale=i<5?lerp(w.home[i].scale,sz,smooth(t/3)*(1-smooth((t-GIFTS_END)/11))):sz;
+  const scale=i<5?lerp(w.home[i].scale,sz,smooth(t/3)*(1-smooth((t-FAREWELL_START)/11))):sz;
   return {name,i,x:p.x,y:p.y-jump,contactY:p.y,walk,pose,facing:i<5&&(t<.12||t>=CHRISTMAS_END-1)?w.home[i].facing:i===6&&pose==='push'?-1:facing,scale,sad,speaking,visible:i<5||t>=19||p.x>0&&p.x<w.W};
  });
 }
@@ -278,7 +290,7 @@ export function drawChristmas(ctx,w){
    for(let j=0;j<20;j++){const f=(j+1)/22,y0=y-h+f*h*.90,x0=x+Math.sin(j*3.1)*f*r*.83;circle(x0,y0,(2.6+j%2)*sz,['#ffdb8d','#f39983','#a9dcff'][j%3]);}
    for(let j=0;j<14;j++){let f=j/14;circle(x+Math.sin(j*2.5)*f*r*.7,y-h+f*h,.9*sz,'#fff6b8');}
    star(x,y-h-2*sz,13*sz,'#ffdf76');
-   text('Vánoční stromeček',x,y-46*sz,Math.min(11*sz,W*.032),'#fff4d1');
+   text('Vánoční stromeček',x,y-(stage==='penguins'?120:46)*sz,Math.min(11*sz,W*.032),'#fff4d1');
  }
 
  const actor=(name,x,y,options={})=>{const z=options.scale??sz;ellipse(x,y+2,11*z,3*z,'#111f3766');drawCharacter(ctx,w,{line,circle,text},name,x,y,{scale:z,happy:true,...options,santa:name==='Jarik',nameOffsetY:options.nameOffsetY??(name==='Jarik'?-10*z:0)});};
@@ -294,7 +306,7 @@ export function drawChristmas(ctx,w){
  // Painter's algorithm based on each object’s contact with the ground.
  // Back dancers are genuinely occluded by both the tree and the table.
  const layers=[];
- if(t>=19&&t<GIFTS_END+8)layers.push({y:treeY,draw(){tree(treeX,treeY);}});
+ if(t>=19&&t<FAREWELL_START+8)layers.push({y:treeY,draw(){tree(treeX,treeY);}});
  if(t>=24&&t<GIFTS_END+4)layers.push({y:tableY+28*sz,draw(){
    ctx.save();ctx.translate(lerp(W+120*sz-c,0,smooth((t-24)/3))+lerp(0,-W*.5-65*sz,smooth((t-GIFTS_END)/4)),0);
    line(c-35*sz,tableY,c-40*sz,tableY+28*sz,'#886446',5*sz);line(c+35*sz,tableY,c+40*sz,tableY+28*sz,'#886446',5*sz);
@@ -392,6 +404,7 @@ export function drawChristmas(ctx,w){
    }
    // The persistent HUD already marks the entire scene as fictional.
  }
+ if(stage==='penguins')drawPenguinShow(ctx,w,{line,circle,text},t-PENGUIN_START);
  snow.drawAir(ctx,(.35+.65*smooth(t/5))*(1-smooth((t-(CHRISTMAS_END-3))/3)));
 }
 
@@ -502,6 +515,7 @@ chamber(FIREWORKS_START,GIFTS_END,finale,.44,'star',[C,F,G,C,Am,F,G,C]);
 for(const [i,time] of FIREWORK_TIMES.entries()){
  add(time,[36,43,48,36,43,48][i%6],.86,'festive-firework',i>=FIREWORK_TIMES.length-5?1:.76);
 }
-chamber(GIFTS_END,CHRISTMAS_END,[[76],[74],[72,2],[67],[72,3]],.51,'star',[F,G,C]);
+chamber(PENGUIN_START,FAREWELL_START,[[72],[76],[79],[76],[74],[77],[81],[79],[76],[74],[72,2]],.43,'star',[C,F,G,C]);
+chamber(FAREWELL_START,CHRISTMAS_END,[[76],[74],[72,2],[67],[72,3]],.51,'star',[F,G,C]);
 EVENTS.sort((a,b)=>a.time-b.time);
 export function christmasScoreBetween(from,to){return EVENTS.filter(e=>e.time>from&&e.time<=to);}
