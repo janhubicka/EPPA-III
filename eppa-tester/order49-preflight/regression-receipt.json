@@ -1,0 +1,48 @@
+{
+  "schema": "eppa-order49-regression-receipt-v1",
+  "run": 51094147033,
+  "head_sha": "a20f4997f63a480e41e6bfe02c8417db1077fc96",
+  "source_receipt_commit": "9af72b1e7bd18dc608475c0f2aa0ddf68bef0131",
+  "frozen_solver": "1d2b46c74aae8343dac3fc66bebd38a9e78d2cba",
+  "repo_kb": 25781551,
+  "recommended_repo_kb": 10000000,
+  "repo_over_recommended_limit": true,
+  "billing_api_status": 403,
+  "billing_headroom_verified": false,
+  "runner_disk_bytes": {
+    "total": 154894188544,
+    "used": 63805509632,
+    "free": 91071901696
+  },
+  "order46_predecessor_verified": true,
+  "order48_refs_absent": true,
+  "order49_raw_or_index_refs_absent": true,
+  "source_mask_stream_verified": true,
+  "solver_invoked": false,
+  "raw_git_storage_created": false,
+  "recovery_asset_uploaded": false,
+  "pages_written": false,
+  "regression": {
+    "schema": "eppa-order49-odd-regression-v1",
+    "source_work_units": 408410,
+    "source_graphs": 816730,
+    "source_singletons": 90,
+    "sample_groups": 4,
+    "sample_singletons": 2,
+    "sample_records": 6,
+    "mask_stream_sha256": "c56d76c05a57ff62a56e1b80c4c09b29aaf7cc8bde40a57595937f506b907aef",
+    "sample_raw_sha256": "259cf541523dbd2c1e761d04f412785b9baad445ee83de84e13d1a2a4e4bcac0",
+    "sample_packed_sha256": "08abf79834f8cacab682fc30690743ac2348f7257a03cd65762371bbebe84123",
+    "archive_sha256": "2e5479401d0dfd7430e38ee777f7a8967747a86cc762f742dec2a878388f53e9",
+    "archive_bytes": 2246,
+    "exact_packed_restore": true,
+    "exact_raw_restore": true,
+    "exact_metadata_restore": true
+  },
+  "solve_authorized": false,
+  "blockers": [
+    "GitHub repository remains above the recommended 10 GB limit",
+    "orders 40/42 raw-ref retirement has not completed",
+    "workflow token cannot read account billing headroom"
+  ]
+}
