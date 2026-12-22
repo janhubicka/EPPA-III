@@ -1,14 +1,14 @@
 {
   "final_drive_receipt_sha256": "498a7f22125ad1fc64e33ddf7de4489a6417aa4c14c9dcb1f9c8054610e055ed",
-  "first_batch": 24,
+  "first_batch": 28,
   "index": "5b3bb5a9a5123fe30e302f7b492c4d39587c76cf",
   "index_inventory_sha256": "83bd881fa19c87e4af70807800557d78d2fa658edd4ef37e1b864121d6bd8ad4",
   "order": 46,
-  "previous_audit": "eppa-tester/order46-published-audits/batches-0020-0023.json",
-  "previous_audit_artifact": 17532811333,
-  "previous_audit_run": 51019404344,
-  "previous_audit_sha256": "75006891bd9eebf33c3f529986af8d79bc344f43d9fcb65dc35888700cf906c7",
-  "previous_state": "eppa-tester/order46-published-audits/state-0023.txt",
+  "previous_audit": "eppa-tester/order46-published-audits/batches-0024-0027.json",
+  "previous_audit_artifact": 17537735269,
+  "previous_audit_run": 51031058332,
+  "previous_audit_sha256": "c8031ca7c6efab9b457c4303e94d832473d2810890f863d1fef99d50d7e08fce",
+  "previous_state": "eppa-tester/order46-published-audits/state-0027.txt",
   "publication_artifact": 17506449983,
   "publication_artifact_sha256": "a7cbfc0277d7ef9f54b6836316c5eefd9104d1ff7a41efc79d385d67a46f415d",
   "publication_receipt": "eppa-tester/order46-published-audits/publication-receipt.json",
@@ -18,5 +18,5 @@
   "schema": "eppa-order46-published-audit-request-v1",
   "source": "88f43f90d5e1732a1805324aa2bfd94fc4c94685",
   "source_inventory_sha256": "630c815286ec5767c3867d0a98dd866337a80f17a0732044ca0cf92f59b9c3ad",
-  "stop_batch": 28
+  "stop_batch": 32
 }
