@@ -1,0 +1,63 @@
+name: Refresh EPPA Numbers from the fully verified order 46 catalogue
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/eppa-numbers-order46-request.json']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require pinned site and no competing live jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-order46-published-predecessor.py
+          python3 - <<'PY'
+          import json,os,subprocess
+          for state in ('queued','in_progress','waiting','requested','pending'):
+              d=json.loads(subprocess.check_output(['gh','api',f'repos/{os.environ["GITHUB_REPOSITORY"]}/actions/runs?status={state}&per_page=100']))
+              assert d['total_count']<=100 and not any(r['id']!=int(os.environ['GITHUB_RUN_ID']) for r in d['workflow_runs']),'Other job is active'
+          PY
+          SOURCE=$(python3 -c 'import json;print(json.load(open("eppa-tester/eppa-numbers-order46-request.json"))["source"])')
+          test "$SOURCE" = "$(git ls-remote --heads origin refs/heads/gh-pages | cut -f1)"
+          echo "SOURCE=$SOURCE" >> "$GITHUB_ENV"
+          git fetch --depth=1 --filter=blob:none origin "$SOURCE"
+          git worktree add --detach site "$SOURCE"
+          node webapp/test-eppa-numbers.mjs
+      - name: Audit every relevant order46 indexed host and its exact selection details
+        run: |
+          set -euo pipefail
+          timeout 1100 node --max-old-space-size=4096 scripts/extend-eppa-numbers-order46.mjs site "$SOURCE" scan
+          node --check site/eppa-numbers.mjs
+          python scripts/eppa_site_storage.py verify site
+          python scripts/verify_compact_site.py site --complete
+          git -C site add eppa-numbers-data.json
+          test "$(git -C site diff --cached --name-only)" = eppa-numbers-data.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eppa-numbers-order46-reverse-receipt
+          path: |
+            site/eppa-numbers-data.json
+            order46-reverse-audit.json
+          retention-days: 30
+      - name: Publish only independently audited Numbers data; no catalogue changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$SOURCE" = "$(git ls-remote --heads origin refs/heads/gh-pages | cut -f1)"
+          git -C site -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Complete EPPA Numbers inverse audit through order 47"
+          git -C site push origin HEAD:refs/heads/gh-pages
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
