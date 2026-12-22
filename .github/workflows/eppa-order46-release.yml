@@ -1,0 +1,45 @@
+name: Publish complete order 46 recovery release
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: [eppa-tester/order46-publish-recovery-request.json]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Validate source, all independent receipts and artifacts; upload complete draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-order46-release-draft.py
+      - name: Publish only the validated exact draft and verify immutable assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/finalize-order46-release.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order46-immutable-release-receipt
+          path: publication-receipt.json
+          retention-days: 30
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order46-complete-draft-receipt
+          path: draft-receipt.json
+          retention-days: 30
+          if-no-files-found: warn
