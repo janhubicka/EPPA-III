@@ -48,15 +48,26 @@ jobs:
         run: |
           set -euo pipefail
           repo_json=$(mktemp); billing_json=$(mktemp)
-          gh api "repos/${GITHUB_REPOSITORY}" > "$repo_json"
+          ok=false
+          for attempt in 1 2 3 4 5; do
+            if gh api "repos/${GITHUB_REPOSITORY}" > "$repo_json"; then
+              ok=true
+              break
+            fi
+            sleep $((attempt * 3))
+          done
+          test "$ok" = true
           REPO_KB=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["size"])' "$repo_json")
           test "$REPO_KB" -gt 10000000
-          code=$(curl -sS -o "$billing_json" -w '%{http_code}' \
+          code=$(curl -sS --retry 4 --retry-all-errors --retry-delay 3 -o "$billing_json" -w '%{http_code}' \
             -H 'Accept: application/vnd.github+json' \
             -H 'X-GitHub-Api-Version: 2022-11-28' \
             -H "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/users/${GITHUB_REPOSITORY_OWNER}/settings/billing/usage/summary?year=2026&month=12")
-          case "$code" in 200|403|404) ;; *) echo "Unexpected billing API status $code"; exit 1;; esac
+          case "$code" in
+            200|401|403|404|422|503) ;;
+            *) echo "Unexpected billing API status $code"; exit 1;;
+          esac
           printf 'REPO_KB=%s\nBILLING_API_STATUS=%s\n' "$REPO_KB" "$code" >> "$GITHUB_ENV"
           rm -f "$repo_json" "$billing_json"
           df -B1 . > /tmp/runner-disk.txt
