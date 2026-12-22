@@ -82,7 +82,7 @@ const activeJokes=episodes.map((_,i)=>i).filter(i=>ENABLE_KTIML_ALGEBRA_SKETCH||
 export const CABARET_COUNTS={math:mathematicalEpisodes.length,joke:activeJokes.length};
 export const CABARET_TITLES={math:mathematicalEpisodes.map(e=>e[0]),joke:activeJokes.map(i=>episodes[i][0])};
 // The same stylised cast is used on the research campus and the cabaret stage.
-const HAIR={"Jarik":"#f5f4ed",Petra:"#e9ca79",Eva:"#76452e",David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Adam:"#151318",Colin:"#85705c",Manuel:"#40342c","Manuel Bodirsky":"#40342c","Michael Pinsker":"#5b4439"};
+const HAIR={Jakub:"#15131b","Jarik":"#f5f4ed",Petra:"#e9ca79",Eva:"#76452e",David:"#121218",Sofia:"#c58d55",Honza:"#75472e",DBW:"#cb6931",Peter:"#f5f3ed","Štěpán":"#845f43",John:"#111117",Andy:"#40291f",Andrew:"#74523d","Jumbík":"#b98758",Mariaclara:"#15131b",Max:"#cb6732",Adam:"#151318",Colin:"#85705c",Manuel:"#40342c","Manuel Bodirsky":"#40342c","Michael Pinsker":"#5b4439"};
 const NAMES=["Sofia","Honza","DBW","Peter","Řehoř"];
 const SHIRTS={"Jarik":"#bc2838",Petra:"#428c9a",Eva:"#4c9c96",David:"#637b9a",Sofia:"#ac68bf",Honza:"#4da4c6",DBW:"#cf8750",Peter:"#5caa8e","Řehoř":"#e7c65e","Řehořek":"#dabc58","Štěpán":"#5b829b",John:"#44627b",Andy:"#56637b",Andrew:"#6b85a2","Jumbík":"#293842",Mariaclara:"#8e73ba",Max:"#fffdf5",Adam:"#f9d24b",Colin:"#749d75",Manuel:"#af8a65","Manuel Bodirsky":"#af8a65","Michael Pinsker":"#7c729d"};
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -183,6 +183,17 @@ export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  }else if(pose==="lecture"){
    line(9,-30,18,-24,skin,3.8);line(18,-24,24,-43,skin,3.8);circle(24,-43,2.6,skin);
  }else line(9,-30,pose==="push"?-22:18,armY,skin,3.8);
+ if(name==="Jakub"){
+   // Long black hair, flowing below the shoulders, with a gentle walking sway.
+   const sway=walk?1.8*Math.sin(world.t*7):.4*Math.sin(world.t*2);
+   ctx.fillStyle=hair;ctx.beginPath();ctx.moveTo(-11,-45);
+   ctx.quadraticCurveTo(-13,-59,0,-58);ctx.quadraticCurveTo(13,-59,12,-44);
+   ctx.quadraticCurveTo(11,-32,14+sway,-19);ctx.quadraticCurveTo(8+sway,-18,4,-25);
+   ctx.lineTo(-4,-25);ctx.quadraticCurveTo(-8+sway,-18,-14+sway,-21);
+   ctx.quadraticCurveTo(-11,-33,-11,-45);ctx.closePath();ctx.fill();
+   line(-10,-40,-10+sway,-24,"#34313a",1.3);
+   line(10,-41,10+sway,-23,"#34313a",1.3);
+ }
  if(name==="Sofia"){circle(0,-44,11,hair);circle(7,-37,6,hair);}
  if(name==="Mariaclara"){circle(0,-46,11,hair);circle(-7,-35,6,hair);circle(7,-35,6,hair);}
  if(name==="Eva"){
@@ -216,6 +227,10 @@ export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
      // Black hair at the sides; conspicuous bald crown.
      ctx.beginPath();ctx.moveTo(-9,-49);ctx.quadraticCurveTo(-9,-55,-4,-53);ctx.lineTo(-5,-47);ctx.lineTo(-7,-43);ctx.lineTo(-9,-44);ctx.closePath();ctx.fill();
      ctx.beginPath();ctx.moveTo(9,-49);ctx.quadraticCurveTo(9,-55,4,-53);ctx.lineTo(5,-47);ctx.lineTo(7,-43);ctx.lineTo(9,-44);ctx.closePath();ctx.fill();
+   }else if(name==="Jakub"){
+     ctx.beginPath();ctx.moveTo(-10,-43);ctx.quadraticCurveTo(-12,-58,0,-56);
+     ctx.quadraticCurveTo(12,-58,10,-43);ctx.lineTo(7,-45);
+     ctx.quadraticCurveTo(5,-52,0,-53);ctx.quadraticCurveTo(-6,-51,-7,-45);ctx.closePath();ctx.fill();
    }else if(name==="Eva"){
      ctx.beginPath();ctx.moveTo(-9,-48);ctx.quadraticCurveTo(-10,-59,1,-57);ctx.quadraticCurveTo(11,-57,9,-45);ctx.quadraticCurveTo(6,-53,-1,-53);ctx.quadraticCurveTo(-5,-51,-9,-48);ctx.closePath();ctx.fill();
    }else ctx.fillRect(-7,-53,14,5);
