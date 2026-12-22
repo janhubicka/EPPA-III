@@ -17,5 +17,8 @@
   "creates_raw_git_refs": false,
   "uploads_recovery_assets": false,
   "writes_pages": false,
-  "note": "Bounded source and record-accounting regression only. No EPPA solver invocation and no persistent result data."
+  "note": "Bounded source and record-accounting regression only. No EPPA solver invocation and no persistent result data.",
+  "attempt": 2,
+  "retry_of_run": 51093574822,
+  "retry_reason": "GitHub repository API returned transient HTTP 503 before any computation; workflow now retries the read-only audits."
 }
