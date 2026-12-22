@@ -470,6 +470,7 @@ console.log('Interactive sky, moon, chalkboard, applause, ride and reset, plus s
 // The regular rotation reserves its own full, conflict-free campus interval.
 // Every proof concretely has seven named characters in six boxes, exactly
 // one pair, without teleportation or an offscreen seventh penguin.
+assert.deepEqual(PENGUIN_NAMES,["Ramsey","Halpern","Läuchli","Milliken","Hales","Jewett","Hindman"]);
 let penguinVisits=0;
 for(const W of [360,800,1800]){
  const z=Math.min(1.45,W/430),g=645;

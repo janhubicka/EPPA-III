@@ -245,12 +245,12 @@ export function evaSceneAt(plan,age,W){
 // Seven life-sized mathematical penguins, six boxes. The shared timeline is
 // used in the normal campus and in the Christmas finale.
 export const PENGUIN_SPAN=32;
-export const PENGUIN_NAMES=Object.freeze(["Euclid","Euler","Gauss","Hilbert","Noether","Ramsey","Erdős"]);
+export const PENGUIN_NAMES=Object.freeze(["Ramsey","Halpern","Läuchli","Milliken","Hales","Jewett","Hindman"]);
 export function penguinStage(s){
  if(s<7)return {stage:"arrival",message:"Jakub arrives with seven mathematical penguins!"};
  if(s<10)return {stage:"count",message:"Jakub: Seven penguins, only six boxes. Can everyone have their own?"};
  if(s<18)return {stage:"choose",message:"One penguin per box… until every box is occupied."};
- if(s<22)return {stage:"squeeze",message:"Erdős: No empty box? Ramsey, make room!"};
+ if(s<22)return {stage:"squeeze",message:"Hindman: No empty box? Jewett, make room!"};
  if(s<26)return {stage:"proof",message:"7 > 6: at least two penguins must share a box. Q.E.D.!"};
  return {stage:"departure",message:"Jakub and his mathematical penguins waddle away. Q.E.D.!"};
 }

@@ -325,31 +325,38 @@ export function drawPenguinShow(ctx,world,deps,s){
      ellipse(0,7,3.8,12.7,'#35445a');ctx.restore();
    }
    ellipse(0,-45,12,12,'#273248');ellipse(0,-44,8.5,9.4,'#fff2dc');
-   if(i===0){ // Euclid: laurel and long ivory beard
-     for(const d of [-1,1])for(let k=0;k<4;k++)ellipse(d*(10-k*1.1),-50-k*1.45,2,1.3,'#92b881');
-     polygon([[-6,-40],[0,-30],[6,-40]],'#d9d4c6');
-   }else if(i===1){ // Euler: white curled wig
-     for(const d of [-1,1]){for(let k=0;k<3;k++)ellipse(d*(10-k*.65),-47+k*3,3.6,3.5,'#e7e5dc');}
-     ellipse(0,-55,9,3.8,'#e9eadf');
-   }else if(i===2){ // Gauss: dark cap
-     polygon([[-12,-50],[-10,-58],[8,-58],[13,-50]],'#704b55');line(-13,-50,13,-50,'#c7a46d',1.8);
-   }else if(i===3){ // Hilbert: brimmed hat
-     ctx.fillStyle='#747682';ctx.fillRect(-8,-57,16,6);ellipse(0,-51,14,2.4,'#515a69');
-   }else if(i===4){ // Noether: bobbed hair and violet scarf
-     ellipse(-9,-47,3,7,'#665044');ellipse(9,-47,3,7,'#665044');ellipse(0,-54,9,3.6,'#665044');
-   }else if(i===5){ // Ramsey: hair sweep and Oxford tie
+   // Stylised penguin costumes, not historical portrait claims.
+   if(i===0){ // Ramsey: sweeping hair, college tie
      ellipse(-2,-54,9,3.8,'#9b795a');
-   }else{ // Erdős: receding grey hair, round glasses, little satchel
+   }else if(i===1){ // Halpern: dark hair and glasses
+     ellipse(0,-54,9,3.8,'#4c4542');
+   }else if(i===2){ // Läuchli: grey hair, russet scarf
+     ellipse(-9,-51,3.5,4,'#c7c7c4');ellipse(9,-51,3.5,4,'#c7c7c4');
+     ellipse(0,-55,8,2.4,'#c7c7c4');
+   }else if(i===3){ // Milliken: neat hair and glasses
+     ellipse(0,-54,9,3.5,'#786552');
+   }else if(i===4){ // Hales: pale swept hair
+     ellipse(0,-55,9,3.6,'#d7d4ca');ellipse(-8,-51,3,3,'#d7d4ca');
+   }else if(i===5){ // Jewett: dark swept hair and burgundy tie
+     ellipse(-2,-54,9,3.8,'#5a4940');
+   }else{ // Hindman: white side hair, round glasses, little satchel
      ellipse(-9,-51,3.7,3,'#cbd2d5');ellipse(9,-51,3.7,3,'#cbd2d5');
      line(-9,-29,11,-10,'#b99966',1.5);ctx.fillStyle='#96764f';ctx.fillRect(7,-20,8,11);
    }
    circle(-3.6,-45,1.1,ink);circle(3.6,-45,1.1,ink);
-   if([3,6].includes(i)){ctx.strokeStyle='#595d68';ctx.lineWidth=.85;for(const d of [-1,1]){ctx.beginPath();ctx.arc(d*4,-45,3,0,Math.PI*2);ctx.stroke();}line(-1,-45,1,-45,'#595d68',.9);}
+   if([1,3,6].includes(i)){ctx.strokeStyle='#595d68';ctx.lineWidth=.85;for(const d of [-1,1]){ctx.beginPath();ctx.arc(d*4,-45,3,0,Math.PI*2);ctx.stroke();}line(-1,-45,1,-45,'#595d68',.9);}
    polygon([[-3.4,-41],[3.4,-41],[0,-37]],'#df9e4e');
    line(-8,-35,8,-35,accent,3.5);
    polygon([[-2,-34],[2,-34],[3.6,-22],[0,-18],[-3.6,-22]],accent);
-   if(i===0) { // little Euclidean triangle on his belly
-     ctx.strokeStyle='#617d65';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(-5,-22);ctx.lineTo(-5,-12);ctx.lineTo(5,-12);ctx.closePath();ctx.stroke();
+   // Each little mathematical emblem refers to the mathematician's field.
+   if(i===0){ // Ramsey: monochromatic triangle
+     ctx.strokeStyle='#617d65';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(-5,-22);ctx.lineTo(0,-12);ctx.lineTo(5,-22);ctx.closePath();ctx.stroke();
+   }else if(i<=3){ // tree theorems
+     line(0,-20,0,-13,accent,1.1);line(0,-17,-5,-22,accent,1.1);line(0,-17,5,-22,accent,1.1);
+   }else if(i<=5){ // Hales–Jewett lines in a word cube
+     for(let k=0;k<3;k++)for(let j=0;j<3;j++)circle(-4+4*k,-22+4*j,.85,k===j?accent:'#8b98a4');
+   }else{ // Hindman: finite sums
+     text('Σ',0,-15,9,accent,850);
    }
    ctx.restore();
    // Offset the last two names vertically so both remain legible as they share.

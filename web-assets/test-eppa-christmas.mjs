@@ -33,7 +33,7 @@ for(const W of [360,800,1800]){
  w.t=33;const order=[];const prior=ctx.fillText;ctx.fillText=(s,...p)=>{order.push(s);prior(s,...p);};drawChristmas(ctx,w);ctx.fillText=prior;
  const tree=order.indexOf('Vánoční stromeček');const people=['Sofia','Honza','DBW','Peter','Řehořek','Jarik','Petra'];assert(people.some(n=>order.indexOf(n)<tree));assert(people.some(n=>order.indexOf(n)>tree));
  assert.deepEqual([...stages],['snow','battle','arrival','carol','dance','guitar','cello','clarinet','sad','rescue','comet','give','gift','fireworks','penguins','farewell']);
- for(const name of ['Sofia','Honza','Jarik','Petra','Řehořek','Erdős','Euler','Gauss','Secretary','Vánoční stromeček','Jakub','Euclid','Hilbert','Noether','PIGEONHOLE PRINCIPLE','7 > 6  ⇒  two penguins in one box'])assert(words.has(name),name);
+ for(const name of ['Sofia','Honza','Jarik','Petra','Řehořek','Erdős','Euler','Gauss','Secretary','Vánoční stromeček','Jakub','Ramsey','Halpern','Läuchli','Milliken','Hales','Jewett','Hindman','PIGEONHOLE PRINCIPLE','7 > 6  ⇒  two penguins in one box'])assert(words.has(name),name);
  for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
  words.clear();w.t=FIREWORKS_START-5;drawChristmas(ctx,w);for(const [name] of GIFTS)assert(words.has(name+' · HURRAH!'),name);
  for(const name of ['Erdős','Euler','Gauss'])assert(words.has(name));
