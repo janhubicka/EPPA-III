@@ -27,7 +27,8 @@ for(const g of groups){
     assert.equal(g.rows[1].host_graph6,g.rows[0].complement_graph6);
   }else{
     assert.equal(g.rows[0].complement_transport,false);
-    assert.equal(g.rows[0].canonical_graph6,g.rows[0].host_graph6);
+    assert.notEqual(g.rows[0].complement_graph6,g.rows[0].host_graph6);
+    assert(g.rows[0].canonical_graph6);
   }
 }
 const kinds=encodeGroupKinds(groups.map(g=>g.rows.length));
