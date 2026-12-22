@@ -338,7 +338,7 @@ export function createLaunchSound(AudioContext){
  }
  // Additive spectral envelope: a glottal source with vowel formants and
  // singer's formant (2.7–3.2 kHz). Vibrato blooms after the onset.
- const vowels={ah:[760,1180,2520],oh:[470,870,2550],eh:[510,1850,2600]};
+ const vowels={ah:[760,1180,2520],oh:[470,870,2550],eh:[510,1850,2600],ih:[340,2120,2850],oo:[290,730,2300],er:[490,1370,1800]};
  function vowelWave(note,vowel){
    const key=note+":"+vowel;if(waves.has(key))return waves.get(key);
    const f=hz(note),F=vowels[vowel],num=Math.max(2,Math.min(48,floor(8500/f)));
@@ -352,11 +352,11 @@ export function createLaunchSound(AudioContext){
    }
    const wave=ctx.createPeriodicWave(real,imag);waves.set(key,wave);return wave;
  }
- function tenor(n,vowel,d,amp,elapsed=0){
-   const t=ctx.currentTime+.008,len=Math.max(.12,d-elapsed),o=oscillator("sine",hz(n)),g=ctx.createGain(),v=oscillator("sine",5.65),vg=ctx.createGain(),soft=ctx.createBiquadFilter(),body=ctx.createBiquadFilter();
+ function tenor(n,vowel,d,amp,elapsed=0,offset=0,destination=operaBus){
+   const t=ctx.currentTime+.008+offset,len=Math.max(.12,d-elapsed),o=oscillator("sine",hz(n)),g=ctx.createGain(),v=oscillator("sine",5.65),vg=ctx.createGain(),soft=ctx.createBiquadFilter(),body=ctx.createBiquadFilter();
    o.setPeriodicWave(vowelWave(n,vowel));soft.type="lowpass";soft.frequency.value=5600;body.type="peaking";body.frequency.value=3100;body.Q.value=1.2;body.gain.value=2;
    o.detune.setValueAtTime(-23,t);o.detune.linearRampToValueAtTime(2,t+.085);vg.gain.setValueAtTime(4,t);vg.gain.linearRampToValueAtTime(29,t+Math.min(.36,len*.6));
-   v.connect(vg);vg.connect(o.detune);o.connect(soft);soft.connect(body);body.connect(g);g.connect(operaBus);
+   v.connect(vg);vg.connect(o.detune);o.connect(soft);soft.connect(body);body.connect(g);g.connect(destination);
    const peak=.145*amp,attack=Math.min(.11,len*.23),release=Math.min(.20,len*.30);
    g.gain.setValueAtTime(MIN,t);g.gain.exponentialRampToValueAtTime(peak,t+attack);
    g.gain.linearRampToValueAtTime(peak*.81,t+len-release);g.gain.exponentialRampToValueAtTime(MIN,t+len);
@@ -444,6 +444,7 @@ export function createLaunchSound(AudioContext){
  // A small lookahead compensates for rendering jitter without building a
  // queue of future notes. The animation owns the clock and pause/resume.
  function update(w){
+   if(christmasLast!==null&&enabled&&ctx)stopNodes();
    if(!enabled||disposed||!ctx||ctx.state!=="running")return;
    const scene=soundSceneAt(w),key=w.volume+":"+w.version+":"+scene.key;
    // Seeking or replacing an entire preview is different from a mood change.
@@ -496,19 +497,23 @@ export function createLaunchSound(AudioContext){
  // The same muted/paused master handles the fictional Christmas special.
  function updateChristmas(t){
    if(!enabled||disposed||!ctx||ctx.state!=="running")return;
-   if(christmasLast===null){christmasLast=Math.max(-.01,t-.08);operaBus.gain.setTargetAtTime(.90,ctx.currentTime,.08);pianoBus.gain.setTargetAtTime(.85,ctx.currentTime,.08);if(roomWet)roomWet.gain.setTargetAtTime(.22,ctx.currentTime,.15);}
+   if(christmasLast===null){stopNodes();christmasLast=Math.max(-.01,t-.08);operaBus.gain.setTargetAtTime(.95,ctx.currentTime,.04);pianoBus.gain.setTargetAtTime(.82,ctx.currentTime,.04);if(roomWet)roomWet.gain.setTargetAtTime(.22,ctx.currentTime,.12);}
    const until=t+.045;
    for(const e of christmasScoreBetween(christmasLast,until)){
      const offset=Math.max(0,e.time-t);
-     if(e.kind==='voice')tenor(e.note,e.v,e.duration,.65);
-     else if(e.kind==='guitar')harp(e.note,.10,e.duration,offset,pianoBus);
-     else if(e.kind==='cello')bowed(e.note,.085,e.duration,offset,true,pianoBus);
+     if(e.kind==='voice')tenor(e.note,e.v,e.duration,.88,0,offset);
+     else if(e.kind==='ai-voice')tenor(e.note,e.v,e.duration,e.amp*1.15,0,offset);
+     else if(e.kind==='choir')tenor(e.note,e.v,e.duration,e.amp*.36,0,offset);
+     else if(e.kind==='guitar')harp(e.note,.12,e.duration,offset,pianoBus);
+     else if(e.kind==='cello')bowed(e.note,.105,e.duration,offset,true,pianoBus);
      else if(e.kind==='clarinet'){
        for(const [k,a] of [[1,.068],[3,.016],[5,.004]])tone(e.note+12*Math.log2(k),'sine',a,e.duration,offset);
      }else if(e.kind==='star'){harp(e.note,.075,e.duration+.5,offset,pianoBus);piano(e.note+12,.53,e.duration,offset);}
-     else if(e.kind==='bell'){harp(e.note+12,.035,e.duration,offset,pianoBus);}
-     else if(e.kind==='bass'){bowed(e.note,.048,e.duration,offset,true,pianoBus);}
-     else if(e.kind==='pad'){bowed(e.note,.026,e.duration,offset,true,pianoBus);harp(e.note+12,.024,e.duration,offset,pianoBus);}
+     else if(e.kind==='bell'){harp(e.note+12,.035*e.amp,e.duration,offset,pianoBus);}
+     else if(e.kind==='bass'){bowed(e.note,.048*e.amp,e.duration,offset,true,pianoBus);}
+     else if(e.kind==='solo-bed'){bowed(e.note,.012*e.amp,e.duration,offset,true,pianoBus);}
+     else if(e.kind==='hymn-bass'){bowed(e.note,.042*e.amp,e.duration,offset,true,pianoBus);}
+     else if(e.kind==='hymn-pad'){bowed(e.note,.022*e.amp,e.duration,offset,false,pianoBus);}
    }
    christmasLast=until;
  }

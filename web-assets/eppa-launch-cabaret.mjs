@@ -195,6 +195,7 @@ export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    ctx.fillStyle="#c3d8eb";ctx.fillRect(-10,-54,20,18);
    ctx.fillStyle="#233b57";ctx.fillRect(-8,-51,16,10);
    circle(-4,-46,2,"#9bf2e5");circle(4,-46,2,"#9bf2e5");
+   if(o.speaking){ctx.fillStyle="#9bf2e5";ctx.beginPath();ctx.ellipse(0,-42,2.7,.65+1.6*Math.abs(Math.sin(world.t*8)),0,0,Math.PI*2);ctx.fill();}
    line(0,-54,0,-60,"#c5dbec",2);circle(0,-61,2.6,gold);
    text("Ř",0,-24,12,"#283b55",850);
    if(o.foil){
@@ -1451,7 +1452,7 @@ function drawEvaScene(ctx,world,deps,e,size,shopW,shopY){
 }
 
 // Real ground scene, not a second overlay. No asset downloads or video.
-export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket,sceneryOnly=false}){
+export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket,sceneryOnly=false,captureCrew=null}){
  const {W,H,ground,workshopX,pad,phase,age,t}=world;
  const size=Math.max(.73,Math.min(1.03,W/600)),y=ground-12,boardX=W*.18,deskX=W*.39;
  const bw=Math.min(114,W*.23),bh=54,by=ground-112;
@@ -1740,6 +1741,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
    ctx.save();
    if(jump>1){ctx.globalAlpha=.30;circle(x,y+1,5+2*jump/18,"#172338");ctx.globalAlpha=1;}
    const options={scale:slideActor&&W<500?size*.83:size,walk,pose,facing,happy,headShake:!!(pirate?.refuse&&i<2),tilt:act?.tilt,nameOffsetX:act?.tilt?Math.sin(act.tilt)*45*size:0,nameOffsetY:slideActor&&W<500&&i%2?-8:act?.tilt?Math.abs(Math.sin(act.tilt))*34*size:0,speaking:phase==="report"&&i===world.report.reader,axe:gag?.kind==="proofreading"&&gag.chase&&gag.blend>.1&&i===0,athlete:!!runningSofia,stridePhase:t*13+1.3};
+   if(captureCrew)captureCrew.push({name,x,y:ay,...options});
    if(slideActor?.riding)drawTobogganRider(ctx,world,{line,poly,circle,text},name,slideActor,size);
    else if(runningSofia&&sport.blend>.05)deferredSofia={name,x,ay,options};
    else drawCharacter(ctx,world,{line,circle,text},name,x,ay,options);

@@ -130,7 +130,7 @@ bass.disable();const mutedEvents=oscillatorEvents.length;
 bass.update({...burstWorld,t:.5,age:.5,stats:{...burstWorld.stats,bursts:2,vertexPops:2}});
 assert.equal(oscillatorEvents.length,mutedEvents);bass.close();
 console.log("Firework bass: chord tones, rhythmic answers, actual low harmonics, vertex accents and mute verified.");
-for(const [time,kind] of [[27,'voice'],[43,'guitar'],[55,'cello'],[67,'clarinet'],[81,'star']]){
+for(const [time,kind] of [[27,'voice'],[43,'guitar'],[55,'cello'],[67,'clarinet'],[81,'ai-voice']]){
  const festive=createLaunchSound(FakeAudio);const before=started;
  festive.updateChristmas(time);assert.equal(started,before);
  assert(await festive.enable());recentContext.currentTime=time;festive.updateChristmas(time);assert(started>before,kind);
@@ -140,3 +140,12 @@ for(const [time,kind] of [[27,'voice'],[43,'guitar'],[55,'cello'],[67,'clarinet'
  festive.close();
 }
 console.log("Christmas vocal synthesis, guitar, cello, clarinet, finale, no duplicate notes and mute/close verified.");
+
+// An explicit transition stops the ordinary soundtrack and then starts the
+// solo. The original AI carol uses actual synthesized singing formants.
+const christmas=createLaunchSound(FakeAudio);
+assert(await christmas.enable());christmas.update(w);
+const priorStops=stopped, priorWaves=waves;
+christmas.updateChristmas(81);
+assert(stopped>priorStops);assert(waves>priorWaves);
+christmas.close();

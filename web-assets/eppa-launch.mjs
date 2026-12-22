@@ -1,5 +1,5 @@
 import {createSnowfall} from "./eppa-launch-snow.mjs";
-import {christmasKeyMatcher,createChristmas,christmasStage,drawChristmas,CHRISTMAS_END} from "./eppa-launch-christmas.mjs";
+import {christmasKeyMatcher,createChristmas,christmasStage,drawChristmas,CHRISTMAS_END,shouldStartChristmas} from "./eppa-launch-christmas.mjs";
 import {catalogueActivity} from "./eppa-catalogue-activity.mjs";
 import { createLaunchSound } from "./eppa-launch-sound.mjs";
 import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, drawPirateBackground, drawPirateDialogue, CABARET_COUNTS, CABARET_TITLES } from "./eppa-launch-cabaret.mjs";
@@ -549,7 +549,7 @@ if(typeof document!=="undefined")(function install(simulation){
       publicationLink.setAttribute("aria-label","Read the published EPPA III preprint, arXiv:"+article.id+" (opens in a new tab)");
     }
     if(!ctx||typeof dialog.showModal!=="function"){dialog.remove();return;}
-    let christmas=null,normalSnow=null,snowWorld=null,snowBegin=null;
+    let christmas=null,christmasPlayed=false,lastCrew=[],normalSnow=null,snowWorld=null,snowBegin=null;
     let world=null,normalWorld=null,previewSeed=showSeed,scale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,acc=0,closed=false;
     const voiceButton=dialog.querySelector(".launch-voice"),announcement=dialog.querySelector(".launch-announcement");
     const soundButton=dialog.querySelector(".launch-sound"),sound=createLaunchSound(window.AudioContext||window.webkitAudioContext);
@@ -594,18 +594,19 @@ if(typeof document!=="undefined")(function install(simulation){
     }
     voiceButton.addEventListener("click",()=>{if(!soundRequested||!sound.enabled)return;voice=!voice;said="";voiceState();if(voice&&world)speakReport();else stopVoice();});
     soundState();
-    function startChristmas(){
+    function startChristmas(manual=true){
       if(christmas||closed)return;
-      christmas=createChristmas(world.W,world.H,world.ground,showSeed^Date.now());
+      christmasPlayed=true;
+      christmas=createChristmas(world.W,world.H,world.ground,showSeed^Date.now(),lastCrew);
       resetSceneClock();sceneMenu.hidden=true;egg.hidden=true;publicationLink.hidden=true;
       dialog.querySelector(".launch-score").style.display="none";voiceButton.hidden=true;
       heading.textContent="Christmas at the institute";kicker.textContent="A fictional Christmas special";
       status.dataset.countdown="false";status.textContent=christmasStage(0)[1];
       announcement.textContent="Christmas special. Fictional festive wishes, not research announcements.";
       dialog.style.cursor="";dialog.title="";
-      // This intentional keyboard gesture enables the musical performance;
-      // the normal sound control remains available at every moment.
-      if(sound.supported&&!soundRequested){soundRequested=true;sound.enable().then(ok=>{if(closed)return;if(!ok)soundRequested=sound.enabled;soundState();});}
+      // Only an intentional keyboard gesture enables sound if muted;
+      // automatic Christmas preserves the current sound preference.
+      if(manual&&sound.supported&&!soundRequested){soundRequested=true;sound.enable().then(ok=>{if(closed)return;if(!ok)soundRequested=sound.enabled;soundState();});}
     }
     function finishChristmas(){
       christmas=null;resetSceneClock();egg.hidden=false;
@@ -723,7 +724,7 @@ if(typeof document!=="undefined")(function install(simulation){
       ctx.fillStyle="#45516b";ctx.fillRect(px-47,ground-9,94,9);ctx.fillRect(px-27,ground-14,54,5);
       for(let i=0;i<5;i++){line(px-46+i*18,ground-8,px-40+i*18,ground-1,"#e8bf73",3);}
       if(christmas){
-        christmas.snow.drawGround(ctx);
+        christmas.snow.drawGround(ctx,Math.min(1,Math.max(0,(CHRISTMAS_END-christmas.t)/3)));
         drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket,sceneryOnly:true});
         drawChristmas(ctx,christmas);
         return;
@@ -777,7 +778,7 @@ if(typeof document!=="undefined")(function install(simulation){
         text(c.text,cx,cy,size,"#ffe8ad",750);ctx.globalAlpha=1;
       }
       // Draw the workshop and the researchers as a persistent ground scene.
-      drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket});
+      lastCrew=[];drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphTemplate,drawRocket,captureCrew:lastCrew});
       if(!["night","revision","ready","assembly"].includes(world.phase)&&rocket.y>-75){
         const ret=world.returning;
         drawRocket(rocket.x,rocket.y,world.label,1,ret?ret.flame:world.age>world.ignition-.5);
@@ -820,6 +821,7 @@ if(typeof document!=="undefined")(function install(simulation){
         raf=requestAnimationFrame(frame);return;
       }
       while(acc>=1/120){world.step(1/120);acc-=1/120;if(world.previewUntil!==null&&world.age>=world.previewUntil){returnToShow();break;}}
+      if(sceneMenu.hidden&&!document.hidden&&shouldStartChristmas(world,christmasPlayed)){startChristmas(false);draw();raf=requestAnimationFrame(frame);return;}
       draw();if(sceneMenu.hidden&&!document.hidden){sound.update(world);speakReport();}
       const t=world.t,age=world.age,ignition=world.ignition,phase=world.phase;
       const next=world.nextLabel;
@@ -922,7 +924,7 @@ if(typeof document!=="undefined")(function install(simulation){
     catalogueActivity.pause();
     active={stop,startChristmas};
     try{sessionStorage.setItem(key,"1");}catch{}
-    try{skip.focus();resize();if(christmasMode===true)startChristmas();updateFireworkCeiling();window.addEventListener("resize",resize);raf=requestAnimationFrame(frame);}catch(e){stop();console.error("Launch animation could not start",e);}
+    try{skip.focus();resize();if(christmasMode===true){draw();startChristmas();}updateFireworkCeiling();window.addEventListener("resize",resize);raf=requestAnimationFrame(frame);}catch(e){stop();console.error("Launch animation could not start",e);}
   }
   replay.addEventListener("click",()=>launch());
   const christmasKeys=christmasKeyMatcher();
