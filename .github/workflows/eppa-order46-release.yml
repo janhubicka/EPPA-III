@@ -17,6 +17,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
+      - name: Refuse to reopen completed order 46 producers
+        run: |
+          if test -f eppa-tester/order46-published-audits/historical-drive-receipt.json; then
+            echo "Order 46 is complete and independently recovered. Use immutable release order46-exact-recovery-v1 and scripts/verify-order46-published-predecessor.py."
+            exit 1
+          fi
       - name: Validate source, all independent receipts and artifacts; upload complete draft
         env:
           GH_TOKEN: ${{ github.token }}

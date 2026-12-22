@@ -1,0 +1,80 @@
+{
+  "schema": "eppa-order46-history-delta-durable-retrieval-v1",
+  "run": 51066877871,
+  "artifact": 17550687311,
+  "source": "88f43f90d5e1732a1805324aa2bfd94fc4c94685",
+  "index": "5b3bb5a9a5123fe30e302f7b492c4d39587c76cf",
+  "artifact_sha256": "36063da5056fddf45f99e6bbbc07fb598ce9092844742e5e97b9ca71c6f8ee8f",
+  "verified_retrieval_sha256": "36063da5056fddf45f99e6bbbc07fb598ce9092844742e5e97b9ca71c6f8ee8f",
+  "artifact_bytes": 125866452,
+  "drive_folder": "1j9aRVmxTlhr0k4skYpndOXKM2OI-U7z0",
+  "parts": [
+    {
+      "part": 0,
+      "id": "1UYw7ANsezxozMxtbBzDya3sqkj6f93hp",
+      "name": "order46-historical-delta.zip.part-00",
+      "bytes": 16000000,
+      "sha256": "fef1233e3fd3ad3a39f039a0f877f2d5a681560b24131ef27443bf85a79c5743"
+    },
+    {
+      "part": 1,
+      "id": "18S2bMn9ONpeKJBUEN_mvGup6MqHkyEqW",
+      "name": "order46-historical-delta.zip.part-01",
+      "bytes": 16000000,
+      "sha256": "9d32319b63850f0056d91f45acf1a62d79f4d9642b727387a7277d9847e0a3b4"
+    },
+    {
+      "part": 2,
+      "id": "1zrvV1UHpcqJ8JT9x6PiOBLgeaCzfTUtt",
+      "name": "order46-historical-delta.zip.part-02",
+      "bytes": 16000000,
+      "sha256": "35f247f2557249a3ea7f0c38445ba149a5d4e84c485ea6acd70ca9c9d3a89ac0"
+    },
+    {
+      "part": 3,
+      "id": "15p0DRG2ESCb0fUBu0RB_VdF-01XFFuge",
+      "name": "order46-historical-delta.zip.part-03",
+      "bytes": 16000000,
+      "sha256": "b677c3107cb38e2c08b861edc7b77d2b602c05b603e35239ad61f772290fca3e"
+    },
+    {
+      "part": 4,
+      "id": "1cN6htzjeJUwfExhEjFlB_SOOTJTA2oUO",
+      "name": "order46-historical-delta.zip.part-04",
+      "bytes": 16000000,
+      "sha256": "7a0261452a344e64142e11beb0647005b40bd3abf65721fc95541028310f1b33"
+    },
+    {
+      "part": 5,
+      "id": "128oOVsZRc14t7XBjeTvR93-ECJvI90AR",
+      "name": "order46-historical-delta.zip.part-05",
+      "bytes": 16000000,
+      "sha256": "81be76e610fddec6e27e73dd2fa992bc18f71071f5f1e85ca8b8bed70f91c29c"
+    },
+    {
+      "part": 6,
+      "id": "1qTI5rtDCIhBel3WbsisdOQhXcUOb3Wnr",
+      "name": "order46-historical-delta.zip.part-06",
+      "bytes": 16000000,
+      "sha256": "9920ca53a7f1e124a8c0524fbf419a9445c43e8ca9e9cb5cce06045d1a7b7baa"
+    },
+    {
+      "part": 7,
+      "id": "1yrkuVgsAanTEkvexZlTLlLf8udVhH5yt",
+      "name": "order46-historical-delta.zip.part-07",
+      "bytes": 13866452,
+      "sha256": "933685cfb43fcb3ef1a93317efceef2622df83e858fc33f03812973ecf6e3221"
+    }
+  ],
+  "verified_objects": 533,
+  "verified_git_object_ids": true,
+  "verified_all_bytes": true,
+  "verified_parent_tree_links_and_final_inventory": true,
+  "audit_path": "eppa-tester/order46-published-audits/historical-audit.json",
+  "audit_sha256": "cb1ee552e276c47dbdffa6db21deebd7e1566ce90b8dddea8f1efa8ef7fd7254",
+  "objects_manifest_sha256": "7256cf57319183dc4658c3d6974ce2724bd2ec289681954090aee523947c82e2",
+  "history_manifest_sha256": "7450a4e7f14a97651327522f9fb0e8b56bee27f3366097353d1097e8679bd408",
+  "source_inventory_sha256": "630c815286ec5767c3867d0a98dd866337a80f17a0732044ca0cf92f59b9c3ad",
+  "index_inventory_sha256": "83bd881fa19c87e4af70807800557d78d2fa658edd4ef37e1b864121d6bd8ad4",
+  "verification": "All eight Drive parts were downloaded separately after upload, their sizes and SHA256 verified, concatenated in order, compared byte-for-byte to the actual GitHub artifact, and independently restored to verify every original Git object hash, all parent/tree links, and exact final tree inventory. No remote refs modified."
+}

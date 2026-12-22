@@ -1,0 +1,61 @@
+name: Verify order 46 archive-only migration before retirement
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order46-migration-test-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require exclusive slot and verify archive-only predecessors
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order46-migration-test-request.json'))
+          assert q['schema']=='eppa-order46-migration-test-v1' and q['retirement_authorized'] is False
+          repo=os.environ['GITHUB_REPOSITORY']
+          for state in ('queued','in_progress','waiting','requested','pending'):
+              d=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/runs?status={state}&per_page=100']))
+              assert d['total_count']<=100 and not any(r['id']!=int(os.environ['GITHUB_RUN_ID']) for r in d['workflow_runs']),'Other job active'
+          PY
+          python3 scripts/verify-order44-published-predecessor.py
+          python3 scripts/verify-order46-published-predecessor.py
+      - name: Exercise the migrated inventory check with actual immutable release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          PYTHONPATH=scripts python3 - <<'PY'
+          import hashlib,json,tempfile
+          from pathlib import Path
+          from importlib import import_module
+          A=import_module('audit-order46-published')
+          p=Path('eppa-tester/order46-published-audits/publication-receipt.json')
+          pub=json.loads(p.read_bytes())
+          q=json.load(open('eppa-tester/order46-published-audit-request.json'))
+          with tempfile.TemporaryDirectory() as td:
+              d=Path(td)
+              for n in ('order46-recovery-manifest.json','source-inventory.tsv','index-inventory.tsv'):
+                  A.download(n,d/n,pub)
+              m=A.read(d/'order46-recovery-manifest.json')
+              assert A.sha(d/'order46-recovery-manifest.json')==pub['manifest_sha256']
+              A.verify_original_inventories(d,q,m)
+              print('Verified both exact independently pinned inventories without raw refs')
+              f=d/'source-inventory.tsv'
+              f.write_bytes(f.read_bytes()+b'\n')
+              try: A.verify_original_inventories(d,q,m)
+              except AssertionError: print('Tampered inventory rejected')
+              else: raise AssertionError('tamper accepted')
+          PY

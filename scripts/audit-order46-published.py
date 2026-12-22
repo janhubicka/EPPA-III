@@ -42,6 +42,24 @@ def blob(path,expected):
     b=path.read_bytes();assert (hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest(),len(b))==expected,path
     return b
 def public(r):return {k:v for k,v in r.items() if not k.startswith('drive_')}
+def verify_original_inventories(d,q,m):
+    base=Path('eppa-tester/order46-published-audits')
+    a=base/'historical-audit.json'; r=base/'historical-drive-receipt.json'
+    assert sha(a)=='cb1ee552e276c47dbdffa6db21deebd7e1566ce90b8dddea8f1efa8ef7fd7254'
+    assert sha(r)=='cce2ddfb0dce6e684c6914ab1abeee233d25961a2b30918281d8275f9bda3886'
+    audit,receipt=read(a),read(r)
+    assert (audit['source'],audit['index'])==(SOURCE,INDEX)==(receipt['source'],receipt['index'])
+    assert audit['history_objects']==533 and audit['ref_snapshot_stable'] and not audit['reachable_history_commits']
+    assert receipt['verified_all_bytes'] and receipt['verified_git_object_ids'] and receipt['verified_parent_tree_links_and_final_inventory']
+    assert receipt['audit_sha256']==sha(a) and receipt['verified_retrieval_sha256']==receipt['artifact_sha256']
+    for k,n,digest in (
+        ('source',4230,'630c815286ec5767c3867d0a98dd866337a80f17a0732044ca0cf92f59b9c3ad'),
+        ('index',4229,'83bd881fa19c87e4af70807800557d78d2fa658edd4ef37e1b864121d6bd8ad4'),
+    ):
+        p=d/(k+'-inventory.tsv')
+        assert len(inv(p))==n
+        key=k+'_inventory_sha256'
+        assert sha(p)==q[key]==m[key]==audit[key]==receipt[key]==digest
 def main():
     q=read(Path(sys.argv[1]));pubpath=Path(q['publication_receipt']);pub=read(pubpath)
     assert os.environ['GITHUB_REPOSITORY']==REPO and sha(pubpath)==q['publication_receipt_sha256']
@@ -71,9 +89,10 @@ def main():
         paths=sorted(p for p in s if p.endswith('.jsonl.gz'));assert len(paths)==4206 and paths==sorted(p for p in i if p.endswith('.jsonl.gz'))
         assert set(s)-set(paths)=={'summary.json'}|{f'degree{x:02d}/summary.json' for x in range(23)}
         assert set(i)-set(paths)=={f'degree{x:02d}/manifest.json' for x in range(23)}
-        # Exact publicly published inventory equals the original pinned Git tree,
-        # not merely metadata supplied by the release.
-        assert s==R.inv(R.tree(REPO,SOURCE),'order46/') and i==R.inv(R.tree(REPO,INDEX),'order46-index/')
+        # The independent historical archive audit verified both original final
+        # trees before retirement. The exact inventories are immutable assets,
+        # pinned independently of the release by that audit and Drive readback.
+        verify_original_inventories(d, q, m)
         rs=[];next_shard=total=0
         with zipfile.ZipFile(d/'restore-provenance.zip') as z:
             seen=set()
