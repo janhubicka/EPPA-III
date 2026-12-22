@@ -79,10 +79,12 @@ for group in groups:
     base=group[0];w=[one_witness(base)]
     for target in group:
         transported=C.transport(base,target,w)
+        graph=C.read(target["graph6"])
+        complement=C.nx.to_graph6_bytes(C.nx.complement(graph),header=False).decode().strip()
         record={"schema":"eppa-catalogue-v1","host_graph6":target["graph6"],
           "canonical_graph6":target["canonical"],"order":49,"edges":target["edges"],
-          "generators":target["generators"],"connected":C.nx.is_connected(C.read(target["graph6"])),
-          "complement_graph6":group[-1-group.index(target)]["graph6"],
+          "generators":target["generators"],"connected":C.nx.is_connected(graph),
+          "complement_graph6":complement,
           "minimum_vertices":1,"computed_from":base["graph6"],
           "complement_transport":target["canonical"]!=base["canonical"],
           "status":"complete","method":"order49-record-regression","witnesses":transported}
