@@ -300,7 +300,7 @@ await import("./test-steiner-pirates.mjs");
 
 // Secret director: exercise every enabled preview in place, independently of
 // the existing world, through the actual renderers and original timelines.
-import { penguinSceneAt, penguinLayout, PENGUIN_NAMES, PENGUIN_SPAN } from "./eppa-launch-research.mjs";
+import { penguinSceneAt, penguinLayout, PENGUIN_NAMES, PENGUIN_SPAN, createPenguinDebate, penguinStage } from "./eppa-launch-research.mjs";
 import { SCENE_GROUPS } from './eppa-launch.mjs';
 import { pirateSceneAt, adamSceneAt, evaSceneAt, evaSlideActor, evaSlideLayout, pinskerOperaAt, OPERA_TITLE, OPERA_SPAN } from './eppa-launch-research.mjs';
 import { drawPirateBackground, drawPirateDialogue } from './eppa-launch-cabaret.mjs';
@@ -362,7 +362,7 @@ for(const W of [360,1200])for(const key of sceneKeys){
    assert(strings.has('Officer')&&strings.has('FICTIONAL WINTER COMEDY'));
  }
  else if(key==='jakub-penguins'){
-   for(const stage of ["arrival","count","choose","squeeze","proof","departure"])assert(seen.has("penguins-"+stage),stage);
+   for(const stage of ["arrival","count","choose","debate","squeeze","proof","departure"])assert(seen.has("penguins-"+stage),stage);
    for(const label of ["Jakub",...PENGUIN_NAMES,"PIGEONHOLE PRINCIPLE","7 > 6  ⇒  two penguins in one box"])assert(strings.has(label),label);
  }
  else if(key==='pinsker-opera'){
@@ -477,9 +477,9 @@ for(const W of [360,800,1800]){
  const a=penguinLayout(W,g,z,18);
  assert.equal(a.slots.length,6);assert.deepEqual(a.slots.map(b=>b.occupants.length),[1,1,1,1,1,1]);
  assert.equal(a.penguins.length,7);assert.equal(new Set(a.penguins.map(p=>p.name)).size,7);assert(!a.penguins[6].settled);
- const b=penguinLayout(W,g,z,23);
- assert.deepEqual(b.slots.map(q=>q.occupants.length),[1,1,1,1,1,2]);
- assert.deepEqual(b.slots.flatMap(q=>q.occupants),[0,1,2,3,4,5,6]);
+ const b=penguinLayout(W,g,z,33);
+ assert.deepEqual(b.slots.map(q=>q.occupants.length).sort(),[1,1,1,1,1,2]);
+ assert.deepEqual(b.slots.flatMap(q=>q.occupants).sort(),[0,1,2,3,4,5,6]);
  for(const p of b.penguins){assert(p.x>0&&p.x<W&&p.y>g&&p.y<700);}
  let last=penguinLayout(W,g,z,0);
  for(let t=.02;t<=PENGUIN_SPAN;t+=.02){
@@ -494,7 +494,7 @@ for(const W of [360,800,1800]){
      if(e){visits++;penguinVisits++;
        assert.equal(e.end-e.begin,PENGUIN_SPAN);assert(e.begin>=p.start&&e.end<p.end);
        assert([p.eva,p.snow,p.banana,p.adam,p.pirates,p.visitor.name?p.visitor:null,...p.antics,...w.boardEvents,...p.deliveries].filter(Boolean).every(q=>q.end<=e.begin||q.begin>=e.end));
-       assert(penguinSceneAt(p,e.begin+23).stage==="proof");
+       assert(penguinSceneAt(p,e.begin+33).stage==="proof");
      }
      w.step(w.cycleDuration);
    }
@@ -502,3 +502,31 @@ for(const W of [360,800,1800]){
  }
 }
 console.log("Shared penguin choreography: 7 distinct named penguins, 6 boxes, exactly one pair, continuous movement and exclusive normal-mode scheduling",{penguinVisits});
+
+// The randomised debate stays seed-reproducible, with targeted material
+// for every pair, two volunteers, two definite objections, and no lost penguin.
+const debatePairs=new Set(),remainders=new Set(),quips=new Map();
+for(let seed=0;seed<1024;seed++){
+ const cast=createPenguinDebate(seed);
+ assert.deepEqual(cast,createPenguinDebate(seed));
+ assert.equal(new Set(cast.order).size,7);
+ remainders.add(cast.remaining);debatePairs.add([cast.remaining,cast.roommate].join(":"));
+ assert(cast.volunteers.includes(cast.roommate));
+ assert.equal(new Set([...cast.volunteers,...cast.objectors,cast.remaining]).size,5);
+ assert.equal(cast.turns.filter(t=>t.stance==="welcome").length,2);
+ assert.equal(cast.turns.filter(t=>t.stance==="object").length,2);
+ for(let i=0;i<4;i++){
+   const t=cast.turns[i],stage=penguinStage(17+i*3,cast);
+   assert.equal(stage.turn,t);assert.equal(t.target,cast.remaining);
+   assert(t.text.length>8);
+   const pair=[t.speaker,t.target].sort((a,b)=>a-b).join(":")+":"+t.stance;
+   if(!quips.has(pair))quips.set(pair,new Set());quips.get(pair).add(t.text);
+ }
+ const proof=penguinLayout(800,645,1.45,33,cast);
+ assert.deepEqual(proof.slots.map(b=>b.occupants.length).sort(),[1,1,1,1,1,2]);
+ assert.deepEqual(proof.slots.find(b=>b.occupants.length===2).occupants.slice().sort(),[cast.roommate,cast.remaining].sort());
+ assert.deepEqual(proof.slots.flatMap(b=>b.occupants).sort(),[0,1,2,3,4,5,6]);
+}
+assert.equal(remainders.size,7);assert.equal(debatePairs.size,42);
+assert.equal(quips.size,42);assert([...quips.values()].every(s=>s.size===2));
+console.log("1024 seeded debates: all seven possible latecomers, all 42 directed roommate debatePairs, all 84 pair-specific quips, exact pigeonhole proof.");

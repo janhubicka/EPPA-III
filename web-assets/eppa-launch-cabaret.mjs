@@ -285,9 +285,9 @@ export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  text(name,x+(o.nameOffsetX||0),ny,Math.max(9,10*sz),"#ffebc9",800);
 }
 // One shared campus performance, not a cutaway or a second animation world.
-export function drawPenguinShow(ctx,world,deps,s){
+export function drawPenguinShow(ctx,world,deps,s,cast){
  const {W,ground:g}=world,{line,circle,text}=deps;
- const z=Math.min(1.45,W/430),a=penguinLayout(W,g,z,s);
+ const z=Math.min(1.45,W/430),a=penguinLayout(W,g,z,s,cast);
  const ellipse=(x,y,rx,ry,color)=>{ctx.beginPath();ctx.fillStyle=color;ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();};
  const polygon=(points,color)=>{ctx.beginPath();ctx.moveTo(...points[0]);points.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fillStyle=color;ctx.fill();};
  const ink='#192a40',gold='#ffdfa3',wood='#c58a53';
@@ -312,16 +312,17 @@ export function drawPenguinShow(ctx,world,deps,s){
  // Original caricatures: human-height penguins with distinctive historical
  // hair, clothes and props, all drawn at the same scale as Jakub.
  function penguin(p){
-   const {i,x,y,walking,cheer,settled}=p;
-   const bob=walking?Math.abs(Math.sin(s*9+i*.72))*2.2*z:cheer?3*z*Math.abs(Math.sin(s*6+i)):0;
+   const {i,x,y,walking,cheer,settled,speaking,reaction}=p;
+   const excited=reaction==="welcome",angry=reaction==="object",worried=reaction==="worried";
+   const bob=walking?Math.abs(Math.sin(s*9+i*.72))*2.2*z:cheer?3*z*Math.abs(Math.sin(s*6+i)):speaking&&excited?2.5*z*Math.abs(Math.sin(s*8)):0;
    ellipse(x,y+1,13*z,3*z,'#0e203788');
-   ctx.save();ctx.translate(x,y-bob);ctx.scale(z,z);ctx.rotate(walking?.08*Math.sin(s*9+i):0);
+   ctx.save();ctx.translate(x,y-bob);ctx.scale(z,z);ctx.rotate(walking?.08*Math.sin(s*9+i):speaking&&angry?.11*Math.sin(s*15):speaking&&excited?.06*Math.sin(s*8):0);
    const accent=['#8ba875','#a3c4e0','#bc9567','#9ea9c2','#937ab8','#9b6b66','#d3ac69'][i];
    const stride=walking?Math.sin(s*9+i)*3.1:0;
    for(const d of [-1,1])ellipse(d*7+stride*d,-1,6,2.8,'#e4ad55');
    ellipse(0,-25,13,25,'#253145');ellipse(0,-22,9.3,18.3,'#f8f2de');
    for(const d of [-1,1]){
-     ctx.save();ctx.translate(d*11,-29);ctx.rotate(d*(cheer?.8+.35*Math.sin(s*9+i):.22+.16*Math.sin(s*9+i)*Number(walking)));
+     ctx.save();ctx.translate(d*11,-29);ctx.rotate(d*(cheer?.8+.35*Math.sin(s*9+i):speaking?.9+.55*Math.sin(s*12+i):angry?.48+.18*Math.sin(s*7+i):excited?.55+.30*Math.sin(s*5+i):.22+.16*Math.sin(s*9+i)*Number(walking)));
      ellipse(0,7,3.8,12.7,'#35445a');ctx.restore();
    }
    ellipse(0,-45,12,12,'#273248');ellipse(0,-44,8.5,9.4,'#fff2dc');
@@ -345,7 +346,12 @@ export function drawPenguinShow(ctx,world,deps,s){
    }
    circle(-3.6,-45,1.1,ink);circle(3.6,-45,1.1,ink);
    if([1,3,6].includes(i)){ctx.strokeStyle='#595d68';ctx.lineWidth=.85;for(const d of [-1,1]){ctx.beginPath();ctx.arc(d*4,-45,3,0,Math.PI*2);ctx.stroke();}line(-1,-45,1,-45,'#595d68',.9);}
+   if(angry){
+     line(-7,-49,-1.7,-47,'#382538',1.45);line(7,-49,1.7,-47,'#382538',1.45);
+   }else if(worried){line(-7,-47,-1.7,-49,'#645147',1.1);line(7,-47,1.7,-49,'#645147',1.1);}
    polygon([[-3.4,-41],[3.4,-41],[0,-37]],'#df9e4e');
+   if(speaking)ellipse(0,-38.5,2.4,.8+1.4*Math.abs(Math.sin(s*13)),ink);
+   if(excited){circle(-6,-42,1.8,'#e6a591');circle(6,-42,1.8,'#e6a591');}
    line(-8,-35,8,-35,accent,3.5);
    polygon([[-2,-34],[2,-34],[3.6,-22],[0,-18],[-3.6,-22]],accent);
    // Each little mathematical emblem refers to the mathematician's field.
@@ -359,12 +365,17 @@ export function drawPenguinShow(ctx,world,deps,s){
      text('Σ',0,-15,9,accent,850);
    }
    ctx.restore();
-   // Offset the last two names vertically so both remain legible as they share.
-   const shared=smooth((s-19)/2.45),off=(i===5?-6:i===6?6:0)*z*shared;
-   const ny=y-65*z-bob-(i===5?13*z*shared:0);
-   text(p.name,x+off,ny,Math.min(11*z,W*.027),gold,800);
+   // Offset the randomly chosen roommates; emphasize whoever is speaking.
+   const shared=p.sharing,off=p.sharedSide*6*z*shared;
+   const ny=y-65*z-bob-(p.sharedSide===-1?13*z*shared:0);
+   text(p.name,x+off,ny,Math.min(11*z,W*.027),speaking?(angry?'#ffab98':'#9ce5d2'):gold,800);
+   if(reaction&&reaction!=='watch'){
+     const mark=speaking?(angry?'!!':'♥'):worried?'?':angry?'!':'♥';
+     // A whole chorus reacts even when only one penguin has the floor.
+     text(mark,x,ny-13*z,Math.min((speaking?16:11)*z,W*.036),angry?'#ff9b88':worried?gold:'#a9eacf',850);
+   }
  }
- const layers=[...penguins.map(p=>({y:p.y,draw:()=>penguin(p)})),{y:host.y,draw:()=>drawCharacter(ctx,{...world,t:s},deps,"Jakub",host.x,host.y,{shirt:'#5c8fa9',scale:z,pose:host.walking?'stand':s>=22?'cheer':'lecture',walk:host.walking?1.7:0,facing:host.facing,happy:true,speaking:s>=7&&s<26})}];
+ const layers=[...penguins.map(p=>({y:p.y,draw:()=>penguin(p)})),{y:host.y,draw:()=>drawCharacter(ctx,{...world,t:s},deps,"Jakub",host.x,host.y,{shirt:'#5c8fa9',scale:z,pose:host.walking?'stand':s>=32?'cheer':a.stage==='debate'?'stand':'lecture',walk:host.walking?1.7:0,facing:host.facing,happy:true,speaking:s>=7&&s<17||a.stage==="proof"})}];
  layers.sort((p,q)=>p.y-q.y).forEach(p=>p.draw());
  if(unfold>0){
    for(const b of slots){
@@ -373,7 +384,7 @@ export function drawPenguinShow(ctx,world,deps,s){
      ctx.fillStyle=shared?'#d8aa55':wood;ctx.fillRect(b.x-rx,by-h,rx*2,h);
      ctx.strokeStyle=shared?'#fff0a8':'#eec18f';ctx.lineWidth=shared?2*z:1*z;ctx.strokeRect(b.x-rx,by-h,rx*2,h);
      text(String(b.i+1),b.x,by-h/2,Math.max(8,9*z),ink,850);
-     if(shared&&s>=22){
+     if(shared&&s>=32){
        const rr=rx+4*z;ctx.strokeStyle='#ffe897';ctx.lineWidth=2*z;ctx.beginPath();ctx.ellipse(b.x,b.y-26*z,rr,37*z,0,0,2*Math.PI);ctx.stroke();
      }
      ctx.restore();
@@ -381,16 +392,29 @@ export function drawPenguinShow(ctx,world,deps,s){
  }
  // The mathematical explanation sits in the middle sky, well below the HUD
  // and above the scenery, rather than obscuring the animals or audience.
- const message=s<7?'JAKUB AND THE SEVEN MATHEMATICAL PENGUINS':s<10?'7 penguins · 6 identical boxes':s<18?'One penguin per box…':s<22?'The seventh must share!':'7 > 6  ⇒  two penguins in one box';
  const width=Math.min(W-20,390*z),cy=Math.max(270,g-280),fs=Math.min(17*z,W*.040);
+ const turn=a.turn;
+ const message=s<7?'JAKUB AND THE SEVEN MATHEMATICAL PENGUINS':s<10?'7 penguins · 6 identical boxes':s<17?'One penguin per box…':s<32?a.message:'7 > 6  ⇒  two penguins in one box';
  ctx.save();ctx.globalAlpha=smooth(s/.8)*smooth((PENGUIN_SPAN-s)/1.5);
- ctx.fillStyle='#142c47e8';ctx.fillRect(W/2-width/2,cy-24*z,width,48*z);
- ctx.strokeStyle=s>=22?'#ffe191':'#87b6d2';ctx.lineWidth=1.3;ctx.strokeRect(W/2-width/2,cy-24*z,width,48*z);
- text('PIGEONHOLE PRINCIPLE',W/2,cy-12*z,Math.min(10*z,W*.027),'#9ce5d2',850);
- let labelSize=fs;
- if(message.length*labelSize*.56>width-12)labelSize=(width-12)/(message.length*.56);
- text(message,W/2,cy+4*z,labelSize,gold,850);
- if(s>=22&&s<26)text('Q.E.D. — happy penguins!',W/2,cy+17*z,Math.min(10*z,W*.027),'#9ce5d2',750);
+ ctx.fillStyle='#142c47f2';ctx.fillRect(W/2-width/2,cy-30*z,width,60*z);
+ ctx.strokeStyle=turn?(turn.stance==='object'?'#ff9b88':'#9ce5d2'):s>=32?'#ffe191':'#87b6d2';ctx.lineWidth=1.3;ctx.strokeRect(W/2-width/2,cy-30*z,width,60*z);
+ text('PIGEONHOLE PRINCIPLE',W/2,cy-20*z,Math.min(10*z,W*.027),'#9ce5d2',850);
+ if(turn){
+   const names=turn.speaker===undefined?'':a.penguins.find(p=>p.i===turn.speaker).name+' → '+a.penguins.find(p=>p.i===turn.target).name;
+   text(names+(turn.stance==='object'?'  ·  OBJECTION!':'  ·  COME IN!'),W/2,cy-7*z,Math.min(12*z,W*.030),turn.stance==='object'?'#ffb09c':'#a9ead2',850);
+   // Wrap short mathematical quips to two lines at the available width.
+   const size=Math.min(14*z,W*.034),limit=(width-12)/(size*.57),lines=[''];
+   for(const word of turn.text.split(' ')){
+     const k=lines.length-1,joined=lines[k]?lines[k]+' '+word:word;
+     if(joined.length>limit&&lines[k])lines.push(word);else lines[k]=joined;
+   }
+   for(let j=0;j<lines.length;j++)text(lines[j],W/2,cy+7*z+j*12*z,Math.min(size,(width-12)/(lines[j].length*.57)),gold,750);
+ }else{
+   let labelSize=fs;
+   if(message.length*labelSize*.56>width-12)labelSize=(width-12)/(message.length*.56);
+   text(message,W/2,cy+1*z,labelSize,gold,850);
+   if(s>=32&&s<35)text(a.penguins.find(p=>p.i===a.cast.remaining).name+' + '+a.penguins.find(p=>p.i===a.cast.roommate).name+' — Q.E.D.!',W/2,cy+19*z,Math.min(10*z,W*.027),'#9ce5d2',750);
+ }
  ctx.restore();
 }
 
@@ -1971,7 +1995,7 @@ export function drawResearchCampus(ctx,world,{line,poly,circle,text,roman,graphT
      }
    }
  }
- if(penguins)drawPenguinShow(ctx,world,{line,poly,circle,text},penguins.s);
+ if(penguins)drawPenguinShow(ctx,world,{line,poly,circle,text},penguins.s,penguins.cast);
  ctx.restore();
 }
 

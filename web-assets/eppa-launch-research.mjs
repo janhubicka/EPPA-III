@@ -244,27 +244,80 @@ export function evaSceneAt(plan,age,W){
 }
 // Seven life-sized mathematical penguins, six boxes. The shared timeline is
 // used in the normal campus and in the Christmas finale.
-export const PENGUIN_SPAN=32;
+export const PENGUIN_SPAN=40;
 export const PENGUIN_NAMES=Object.freeze(["Ramsey","Halpern","Läuchli","Milliken","Hales","Jewett","Hindman"]);
-export function penguinStage(s){
+// Every possible unordered pair has its own mathematical material, in both
+// enthusiastic and indignant versions. These are fictional penguin jokes.
+const PENGUIN_JOKES={
+ "0:1":[["A homogeneous pair in a product of trees!","Two colours? Let's agree on one scarf."],["No! My monochromatic clique needs elbow room!","A product of trees is NOT a double bedroom!"]],
+ "0:2":[["Let's choose one colour and a common branch!","A Ramsey pair on your favourite strong subtree!"],["Colour the other holes, not mine!","I asked for a monochromatic set, not a bunkmate!"]],
+ "0:3":[["We can find a homogeneous subtree together!","Our two-penguin subtree is already monochromatic!"],["My subtree must be strong, not overcrowded!","No! One branch per penguin!"]],
+ "0:4":[["A monochromatic line of two penguins!","We'll colour the wildcard to match our scarves."],["No wildcard may substitute for my personal space!","A Ramsey number is not a room number!"]],
+ "0:5":[["Let's put a monochromatic word on our door!","We'll make a line with only one colour."],["Don't substitute yourself into my variable word!","My homogeneous set has strictly one occupant!"]],
+ "0:6":[["Our finite sums are beautifully monochromatic!","One plus one: the smallest happy finite-sums set!"],["Finite sums are fine; summing roommates is not!","My clique is full at one! No more summands!"]],
+ "1:2":[["Of course! Halpern–Läuchli share a theorem AND a box!","Our product of trees finally has a shared root!"],["We share a theorem, not a wardrobe!","Our theorem has two trees, not one tiny bed!"]],
+ "1:3":[["Let's take a strong subtree and split the rent!","A level product with two little penguins!"],["No! You cannot fuse away my personal space!","The level is already full! Find another subtree!"]],
+ "1:4":[["A line in a tree product! Come on in!","You bring the wildcard, I'll bring the branches."],["No substitutions at THIS level of my tree!","My branches aren't variables in your word!"]],
+ "1:5":[["Your variable word can live on my tree!","Let's choose a monochromatic level together!"],["Please stop substituting penguins for tree nodes!","A tree product is not a combinatorial dormitory!"]],
+ "1:6":[["A level product AND a finite sum? Splendid!","Add one more penguin to this homogeneous level."],["No sums across levels in MY box!","Your IP-set can be infinite somewhere else!"]],
+ "2:3":[["Two strong-subtree fans: an excellent match!","Let's fuse our little trees into one cozy box."],["No fusion! My subtree is private!","Strong subtrees must preserve my pillow!"]],
+ "2:4":[["A wildcard on a branch! That's our new theorem!","Join me for a monochromatic tree-word!"],["Your wildcard can't replace the door lock!","Please find a different branch for your line!"]],
+ "2:5":[["Bring your variable word up my tree!","Our theorem needs equal levels AND warm toes."],["My strong subtree is not a substitution alphabet!","No variable penguin on my chosen branch!"]],
+ "2:6":[["Add our two trees and call it a finite-sums forest!","A common level for your sums? Come in!"],["No infinite IP-set of roommates, thank you!","Finite sums do NOT commute with my branches!"]],
+ "3:4":[["A monochromatic line through my strong subtree!","Let's code our box as a variable word."],["Your line is cutting through my strong subtree!","My levels are fixed. No wildcards in my bedroom!"]],
+ "3:5":[["I'll supply the tree, you supply the word!","A tree of variable words sounds cozy!"],["No substitution without preserving my levels!","Your variable word is too long for my tree!"]],
+ "3:6":[["We can share a strong subtree of finite sums!","Two penguins, one elegant block sequence!"],["My subtree cannot absorb your entire IP-set!","No! You are not an allowable block extension!"]],
+ "4:5":[["Hales–Jewett: one theorem, one box, two authors!","Let's leave the wildcard free for both of us!"],["We already share a theorem! Must we share a pillow?","Our word has two names but only ONE variable slot!"]],
+ "4:6":[["A line made of finite sums! A perfect flatmate!","Come in! We'll add words instead of rent."],["Do NOT sum all the wildcards in my word!","Your IP-set of suitcases will never fit!"]],
+ "5:6":[["Let's concatenate words and add numbers!","A finite sum of two penguins makes a lovely line!"],["An IP-set of roommates? Absolutely not!","No finite-sums theorem for my cupboard, please!"]]
+};
+export function createPenguinDebate(seed=0){
+ // Avalanche nearby seeds before drawing permutations.
+ let state=(seed^0x9e3779b9)>>>0;
+ state=Math.imul(state^(state>>>16),0x21f0aaad);
+ state=Math.imul(state^(state>>>15),0x735a2d97);
+ state=(state^(state>>>15))>>>0||1;
+ const rand=()=>{state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296;};
+ const pick=pool=>pool[Math.floor(rand()*pool.length)];
+ const order=PENGUIN_NAMES.map((_,i)=>i);
+ for(let i=order.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+ const remaining=order[6],candidates=order.slice(0,6);
+ for(let i=candidates.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
+ const [first,roommate,object1,object2]=candidates;
+ const volunteers=[first,roommate],objectors=[object1,object2];
+ const joke=(speaker,stance)=>{
+   const key=[speaker,remaining].sort((a,b)=>a-b).join(":");
+   return {speaker,target:remaining,stance,text:pick(PENGUIN_JOKES[key][stance==="welcome"?0:1])};
+ };
+ const turns=[joke(first,"welcome"),joke(object1,"object"),joke(object2,"object"),joke(roommate,"welcome")];
+ if(rand()<.5)[turns[1],turns[2]]=[turns[2],turns[1]];
+ return {order,remaining,roommate,volunteers,objectors,turns};
+}
+const DEFAULT_PENGUIN_CAST=createPenguinDebate(0);
+export function penguinStage(s,cast=DEFAULT_PENGUIN_CAST){
+ const name=i=>PENGUIN_NAMES[i];
  if(s<7)return {stage:"arrival",message:"Jakub arrives with seven mathematical penguins!"};
  if(s<10)return {stage:"count",message:"Jakub: Seven penguins, only six boxes. Can everyone have their own?"};
- if(s<18)return {stage:"choose",message:"One penguin per box… until every box is occupied."};
- if(s<22)return {stage:"squeeze",message:"Hindman: No empty box? Jewett, make room!"};
- if(s<26)return {stage:"proof",message:"7 > 6: at least two penguins must share a box. Q.E.D.!"};
+ if(s<17)return {stage:"choose",message:"One penguin per box… until every box is occupied."};
+ if(s<29){
+   const turn=cast.turns[Math.min(3,Math.floor((s-17)/3))];
+   return {stage:"debate",turn,message:name(turn.speaker)+" to "+name(turn.target)+": "+turn.text};
+ }
+ if(s<32)return {stage:"squeeze",message:name(cast.remaining)+": Thank you, "+name(cast.roommate)+"! We have a proof!"};
+ if(s<35)return {stage:"proof",message:"7 > 6: "+name(cast.remaining)+" and "+name(cast.roommate)+" share a box. Q.E.D.!"};
  return {stage:"departure",message:"Jakub and his mathematical penguins waddle away. Q.E.D.!"};
 }
 export function penguinSceneAt(plan,age){
  const e=plan.penguins;
  if(!e||age<e.begin||age>=e.end)return null;
  const s=age-e.begin;
- return {...e,s,...penguinStage(s),blend:smooth(s/3)*smooth((e.end-age)/3)};
+ return {...e,s,...penguinStage(s,e.cast),blend:smooth(s/3)*smooth((e.end-age)/3)};
 }
 export function schedulePenguins(plan){
  if(plan.eva||plan.snow)return false;
  const begin=Math.max(plan.start+5,plan.banana?plan.banana.end+2:0),end=begin+PENGUIN_SPAN;
  if(end>plan.end-8)return false;
- plan.penguins={begin,end};
+ plan.penguins={begin,end,cast:createPenguinDebate(plan.guestSeed)};
  const overlaps=e=>e.begin<end+1&&e.end>begin-1;
  plan.antics=plan.antics.filter(e=>!overlaps(e));
  if(plan.visitor.name&&overlaps(plan.visitor)){
@@ -277,31 +330,33 @@ export function schedulePenguins(plan){
  plan.deliveries.forEach((d,i)=>Object.assign(d,{begin:from+i*space,arrival:from+i*space+2.4,end:from+i*space+6.5}));
  return true;
 }
-export function penguinLayout(W,ground,z,s){
+export function penguinLayout(W,ground,z,s,cast=DEFAULT_PENGUIN_CAST){
  const step=Math.min(W*.117,48*z),left=W/2-step*3.5,floor=ground+36;
  const boxX=i=>left+step*(i+1);
  const slots=Array.from({length:6},(_,i)=>({i,x:boxX(i),y:floor-13*z,width:step*.91,occupants:[]}));
- // The sixth penguin is already in its box before the seventh approaches.
- // It moves a little backwards to make room, visibly sharing one box.
- const penguins=PENGUIN_NAMES.map((name,i)=>{
-   const lineX=left+(i+1)*step,edge=W+(i+1)*step+24*z;
-   const arrival=smooth((s-i*.20)/5.5),leave=smooth((s-26-i*.09)/4.85);
-   const enter=i<6?10+i*1.14:19,settled=enter+(i===6?2.45:1.75);
+ const hostSlot=cast.order.indexOf(cast.roommate),stage=penguinStage(s,cast);
+ const penguins=cast.order.map((i,position)=>{
+   const name=PENGUIN_NAMES[i],lineX=left+(position+1)*step,edge=W+(position+1)*step+24*z;
+   const arrival=smooth((s-position*.20)/5.5),leave=smooth((s-35-position*.09)/4.3);
+   const enter=position<6?10+position*.95:29,settled=enter+(position===6?2.45:1.75);
    const f=smooth((s-enter)/(settled-enter));
-   const target=slots[Math.min(i,5)];
-   const squeeze=smooth((s-19)/2.45);
-   const dx=i===5?-10.2*z*squeeze:i===6?10.2*z:0;
-   const dy=i===5?-9*z*squeeze:i===6?5*z:0;
+   const target=slots[position===6?hostSlot:position];
+   const squeeze=smooth((s-29)/2.45);
+   const sharedSide=i===cast.roommate?-1:i===cast.remaining?1:0;
+   const dx=sharedSide*10.2*z*(position===6?1:squeeze);
+   const dy=sharedSide===-1?-9*z*squeeze:sharedSide===1?5*z:0;
    let x=lerp(lerp(edge,lineX,arrival),target.x+dx,f);
-   let y=lerp(floor,target.y+dy,f);
-   if(s>=settled&&s<26)target.occupants.push(i);
+   let y=lerp(floor,target.y+dy,f)+(position===6?11*z*Math.sin(Math.PI*f):0);
+   if(s>=settled&&s<35)target.occupants.push(i);
    x=lerp(x,edge,leave);y=lerp(y,floor,leave);
-   const walking=(arrival>0&&arrival<1)||(f>0&&f<1)||(leave>0&&leave<1)||(i===5&&squeeze>0&&squeeze<1);
-   return {i,name,x,y,walking,facing:s>=26?1:s<7?-1:target.x+dx<lineX?-1:1,cheer:s>=22&&s<26,settled:s>=settled&&s<26};
+   const walking=(arrival>0&&arrival<1)||(f>0&&f<1)||(leave>0&&leave<1)||(i===cast.roommate&&squeeze>0&&squeeze<1);
+   const speaking=stage.turn?.speaker===i;
+   const reaction=stage.stage==="debate"?(cast.volunteers.includes(i)?"welcome":cast.objectors.includes(i)?"object":i===cast.remaining?"worried":"watch"):null;
+   return {i,name,x,y,walking,sharedSide,sharing:squeeze,speaking,reaction,facing:s>=35?1:s<7?-1:target.x+dx<lineX?-1:1,cheer:s>=32&&s<35,settled:s>=settled&&s<35};
  });
- const hostEnter=smooth(s/4.5),hostLeave=smooth((s-26)/5.6);
- const host={x:lerp(lerp(W+42*z,left,hostEnter),W+42*z,hostLeave),y:floor,walking:s<4.5||s>=26,facing:s<4.5?-1:1};
- return {z,slots,penguins,host,unfold:smooth((s-7)/2)*(1-smooth((s-26)/2)),...penguinStage(s)};
+ const hostEnter=smooth(s/4.5),hostLeave=smooth((s-35)/4.8);
+ const host={x:lerp(lerp(W+42*z,left,hostEnter),W+42*z,hostLeave),y:floor,walking:s<4.5||s>=35,facing:s<4.5?-1:1};
+ return {z,slots,penguins,host,unfold:smooth((s-7)/2)*(1-smooth((s-35)/2)),...stage,cast};
 }
 
 // A single-act fictional opera. No mathematical claim or certificate is made.

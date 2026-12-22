@@ -1,5 +1,5 @@
 import {drawCharacter,drawPenguinShow} from "./eppa-launch-cabaret.mjs";
-import {PENGUIN_SPAN,penguinStage} from "./eppa-launch-research.mjs";
+import {PENGUIN_SPAN,penguinStage,createPenguinDebate} from "./eppa-launch-research.mjs";
 import {createSnowfall} from "./eppa-launch-snow.mjs";
 const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -55,7 +55,7 @@ export function christmasKeyMatcher(){
    if(typed.endsWith('chrismas')||typed.endsWith('christmas')){typed='';return true;}return false;
  };
 }
-export function christmasStage(t){
+export function christmasStage(t,cast){
  if(t<7)return ['snow','Sofia: Snow! SNOW!'];
  if(t<19)return ['battle','Sofia starts a snowball fight!'];
  if(t<27)return ['arrival','Jarik arrives as Santa. Petra brings Vánoční stromeček!'];
@@ -70,7 +70,7 @@ export function christmasStage(t){
  if(t<GIVE_END)return ['give','Řehořek brings a gift to each friend.'];
  if(t<FIREWORKS_START)return ['gift','Christmas wishes come true!'];
  if(t<GIFTS_END)return ['fireworks','A sky full of fireworks for the Christmas theorems!'];
- if(t<FAREWELL_START)return ['penguins',penguinStage(t-PENGUIN_START).message];
+ if(t<FAREWELL_START)return ['penguins',penguinStage(t-PENGUIN_START,cast).message];
  return ['farewell','Petra takes Vánoční stromeček home. Veselé Vánoce!'];
 }
 // The choreography is evaluated from absolute time, not frame count. Each
@@ -83,7 +83,7 @@ export function createChristmas(W,H,ground,seed=251226,origins=[]){
  const order=gifts.map((_,i)=>({i,r:rand()})).sort((a,b)=>a.r-b.r);
  const unwrap=Object.fromEntries(order.map(({i},k)=>[gifts[i][0],{start:GIVE_END+.35+k*1.35+rand()*.65,duration:1.55+rand()*1.20,reaction:REACTIONS[gifts[i][0]][rand()<.5?0:1]}]));
  const home=CHRISTMAS_CAST.slice(0,5).map((name,i)=>{const a=origins[i];return a&&Number.isFinite(a.x)&&Number.isFinite(a.y)?{x:a.x,y:a.y,scale:a.scale??sz,pose:a.pose??'stand',facing:a.facing??1}:{x:W*(.15+.7*i/4),y:ground-12,scale:sz,pose:'stand',facing:1};});
- return {W,H,ground,snow,gifts,home,unwrap,fireworks:makeFireworks(seed),fireworkCeiling:H*.23,t:0,step(dt){this.t=Math.min(CHRISTMAS_END,this.t+dt);snow.advanceTo(this.t);}};
+ return {W,H,ground,snow,gifts,home,unwrap,penguinCast:createPenguinDebate(seed^0x44a9c5),fireworks:makeFireworks(seed),fireworkCeiling:H*.23,t:0,step(dt){this.t=Math.min(CHRISTMAS_END,this.t+dt);snow.advanceTo(this.t);}};
 }
 const point=(x,y)=>({x,y});
 const mixPoint=(a,b,f)=>point(lerp(a.x,b.x,f),lerp(a.y,b.y,f));
@@ -176,7 +176,7 @@ export function christmasActors(w,t=w.t){
     pose='cheer';speaking=false;
     jump=sz*(i===0?10:5)*Math.abs(Math.sin(t*(3.7+.3*i)+i))*smooth((t-FIREWORKS_START)/.8)*smooth((GIFTS_END-t)/2);
   }
-  if(t>=PENGUIN_START&&t<FAREWELL_START){pose=walk>.25?'stand':penguinStage(t-PENGUIN_START).stage==='proof'?'cheer':'stand';}
+  if(t>=PENGUIN_START&&t<FAREWELL_START){pose=walk>.25?'stand':penguinStage(t-PENGUIN_START,w.penguinCast).stage==='proof'?'cheer':'stand';}
   if(t>=FAREWELL_START&&i!==6)pose=walk>.25?'stand':'cheer';
   if((t<.12||t>=CHRISTMAS_END-1)&&i<5)pose=w.home[i].pose;
   const scale=i<5?lerp(w.home[i].scale,sz,smooth(t/3)*(1-smooth((t-FAREWELL_START)/11))):sz;
@@ -404,7 +404,7 @@ export function drawChristmas(ctx,w){
    }
    // The persistent HUD already marks the entire scene as fictional.
  }
- if(stage==='penguins')drawPenguinShow(ctx,w,{line,circle,text},t-PENGUIN_START);
+ if(stage==='penguins')drawPenguinShow(ctx,w,{line,circle,text},t-PENGUIN_START,w.penguinCast);
  snow.drawAir(ctx,(.35+.65*smooth(t/5))*(1-smooth((t-(CHRISTMAS_END-3))/3)));
 }
 

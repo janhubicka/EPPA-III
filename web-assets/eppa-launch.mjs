@@ -3,7 +3,7 @@ import {christmasKeyMatcher,createChristmas,christmasStage,drawChristmas,CHRISTM
 import {catalogueActivity} from "./eppa-catalogue-activity.mjs";
 import { createLaunchSound } from "./eppa-launch-sound.mjs";
 import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, drawPirateBackground, drawPirateDialogue, CABARET_COUNTS, CABARET_TITLES } from "./eppa-launch-cabaret.mjs";
-import { createResearchDirector, adamSceneAt, pirateSceneAt, bananaSceneAt, BANANA_THEOREMS, drinkReaction, scheduleEva, evaSceneAt, evaRenovationProgress, evaSlideProgress, EVA_SPAN, EVA_SLIDE_SPAN, evaSlideLayout, scheduleSnow, snowSceneAt, SNOW_SPAN, schedulePinskerOpera, pinskerOperaAt, OPERA_SPAN, OPERA_TITLE, schedulePenguins, penguinSceneAt, PENGUIN_SPAN } from "./eppa-launch-research.mjs";
+import { createResearchDirector, adamSceneAt, pirateSceneAt, bananaSceneAt, BANANA_THEOREMS, drinkReaction, scheduleEva, evaSceneAt, evaRenovationProgress, evaSlideProgress, EVA_SPAN, EVA_SLIDE_SPAN, evaSlideLayout, scheduleSnow, snowSceneAt, SNOW_SPAN, schedulePinskerOpera, pinskerOperaAt, OPERA_SPAN, OPERA_TITLE, schedulePenguins, penguinSceneAt, PENGUIN_SPAN, createPenguinDebate } from "./eppa-launch-research.mjs";
 import { createRefereeDirector, REPORTS, reviewPhase, returnedRocket, boardEvents, boardAt, REVIEW_START, DELIVERY_END, READING_END, PARTY_END, TOW_END, READY_AT, CYCLE_DURATION } from "./eppa-launch-referee.mjs";
 // EPPA III launch celebration and imaginary sequels — procedural Canvas 2D.
 // EPPA III is the actual milestone; IV and later are celebratory fiction.
@@ -433,7 +433,7 @@ export function simulation(W,H,seed=12345,preview=null){
     }else if(preview==="sofia-snow"){
       p.snow={begin,end:begin+SNOW_SPAN};to=p.snow.end+1;
     }else if(preview==="jakub-penguins"){
-      p.penguins={begin,end:begin+PENGUIN_SPAN};to=p.penguins.end+1;
+      p.penguins={begin,end:begin+PENGUIN_SPAN,cast:createPenguinDebate(seed)};to=p.penguins.end+1;
     }else if(preview==="pinsker-opera"){
       p.visitor={name:"Michael Pinsker",begin,end:begin+OPERA_SPAN,side:1,opera:true,remark:"A tragic opera in one act."};
       to=p.visitor.end+2;
@@ -834,7 +834,7 @@ if(typeof document!=="undefined")(function install(simulation){
         if(acc>0){christmas.step(acc);acc=0;}
         if(christmas.t>=CHRISTMAS_END){finishChristmas();raf=requestAnimationFrame(frame);return;}
         draw();
-        const [stage,message]=christmasStage(christmas.t);
+        const [stage,message]=christmasStage(christmas.t,christmas.penguinCast);
         if(status.textContent!==message){status.textContent=message;announcement.textContent=message;}
         if(!document.hidden)sound.updateChristmas(christmas.t);
         raf=requestAnimationFrame(frame);return;
