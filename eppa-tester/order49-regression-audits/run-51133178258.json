@@ -1,0 +1,67 @@
+{
+  "schema": "eppa-order49-regression-receipt-v1",
+  "run": 51133178258,
+  "head_sha": "34dece0013948626e50452a8ce7d1a86fa2d0443",
+  "source_receipt_commit": "9af72b1e7bd18dc608475c0f2aa0ddf68bef0131",
+  "frozen_solver": "1d2b46c74aae8343dac3fc66bebd38a9e78d2cba",
+  "repo_kb": 10387806,
+  "recommended_repo_kb": 10000000,
+  "repo_over_recommended_limit": true,
+  "billing_api_status": 403,
+  "billing_headroom_verified": false,
+  "runner_disk_bytes": {
+    "total": 154894188544,
+    "used": 60231458816,
+    "free": 94645952512
+  },
+  "order46_predecessor_verified": true,
+  "order48_refs_absent": true,
+  "order49_raw_or_index_refs_absent": true,
+  "source_mask_stream_verified": true,
+  "solver_invoked": false,
+  "raw_git_storage_created": false,
+  "recovery_asset_uploaded": false,
+  "pages_written": false,
+  "regression": {
+    "schema": "eppa-order49-odd-regression-v1",
+    "source_work_units": 408410,
+    "source_graphs": 816730,
+    "source_singletons": 90,
+    "sample_groups": 4,
+    "sample_singletons": 2,
+    "sample_records": 6,
+    "mask_stream_sha256": "c56d76c05a57ff62a56e1b80c4c09b29aaf7cc8bde40a57595937f506b907aef",
+    "sample_raw_sha256": "259cf541523dbd2c1e761d04f412785b9baad445ee83de84e13d1a2a4e4bcac0",
+    "sample_packed_sha256": "08abf79834f8cacab682fc30690743ac2348f7257a03cd65762371bbebe84123",
+    "archive_sha256": "29c73cd455b9162dc75d450e1291c90ebdfff229cdbbe847a198adab5b5f421f",
+    "archive_bytes": 2246,
+    "exact_packed_restore": true,
+    "exact_raw_restore": true,
+    "exact_metadata_restore": true
+  },
+  "orbital_layout": {
+    "schema": "eppa-order49-orbital-layout-regression-v1",
+    "records": 6,
+    "groups": 4,
+    "singletons": 2,
+    "properPairs": 2,
+    "offsets": [
+      0,
+      2,
+      4,
+      5,
+      6
+    ],
+    "groupKindsSha256": "ef6cbd2161eaea7943ce8693b9824d23d1793ffb1c0fca05b600d3899b44c977",
+    "searchSha256": "602dbada4e0745bbdcfab6ebb0f1ffb8713ebb7934dcd6c84a2580a746369e82",
+    "sourceSampleSha256": "259cf541523dbd2c1e761d04f412785b9baad445ee83de84e13d1a2a4e4bcac0",
+    "v1TwoRecordsPerGroupRejected": true,
+    "exactPackedLayoutRestore": true
+  },
+  "solve_authorized": false,
+  "blockers": [
+    "GitHub repository remains above the recommended 10 GB limit",
+    "orders 40/42 raw-ref retirement has not completed",
+    "workflow token cannot read account billing headroom"
+  ]
+}
