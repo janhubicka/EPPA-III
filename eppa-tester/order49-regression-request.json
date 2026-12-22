@@ -17,8 +17,10 @@
   "creates_raw_git_refs": false,
   "uploads_recovery_assets": false,
   "writes_pages": false,
-  "note": "Bounded source and record-accounting regression only. No EPPA solver invocation and no persistent result data.",
-  "attempt": 2,
-  "retry_of_run": 51093574822,
-  "retry_reason": "GitHub repository API returned transient HTTP 503 before any computation; workflow now retries the read-only audits."
+  "note": "Bounded source, record-accounting, exact-recovery and orbital-layout regression only. No EPPA solver invocation and no persistent result data.",
+  "attempt": 3,
+  "orbital_layout_module_sha256": "b48282321aca4bd9bf947d6544800a63dd42320a588d21417cf1abd62dc9ce4c",
+  "orbital_layout_test_sha256": "131b86fd2521c8195570399730da222143eb50554f8c1797587c71015ee401b4",
+  "extends_verified_run": 51094147033,
+  "extension_reason": "Regress the singleton-aware orbital record layout; legacy orbital-v1 assumes exactly two records per complement group."
 }
