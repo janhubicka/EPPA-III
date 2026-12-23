@@ -1,0 +1,23 @@
+{
+  "schema": "eppa-order4042-post-transfer-restore-audit-v1",
+  "run": 51323940837,
+  "artifact_id": 17660100730,
+  "drive_file_id": "14hZnHjvSY86qwKhypzchxEcOZNXipbRG",
+  "artifact_sha256": "e8f916628e7365a3be3329532dc0a615bb0a4cf42946787e0a8206087094a32c",
+  "drive_redownload_sha256": "e8f916628e7365a3be3329532dc0a615bb0a4cf42946787e0a8206087094a32c",
+  "drive_redownload_byte_equal": true,
+  "zip_internal_sha256s_passed": true,
+  "portable_restorer_run": "LD_LIBRARY_PATH=native-lib node scripts/order4042-recovery-codec.mjs restore orbital recovery OUTPUT ./graph-index",
+  "restored_files": 83,
+  "restored_result_index_bytes": 135353140,
+  "source_index_object_ids_verified": true,
+  "raw_and_packed_digest_checks": true,
+  "metadata_hashes_checked": true,
+  "labels_and_complement_transport_checked": true,
+  "graphs": 327680,
+  "pairs": 163840,
+  "source": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+  "index": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
+  "published": false,
+  "retirement_authorized": false
+}
