@@ -1,0 +1,19 @@
+{
+  "schema": "eppa-order4042-label-complement-audit-v1",
+  "order": 42,
+  "batch": 16,
+  "source": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+  "index": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
+  "shards": 40,
+  "pairs": 163840,
+  "graphs": 327680,
+  "source_labels_match_original_git_objects": true,
+  "unique_graph_labels": true,
+  "unique_canonical_labels": true,
+  "complements_checked": true,
+  "verified_both_orientations": true,
+  "all_five_index_bytes_equal": true,
+  "all_source_ordinals_unique": true,
+  "frozen_graph_index_rerun_records": 327680,
+  "witness_orbits": 6525986
+}
