@@ -1,0 +1,29 @@
+{
+  "shards": 40,
+  "pairs": 163840,
+  "byte_exact_raw": true,
+  "byte_exact_packed": true,
+  "byte_exact_metadata": true,
+  "orbital_audit": {
+    "order": 42,
+    "graphs": 327680,
+    "witnessOrbits": 6541530,
+    "source": "01ec123451728de2b328db37c93251fd53f1517b9b9273eb2b994be1692744b2",
+    "actions": 29,
+    "allFiveIndexBytesEqual": true,
+    "allSourceOrdinalsUnique": true,
+    "verifiedBothOrientations": true,
+    "maximumHistogram": {
+      "2": 311846,
+      "3": 15718,
+      "4": 66,
+      "5": 2,
+      "6": 46,
+      "12": 2
+    },
+    "witnessCounts": {
+      "sparse": 163840,
+      "other": 0
+    }
+  }
+}
