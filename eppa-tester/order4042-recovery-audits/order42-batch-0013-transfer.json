@@ -1,0 +1,85 @@
+{
+  "schema": "eppa-order4042-package-transfer-receipt-v1",
+  "order": 42,
+  "batch": 13,
+  "source": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+  "index": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
+  "workflow_run": 51278971844,
+  "workflow_head_sha": "5770309db6c30bbb456ded5bb0f3f45958c31298",
+  "github_artifact": {
+    "id": 17640391969,
+    "name": "order42-recovery-part-0013",
+    "bytes": 13592851,
+    "sha256": "ddc4d37c8fff965558f10ef4448f11dca999bf1656d3ef61b0165d62a52fa1c0",
+    "expires_at": "2027-01-22T07:58:44Z"
+  },
+  "independent_copy": {
+    "provider": "Google Drive",
+    "file_id": "1rtiYoMN0ZqMotGFyGeYjbtUmT33tt18U",
+    "folder_id": "111Z9GJq3ePj7eNU5UMjlAM8g6zcvg94T",
+    "url": "https://drive.google.com/file/d/1rtiYoMN0ZqMotGFyGeYjbtUmT33tt18U/view?usp=drivesdk",
+    "bytes": 13592851,
+    "sha256": "ddc4d37c8fff965558f10ef4448f11dca999bf1656d3ef61b0165d62a52fa1c0",
+    "md5": "9c5d13a18e388692d07ab81eb6f87610",
+    "retrieved_after_transfer": true,
+    "byte_equal_to_github_artifact": true,
+    "zip_integrity_checked": true,
+    "internal_sha256s_checked": true
+  },
+  "independent_restore": {
+    "shards": 40,
+    "pairs": 163040,
+    "graphs": 326080,
+    "raw_bytes": 704280673,
+    "index_raw_bytes": 49234522,
+    "original_git_objects": 83,
+    "original_git_objects_verified": true,
+    "exact_packed": true,
+    "exact_raw": true,
+    "exact_metadata": true,
+    "complements_checked": true,
+    "exact_witness_transport": true,
+    "unique_graph_labels": true,
+    "unique_canonical_labels": true,
+    "frozen_graph_index_rerun_records": 326080
+  },
+  "prefix_after_batch": {
+    "shards": 623,
+    "pairs": 2169338,
+    "raw_bytes": 9376602436,
+    "stop_shard": 623,
+    "stream_sha256": "abb6750aad646f3186ff8a412285393f0a9b98bee08f5556a310c97e1da7227b"
+  },
+  "evidence": {
+    "batch_receipt": {
+      "path": "order42-batch-0013-receipt.json",
+      "sha256": "be00c1904c385793af6bedf52c8c146fb70ee0a29a3b64d9255f7d744a51d0d1"
+    },
+    "indexed_report": {
+      "path": "order42-batch-0013-indexed-report.json",
+      "sha256": "6884e2d958264d06dc03f6a271bb7af2e9cb94c51256d1be1d59dc4a5b3c9048"
+    },
+    "orbital_audit": {
+      "path": "order42-batch-0013-orbital-audit.json",
+      "sha256": "215c1cbbf2c6b3e9e838d07a15a862ee127a9eb7102a9396e0a0fdc1c24d2b65"
+    },
+    "post_transfer_restore": {
+      "path": "order42-batch-0013-post-transfer-restore.json",
+      "sha256": "4d69f2c793db84e12acdfae8ec0c287337ddb26687922f5cba981d602db8c92b"
+    },
+    "label_complement_audit": {
+      "path": "order42-batch-0013-label-complement-audit.json",
+      "sha256": "0c9c3e54c774c6f580586cc660c2399a872b02ce745573aa29e7cff3ea2cc19d"
+    },
+    "restored_prefix": {
+      "path": "order42-batch-0013-drive-prefix.json",
+      "sha256": "f407374f0f56a71726807d71fb3a4a567afe95086aab5143e3dc7ffea0ea66c4"
+    },
+    "resumable_state": {
+      "path": "order42-batch-0013-drive-state.txt",
+      "sha256": "5c62a5d41f783cd8e97bf973920ec3e263dab63b9391ea0a2b3d4ada398e6c52"
+    }
+  },
+  "published": false,
+  "retirement_authorized": false
+}
