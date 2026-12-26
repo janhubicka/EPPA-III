@@ -24,11 +24,12 @@ def main():
         url=f"https://github.com/janhubicka/EPPA-III/releases/download/{pub['tag']}/{name}"
         subprocess.run(['curl','-fsSL','--retry','3','--max-time','240','-o',str(zf),url],check=True)
         assert zf.stat().st_size==spec['size'] and 'sha256:'+sha(zf)==spec['digest']
-        pkg=d/'package';pkg.mkdir()
+        extracted=d/'package';extracted.mkdir(); pkg=extracted/'recovery-package'
         with zipfile.ZipFile(zf) as z:
             names=z.namelist()
             assert len(names)==len(set(names)) and all(not n.startswith('/') and '..' not in Path(n).parts for n in names)
-            z.extractall(pkg)
+            z.extractall(extracted)
+        assert pkg.is_dir()
         subprocess.run(['sha256sum','-c','SHA256SUMS','--quiet'],cwd=pkg,check=True)
         assert sha(pkg/'index-seeded/manifest.json')==part['public_manifest_sha256']
         assert sha(pkg/'restore-audit.json')==part['restore_audit_sha256']
