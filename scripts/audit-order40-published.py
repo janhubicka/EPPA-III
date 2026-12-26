@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Independent anonymous retrieval and restoration of one published order40 part."""
+import hashlib,json,os,subprocess,tempfile,zipfile,gzip,shutil
+from pathlib import Path
+def read(p): return json.loads(Path(p).read_text())
+def sha(p):
+    with open(p,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+def api(p): return json.loads(subprocess.check_output(['gh','api','repos/janhubicka/EPPA-III/'+p]))
+def main():
+    q=read('eppa-tester/order40-published-audit-request.json')
+    p=Path(q['publication_receipt']); assert sha(p)==q['publication_sha256']
+    pub=read(p)
+    assert pub['immutable'] and pub['published'] and pub['tag']=='order40-exact-recovery-v1'
+    assert pub['source']=='8ea1e81d62c4e93a1847b9a49b8115498ecbd673' and pub['index']=='cb47313f842cf9d3007cf18210415df19c2ecc6b'
+    release=api('releases/'+str(pub['id']))
+    assert release['immutable'] and not release['draft']
+    assets=api(f"releases/{pub['id']}/assets?per_page=100")
+    assert len(assets)==50 and all(all(a[k]==pub['assets'][a['name']][k] for k in ('id','size','digest')) for a in assets)
+    i=q['batch']; assert type(i)==int and 0<=i<47
+    part=pub['parts'][i]; name=f'order40-recovery-part-{i:04d}.zip'
+    assert part['batch']==i and pub['assets'][name]['digest']=='sha256:'+part['sha256']
+    with tempfile.TemporaryDirectory() as td:
+        d=Path(td); zf=d/'part.zip'; spec=pub['assets'][name]
+        url=f"https://github.com/janhubicka/EPPA-III/releases/download/{pub['tag']}/{name}"
+        subprocess.run(['curl','-fsSL','--retry','3','--max-time','240','-o',str(zf),url],check=True)
+        assert zf.stat().st_size==spec['size'] and 'sha256:'+sha(zf)==spec['digest']
+        pkg=d/'package';pkg.mkdir()
+        with zipfile.ZipFile(zf) as z:
+            names=z.namelist()
+            assert len(names)==len(set(names)) and all(not n.startswith('/') and '..' not in Path(n).parts for n in names)
+            z.extractall(pkg)
+        subprocess.run(['sha256sum','-c','SHA256SUMS','--quiet'],cwd=pkg,check=True)
+        assert sha(pkg/'index-seeded/manifest.json')==part['public_manifest_sha256']
+        assert sha(pkg/'restore-audit.json')==part['restore_audit_sha256']
+        (pkg/'graph-index').chmod(0o755)
+        out=d/'restored'
+        audit=json.loads(subprocess.check_output(['node','--max-old-space-size=6144',str(pkg/'index-seeded-codec.mjs'),'restore',str(out)],timeout=1200))
+        assert all(audit[k] for k in ('exact_packed','exact_raw','exact_metadata','complements_checked'))
+        assert audit['pairs']==part['pairs'] and audit['graphs']==2*part['pairs']
+        m=read(pkg/'index-seeded/manifest.json')
+        assert len(m['specs'])==part['stop_shard']-part['first_shard']==audit['shards']
+        local=hashlib.sha256()
+        for s in m['specs']:
+            with gzip.open(out/'results'/s['path'],'rb') as f:
+                while b:=f.read(1048576): local.update(b)
+        assert local.hexdigest()==part['local_sha256']==audit['local_sha256']
+        result=dict(schema='eppa-order40-published-restore-v1',release_id=pub['id'],publication_sha256=q['publication_sha256'],batch=i,first_shard=part['first_shard'],stop_shard=part['stop_shard'],pairs=audit['pairs'],shards=audit['shards'],raw_sha256=local.hexdigest(),zip_sha256=sha(zf),audit=audit,run=int(os.environ['GITHUB_RUN_ID']),retirement_authorized=False)
+        Path('published-audit').mkdir()
+        Path('published-audit/audit.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+        print('ORDER40_PUBLISHED_RESTORED',i,audit['pairs'],flush=True)
+if __name__=='__main__': main()
