@@ -38,7 +38,7 @@ def main():
             assert m['source']==pub['source'] and m['index']==pub['index'] and m['pairs']==part['pairs']
             (pkg/'graph-index').chmod(0o755)
             out=d/'restored'
-            subprocess.run(['node','--max-old-space-size=6144','scripts/order4042-recovery-codec.mjs','restore',str(pkg/'orbital'),str(pkg/'recovery'),str(out),str(pkg/'graph-index')],check=True,timeout=1200)
+            subprocess.run(['node','--max-old-space-size=6144','scripts/order4042-recovery-codec.mjs','restore',str(pkg/'orbital'),str(pkg/'recovery'),str(out),str(pkg/'graph-index')],check=True,timeout=1200,env={**os.environ,'LD_LIBRARY_PATH':str(pkg/'native-lib')})
             for s in m['specs']:
                 for kind,key in [('results','original_result_packed_sha256'),('index','original_index_packed_sha256')]:
                     assert sha(out/kind/s['path'])==s[key]
