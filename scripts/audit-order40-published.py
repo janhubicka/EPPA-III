@@ -36,6 +36,19 @@ def main():
             # Restore using the frozen original codec, never invent index rows.
             m=read(pkg/'recovery/manifest.json')
             assert m['source']==pub['source'] and m['index']==pub['index'] and m['pairs']==part['pairs']
+            # Early packages may omit shared libraries; retrieve the pinned runtime
+            # from immutable part 2 and verify both asset and individual blobs.
+            if not (pkg/'native-lib/libnauty-2.8.8.so').exists():
+                donor=pub['assets']['order40-recovery-part-0002.zip']
+                dz=d/'runtime.zip'
+                subprocess.run(['curl','-fsSL','--retry','3','--max-time','240','-o',str(dz),f"https://github.com/janhubicka/EPPA-III/releases/download/{pub['tag']}/order40-recovery-part-0002.zip"],check=True)
+                assert dz.stat().st_size==donor['size'] and 'sha256:'+sha(dz)==donor['digest']
+                (pkg/'native-lib').mkdir(exist_ok=True)
+                with zipfile.ZipFile(dz) as z:
+                    for n,h in [('libnauty-2.8.8.so','007946d13023dcad7e78e9c5142e792fe31198590da29d595a883b537c54753a'),('libcliquer.so.1','b1ccfac9465a0fc084b505d7415a8322da285705aaeb4f8f33f32cf926249c4e')]:
+                        b=z.read('recovery-package/native-lib/'+n)
+                        assert hashlib.sha256(b).hexdigest()==h
+                        (pkg/'native-lib'/n).write_bytes(b)
             (pkg/'graph-index').chmod(0o755)
             out=d/'restored'
             subprocess.run(['node','--max-old-space-size=6144','scripts/order4042-recovery-codec.mjs','restore',str(pkg/'orbital'),str(pkg/'recovery'),str(out),str(pkg/'graph-index')],check=True,timeout=1200,env={**os.environ,'LD_LIBRARY_PATH':str(pkg/'native-lib')})
