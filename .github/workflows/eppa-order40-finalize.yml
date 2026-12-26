@@ -1,0 +1,36 @@
+name: Finalize verified order 40 recovery release
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: [eppa-tester/order40-finalize-request.json]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require exclusive publication slot and verify all assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess
+          for status in ('queued','in_progress','waiting','requested','pending'):
+              d=json.loads(subprocess.check_output(['gh','api',f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs?status={status}&per_page=100"]))
+              assert d['total_count']<=100
+              for r in d['workflow_runs']:
+                  if r['id']==int(os.environ['GITHUB_RUN_ID']): continue
+                  assert not any(t in r['name'].lower() for t in ('publish','pages','order 40','order40','order 42','order42')),r['id']
+          PY
+          python3 scripts/finalize-order40-release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order40-publication-receipt
+          path: order40-publication-receipt.json
