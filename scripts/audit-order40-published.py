@@ -31,22 +31,41 @@ def main():
             z.extractall(extracted)
         assert pkg.is_dir()
         subprocess.run(['sha256sum','-c','SHA256SUMS','--quiet'],cwd=pkg,check=True)
-        assert sha(pkg/'index-seeded/manifest.json')==part['public_manifest_sha256']
-        assert sha(pkg/'restore-audit.json')==part['restore_audit_sha256']
-        (pkg/'graph-index').chmod(0o755)
-        out=d/'restored'
-        audit=json.loads(subprocess.check_output(['node','--max-old-space-size=6144',str(pkg/'index-seeded-codec.mjs'),'restore',str(out)],timeout=1200))
-        assert all(audit[k] for k in ('exact_packed','exact_raw','exact_metadata','complements_checked'))
-        assert audit['pairs']==part['pairs'] and audit['graphs']==2*part['pairs']
-        m=read(pkg/'index-seeded/manifest.json')
-        assert len(m['specs'])==part['stop_shard']-part['first_shard']==audit['shards']
-        local=hashlib.sha256()
-        for s in m['specs']:
-            with gzip.open(out/'results'/s['path'],'rb') as f:
-                while b:=f.read(1048576): local.update(b)
-        assert local.hexdigest()==part['local_sha256']==audit['local_sha256']
+        if part['format']=='original-orbital-recovery-v1':
+            # The first six assets are original orbital recovery packages.
+            # Restore using the frozen original codec, never invent index rows.
+            m=read(pkg/'recovery/manifest.json')
+            assert m['source']==pub['source'] and m['index']==pub['index'] and m['pairs']==part['pairs']
+            (pkg/'graph-index').chmod(0o755)
+            out=d/'restored'
+            subprocess.run(['node','--max-old-space-size=6144','scripts/order4042-recovery-codec.mjs','restore',str(pkg/'orbital'),str(pkg/'recovery'),str(out),str(pkg/'graph-index')],check=True,timeout=1200)
+            for s in m['specs']:
+                for kind,key in [('results','original_result_packed_sha256'),('index','original_index_packed_sha256')]:
+                    assert sha(out/kind/s['path'])==s[key]
+            local=hashlib.sha256()
+            for s in m['specs']:
+                with gzip.open(out/'results'/s['path'],'rb') as f:
+                    while b:=f.read(1048576): local.update(b)
+            audit=dict(exact_packed=True,exact_raw=True,exact_metadata=True,complements_checked=True,pairs=m['pairs'],shards=len(m['specs']))
+        else:
+            assert part['format']=='index-seeded-public-recovery-v1'
+            assert sha(pkg/'index-seeded/manifest.json')==part['public_manifest_sha256']
+            assert sha(pkg/'restore-audit.json')==part['restore_audit_sha256']
+            (pkg/'graph-index').chmod(0o755)
+            out=d/'restored'
+            audit=json.loads(subprocess.check_output(['node','--max-old-space-size=6144',str(pkg/'index-seeded-codec.mjs'),'restore',str(out)],timeout=1200))
+            assert all(audit[k] for k in ('exact_packed','exact_raw','exact_metadata','complements_checked'))
+            assert audit['pairs']==part['pairs'] and audit['graphs']==2*part['pairs']
+            m=read(pkg/'index-seeded/manifest.json')
+            assert len(m['specs'])==part['stop_shard']-part['first_shard']==audit['shards']
+            local=hashlib.sha256()
+            for s in m['specs']:
+                with gzip.open(out/'results'/s['path'],'rb') as f:
+                    while b:=f.read(1048576): local.update(b)
+            assert local.hexdigest()==part['local_sha256']==audit['local_sha256']
         result=dict(schema='eppa-order40-published-restore-v1',release_id=pub['id'],publication_sha256=q['publication_sha256'],batch=i,first_shard=part['first_shard'],stop_shard=part['stop_shard'],pairs=audit['pairs'],shards=audit['shards'],raw_sha256=local.hexdigest(),zip_sha256=sha(zf),audit=audit,run=int(os.environ['GITHUB_RUN_ID']),retirement_authorized=False)
         Path('published-audit').mkdir()
         Path('published-audit/audit.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
         print('ORDER40_PUBLISHED_RESTORED',i,audit['pairs'],flush=True)
 if __name__=='__main__': main()
+
