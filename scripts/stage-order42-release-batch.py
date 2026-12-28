@@ -71,7 +71,10 @@ def main():
     assert pre['source_inventory_sha256']==ag['source_inventory_sha256'] and pre['index_inventory_sha256']==ag['index_inventory_sha256']
     selected=shards[pre['first_shard']:pre['stop_shard']]
     assert 0<len(selected)<=103 and pre['local_pairs']>0
-    receipt=Path(str(stem)+'-receipt.json');assert digest(receipt)==pre['receipt_sha256']
+    receipt=Path(str(stem)+'-receipt.json')
+    if 'receipt_sha256' in pre: assert digest(receipt)==pre['receipt_sha256']
+    else:
+        assert digest(receipt)==q['batch_receipt_sha256'] and digest(prefix)==q['batch_prefix_sha256']
     r=load(receipt);assert r['batch']==i and r['pairs']==pre['local_pairs'] and r['shards']==len(selected)
     assert all(r[k] is True for k in ('exact_raw','exact_packed','exact_metadata','complements_checked'))
     if i:
