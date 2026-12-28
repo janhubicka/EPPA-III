@@ -1,0 +1,37 @@
+{
+  "assets": {
+    "order42-recovery-part-0000.zip": {
+      "digest": "sha256:272bdb87287f8d88cceeee53fa6fcef88932f14ab16e1975d449ff2cfc427959",
+      "id": 959338535,
+      "size": 30024660
+    }
+  },
+  "draft": true,
+  "head_sha": "751183955b3e5ca5e37eb8fa3899d1d3abca1d53",
+  "id": 501090461,
+  "index": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
+  "parts": [
+    {
+      "batch": 0,
+      "first_shard": 0,
+      "format": "exact-legacy-original-v1",
+      "head_sha": "751183955b3e5ca5e37eb8fa3899d1d3abca1d53",
+      "local_sha256": "0ed1bd7bdc1ff45282856e86a6716b2f6674008799a07f08cd401ad992c1a2a7",
+      "pairs": 48731,
+      "raw_bytes": 206137859,
+      "run": 52328721880,
+      "sha256": "272bdb87287f8d88cceeee53fa6fcef88932f14ab16e1975d449ff2cfc427959",
+      "size": 30024660,
+      "stop_shard": 103
+    }
+  ],
+  "previous_receipt_sha256": null,
+  "published": false,
+  "retirement_authorized": false,
+  "run": 52328721880,
+  "schema": "eppa-order42-draft-batch-v1",
+  "source": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+  "stop_batch": 1,
+  "tag": "order42-exact-recovery-v1",
+  "target_commit": "128cc16469a002763e84091258ccbbd2f7d3268b"
+}
