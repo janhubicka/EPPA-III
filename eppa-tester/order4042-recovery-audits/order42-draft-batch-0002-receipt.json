@@ -1,0 +1,73 @@
+{
+  "assets": {
+    "order42-recovery-part-0000.zip": {
+      "digest": "sha256:272bdb87287f8d88cceeee53fa6fcef88932f14ab16e1975d449ff2cfc427959",
+      "id": 959338535,
+      "size": 30024660
+    },
+    "order42-recovery-part-0001.zip": {
+      "digest": "sha256:46a12e6e32d6787a4de6e7bce2fbdaed231e5fd4f91b46b7ae3684a053b86e8f",
+      "id": 959650541,
+      "size": 35618329
+    },
+    "order42-recovery-part-0002.zip": {
+      "digest": "sha256:7407767ef8f75024720f8e643ea93167295cb6fd571a95961cfec4af99318320",
+      "id": 960521521,
+      "size": 36727422
+    }
+  },
+  "draft": true,
+  "head_sha": "ab8cf4d6fce6a1235d6a24f01fb2cd065085a2ea",
+  "id": 501090461,
+  "index": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
+  "parts": [
+    {
+      "batch": 0,
+      "first_shard": 0,
+      "format": "exact-legacy-original-v1",
+      "head_sha": "751183955b3e5ca5e37eb8fa3899d1d3abca1d53",
+      "local_sha256": "0ed1bd7bdc1ff45282856e86a6716b2f6674008799a07f08cd401ad992c1a2a7",
+      "pairs": 48731,
+      "raw_bytes": 206137859,
+      "run": 52328721880,
+      "sha256": "272bdb87287f8d88cceeee53fa6fcef88932f14ab16e1975d449ff2cfc427959",
+      "size": 30024660,
+      "stop_shard": 103
+    },
+    {
+      "batch": 1,
+      "first_shard": 103,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "8c1524bf96558ba4e14d0a94428a2f1cf0b36bab",
+      "local_sha256": "10e54091dbfed3fcc20b71dfbe73731a82634710b0aa28c8ee019e0bed0fad8b",
+      "pairs": 161370,
+      "raw_bytes": 691653590,
+      "run": 52339395896,
+      "sha256": "46a12e6e32d6787a4de6e7bce2fbdaed231e5fd4f91b46b7ae3684a053b86e8f",
+      "size": 35618329,
+      "stop_shard": 143
+    },
+    {
+      "batch": 2,
+      "first_shard": 143,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "ab8cf4d6fce6a1235d6a24f01fb2cd065085a2ea",
+      "local_sha256": "df358f57f23e3bc77e23a69475328440cef71483febaa0c1d9f23924640562d5",
+      "pairs": 160362,
+      "raw_bytes": 690065100,
+      "run": 52371059627,
+      "sha256": "7407767ef8f75024720f8e643ea93167295cb6fd571a95961cfec4af99318320",
+      "size": 36727422,
+      "stop_shard": 183
+    }
+  ],
+  "previous_receipt_sha256": "d1e54b87714d5c64859bf070a9f6042c20fe03749da7a46d74713deb42c8d6cc",
+  "published": false,
+  "retirement_authorized": false,
+  "run": 52371059627,
+  "schema": "eppa-order42-draft-batch-v1",
+  "source": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+  "stop_batch": 3,
+  "tag": "order42-exact-recovery-v1",
+  "target_commit": "128cc16469a002763e84091258ccbbd2f7d3268b"
+}
