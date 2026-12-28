@@ -5,11 +5,12 @@
   "target_commit": "128cc16469a002763e84091258ccbbd2f7d3268b",
   "aggregate_sha256": "9a3da188916d1f950639fae066bb3b26a2335217da006a6771127bcbdb4388a6",
   "schema": "eppa-order42-release-batch-v1",
-  "draft_id": null,
-  "batch": 0,
+  "draft_id": 501090461,
+  "batch": 1,
   "tool_sha256": "680040081555e757845e2d60bda0b22e0727780e24e118c61bb5ff471ef337f0",
   "codec_sha256": "bfb4aa71c4f83840803a8fbd92cff4fd967c1fd53949506fd48e07d8f6e75213",
   "draft_only": true,
   "retirement_authorized": false,
-  "retry_after_failed_run": 52320178309
+  "previous_receipt": "eppa-tester/order4042-recovery-audits/order42-draft-batch-0000-receipt.json",
+  "previous_receipt_sha256": "5fa23f93447a98b53f50c19f62ddac814ef4badaa6650ed984a1e2908cf251e8"
 }
