@@ -1,0 +1,23 @@
+{
+  "schema": "eppa-order42-recovery-prefix-aggregate-v1",
+  "order": 42,
+  "source": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+  "index": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
+  "source_inventory_sha256": "60d5d4faf0527d3c97f719c0b6f916f100ae3f96bfadd2d5ae225620b7dd647b",
+  "index_inventory_sha256": "908e9e1c9dffc70e90142f5b528b81b31faf50f8a45e51d07b0048d5e66d3743",
+  "parts": 30,
+  "shards": 1250,
+  "indexed_shards": 1147,
+  "legacy_shards": 103,
+  "pairs": 4731113,
+  "graphs": 9462226,
+  "raw_bytes": 20505855425,
+  "source_stream_sha256": "22fb285bc158b09a2736a7188a1e1c27f68ef9aaa134532cc71bdf36f3b0f0fd",
+  "final_prefix_receipt_sha256": "dfb9657e97849ad24fbfc1566d33c5d43cfadb105fcd669b633831beb3a409a7",
+  "prefix_chain_contiguous": true,
+  "all_batch_packed_raw_metadata_complement_receipts": true,
+  "legacy_index_rows_created": 0,
+  "drive_transfer_receipts_present": true,
+  "immutable_release_published": false,
+  "retirement_authorized": false
+}
