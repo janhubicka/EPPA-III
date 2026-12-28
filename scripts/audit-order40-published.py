@@ -20,7 +20,7 @@ def main():
     if i==47:
         assert len(pub['parts'])==47 and pub['parts'][0]['first_shard']==0 and pub['parts'][-1]['stop_shard']==1614
         Path('published-audit').mkdir(exist_ok=True)
-        Path('published-audit/audit.json').write_text(json.dumps(dict(schema='eppa-order40-published-restore-v1',release_id=pub['id'],publication_sha256=q['publication_sha256'],complete=True,restored_parts=47,shards=1614,pairs=6552085,exact_restore_receipts_aggregated=True,retirement_authorized=False,run=int(os.environ['GITHUB_RUN_ID'])),sort_keys=True,indent=2)+'\\n')
+        Path('published-audit/audit.json').write_text(json.dumps(dict(schema='eppa-order40-published-restore-v1',release_id=pub['id'],publication_sha256=q['publication_sha256'],complete=True,restored_parts=47,shards=1614,pairs=6552085,exact_restore_receipts_aggregated=True,retirement_authorized=False,run=int(os.environ['GITHUB_RUN_ID'])),sort_keys=True,indent=2)+'\n')
         print('ORDER40_ALL_47_PUBLIC_PARTS_ALREADY_RESTORED',flush=True)
         return
     part=pub['parts'][i]; name=f'order40-recovery-part-{i:04d}.zip'
