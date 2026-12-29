@@ -1,0 +1,235 @@
+{
+  "assets": {
+    "order42-recovery-part-0000.zip": {
+      "digest": "sha256:272bdb87287f8d88cceeee53fa6fcef88932f14ab16e1975d449ff2cfc427959",
+      "id": 959338535,
+      "size": 30024660
+    },
+    "order42-recovery-part-0001.zip": {
+      "digest": "sha256:46a12e6e32d6787a4de6e7bce2fbdaed231e5fd4f91b46b7ae3684a053b86e8f",
+      "id": 959650541,
+      "size": 35618329
+    },
+    "order42-recovery-part-0002.zip": {
+      "digest": "sha256:7407767ef8f75024720f8e643ea93167295cb6fd571a95961cfec4af99318320",
+      "id": 960521521,
+      "size": 36727422
+    },
+    "order42-recovery-part-0003.zip": {
+      "digest": "sha256:546e152475fc8214210b9bcc6367f4bedfa349efd7a12c7cbf5e336caf3a10c3",
+      "id": 961051902,
+      "size": 38174479
+    },
+    "order42-recovery-part-0004.zip": {
+      "digest": "sha256:4113816fef3301a1df18cdec10c4cb832bef0d3a0d8698040e791701532cbcfe",
+      "id": 961568870,
+      "size": 38176409
+    },
+    "order42-recovery-part-0005.zip": {
+      "digest": "sha256:96b56a52623d3a34dc2011ae8f4f50848579d9bd97c2ec645b2be73b6102840a",
+      "id": 962079593,
+      "size": 38627521
+    },
+    "order42-recovery-part-0006.zip": {
+      "digest": "sha256:3364515248708d3223085defb0312cf99ba9e1bc24b9a67a79db6c112c7f0776",
+      "id": 962847105,
+      "size": 38344701
+    },
+    "order42-recovery-part-0007.zip": {
+      "digest": "sha256:1708434cb2b61fb1d5e1e182197ce5a16930d691a65e5001aa01942a1c4ea114",
+      "id": 963097342,
+      "size": 38808855
+    },
+    "order42-recovery-part-0008.zip": {
+      "digest": "sha256:665642a22899cd017fadf26dba25b20f69a75f3e357f07538ba29638a0677a64",
+      "id": 963356958,
+      "size": 38932961
+    },
+    "order42-recovery-part-0009.zip": {
+      "digest": "sha256:070eed3b065f4a7edf92000857daebe865cafc88de8df285f53be53b5ff1334f",
+      "id": 963623523,
+      "size": 38471059
+    },
+    "order42-recovery-part-0010.zip": {
+      "digest": "sha256:89dfdce73c84beebac405df67d7cabd9a160760f742dcd70a39c71073e1852ca",
+      "id": 963907083,
+      "size": 38980025
+    },
+    "order42-recovery-part-0011.zip": {
+      "digest": "sha256:87ef3a6f8eaf9623e6998b23f00d725b7c0c9a4e0fd998045ebb7ec912689dce",
+      "id": 964190905,
+      "size": 39119981
+    }
+  },
+  "draft": true,
+  "head_sha": "55458dd088e30a46895964edafc04c2924cb84d8",
+  "id": 501090461,
+  "index": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
+  "parts": [
+    {
+      "batch": 0,
+      "first_shard": 0,
+      "format": "exact-legacy-original-v1",
+      "head_sha": "751183955b3e5ca5e37eb8fa3899d1d3abca1d53",
+      "local_sha256": "0ed1bd7bdc1ff45282856e86a6716b2f6674008799a07f08cd401ad992c1a2a7",
+      "pairs": 48731,
+      "raw_bytes": 206137859,
+      "run": 52328721880,
+      "sha256": "272bdb87287f8d88cceeee53fa6fcef88932f14ab16e1975d449ff2cfc427959",
+      "size": 30024660,
+      "stop_shard": 103
+    },
+    {
+      "batch": 1,
+      "first_shard": 103,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "8c1524bf96558ba4e14d0a94428a2f1cf0b36bab",
+      "local_sha256": "10e54091dbfed3fcc20b71dfbe73731a82634710b0aa28c8ee019e0bed0fad8b",
+      "pairs": 161370,
+      "raw_bytes": 691653590,
+      "run": 52339395896,
+      "sha256": "46a12e6e32d6787a4de6e7bce2fbdaed231e5fd4f91b46b7ae3684a053b86e8f",
+      "size": 35618329,
+      "stop_shard": 143
+    },
+    {
+      "batch": 2,
+      "first_shard": 143,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "ab8cf4d6fce6a1235d6a24f01fb2cd065085a2ea",
+      "local_sha256": "df358f57f23e3bc77e23a69475328440cef71483febaa0c1d9f23924640562d5",
+      "pairs": 160362,
+      "raw_bytes": 690065100,
+      "run": 52371059627,
+      "sha256": "7407767ef8f75024720f8e643ea93167295cb6fd571a95961cfec4af99318320",
+      "size": 36727422,
+      "stop_shard": 183
+    },
+    {
+      "batch": 3,
+      "first_shard": 183,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "22b273a6b153b19cdbd68a69d49fa8fc7bc7f79f",
+      "local_sha256": "eae3c1a1d7df39ecb68cb2fbed4e3209ea97bc0a68dc893f720ac997220a9356",
+      "pairs": 163840,
+      "raw_bytes": 709268202,
+      "run": 52391568307,
+      "sha256": "546e152475fc8214210b9bcc6367f4bedfa349efd7a12c7cbf5e336caf3a10c3",
+      "size": 38174479,
+      "stop_shard": 223
+    },
+    {
+      "batch": 4,
+      "first_shard": 223,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "2dc1acca41e20fd6d9949fec35ff633038e93113",
+      "local_sha256": "d5537112827c571fd76a260b1bbe7fae7a7a9e42b3a2879d989a2327ca86bf78",
+      "pairs": 163555,
+      "raw_bytes": 706435796,
+      "run": 52410444042,
+      "sha256": "4113816fef3301a1df18cdec10c4cb832bef0d3a0d8698040e791701532cbcfe",
+      "size": 38176409,
+      "stop_shard": 263
+    },
+    {
+      "batch": 5,
+      "first_shard": 263,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "182b7153394a22b05a9403d2c9d7790dfd42a36a",
+      "local_sha256": "cdb36ef26edd4a26b5a4ddfe36578667136e54ef4a35c62b38de3395e58186c7",
+      "pairs": 163840,
+      "raw_bytes": 708982730,
+      "run": 52427108801,
+      "sha256": "96b56a52623d3a34dc2011ae8f4f50848579d9bd97c2ec645b2be73b6102840a",
+      "size": 38627521,
+      "stop_shard": 303
+    },
+    {
+      "batch": 6,
+      "first_shard": 303,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "9e77e3d14be9a04509b5b4daf7317d02ea8c6fe8",
+      "local_sha256": "fde4ec31bcf3ac949734557cd707b745df2dcd713f7b705669ccdd9e6e126702",
+      "pairs": 163126,
+      "raw_bytes": 703732140,
+      "run": 52450647692,
+      "sha256": "3364515248708d3223085defb0312cf99ba9e1bc24b9a67a79db6c112c7f0776",
+      "size": 38344701,
+      "stop_shard": 343
+    },
+    {
+      "batch": 7,
+      "first_shard": 343,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "3d9843a787992f230bf5aa5e92d96dd22477e4cc",
+      "local_sha256": "f9c178d49c33886a4d2e9f4ae1c3b6cf769f357a3bc81b3d20738d90460d6237",
+      "pairs": 163840,
+      "raw_bytes": 713060132,
+      "run": 52458417841,
+      "sha256": "1708434cb2b61fb1d5e1e182197ce5a16930d691a65e5001aa01942a1c4ea114",
+      "size": 38808855,
+      "stop_shard": 383
+    },
+    {
+      "batch": 8,
+      "first_shard": 383,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "a760a820c2d613a81f55afcffe7e377e0c02d5c4",
+      "local_sha256": "006fab83401d9c71811d52a228e8cbb9c718deb36e9265042ae86990c2a12bbf",
+      "pairs": 163840,
+      "raw_bytes": 708509033,
+      "run": 52466600442,
+      "sha256": "665642a22899cd017fadf26dba25b20f69a75f3e357f07538ba29638a0677a64",
+      "size": 38932961,
+      "stop_shard": 423
+    },
+    {
+      "batch": 9,
+      "first_shard": 423,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "d832b130984f602c0cc3efe24f6967ec4c9b5dbc",
+      "local_sha256": "4330725150f95462c9a406bea3dd9cbb7f5a6d494d6365a2ef7a6ce9413c0fc2",
+      "pairs": 162274,
+      "raw_bytes": 698459282,
+      "run": 52474976974,
+      "sha256": "070eed3b065f4a7edf92000857daebe865cafc88de8df285f53be53b5ff1334f",
+      "size": 38471059,
+      "stop_shard": 463
+    },
+    {
+      "batch": 10,
+      "first_shard": 463,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "993f6ca73b7602b21c43f0c51f5611743c2233d2",
+      "local_sha256": "01ec123451728de2b328db37c93251fd53f1517b9b9273eb2b994be1692744b2",
+      "pairs": 163840,
+      "raw_bytes": 714040709,
+      "run": 52483949055,
+      "sha256": "89dfdce73c84beebac405df67d7cabd9a160760f742dcd70a39c71073e1852ca",
+      "size": 38980025,
+      "stop_shard": 503
+    },
+    {
+      "batch": 11,
+      "first_shard": 503,
+      "format": "index-seeded-public-recovery-v1",
+      "head_sha": "55458dd088e30a46895964edafc04c2924cb84d8",
+      "local_sha256": "9dab5c9744688a02958e82147be9eba4f556f14b66aab7ba6b2a842d9b470022",
+      "pairs": 163840,
+      "raw_bytes": 711179450,
+      "run": 52493497175,
+      "sha256": "87ef3a6f8eaf9623e6998b23f00d725b7c0c9a4e0fd998045ebb7ec912689dce",
+      "size": 39119981,
+      "stop_shard": 543
+    }
+  ],
+  "previous_receipt_sha256": "22400a9ac2737a930e8899efa5dbbb3778740be1fa08b846e5009957fb004abd",
+  "published": false,
+  "retirement_authorized": false,
+  "run": 52493497175,
+  "schema": "eppa-order42-draft-batch-v1",
+  "source": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+  "stop_batch": 12,
+  "tag": "order42-exact-recovery-v1",
+  "target_commit": "128cc16469a002763e84091258ccbbd2f7d3268b"
+}
