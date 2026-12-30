@@ -1,0 +1,30 @@
+{
+  "audit": {
+    "complements_checked": true,
+    "exact_metadata": true,
+    "exact_packed": true,
+    "exact_raw": true,
+    "graphs": 326252,
+    "index": "78ac25133a83e2bf063c98ceaa092e742fcb7936",
+    "local_sha256": "fde4ec31bcf3ac949734557cd707b745df2dcd713f7b705669ccdd9e6e126702",
+    "order": 42,
+    "original_git_objects": 85,
+    "packed_fallbacks": 0,
+    "pairs": 163126,
+    "raw_bytes": 703732140,
+    "schema": "eppa-index-seeded-restoration-v1",
+    "shards": 40,
+    "source": "e244744a5d35af40e29580c8bbe7d93af9291cda"
+  },
+  "batch": 6,
+  "first_shard": 303,
+  "pairs": 163126,
+  "publication_sha256": "86809943d0230b4260312e8d4e8bc106ad02d51c815ca4a47d09599c0216ad31",
+  "raw_sha256": "fde4ec31bcf3ac949734557cd707b745df2dcd713f7b705669ccdd9e6e126702",
+  "release_id": 501090461,
+  "retirement_authorized": false,
+  "run": 52742688466,
+  "schema": "eppa-order42-published-restore-v1",
+  "stop_shard": 343,
+  "zip_sha256": "3364515248708d3223085defb0312cf99ba9e1bc24b9a67a79db6c112c7f0776"
+}
