@@ -45,8 +45,12 @@ export function christmasSkyClear(world){
  return ['planes','shells','sparks','smoke','rings','graphs','parachutes','captions'].every(k=>world[k].length===0);
 }
 // The first real launch sets the scene; previews and subsequent missions do not.
-export function shouldStartChristmas(world,played){
- return !played&&!world.preview&&world.volume===3&&world.version===1&&world.stats.launches===1&&world.age>=world.ignition+12&&world.rocket.y<=-75&&christmasSkyClear(world);
+// Local calendar dates, inclusive: December 18–26 every year.
+export function isChristmasSeason(date=new Date()){
+ return date.getMonth()===11&&date.getDate()>=18&&date.getDate()<=26;
+}
+export function shouldStartChristmas(world,played,date=new Date()){
+ return isChristmasSeason(date)&&!played&&!world.preview&&world.volume===3&&world.version===1&&world.stats.launches===1&&world.age>=world.ignition+12&&world.rocket.y<=-75&&christmasSkyClear(world);
 }
 // These are fictional mathematical wishes, never claims of actual results.
 export const GIFT_POOLS=[
@@ -66,7 +70,7 @@ export function christmasKeyMatcher(){
  return (key,time)=>{if(time-last>2200)typed='';last=time;
    if(!/^[a-z]$/i.test(key)){typed='';return false;}
    typed=(typed+key.toLowerCase()).slice(-9);
-   if(typed.endsWith('chrismas')||typed.endsWith('christmas')){typed='';return true;}return false;
+   if(typed.endsWith('christmas')){typed='';return true;}return false;
  };
 }
 export function christmasStage(t,cast){
