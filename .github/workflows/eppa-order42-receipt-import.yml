@@ -1,0 +1,43 @@
+name: Record verified order 42 restore receipt
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: [eppa-tester/order42-receipt-import.json]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,hashlib,subprocess,base64,zipfile,io,os
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order42-receipt-import.json'))
+          repo='janhubicka/EPPA-III'
+          assert os.environ['GITHUB_REPOSITORY']==repo
+          def gh(*a):return subprocess.check_output(['gh','api',*a])
+          a=json.loads(gh(f"repos/{repo}/actions/artifacts/{q['artifact']}"))
+          assert a['workflow_run']['id']==q['run'] and a['digest']=='sha256:'+q['digest'] and not a['expired']
+          run=json.loads(gh(f"repos/{repo}/actions/runs/{q['run']}"))
+          assert run['conclusion']=='success' and run['name']=='Independently restore published order 42 recovery part'
+          b=gh(f"repos/{repo}/actions/artifacts/{q['artifact']}/zip")
+          assert hashlib.sha256(b).hexdigest()==q['digest']
+          z=zipfile.ZipFile(io.BytesIO(b)); raw=z.read('audit.json'); d=json.loads(raw)
+          assert d['batch']==q['batch'] and d['run']==q['run'] and d['publication_sha256']=='86809943d0230b4260312e8d4e8bc106ad02d51c815ca4a47d09599c0216ad31'
+          assert all(d['audit'][k] for k in ('exact_packed','exact_raw','exact_metadata','complements_checked'))
+          dest=f"eppa-tester/order4042-recovery-audits/order42-published-batch-{q['batch']:04d}.json"
+          assert not Path(dest).exists()
+          payload=json.dumps(dict(message='Record verified order 42 public restore part',branch='eppa-order-expansion',content=base64.b64encode(raw).decode())).encode()
+          subprocess.run(['gh','api','--method','PUT',f'repos/{repo}/contents/{dest}','--input','-'],input=payload,check=True,stdout=subprocess.DEVNULL)
+          print('Recorded batch',q['batch'],hashlib.sha256(raw).hexdigest())
+          PY
