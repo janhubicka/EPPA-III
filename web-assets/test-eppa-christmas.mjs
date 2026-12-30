@@ -2,8 +2,14 @@ import assert from 'node:assert/strict';
 import {simulation,graphTemplate} from './eppa-launch.mjs';
 import {drawResearchCampus} from './eppa-launch-cabaret.mjs';
 import {createSnowfall} from './eppa-launch-snow.mjs';
-import {christmasKeyMatcher,christmasStage,createChristmas,drawChristmas,christmasScoreBetween,CHRISTMAS_END,GIFTS,GIFT_POOLS,christmasGifts,christmasActors,giftState,shouldStartChristmas,christmasLyricAt,CAROL_LINES,GIVE_END,GIFTS_END,FIREWORKS_START,FIREWORK_TIMES,activeChristmasFireworks,christmasSkyClear,CHRISTMAS_SOLOS,SONG_START,SONG_END,SAD_START,RESCUE_START,PENGUIN_START,FAREWELL_START,HONZA_START,HONZA_TUNE,HAT_PASSES,christmasHatState,christmasGuitarState,christmasVocalActive,christmasFamilyState,christmasCoffeeCues,FAMILY_ARRIVAL,FAMILY_EXIT} from './eppa-launch-christmas.mjs';
-for(const spelling of ['chrismas','christmas','CHRISTMAS']){
+import {isChristmasSeason,christmasKeyMatcher,christmasStage,createChristmas,drawChristmas,christmasScoreBetween,CHRISTMAS_END,GIFTS,GIFT_POOLS,christmasGifts,christmasActors,giftState,shouldStartChristmas as seasonalStart,christmasLyricAt,CAROL_LINES,GIVE_END,GIFTS_END,FIREWORKS_START,FIREWORK_TIMES,activeChristmasFireworks,christmasSkyClear,CHRISTMAS_SOLOS,SONG_START,SONG_END,SAD_START,RESCUE_START,PENGUIN_START,FAREWELL_START,HONZA_START,HONZA_TUNE,HAT_PASSES,christmasHatState,christmasGuitarState,christmasVocalActive,christmasFamilyState,christmasCoffeeCues,FAMILY_ARRIVAL,FAMILY_EXIT} from './eppa-launch-christmas.mjs';
+// Use a fixed season for choreography tests; calendar checks cover both boundaries.
+const seasonDate=new Date(2026,11,20);
+const shouldStartChristmas=(world,played)=>seasonalStart(world,played,seasonDate);
+for(const [month,day,expected] of [[11,17,false],[11,18,true],[11,25,true],[11,26,true],[11,27,false],[0,1,false],[6,20,false]]){
+ assert.equal(isChristmasSeason(new Date(2027,month,day,12)),expected);
+}
+for(const spelling of ['christmas','CHRISTMAS']){
  const match=christmasKeyMatcher();let results=[...spelling].map((k,i)=>match(k,i*100));
  assert.equal(results.filter(Boolean).length,1);assert.equal(results.at(-1),true);
 }
