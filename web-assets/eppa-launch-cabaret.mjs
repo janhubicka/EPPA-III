@@ -1,5 +1,5 @@
 import { REVIEW_START, DELIVERY_END, READING_END, PARTY_END, LAND_END, TOW_START, TOW_END } from "./eppa-launch-referee.mjs";
-import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt, pirateSceneAt, evaSceneAt, evaSlideLayout, evaSlideActor, pinskerOperaAt, penguinSceneAt, penguinLayout, PENGUIN_SPAN, STEINER_CHALK } from "./eppa-launch-research.mjs";
+import { BANANA_REACTIONS, BANANA_THEOREMS, bananaStage, adamSceneAt, pirateSceneAt, evaSceneAt, evaSlideLayout, evaSlideActor, pinskerOperaAt, penguinSceneAt, penguinLayout, PENGUIN_SPAN, STEINER_CHALK, balkoSceneAt } from "./eppa-launch-research.mjs";
 // Fictional EPPA celebration sketches. Procedural drawing only.
 const mathematicalEpisodes=[["Moving pairs into G","§3 · More than half: move each pair into G, extend there, then transport back."],["The equality case","§3 · A missing edge orbit at exactly half forces a bipartition or blocks."],["Two triangles, different origins","§4 · In T(n), a star and a triangle both become K₃; their common intersections differ."],["Rooks ride a triangular graph","§4 · R₄ = L(K₄,₄) sits in T(8). 16 vertices in a 28-vertex witness."],["The two-point blocks","§5 · In the Taylor-double case, each block has two vertices and G selects one."],["Taylor double: parity survives","§2,5 · Switching toggles two edges of a triple or none; odd parity is unchanged."],["The separating transversal","§5 · Choose an EPPA transversal with t(a) ≠ t(b): complementary types then agree."],["Fix v, descend to the neighbours","§7 · Fixing v extends a local map and preserves both subconstituents."],["The minimal counterexample trap","§8 · One subconstituent is again large enough; induct, then eliminate the rank-3 families."]];
 mathematicalEpisodes.push(
@@ -89,7 +89,7 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  const shirt=o.sport?"#2465ae":o.shirt||SHIRTS[name]||"#8ba6ca",sz=(o.scale||1)*(name==="Eva"?1.19:name==="Jarik"?.94:["Sofia","Mariaclara"].includes(name)?.88:1),walk=o.walk||0,pose=o.pose||"stand",robot=o.robot||name==="Řehoř"||name==="Řehořek",facing=o.facing||1;
- const hair=HAIR[name]||"#6c5051",skin="#efc5a4",gold="#ffe39c";
+ const hair=o.hair||HAIR[name]||"#6c5051",skin="#efc5a4",gold="#ffe39c";
  ctx.save();ctx.translate(x,y);ctx.scale(sz*facing,sz);
  if(o.tilt)ctx.rotate(o.tilt*facing);
  if(pose==="sleep"){ctx.rotate(-Math.PI/2);ctx.translate(0,-7);}
@@ -213,7 +213,8 @@ export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
  if(robot){
    ctx.fillStyle="#c3d8eb";ctx.fillRect(-10,-54,20,18);
    ctx.fillStyle="#233b57";ctx.fillRect(-8,-51,16,10);
-   circle(-4,-46,2,"#9bf2e5");circle(4,-46,2,"#9bf2e5");
+   circle(-4,-46,2,o.annoyed?"#ff8b79":"#9bf2e5");circle(4,-46,2,o.annoyed?"#ff8b79":"#9bf2e5");
+   if(o.annoyed){line(-7,-50,-1,-47,"#ff8b79",1.3);line(7,-50,1,-47,"#ff8b79",1.3);line(-3,-41,0,-43,"#ff8b79",1);line(0,-43,3,-41,"#ff8b79",1);}
    if(o.speaking){ctx.fillStyle="#9bf2e5";ctx.beginPath();ctx.ellipse(0,-42,2.7,.65+1.6*Math.abs(Math.sin(world.t*8)),0,0,Math.PI*2);ctx.fill();}
    line(0,-54,0,-60,"#c5dbec",2);circle(0,-61,2.6,gold);
    text("Ř",0,-24,12,"#283b55",850);
@@ -231,8 +232,8 @@ export function drawCharacter(ctx,world,{line,circle,text},name,x,y,o={}){
    if(o.parka){circle(0,-45,14,"#d9d1bb");circle(0,-45,11,shirt);}
    circle(0,-45,9,skin);
    ctx.fillStyle=hair;
-   if(name==="Adam"){
-     // Black hair at the sides; conspicuous bald crown.
+   if(name==="Adam"||name==="Paul Erdős"){
+     // Sparse hair at the sides; conspicuous bald crown.
      ctx.beginPath();ctx.moveTo(-9,-49);ctx.quadraticCurveTo(-9,-55,-4,-53);ctx.lineTo(-5,-47);ctx.lineTo(-7,-43);ctx.lineTo(-9,-44);ctx.closePath();ctx.fill();
      ctx.beginPath();ctx.moveTo(9,-49);ctx.quadraticCurveTo(9,-55,4,-53);ctx.lineTo(5,-47);ctx.lineTo(7,-43);ctx.lineTo(9,-44);ctx.closePath();ctx.fill();
    }else if(name==="Jakub"){
@@ -504,10 +505,103 @@ function drawPinskerOpera(ctx,world,deps,e){
  text("FICTIONAL MATHEMATICAL CABARET",w/2,239,7.5,"#bca5b3",750);
  ctx.restore();
 }
+// A fictional theatre sketch; the exact-threshold problem is real.
+export function drawBalkoPerformance(ctx,world,deps,e){
+ const {line,poly,circle,text}=deps,{W,H,ground}=world;
+ const w=424,h=270,z=Math.min(1.38,(W-16)/w,(ground-118)/h);
+ const x=(W-w*z)/2,y=Math.max(112,Math.min(H*.31,ground-12-h*z));
+ const gold="#ffdfa1",ivory="#fff2db",mint="#a9efd1",rose="#ff9e92",ink="#182a31";
+ const arrival=smooth(e.s/3.5),leave=smooth((e.s-37)/3),drift=-(1-arrival)*385+leave*385;
+ const finale=e.stage==="finale",angry=["objection","trap","finale"].includes(e.stage);
+ ctx.save();ctx.translate(x,y);ctx.scale(z,z);ctx.globalAlpha=e.blend;
+ ctx.fillStyle="#13252f";ctx.fillRect(0,0,w,h);ctx.strokeStyle=gold;ctx.lineWidth=1.5;ctx.strokeRect(0,0,w,h);
+ ctx.fillStyle="#2b3847";ctx.fillRect(2,2,w-4,34);
+ text("THE UNHAPPY HAPPY ENDING",w/2,13,13,gold,900);
+ text("ERDŐS–SZEKERES CONJECTURE  ·  A MATHEMATICAL CABARET",w/2,28,8.5,ivory,750);
+ ctx.save();ctx.beginPath();ctx.rect(5,37,w-10,168);ctx.clip();
+ ctx.fillStyle="#22443e";ctx.fillRect(74,42,276,82);ctx.strokeStyle="#b49e71";ctx.lineWidth=2;ctx.strokeRect(74,42,276,82);
+ if(e.stage==="arrival"){
+   text("HAPPY ENDING?",212,69,18,gold,850);
+   text("A very old puzzle for a very new robot",212,97,10.5,ivory,650);
+ }else if(e.stage==="conjecture"){
+   text("g(k) = 2^(k−2) + 1 ?",212,67,20,mint,900);
+   text("planar points in general position  →  convex k-gon",212,97,9.5,ivory,700);
+ }else if(e.stage==="geometry"){
+   // Five vertices and a sixth, interior point: not a convex hexagon.
+   const ps=Array.from({length:5},(_,i)=>[135+31*Math.cos(-Math.PI/2+i*2*Math.PI/5),83+31*Math.sin(-Math.PI/2+i*2*Math.PI/5)]);
+   const u=smooth((e.s-11)/2);
+   for(let i=0;i<5;i++){const a=ps[i],b=ps[(i+1)%5];line(...a,a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1]),mint,1.8);}
+   ps.forEach(p=>circle(...p,3,mint));circle(138,84,3.8,rose);
+   text("5 hull vertices",262,66,12,mint,800);
+   text("1 interior point",262,87,11,rose,800);
+   text("Not a convex hexagon!",262,108,10.5,ivory,650);
+ }else if(e.stage==="lower"){
+   text("2^(k−2)",140,67,18,rose,850);text("2^(k−2) + 1",284,67,18,mint,850);
+   text("lower-bound examples",140,88,9,ivory,650);text("conjectured threshold",284,88,9,ivory,650);
+   line(187,103,238,103,gold,2);poly([[238,98],[247,103],[238,108]],gold);
+   text("exactly one",212,115,8.5,gold,750);
+ }else if(e.stage==="objection"){
+   text("SMALL CASES",157,63,12,mint,850);text("ALL k",274,63,13,rose,850);
+   for(let i=0;i<3;i++)text(i<Math.floor((e.s-23)*1.5)?"✓":"·",130+i*25,86,20,mint,850);
+   text("?",274,93,26,rose,900);line(211,76,211,113,"#9fb5a7",1);
+ }else if(e.stage==="trap"){
+   text("Stronger ordered-hypergraph analogue",212,63,12,ivory,750);
+   text("FALSE",212,88,23,rose,900);
+   text("The geometric conjecture is still open.",212,111,10,mint,700);
+ }else{
+   text("ALL k   ·   EXACT BOUND",212,63,15,gold,900);
+   text("REAL GEOMETRY",212,84,15,mint,900);
+   text("Q.E.D.  ?",212,109,14,rose,850);
+ }
+ ctx.fillStyle="#283744";ctx.fillRect(5,184,w-10,22);
+ line(5,184,w-5,184,"#927c63",1);
+ const cast=[
+   {name:"Martin Balko",x:61,shirt:"#357c70",hair:"#4e372b"},
+   {name:"Paul Erdős",x:158,shirt:"#67667f",hair:"#e6e2d9",glasses:true},
+   {name:"George Szekeres",x:257,shirt:"#796558",hair:"#e9e3d7",glasses:true}
+ ];
+ for(let i=0;i<cast.length;i++){
+   const a=cast[i],px=a.x+drift,py=183;
+   const walking=e.s<3.5||e.s>=37,active=e.speaker===a.name,chorus=finale;
+   if(active||chorus)poly([[px-8,127],[px+8,127],[px+38,184],[px-38,184]],"#ffe6a51c");
+   drawCharacter(ctx,world,deps,a.name,px,py,{scale:.96,shirt:a.shirt,hair:a.hair,glasses:a.glasses,
+     walk:walking?1.8:0,pose:walking?"run":chorus?"cheer":active?"lecture":"stand",happy:chorus||!active,speaking:active||chorus,
+     tilt:chorus?.23*Math.sin(Math.PI*smooth((e.s-35)/1.8)):0,nameOffsetY:75});
+   if(i===0){
+     // Squared green bottle; a stage prop, not a drinking animation.
+     const bx=px+26,by=py-(active?37:22)+Math.sin(e.s*6)*(walking?2:0);
+     ctx.fillStyle="#26734a";ctx.fillRect(bx-8,by-17,16,20);ctx.fillRect(bx-3,by-24,6,8);
+     ctx.fillStyle="#c7a05a";ctx.fillRect(bx-4,by-26,8,4);
+     ctx.fillStyle="#eeddb7";ctx.fillRect(bx-7,by-14,14,12);
+     text("B",bx,by-8,9,"#276a49",900);text("Becherovka",bx,by+9,8.5,gold,800);
+   }
+ }
+ const rx=365,ry=183;
+ drawCharacter(ctx,world,deps,"Řehoř",rx,ry,{scale:.94,pose:angry?"think":"work",
+   speaking:e.speaker==="Řehoř"||finale,annoyed:angry,nameOffsetY:75,facing:-1});
+ ctx.fillStyle="#758697";ctx.fillRect(rx-32,ry-25,22,14);
+ ctx.fillStyle=ink;ctx.fillRect(rx-30,ry-23,18,10);
+ text(angry?"!?":"AI",rx-21,ry-18,8,angry?rose:mint,850);
+ line(rx-35,ry-9,rx+10,ry-9,"#819aac",3);
+ if(angry){
+   const f=(e.s*2)%1;
+   circle(rx+5+6*f,ry-63-13*f,2.5+3*f,"#cad3de66");
+   text("!",rx+15,ry-57,16,rose,900);
+ }
+ ctx.restore();
+ ctx.fillStyle="#0e1a25";ctx.fillRect(5,206,w-10,59);
+ const fit=(str,max)=>Math.min(max,(w-18)/(Math.max(1,str.length)*.60));
+ text(e.heading,w/2,216,fit(e.heading,12.7),gold,850);
+ e.lines.forEach((s,i)=>text(s,w/2,232+14*i,fit(s,12.5),ivory,650));
+ text("FICTIONAL DIALOGUE  ·  NO CLAIM THAT AI CAN NEVER SOLVE IT",w/2,259,8,"#9cb3c9",750);
+ ctx.restore();
+}
 export function drawCabaret(ctx,world,{line,poly,circle,text,roman,graphTemplate}){
  const age=world.age,preview=world.research.previewCabaret,
    start=preview?.begin??world.research.banana?.end??world.researchStart,slots=preview?1:5,end=preview?.end??world.reviewStart??world.assemblyStart;
  if(age<start||age>=end||world.snow||penguinSceneAt(world.research,age)||pirateSceneAt(world.research,age,world.W)||evaSceneAt(world.research,age,world.W))return;
+ const balko=balkoSceneAt(world.research,age);
+ if(balko){drawBalkoPerformance(ctx,world,{line,poly,circle,text},balko);return;}
  const opera=pinskerOperaAt(world.research,age);
  if(opera){drawPinskerOpera(ctx,world,{line,poly,circle,text},opera);return;}
  const adam=adamSceneAt(world.research,age,world.W);

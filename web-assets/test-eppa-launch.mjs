@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createResearchDirector} from './eppa-launch-research.mjs';
+import {createResearchDirector,balkoSceneAt,BALKO_SPAN,BALKO_ACT} from './eppa-launch-research.mjs';
 import {CABARET_COUNTS,drawResearchCampus,drawCabaret,campusGuests,openingCrewAt,drawRocketGuest} from './eppa-launch-cabaret.mjs';
 import {simulation,graphTemplate,publicationPhase} from './eppa-launch.mjs';
 assert.equal(publicationPhase(3,1,0,25),"pending");
@@ -325,6 +325,7 @@ for(const W of [360,1200])for(const key of sceneKeys){
   if(w.snow)seen.add("snow-"+w.snow.stage);
   const opera=pinskerOperaAt(p,age);if(opera)seen.add("opera-"+opera.stage);
   const penguins=penguinSceneAt(p,age);if(penguins)seen.add("penguins-"+penguins.stage);
+  const balko=balkoSceneAt(p,age);if(balko)seen.add("balko-"+balko.stage);
   for(let i=0;i<5;i++)if(evaSlideActor(eva,i,W,w.ground)?.riding)seen.add('rider-'+i);
   if(pirate){seen.add('pirate-'+pirate.outcome);if(pirate.battle)seen.add('battle');}
   if(adam)seen.add('adam-'+adam.kind);
@@ -364,6 +365,10 @@ for(const W of [360,1200])for(const key of sceneKeys){
  else if(key==='jakub-penguins'){
    for(const stage of ["arrival","count","choose","debate","squeeze","proof","departure"])assert(seen.has("penguins-"+stage),stage);
    for(const label of ["Jakub",...PENGUIN_NAMES,"PIGEONHOLE PRINCIPLE","7 > 6  ⇒  two penguins in one box"])assert(strings.has(label),label);
+ }
+ else if(key==='balko-erdos-szekeres'){
+   for(const beat of BALKO_ACT)assert(seen.has("balko-"+beat.stage),beat.stage);
+   for(const label of ["Martin Balko","Paul Erdős","George Szekeres","Řehoř","Becherovka","g(k) = 2^(k−2) + 1 ?","Not a convex hexagon!","FALSE","Řehoř: This is NOT a happy ending."])assert(strings.has(label),label);
  }
  else if(key==='pinsker-opera'){
    for(const stage of ["arrival","overture","aria","crisis","lament","bows"])assert(seen.has("opera-"+stage),stage);
@@ -530,3 +535,25 @@ for(let seed=0;seed<1024;seed++){
 assert.equal(remainders.size,7);assert.equal(debatePairs.size,42);
 assert.equal(quips.size,42);assert([...quips.values()].every(s=>s.size===2));
 console.log("1024 seeded debates: all seven possible latecomers, all 42 directed roommate debatePairs, all 84 pair-specific quips, exact pigeonhole proof.");
+
+// The trio perform together in regular shows, without taking delivery or
+// chalkboard time away from an already active guest or special.
+let balkoVisits=0;
+for(const W of [360,1200])for(let seed=0;seed<16;seed++){
+ const w=simulation(W,700,seed);let visits=0;
+ for(let mission=0;mission<20;mission++){
+   const p=w.research,e=p.balko;
+   if(e){
+     visits++;balkoVisits++;
+     assert.equal(e.end-e.begin,BALKO_SPAN);
+     assert(e.begin>=p.start&&e.end<p.end);
+     assert([p.eva,p.snow,p.banana,p.adam,p.pirates,p.penguins,p.visitor.name?p.visitor:null,...p.antics,...w.boardEvents,...p.deliveries].filter(Boolean).every(q=>q.end<=e.begin||q.begin>=e.end));
+     assert.equal(p.deliveries.length,5);
+     assert(!balkoSceneAt(p,e.begin-.01));assert(!balkoSceneAt(p,e.end));
+     assert.equal(balkoSceneAt(p,e.begin+35).stage,"finale");
+   }
+   w.step(w.cycleDuration);
+ }
+ assert(visits>0,"Balko, Erdős and Szekeres must recur on every regular show seed");
+}
+console.log("Balko–Erdős–Szekeres: exact threshold, geometry, all seven beats, Becherovka, annoyed robot, recurring exclusive schedule",{balkoVisits});

@@ -3,7 +3,7 @@ import {christmasKeyMatcher,createChristmas,christmasStage,drawChristmas,CHRISTM
 import {catalogueActivity} from "./eppa-catalogue-activity.mjs";
 import { createLaunchSound } from "./eppa-launch-sound.mjs";
 import { drawCabaret, drawResearchCampus, drawRocketGuest, drawEditorialScene, drawPirateBackground, drawPirateDialogue, CABARET_COUNTS, CABARET_TITLES } from "./eppa-launch-cabaret.mjs";
-import { createResearchDirector, adamSceneAt, pirateSceneAt, bananaSceneAt, BANANA_THEOREMS, drinkReaction, scheduleEva, evaSceneAt, evaRenovationProgress, evaSlideProgress, EVA_SPAN, EVA_SLIDE_SPAN, evaSlideLayout, scheduleSnow, snowSceneAt, SNOW_SPAN, schedulePinskerOpera, pinskerOperaAt, OPERA_SPAN, OPERA_TITLE, schedulePenguins, penguinSceneAt, PENGUIN_SPAN, createPenguinDebate } from "./eppa-launch-research.mjs";
+import { createResearchDirector, adamSceneAt, pirateSceneAt, bananaSceneAt, BANANA_THEOREMS, drinkReaction, scheduleEva, evaSceneAt, evaRenovationProgress, evaSlideProgress, EVA_SPAN, EVA_SLIDE_SPAN, evaSlideLayout, scheduleSnow, snowSceneAt, SNOW_SPAN, schedulePinskerOpera, pinskerOperaAt, OPERA_SPAN, OPERA_TITLE, schedulePenguins, penguinSceneAt, PENGUIN_SPAN, createPenguinDebate, scheduleBalko, balkoSceneAt, BALKO_SPAN, BALKO_TITLE } from "./eppa-launch-research.mjs";
 import { createRefereeDirector, REPORTS, reviewPhase, returnedRocket, boardEvents, boardAt, REVIEW_START, DELIVERY_END, READING_END, PARTY_END, TOW_END, READY_AT, CYCLE_DURATION } from "./eppa-launch-referee.mjs";
 // EPPA III launch celebration and imaginary sequels — procedural Canvas 2D.
 // EPPA III is the actual milestone; IV and later are celebratory fiction.
@@ -92,6 +92,7 @@ export const SCENE_GROUPS=[
     ["butterflies","Manuel: relational banana butterflies"],
     ["pinsker-opera","Michael Pinsker’s tragic opera with robotic orchestra"],
     ["jakub-penguins","Jakub and seven mathematical penguins: the pigeonhole principle"],
+    ["balko-erdos-szekeres","Balko, Erdős & Szekeres: the unhappy Happy Ending"],
     ["visitor-David","David's visit"],["visitor-Manuel Bodirsky","Manuel Bodirsky's visit"],["visitor-Michael Pinsker","Michael Pinsker's visit"],
     ["adam-solo","Adam's Excel breakthrough"],["adam-sport","Adam and Sofia's run"],["adam-party","Adam and Max's pushout dance"],
     ["maria-ride","Mariaclara rides the rocket"],["maria-stars","Mariaclara watches the stars"],["max-board","Max at the blackboard"],
@@ -203,7 +204,7 @@ export function simulation(W,H,seed=12345,preview=null){
   }
   function sceneBusy(){
     const a=local(),p=researchPlan;
-    return [p.eva,p.snow,p.banana,p.adam,p.pirates,p.penguins,p.visitor?.name?p.visitor:null,...p.antics,...chalkEvents,...p.deliveries].filter(Boolean).some(e=>a<e.end+1&&a+4.3>e.begin);
+    return [p.eva,p.snow,p.banana,p.adam,p.pirates,p.penguins,p.balko,p.visitor?.name?p.visitor:null,...p.antics,...chalkEvents,...p.deliveries].filter(Boolean).some(e=>a<e.end+1&&a+4.3>e.begin);
   }
   for(let i=0;i<110;i++)stars.push({x:random()*W,y:random()*ground,r:range(.45,1.65),phase:range(0,6.28)});
   function rocketY(at){const u=Math.max(0,at-ignition);return pad-20*u-27*u*u;}
@@ -315,7 +316,8 @@ export function simulation(W,H,seed=12345,preview=null){
           // Count only eligible cycles; keep the other established cameos.
           const slot=penguinSlot++;
           if((slot+((seed>>>3)%4))%4===0)schedulePenguins(researchPlan);
-          if(!researchPlan.penguins)schedulePinskerOpera(researchPlan);
+          else if((slot+((seed>>>3)%4))%4===2)scheduleBalko(researchPlan);
+          if(!researchPlan.penguins&&!researchPlan.balko)schedulePinskerOpera(researchPlan);
         }
       }
       chalkEvents=boardEvents(researchStart(),reviewStart,volume,version,researchPlan.guestSeed,researchPlan);
@@ -422,7 +424,7 @@ export function simulation(W,H,seed=12345,preview=null){
   let previewUntil=null;
   if(preview){
     const p=researchPlan,begin=64;
-    p.preview=preview;p.snow=null;p.penguins=null;p.banana=null;p.adam=null;p.pirates=null;p.antics=[];p.deliveries=[];p.visitor={name:null};
+    p.preview=preview;p.snow=null;p.penguins=null;p.balko=null;p.banana=null;p.adam=null;p.pirates=null;p.antics=[];p.deliveries=[];p.visitor={name:null};
     chalkEvents=[];p.guestSeed=0;p.nextThreshold=Infinity;
     let from=begin-1,to=begin+12;
     if(preview==="eva-palace"||preview==="eva-modern"){
@@ -434,6 +436,8 @@ export function simulation(W,H,seed=12345,preview=null){
       p.snow={begin,end:begin+SNOW_SPAN};to=p.snow.end+1;
     }else if(preview==="jakub-penguins"){
       p.penguins={begin,end:begin+PENGUIN_SPAN,cast:createPenguinDebate(seed)};to=p.penguins.end+1;
+    }else if(preview==="balko-erdos-szekeres"){
+      p.balko={begin,end:begin+BALKO_SPAN};to=p.balko.end+1;
     }else if(preview==="pinsker-opera"){
       p.visitor={name:"Michael Pinsker",begin,end:begin+OPERA_SPAN,side:1,opera:true,remark:"A tragic opera in one act."};
       to=p.visitor.end+2;
@@ -859,9 +863,10 @@ if(typeof document!=="undefined")(function install(simulation){
         const reaction=d&&age>=d.arrival?d.reaction:null;
         const gag=p.anticAt(age),visitor=p.visitorAt(age);
         const adam=adamSceneAt(p,age,world.W);
-        const pirates=pirateSceneAt(p,age,world.W),banana=bananaSceneAt(p,age),eva=evaSceneAt(p,age,world.W),opera=pinskerOperaAt(p,age),penguins=penguinSceneAt(p,age);
+        const pirates=pirateSceneAt(p,age,world.W),banana=bananaSceneAt(p,age),eva=evaSceneAt(p,age,world.W),opera=pinskerOperaAt(p,age),penguins=penguinSceneAt(p,age),balko=balkoSceneAt(p,age);
          if(world.snow){headline="A snowy day at the institute";message=world.snow.message;}
          else if(penguins){headline="Jakub and the seven mathematical penguins";message=penguins.message;}
+         else if(balko){headline=BALKO_TITLE;message=balko.heading+" · "+balko.lines.join(" ");}
          else if(opera){headline=OPERA_TITLE;message=opera.heading+" · "+opera.lines.join(" ");}
          else if(eva){headline=eva.kind==="slide"?"Eva’s mathematical toboggan":eva.style==="modern"?"Eva’s modern mathematical rocket institute":"Eva’s mathematical rocket palace";message=eva.message;}
          else if(pirates)message=pirates.ask?"Two pirate captains: Honza and Sofia, are the Steiner systems solved yet?":pirates.refuse?"Honza and Sofia shake their heads. Not yet!":pirates.wait?"Wait a moment…":pirates.proof?"The closure of a pair is encoded by a union of sets.":pirates.cheer?"Joint Steiner EPPA discovery!":pirates.sink>0?"Both ships sink. The proof survives!":pirates.battle?"An epic cannon salute for coherent EPPA!":pirates.solve?"Two mathematical pirate ships approach.":"The pirate ships sail away. Back to mathematics.";

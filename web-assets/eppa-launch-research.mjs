@@ -313,6 +313,53 @@ export function penguinSceneAt(plan,age){
  const s=age-e.begin;
  return {...e,s,...penguinStage(s,e.cast),blend:smooth(s/3)*smooth((e.end-age)/3)};
 }
+// A deliberately fictional performance, not a proof or a claim that AI
+// can never solve the conjecture. The mathematical obstruction is uniformity.
+export const BALKO_SPAN=40;
+export const BALKO_TITLE="Balko, Erdős & Szekeres · The unhappy Happy Ending";
+export const BALKO_ACT=[
+ {at:0,stage:"arrival",speaker:"Martin Balko",heading:"Three guests, one very stubborn conjecture",lines:["Martin: I brought Erdős, Szekeres and Becherovka.","Řehoř: I suppose you want another theorem?"]},
+ {at:5,stage:"conjecture",speaker:"Paul Erdős",heading:"Erdős · The exact exponential target",lines:["Every 2^(k−2)+1 points in general position","should contain k points in convex position."]},
+ {at:11,stage:"geometry",speaker:"George Szekeres",heading:"Szekeres · Not just a set of k points",lines:["Choose the vertices of a convex k-gon.","The geometry matters: no chosen point inside the hull."]},
+ {at:17,stage:"lower",speaker:"Martin Balko",heading:"Balko · The lower bound is sharp if the conjecture holds",lines:["There are 2^(k−2) points with no convex k-gon.","A proof must close the gap at exactly one more point."]},
+ {at:23,stage:"objection",speaker:"Řehoř",heading:"Řehoř · The computational solution",lines:["I checked small k! Shall I write Q.E.D.?","Erdős: What about every remaining k?"]},
+ {at:28,stage:"trap",speaker:"Martin Balko",heading:"Balko & Szekeres · Beware the tempting shortcut",lines:["Even the stronger ordered-hypergraph analogue fails.","Finite checks and plausible analogies are not a proof."]},
+ {at:34,stage:"finale",speaker:"trio",heading:"Trio · All k! Exact bound! Real geometry!",lines:["The three bow. The conjecture is still open.","Řehoř: This is NOT a happy ending."]}
+];
+export function balkoSceneAt(plan,age){
+ const e=plan.balko;
+ if(!e||age<e.begin||age>=e.end)return null;
+ const s=age-e.begin;
+ let part=0;while(part+1<BALKO_ACT.length&&s>=BALKO_ACT[part+1].at)part++;
+ return {...e,...BALKO_ACT[part],s,part,blend:smooth(s/1.5)*smooth((e.end-age)/1.5),title:BALKO_TITLE};
+}
+export function scheduleBalko(plan){
+ if(plan.eva||plan.snow||plan.penguins||plan.visitor.opera)return false;
+ const begin=Math.max(plan.start+4,plan.banana?plan.banana.end+2:0),end=begin+BALKO_SPAN;
+ if(end>plan.end-18)return false;
+ plan.balko={begin,end};
+ const overlaps=e=>e.begin<end+1&&e.end>begin-1;
+ // Keep the normal sketches if a quiet slot is available; never overlap.
+ const displaced=plan.antics.filter(overlaps);
+ plan.antics=plan.antics.filter(e=>!overlaps(e));
+ let cursor=end+2;
+ for(const e of displaced){
+   const span=e.end-e.begin;
+   while(plan.antics.some(q=>cursor<q.end+1&&cursor+span>q.begin-1))
+     cursor=Math.max(...plan.antics.filter(q=>cursor<q.end+1&&cursor+span>q.begin-1).map(q=>q.end+2));
+   if(cursor+span<=plan.end-1){plan.antics.push({...e,begin:cursor,end:cursor+span});cursor+=span+2;}
+ }
+ plan.antics.sort((a,b)=>a.begin-b.begin);
+ if(plan.visitor.name&&(overlaps(plan.visitor)||plan.antics.some(q=>plan.visitor.begin<q.end+1&&plan.visitor.end>q.begin-1))){
+   const span=plan.visitor.end-plan.visitor.begin;let b=end+2;
+   for(const e of plan.antics)if(b<e.end+1&&b+span>e.begin-1)b=e.end+2;
+   plan.visitor=b+span<=plan.end-1?{...plan.visitor,begin:b,end:b+span}:{...plan.visitor,name:null};
+ }
+ // All existing refreshments remain, after the guests' performance.
+ const from=end+1,space=(plan.end-from-6.5)/Math.max(1,plan.deliveries.length-1);
+ plan.deliveries.forEach((d,i)=>Object.assign(d,{begin:from+i*space,arrival:from+i*space+2.4,end:from+i*space+6.5}));
+ return true;
+}
 export function schedulePenguins(plan){
  if(plan.eva||plan.snow)return false;
  const begin=Math.max(plan.start+5,plan.banana?plan.banana.end+2:0),end=begin+PENGUIN_SPAN;
@@ -372,7 +419,7 @@ const OPERA_ACT=[
  {at:27,stage:"bows",heading:"Finale · Curtain call",lines:["Bravo! Bravo! The proof is still owed.","A fictional opera, not a mathematical result."]}
 ];
 export function schedulePinskerOpera(plan){
- if(plan.eva||plan.snow||plan.penguins||plan.visitor.name!=="Michael Pinsker"||(plan.guestSeed>>>14)%3!==0)return false;
+ if(plan.eva||plan.snow||plan.penguins||plan.balko||plan.visitor.name!=="Michael Pinsker"||(plan.guestSeed>>>14)%3!==0)return false;
  const earliest=Math.max(plan.start+3,plan.banana?plan.banana.end+2:0,plan.volume===3?60.5:0);
  // Leave a full refreshment interval after the curtain, and do not cut
  // another already-booked sketch or the banana theorem.
