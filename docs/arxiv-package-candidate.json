@@ -1,0 +1,15 @@
+{
+  "schema": "eppa-ancillary-candidate-v1",
+  "status": "pre-review archive candidates; not a final publication",
+  "software_parent": "14a55a4d99a8494d3dfb324f1e6fcb1c173a3b62",
+  "catalogue_commit": "73357a10b366fd9c6204c9ffa58220938ea1bf83",
+  "prefixes": [
+    27,
+    31
+  ],
+  "budgets_mib": [
+    10,
+    28
+  ],
+  "checks": "archive digests, record structure, literal induced witness graph6 labels, automorphism generators, complement identifiers, separate software inventories"
+}
