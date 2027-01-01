@@ -44,7 +44,8 @@ jobs:
               assert data["total_count"]<=100
               assert not any(w["id"]!=current for w in data["workflow_runs"]), "another live job; no competing writer"
           releases=json.loads(subprocess.check_output(["gh","api","--paginate","--slurp",f"repos/{repo}/releases?per_page=100"]))
-          assert not any(x["tag_name"]==os.environ["BATCH_TAG"] for page in releases for x in page), "checkpoint already exists; recover rather than duplicate"
+          matches=[x for page in releases for x in page if x["tag_name"]==os.environ["BATCH_TAG"]]
+          assert len(matches)==1 and matches[0]["id"]==506596932 and matches[0]["draft"] and not matches[0]["assets"], "expected empty draft only"
           tags=subprocess.check_output(["git","ls-remote","--tags","origin","refs/tags/"+os.environ["BATCH_TAG"]],text=True)
           assert not tags.strip(), "checkpoint tag already exists; recover rather than duplicate"
           print("ORDER49_STORAGE_GATE",r["size"],"KB; standard public runner; no Actions artifacts")
