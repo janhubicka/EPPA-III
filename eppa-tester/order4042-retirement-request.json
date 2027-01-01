@@ -1,0 +1,20 @@
+{
+  "schema": "eppa-order4042-retirement-v1",
+  "preflight_blob": "c5b055587b64e94a3142cbbc151be6f3d948f5b4",
+  "preflight_run": 53103892947,
+  "preflight_artifact": 18387596090,
+  "preflight_digest": "sha256:726972f4759f943aa7e9136c7a5bfe10bf4f3c14d52137e0320d4f7460575577",
+  "migration_run": 53104786400,
+  "migration_head": "5fd186567d2893b7f7fb35bff3a498067b639b89",
+  "migration_artifact": 18387671736,
+  "migration_digest": "sha256:d088baad91742efa5285bef482d008db3275c3515cc8f998b154f87aa152f94d",
+  "migration_request_blob": "52c3debfa09c04e1cc9b6489e42fae79d83f24b6",
+  "main": "6dcbe257abf18b5d4a6cb45255884dc8b7098d96",
+  "pages": "fd7c93c701f0a20cdef2924d988211491aa4a1b8",
+  "only_delete": [
+    "refs/heads/eppa-order40-data",
+    "refs/heads/eppa-order40-index-data",
+    "refs/heads/eppa-order42-data",
+    "refs/heads/eppa-order42-index-data"
+  ]
+}
