@@ -1,0 +1,47 @@
+name: Record verified order 40 and 42 preflight
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order4042-preflight-import.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-order4042-retirement
+  cancel-in-progress: false
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import exact successful audit artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,subprocess
+          q=json.load(open('eppa-tester/order4042-preflight-import.json'))
+          def api(p):return json.loads(subprocess.check_output(['gh','api','repos/janhubicka/EPPA-III/'+p]))
+          r=api('actions/runs/'+str(q['run']))
+          assert r['name']=='Audit order 40 and 42 retirement prerequisites' and r['status']=='completed' and r['conclusion']=='success' and r['head_sha']==q['head']
+          a=api('actions/artifacts/'+str(q['artifact']))
+          assert a['workflow_run']['id']==q['run'] and a['digest']==q['digest'] and not a['expired']
+          PY
+          gh run download 53103892947 --name order4042-retirement-preflight --dir imported
+          python3 - <<'PY'
+          import json,pathlib,shutil
+          p=pathlib.Path('imported/order4042-pre-retirement-audit.json')
+          j=json.loads(p.read_bytes())
+          assert j['schema']=='eppa-order4042-pre-retirement-audit-v1' and not j['retirement_performed']
+          dst=pathlib.Path('eppa-tester/order4042-recovery-audits/retirement-preflight.json')
+          shutil.copyfile(p,dst)
+          print('PREFLIGHT',json.dumps({k:v for k,v in j.items() if k not in ('literal_dependency_locations','orders')},sort_keys=True))
+          print('ORDERS',[(n,len(o['reachable_historical_commits'])) for n,o in j['orders'].items()])
+          print('DEPENDENCIES',json.dumps(j['literal_dependency_locations'],sort_keys=True))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add eppa-tester/order4042-recovery-audits/retirement-preflight.json
+          git commit -m 'Preserve verified order 40/42 retirement preflight'
+          git push origin HEAD:refs/heads/eppa-order-expansion
