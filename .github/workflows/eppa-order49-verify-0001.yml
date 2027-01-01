@@ -45,6 +45,8 @@ jobs:
           mkdir -p /tmp/order49-recovery
           gh release download order49-pilot-checkpoint-v1 --pattern order49-pilot-checkpoint.zip --dir /tmp/order49-recovery
           echo "ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d /tmp/order49-recovery/order49-pilot-checkpoint.zip" | sha256sum -c
+          gh release download order49-production-0000-v1 --pattern "order49-part-*.zip" --dir /tmp/order49-recovery
+          mkdir -p /tmp/order49-current
           gh api "repos/$GITHUB_REPOSITORY/releases/$RID" > /tmp/rel.json
           python3 - <<'PY'
           import hashlib,json,os,subprocess
@@ -54,12 +56,12 @@ jobs:
           assert r["immutable"] and not r["draft"] and {a["name"] for a in r["assets"]}==set(expected)
           for a in r["assets"]:
               assert a["digest"]=="sha256:"+expected[a["name"]]
-              p=Path("/tmp/order49-recovery",a["name"])
+              p=Path("/tmp/order49-current",a["name"])
               with p.open("wb") as f:
                   subprocess.run(["gh","api","-H","Accept: application/octet-stream",f"repos/{os.environ['GITHUB_REPOSITORY']}/releases/assets/{a['id']}"],stdout=f,check=True)
               raw=p.read_bytes()
               assert len(raw)==a["size"] and hashlib.sha256(raw).hexdigest()==expected[a["name"]],a["name"]
           PY
           for part in 0 1; do
-            python3 scripts/order49-production.py restore --part "$part" --pairs /tmp/order49-pairs.txt --pilot /tmp/order49-recovery/order49-pilot-checkpoint.zip --archive "/tmp/order49-recovery/order49-part-$part.zip"
+            python3 scripts/order49-production.py restore --part "$part" --pairs /tmp/order49-pairs.txt --pilot /tmp/order49-recovery/order49-pilot-checkpoint.zip --archive "/tmp/order49-current/order49-part-$part.zip"
           done
