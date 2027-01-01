@@ -1,0 +1,106 @@
+name: Order 49 bounded solver pilot
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: [eppa-tester/order49-pilot-request.json]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  solve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: /tmp/eppa49-frozen/eppa-tester
+      PILOT_TAG: order49-pilot-checkpoint-v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require completed predecessors, adequate storage and exclusive slot
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-order46-published-predecessor.py
+          python3 - <<'PY'
+          import json,os,subprocess,shutil
+          repo=os.environ["GITHUB_REPOSITORY"]; current=int(os.environ["GITHUB_RUN_ID"])
+          def api(path): return json.loads(subprocess.check_output(["gh","api",path]))
+          r=api(f"repos/{repo}")
+          assert not r["private"] and r["size"]<=5000000, "storage or free public-runner gate"
+          assert shutil.disk_usage(".").free>=5*1024**3, "runner disk capacity"
+          assert api(f"repos/{repo}/actions/runs/51133178258")["conclusion"]=="success"
+          a=json.load(open("eppa-tester/order4042-recovery-audits/retirement-receipt.json"))
+          names={"eppa-order40-data","eppa-order40-index-data","eppa-order42-data","eppa-order42-index-data"}
+          assert a["retirement_performed"] and set(a["deleted"])=={"refs/heads/"+n for n in names}
+          refs=subprocess.check_output(["git","ls-remote","--heads","origin"],text=True)
+          heads={line.split("refs/heads/",1)[1] for line in refs.splitlines()}
+          assert not heads&names and not any("order49" in n.lower() or "order48" in n.lower() for n in heads)
+          for state in ("queued","in_progress","waiting","requested","pending"):
+              data=api(f"repos/{repo}/actions/runs?status={state}&per_page=100")
+              assert data["total_count"]<=100
+              assert not any(w["id"]!=current for w in data["workflow_runs"]), "another live job; no competing writer"
+          releases=json.loads(subprocess.check_output(["gh","api","--paginate","--slurp",f"repos/{repo}/releases?per_page=100"]))
+          assert not any(x["tag_name"]==os.environ["PILOT_TAG"] for page in releases for x in page), "checkpoint already exists; recover rather than duplicate"
+          tags=subprocess.check_output(["git","ls-remote","--tags","origin","refs/tags/"+os.environ["PILOT_TAG"]],text=True)
+          assert not tags.strip(), "checkpoint tag already exists; recover rather than duplicate"
+          print("ORDER49_STORAGE_GATE",r["size"],"KB; standard public runner; no Actions artifacts")
+          PY
+      - name: Build frozen solver and regenerate exact pinned source
+        run: |
+          set -euo pipefail
+          gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          test "$(sha256sum scripts/generate-order49-source.cpp | cut -d' ' -f1)" = 8e2885b2017c02fc9918b9de7a3eec4c2417fddf4a85aefb8f2f871e36ad679c
+          git fetch --depth=1 --filter=blob:none origin "$gate"
+          mkdir -p /tmp/eppa49-frozen
+          git archive "$gate" eppa-tester | tar -x -C /tmp/eppa49-frozen
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y --no-install-recommends libnauty-dev pkg-config
+          python3 -m pip install --disable-pip-version-check networkx
+          make -C /tmp/eppa49-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index eppa -j2
+          g++ -O3 -std=c++17 scripts/generate-order49-source.cpp -o /tmp/generate49
+          /tmp/generate49 --emit > /tmp/order49-pairs.txt
+          echo "c56d76c05a57ff62a56e1b80c4c09b29aaf7cc8bde40a57595937f506b907aef  /tmp/order49-pairs.txt" | sha256sum -c
+      - name: Solve bounded stratified sample and check exact checkpoint
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/order49-pilot
+          for mode in solve restore; do
+            python3 scripts/order49-pilot.py "$mode" --request eppa-tester/order49-pilot-request.json \
+              --pairs /tmp/order49-pairs.txt --archive /tmp/order49-pilot/order49-pilot-checkpoint.zip
+          done
+      - name: Publish only the validated immutable pilot checkpoint
+        run: |
+          set -euo pipefail
+          archive=/tmp/order49-pilot/order49-pilot-checkpoint.zip
+          gh release create "$PILOT_TAG" "$archive" --draft --target "$GITHUB_SHA" \
+            --title "Order 49 bounded solver checkpoint (pilot 1)" \
+            --notes "Incomplete order-49 solver pilot, not a census or catalogue publication. Exact source, result and index inventory, provenance and digests are inside the checkpoint. No raw-data Git refs or Pages changes."
+          mkdir -p /tmp/order49-draft-readback
+          gh release download "$PILOT_TAG" --pattern order49-pilot-checkpoint.zip --dir /tmp/order49-draft-readback
+          cmp "$archive" /tmp/order49-draft-readback/order49-pilot-checkpoint.zip
+          gh release edit "$PILOT_TAG" --draft=false
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$PILOT_TAG" > /tmp/order49-release.json
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          r=json.load(open("/tmp/order49-release.json"))
+          assert not r["draft"] and r["immutable"] is True, "release is not immutable; do not scale"
+          assert len(r["assets"])==1 and r["assets"][0]["name"]=="order49-pilot-checkpoint.zip"
+          b=Path("/tmp/order49-pilot/order49-pilot-checkpoint.zip").read_bytes()
+          a=r["assets"][0]
+          assert a["size"]==len(b) and a["digest"]=="sha256:"+hashlib.sha256(b).hexdigest()
+          print("ORDER49_IMMUTABLE_CHECKPOINT",r["id"],a["id"],a["digest"])
+          PY
+      - name: Retrieve immutable release afresh and restore every saved record
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/order49-published-readback
+          gh release download "$PILOT_TAG" --pattern order49-pilot-checkpoint.zip --dir /tmp/order49-published-readback
+          cmp /tmp/order49-pilot/order49-pilot-checkpoint.zip /tmp/order49-published-readback/order49-pilot-checkpoint.zip
+          python3 scripts/order49-pilot.py restore --request eppa-tester/order49-pilot-request.json \
+            --pairs /tmp/order49-pairs.txt --archive /tmp/order49-published-readback/order49-pilot-checkpoint.zip
