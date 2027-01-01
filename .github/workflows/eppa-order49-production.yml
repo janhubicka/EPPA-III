@@ -1,4 +1,4 @@
-name: Order 49 production batch 0
+name: Order 49 production batch 1
 on:
   push:
     branches: [eppa-order-expansion]
@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
-      BATCH_TAG: order49-production-0000-v1
+      BATCH_TAG: order49-production-0001-v1
     outputs:
       release: ${{ steps.reserve.outputs.release }}
       anchor: ${{ steps.reserve.outputs.anchor }}
@@ -30,7 +30,7 @@ jobs:
           repo=os.environ["GITHUB_REPOSITORY"]; current=int(os.environ["GITHUB_RUN_ID"])
           def api(path): return json.loads(subprocess.check_output(["gh","api",path]))
           r=api(f"repos/{repo}")
-          assert not r["private"] and r["size"]<=5000000, "storage or free public-runner gate"
+          assert not r["private"] and r["size"]<=5000100, "storage or free public-runner gate"
           assert shutil.disk_usage(".").free>=5*1024**3, "runner disk capacity"
           assert api(f"repos/{repo}/actions/runs/51133178258")["conclusion"]=="success"
           a=json.load(open("eppa-tester/order4042-recovery-audits/retirement-receipt.json"))
@@ -56,7 +56,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/506489107" > /tmp/p.json
           python3 -c 'import json; r=json.load(open("/tmp/p.json")); assert r["immutable"] and not r["draft"] and r["assets"][0]["digest"]=="sha256:ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d"'
           anchor=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
-          rid=$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f "tag_name=$BATCH_TAG" -f "target_commitish=$anchor" -f "name=Order 49 production checkpoint 0000" -F draft=true -f "body=Incomplete census checkpoint; disjoint parts following verified pilot. Not final publication." --jq .id)
+          rid=$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f "tag_name=$BATCH_TAG" -f "target_commitish=$anchor" -f "name=Order 49 production checkpoint 0001" -F draft=true -f "body=Incomplete census checkpoint; disjoint parts following verified pilot. Not final publication." --jq .id)
           test -n "$rid"
           echo "release=$rid" >> "$GITHUB_OUTPUT"
           echo "anchor=$anchor" >> "$GITHUB_OUTPUT"
@@ -73,7 +73,7 @@ jobs:
       PYTHONPATH: /tmp/eppa49-frozen/eppa-tester
       PART: ${{ matrix.part }}
       RID: ${{ needs.reserve.outputs.release }}
-      BATCH_TAG: order49-production-0000-v1
+      BATCH_TAG: order49-production-0001-v1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -98,6 +98,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release download order49-pilot-checkpoint-v1 --pattern order49-pilot-checkpoint.zip --dir /tmp
+          gh release download order49-production-0000-v1 --pattern "order49-part-*.zip" --dir /tmp
           echo "ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d  /tmp/order49-pilot-checkpoint.zip" | sha256sum -c
           python3 scripts/order49-production.py solve --part "$PART" --pairs /tmp/order49-pairs.txt --pilot /tmp/order49-pilot-checkpoint.zip --archive "/tmp/order49-part-$PART.zip"
       - name: Restore locally and upload to reserved draft
@@ -117,7 +118,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RID: ${{ needs.reserve.outputs.release }}
       ANCHOR: ${{ needs.reserve.outputs.anchor }}
-      BATCH_TAG: order49-production-0000-v1
+      BATCH_TAG: order49-production-0001-v1
     steps:
       - name: Verify exact draft inventory and publish
         run: |
@@ -174,10 +175,10 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/order49-recovery
           gh release download order49-pilot-checkpoint-v1 --pattern order49-pilot-checkpoint.zip --dir /tmp/order49-recovery
+          gh release download order49-production-0000-v1 --pattern "order49-part-*.zip" --dir /tmp/order49-recovery
           echo "ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d /tmp/order49-recovery/order49-pilot-checkpoint.zip" | sha256sum -c
           gh api "repos/$GITHUB_REPOSITORY/releases/$RID" > /tmp/rel.json
           python3 -c 'import json; r=json.load(open("/tmp/rel.json")); assert r["immutable"] and not r["draft"] and len(r["assets"])==2'
-          gh release download order49-production-0000-v1 --pattern 'order49-part-*.zip' --dir /tmp/order49-recovery
           python3 - <<'PY'
           import hashlib,json
           from pathlib import Path

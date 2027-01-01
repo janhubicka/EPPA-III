@@ -11,11 +11,22 @@ def pilot_data(path):
     with zipfile.ZipFile(path) as z:
         m=json.loads(z.read("manifest.json"))
         require(m["run_id"]==53143329180 and m["complete_groups"]==128,"pilot identity")
-        return set(m["attempted_ordinals"])
+        pilot_excluded=set(m["attempted_ordinals"])
+    excluded=set(pilot_excluded)
+    for part in (0,1):
+        p=path.parent/f"order49-part-{part}.zip"
+        expected=("30dceff99c4d934b1e7bee9d06c92f025fcbf6de12f7b629101febcc26d18175" if part==0 else "99ea8bb5144d91d2a7b51425c7733992026b73957b2da647a6df1432f45fcf1f")
+        require(P.sha(p.read_bytes())==expected,"previous digest")
+        with zipfile.ZipFile(p) as z:
+            m=json.loads(z.read("manifest.json"))
+            todo=[i for i in range(408410) if i not in pilot_excluded][part::2][:8192]
+            require(m["batch"]==0 and m["part"]==part and m["complete_groups"]==8192 and m["ordinals"]==todo and not excluded.intersection(todo),"previous assignment")
+            excluded.update(todo)
+    return excluded
 def assignment(excluded,part):
     # Stable disjoint consecutive ordinal windows; unfinished suffixes remain uncredited.
     todo=[i for i in range(408410) if i not in excluded]
-    return todo[part::2][:8192]
+    return todo[part::2][:32768]
 def save(path,rows,groups,meta):
     data={"results.jsonl.gz":P.packed(P.lines(rows)),
           "source-groups.jsonl.gz":P.packed(P.lines(groups))}
@@ -50,8 +61,8 @@ def solve(a,specs,excluded):
             if j<len(indexed):break
     require(nextpos>0,"empty production")
     stats,gstats=P.validate_records(groups,records)
-    meta=dict(schema="eppa-order49-production-part-v1",order=49,batch=0,part=a.part,
-        pilot_release_id=506489107,pilot_sha256="ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d",
+    meta=dict(schema="eppa-order49-production-part-v1",order=49,batch=1,part=a.part,
+        previous_release_id=506528579,previous_sha256=["30dceff99c4d934b1e7bee9d06c92f025fcbf6de12f7b629101febcc26d18175","99ea8bb5144d91d2a7b51425c7733992026b73957b2da647a6df1432f45fcf1f"],pilot_release_id=506489107,pilot_sha256="ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d",
         source_mask_sha256=P.MASK_SHA,canonical_pairs_sha256=P.CANONICAL_SHA,frozen_solver=P.SOLVER,
         head_sha=os.environ["GITHUB_SHA"],run_id=int(os.environ["GITHUB_RUN_ID"]),
         solver_sha256=P.sha((P.C.HERE/"eppa").read_bytes()),
@@ -67,7 +78,7 @@ def restore(a,specs,excluded):
     with zipfile.ZipFile(a.archive) as z:
         require(len(z.namelist())==3 and set(z.namelist())=={"manifest.json","results.jsonl.gz","source-groups.jsonl.gz"} and z.testzip() is None,"inventory")
         m=json.loads(z.read("manifest.json"))
-        require(m["schema"]=="eppa-order49-production-part-v1" and m["part"]==a.part and m["batch"]==0 and m["run_id"]==int(os.environ["EXPECTED_RUN"]) and m["head_sha"]==os.environ["EXPECTED_HEAD"] and m["pilot_release_id"]==506489107 and m["pilot_sha256"]=="ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d" and m["source_mask_sha256"]==P.MASK_SHA and m["canonical_pairs_sha256"]==P.CANONICAL_SHA and m["frozen_solver"]==P.SOLVER,"provenance")
+        require(m["schema"]=="eppa-order49-production-part-v1" and m["part"]==a.part and m["batch"]==1 and m["run_id"]==int(os.environ["EXPECTED_RUN"]) and m["head_sha"]==os.environ["EXPECTED_HEAD"] and m["pilot_release_id"]==506489107 and m["pilot_sha256"]=="ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d" and m["source_mask_sha256"]==P.MASK_SHA and m["canonical_pairs_sha256"]==P.CANONICAL_SHA and m["frozen_solver"]==P.SOLVER,"provenance")
         n=m["attempted_groups"]
         require(0<n<=len(todo) and m["ordinals"]==todo[:n] and m["assigned_count"]==len(todo),"assignment")
         decoded={}
