@@ -1,0 +1,24 @@
+{
+  "schema": "eppa-order49-backup-receipt-v1",
+  "batch": 1,
+  "release_id": 506596932,
+  "run_id": 53178726549,
+  "head_sha": "be433e41e54cd4500b0eda024c431c23635d1b60",
+  "assets": [
+    {
+      "name": "order49-part-0.zip",
+      "sha256": "7bfe3607b822ce4dbd227825c6ec2a988734a4ad3cab2b8df1b217d2b71857f0",
+      "bytes": 42911514,
+      "drive_redownload_byte_equal": true
+    },
+    {
+      "name": "order49-part-1.zip",
+      "sha256": "1e1894e6d7dbaed0166dbfa40ea869e087add97269731757ea5ca3153e4c5c9f",
+      "bytes": 43041552,
+      "drive_redownload_byte_equal": true
+    }
+  ],
+  "complete_groups": 65536,
+  "complete_graphs": 131072,
+  "restore_verification_run": 53186266256
+}
