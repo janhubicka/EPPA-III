@@ -57,7 +57,9 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/506489107" > /tmp/p.json
           python3 -c 'import json; r=json.load(open("/tmp/p.json")); assert r["immutable"] and not r["draft"] and r["assets"][0]["digest"]=="sha256:ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d"'
           anchor=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
-          rid=$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f "tag_name=$BATCH_TAG" -f "target_commitish=$anchor" -f "name=Order 49 production checkpoint 0001" -F draft=true -f "body=Incomplete census checkpoint; disjoint parts following verified pilot. Not final publication." --jq .id)
+          rid=506596932
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rid" > /tmp/existing.json
+          python3 -c 'import json,sys;r=json.load(open("/tmp/existing.json"));assert r["draft"] and r["tag_name"]==sys.argv[1] and r["target_commitish"]==sys.argv[2] and not r["assets"]' "$BATCH_TAG" "$anchor"
           test -n "$rid"
           echo "release=$rid" >> "$GITHUB_OUTPUT"
           echo "anchor=$anchor" >> "$GITHUB_OUTPUT"
@@ -101,12 +103,12 @@ jobs:
           gh release download order49-pilot-checkpoint-v1 --pattern order49-pilot-checkpoint.zip --dir /tmp
           gh release download order49-production-0000-v1 --pattern "order49-part-*.zip" --dir /tmp
           echo "ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d  /tmp/order49-pilot-checkpoint.zip" | sha256sum -c
-          python3 scripts/order49-production.py solve --part "$PART" --pairs /tmp/order49-pairs.txt --pilot /tmp/order49-pilot-checkpoint.zip --archive "/tmp/order49-part-$PART.zip"
+          python3 scripts/order49-production.py solve --part "$PART" --pairs /tmp/order49-pairs.txt --pilot /tmp/order49-pilot-checkpoint.zip --archive "/tmp/current-order49-part-$PART.zip"
       - name: Restore locally and upload to reserved draft
         run: |
           set -euo pipefail
           export EXPECTED_RUN="$GITHUB_RUN_ID" EXPECTED_HEAD="$GITHUB_SHA"
-          p="/tmp/order49-part-$PART.zip"
+          p="/tmp/current-order49-part-$PART.zip"
           python3 scripts/order49-production.py restore --part "$PART" --pairs /tmp/order49-pairs.txt --pilot /tmp/order49-pilot-checkpoint.zip --archive "$p"
           gh api "repos/$GITHUB_REPOSITORY/releases/$RID" --jq .draft | grep -Fx true
           curl --fail-with-body --silent --show-error --max-time 240 --request POST --header "Authorization: Bearer $GH_TOKEN" --header 'Content-Type: application/octet-stream' --data-binary "@$p" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RID/assets?name=order49-part-$PART.zip" > /tmp/upload.json
