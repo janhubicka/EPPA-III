@@ -10,7 +10,9 @@ concurrency:
   group: eppa-web
   cancel-in-progress: false
 jobs:
+
   publish:
+    if: ${{ false }} # Completed; immutable recovery replaces this legacy writer
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

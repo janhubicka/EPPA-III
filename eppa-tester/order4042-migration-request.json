@@ -1,0 +1,16 @@
+{
+  "schema": "eppa-order4042-migration-v1",
+  "disabled_legacy_workflows": [
+    ".github/workflows/eppa-order40-indexed.yml",
+    ".github/workflows/eppa-order40-merge-recovery.yml",
+    ".github/workflows/eppa-order40-orbital-full-audit.yml",
+    ".github/workflows/eppa-order40-orbital-pilot.yml",
+    ".github/workflows/eppa-order40-orbital-release.yml",
+    ".github/workflows/eppa-order40-source.yml",
+    ".github/workflows/eppa-order42-census.yml",
+    ".github/workflows/eppa-order42-indexed.yml",
+    ".github/workflows/eppa-order42-orbital-full-audit.yml",
+    ".github/workflows/eppa-order42-orbital-pilot.yml",
+    ".github/workflows/eppa-order42-orbital-release.yml"
+  ]
+}

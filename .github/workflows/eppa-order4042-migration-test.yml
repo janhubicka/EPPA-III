@@ -1,0 +1,26 @@
+name: Verify order 40 and 42 immutable recovery migration
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order4042-migration-request.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-order4042-retirement
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify published recovery and live catalogue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/verify-order4042-migration.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order4042-migration-audit
+          path: order4042-migration-audit.json
+          retention-days: 30
