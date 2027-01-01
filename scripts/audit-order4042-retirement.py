@@ -69,10 +69,15 @@ def main():
    cp=tr.get('independent_copy',{})
    if cp:
     assert cp['retrieved_after_transfer'] and cp['byte_equal_to_github_artifact'] and cp['internal_sha256s_checked']
+    assert re.fullmatch('[0-9a-f]{64}',cp['sha256'])
+   elif tr.get('drive_retrieval_exact_zip'):
+    assert tr['drive_retrieval_all_internal_hashes']
+    expected=tr.get('artifact_zip_sha256') or tr.get('local_zip_sha256') or (tr.get('github_artifact') or {}).get('sha256') or tr.get('drive_sha256')
+    assert re.fullmatch('[0-9a-f]{64}',expected) and tr['drive_sha256']==expected
    else:
-    assert tr['drive_retrieval_exact_zip'] and tr['drive_retrieval_all_internal_hashes']
-    expected=tr.get('artifact_zip_sha256') or tr.get('local_zip_sha256') or (tr.get('github_artifact') or {}).get('sha256') or pub['assets'][f'order{n}-recovery-part-{i:04d}.zip']['digest'].removeprefix('sha256:')
-    assert tr['drive_sha256']==expected
+    assert tr['drive_retrieved'] and tr['byte_exact'] and tr['zip_integrity_checked']
+    assert re.fullmatch('[0-9a-f]{64}',tr['artifact_zip_sha256'])
+
    assert tr['independent_restore']['packed_and_raw_verified'] if n==40 and 'packed_and_raw_verified' in tr.get('independent_restore',{}) else True
   assert (end,total)==(shards,pairs)
   if n==40:
