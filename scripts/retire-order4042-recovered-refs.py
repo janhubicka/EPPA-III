@@ -7,7 +7,7 @@ TARGETS={
  'refs/heads/eppa-order40-data':'8ea1e81d62c4e93a1847b9a49b8115498ecbd673',
  'refs/heads/eppa-order40-index-data':'cb47313f842cf9d3007cf18210415df19c2ecc6b',
  'refs/heads/eppa-order42-data':'e244744a5d35af40e29580c8bbe7d93af9291cda',
- 'refs/heads/eppa-order42-index-data':'78ac25133a83e2bf063c98ceaa092e742fcb7936b'}
+ 'refs/heads/eppa-order42-index-data':'78ac25133a83e2bf063c98ceaa092e742fcb7936'}
 def cmd(*a,**kw):return subprocess.check_output(a,**kw)
 def git(*a,**kw):return cmd('git',*a,**kw)
 def api(p=''):return json.loads(cmd('gh','api','repos/'+REPO+('/'+p if p else '')))
