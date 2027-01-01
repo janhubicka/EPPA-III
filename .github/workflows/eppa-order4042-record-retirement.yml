@@ -1,0 +1,52 @@
+name: Preserve order 40 and 42 retirement receipt
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order4042-retirement-record-request.json']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-order4042-retirement-record
+  cancel-in-progress: false
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record verified retirement and actual GitHub size
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,subprocess,os
+          from pathlib import Path
+          q=json.load(open('eppa-tester/order4042-retirement-record-request.json'))
+          def api(p=''): return json.loads(subprocess.check_output(['gh','api','repos/janhubicka/EPPA-III'+('/'+p if p else '')]))
+          r=api('actions/runs/'+str(q['run']))
+          assert r['name']=='Retire independently recovered order 40 and 42 refs' and r['status']=='completed' and r['conclusion']=='success' and r['head_sha']==q['head']
+          a=api('actions/artifacts/'+str(q['artifact']))
+          assert a['workflow_run']['id']==q['run'] and a['digest']==q['digest'] and not a['expired']
+          subprocess.run(['gh','run','download',str(q['run']),'--name','order4042-retirement-receipt','--dir','receipt'],check=True)
+          d=json.load(open('receipt/retirement-receipt.json'))
+          assert d['retirement_performed'] and d['unrelated_refs_unchanged'] and not d['reachable_historical_commits']
+          refs=subprocess.check_output(['git','ls-remote','--refs','origin'],text=True)
+          assert not any(line.split('\t')[1] in d['deleted'] for line in refs.splitlines())
+          d['receipt_artifact']=q['artifact'];d['retirement_run']=q['run']
+          d['github_reported_size_kb']=api()['size']
+          from datetime import datetime,timezone
+          d['observed_at_utc']=datetime.now(timezone.utc).isoformat()
+          d['original_task_baseline_kb']=19691008
+          d['immediate_pre_retirement_size_kb']=d['repo_size_before_kb']
+          d['observed_change_since_immediate_pre_kb']=d['repo_size_before_kb']-d['github_reported_size_kb']
+          d['size_note']='GitHub repository size is its reported aggregate; garbage collection and unrelated activity can affect later values. No attribution of baseline change to this retirement alone.'
+          Path('eppa-tester/order4042-recovery-audits/retirement-receipt.json').write_text(json.dumps(d,indent=2,sort_keys=True)+'\n')
+          print('STORAGE_AUDIT',d['github_reported_size_kb'],d['observed_change_since_immediate_pre_kb'])
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add eppa-tester/order4042-recovery-audits/retirement-receipt.json
+          git commit -m 'Preserve order 40/42 retirement and GitHub storage audit'
+          git push origin HEAD:refs/heads/eppa-order-expansion
