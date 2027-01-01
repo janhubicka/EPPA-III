@@ -38,3 +38,5 @@
 #extremalBound{white-space:nowrap}
 
 .number-complements{margin:.85rem 0}.number-complements label{display:flex;align-items:center;gap:.5rem;font-weight:600}.number-complements input{width:auto;flex:none}.number-complements p{margin:.3rem 0 0}
+
+.number-strict{font-weight:650;color:#875118;margin-top:.3rem}.number-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.numbers-formula hr{border:0;border-top:1px solid #b8d9cc;margin:.8rem 0}.number-links details{width:100%}.number-links details p{margin:.25rem 0}.number-table{min-width:760px}#coherentProvenGroup .extremal-card{border-color:#a3d5ba;background:#f4faf6}#coherentCandidateGroup .extremal-card{border-color:#e5d0a1;background:#fffaf0}@media(max-width:700px){.number-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
