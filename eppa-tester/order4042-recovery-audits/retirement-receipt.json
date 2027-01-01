@@ -1,0 +1,34 @@
+{
+  "deleted": [
+    "refs/heads/eppa-order40-data",
+    "refs/heads/eppa-order40-index-data",
+    "refs/heads/eppa-order42-data",
+    "refs/heads/eppa-order42-index-data"
+  ],
+  "github_reported_size_kb": 10395137,
+  "historical_commits_checked": 169,
+  "immediate_pre_retirement_size_kb": 10395137,
+  "main": "6dcbe257abf18b5d4a6cb45255884dc8b7098d96",
+  "migration_run": 53104786400,
+  "observed_at_utc": "2027-01-01T07:14:10.590679+00:00",
+  "observed_change_since_immediate_pre_kb": 0,
+  "original_task_baseline_kb": 19691008,
+  "pages": "fd7c93c701f0a20cdef2924d988211491aa4a1b8",
+  "preflight_run": 53103892947,
+  "reachable_historical_commits": [],
+  "receipt_artifact": 18388231427,
+  "repo_size_after_kb": 10395137,
+  "repo_size_before_kb": 10395137,
+  "retained_ref_count": 901,
+  "retirement_performed": true,
+  "retirement_run": 53105211209,
+  "schema": "eppa-order4042-retirement-receipt-v1",
+  "size_note": "GitHub repository size is its reported aggregate; garbage collection and unrelated activity can affect later values. No attribution of baseline change to this retirement alone.",
+  "source_index_refs": {
+    "refs/heads/eppa-order40-data": "8ea1e81d62c4e93a1847b9a49b8115498ecbd673",
+    "refs/heads/eppa-order40-index-data": "cb47313f842cf9d3007cf18210415df19c2ecc6b",
+    "refs/heads/eppa-order42-data": "e244744a5d35af40e29580c8bbe7d93af9291cda",
+    "refs/heads/eppa-order42-index-data": "78ac25133a83e2bf063c98ceaa092e742fcb7936"
+  },
+  "unrelated_refs_unchanged": true
+}
