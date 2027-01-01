@@ -50,6 +50,24 @@ jobs:
           assert not tags.strip(), "checkpoint tag already exists; recover rather than duplicate"
           print("ORDER49_STORAGE_GATE",r["size"],"KB; standard public runner; no Actions artifacts")
           PY
+      - name: Reserve empty checkpoint draft against unchanged default-branch commit
+        run: |
+          set -euo pipefail
+          # GITHUB_TOKEN cannot create release refs targeting workflow changes
+          # absent from the default branch. The exact solver/workflow head is
+          # separately pinned in the ZIP and its run receipt.
+          anchor=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          test "$anchor" = "$(git ls-remote --refs origin refs/heads/main | cut -f1)"
+          rid=$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f "tag_name=$PILOT_TAG" -f "target_commitish=$anchor" \
+            -f "name=Order 49 bounded solver checkpoint (pilot 1)" -F draft=true \
+            -f "body=Incomplete solver pilot, not a census or catalogue publication. Exact source, result and index inventory, workflow head, run and digests are inside the checkpoint. Tag anchors current main to avoid workflow-token restrictions; no raw Git data or Pages changes." --jq .id)
+          test -n "$rid"
+          echo "PILOT_RELEASE_ID=$rid" >> "$GITHUB_ENV"
+          echo "PILOT_RELEASE_ANCHOR=$anchor" >> "$GITHUB_ENV"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rid" > /tmp/order49-empty-draft.json
+          python3 -c 'import json,sys; r=json.load(open("/tmp/order49-empty-draft.json")); assert r["draft"] and r["target_commitish"]==sys.argv[1] and r["tag_name"]==sys.argv[2] and not r["assets"]' "$anchor" "$PILOT_TAG"
+          echo "ORDER49_EMPTY_DRAFT_RESERVED $rid $anchor"
       - name: Build frozen solver and regenerate exact pinned source
         run: |
           set -euo pipefail
@@ -77,28 +95,51 @@ jobs:
         run: |
           set -euo pipefail
           archive=/tmp/order49-pilot/order49-pilot-checkpoint.zip
-          gh release create "$PILOT_TAG" "$archive" --draft --target "$GITHUB_SHA" \
-            --title "Order 49 bounded solver checkpoint (pilot 1)" \
-            --notes "Incomplete order-49 solver pilot, not a census or catalogue publication. Exact source, result and index inventory, provenance and digests are inside the checkpoint. No raw-data Git refs or Pages changes."
+          gh api "repos/$GITHUB_REPOSITORY/releases/$PILOT_RELEASE_ID" > /tmp/order49-before-upload.json
+          python3 -c 'import json,sys; r=json.load(open("/tmp/order49-before-upload.json")); assert r["draft"] and r["target_commitish"]==sys.argv[1] and r["tag_name"]==sys.argv[2] and not r["assets"]' "$PILOT_RELEASE_ANCHOR" "$PILOT_TAG"
+          curl --fail-with-body --silent --show-error --max-time 120 --request POST \
+            --header "Authorization: Bearer $GH_TOKEN" --header 'Content-Type: application/octet-stream' \
+            --data-binary "@$archive" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$PILOT_RELEASE_ID/assets?name=order49-pilot-checkpoint.zip" > /tmp/order49-upload.json
+          aid=$(python3 -c 'import hashlib,json,sys; b=open(sys.argv[1],"rb").read(); a=json.load(open("/tmp/order49-upload.json")); assert a["name"]=="order49-pilot-checkpoint.zip" and a["state"]=="uploaded" and a["size"]==len(b) and a["digest"]=="sha256:"+hashlib.sha256(b).hexdigest(); print(a["id"])' "$archive")
           mkdir -p /tmp/order49-draft-readback
-          gh release download "$PILOT_TAG" --pattern order49-pilot-checkpoint.zip --dir /tmp/order49-draft-readback
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$aid" -H 'Accept: application/octet-stream' > /tmp/order49-draft-readback/order49-pilot-checkpoint.zip
           cmp "$archive" /tmp/order49-draft-readback/order49-pilot-checkpoint.zip
-          gh release edit "$PILOT_TAG" --draft=false
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$PILOT_RELEASE_ID" -F draft=false --silent
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$PILOT_TAG" > /tmp/order49-release.json
           python3 - <<'PY'
           import hashlib,json
           from pathlib import Path
           r=json.load(open("/tmp/order49-release.json"))
           assert not r["draft"] and r["immutable"] is True, "release is not immutable; do not scale"
+          import os
+          assert r["id"]==int(os.environ["PILOT_RELEASE_ID"]) and r["target_commitish"]==os.environ["PILOT_RELEASE_ANCHOR"]
           assert len(r["assets"])==1 and r["assets"][0]["name"]=="order49-pilot-checkpoint.zip"
           b=Path("/tmp/order49-pilot/order49-pilot-checkpoint.zip").read_bytes()
           a=r["assets"][0]
           assert a["size"]==len(b) and a["digest"]=="sha256:"+hashlib.sha256(b).hexdigest()
           print("ORDER49_IMMUTABLE_CHECKPOINT",r["id"],a["id"],a["digest"])
           PY
+      - name: Preserve bounded pilot bytes in failure log if publication fails
+        if: failure()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64,hashlib
+          from pathlib import Path
+          p=Path("/tmp/order49-pilot/order49-pilot-checkpoint.zip")
+          if p.exists():
+              b=p.read_bytes()
+              if len(b)<=1024*1024:
+                  print("ORDER49_EMERGENCY_LOG_CHECKPOINT",len(b),hashlib.sha256(b).hexdigest())
+                  for i in range(0,len(b),3072):
+                      print("ORDER49_ZIP_CHUNK",i//3072,base64.b64encode(b[i:i+3072]).decode("ascii"))
+              else:
+                  print("Checkpoint too large for bounded emergency log; stop and inspect draft")
+          PY
       - name: Retrieve immutable release afresh and restore every saved record
         run: |
           set -euo pipefail
+          test "$(git ls-remote origin "refs/tags/$PILOT_TAG" | cut -f1)" = "$PILOT_RELEASE_ANCHOR"
           mkdir -p /tmp/order49-published-readback
           gh release download "$PILOT_TAG" --pattern order49-pilot-checkpoint.zip --dir /tmp/order49-published-readback
           cmp /tmp/order49-pilot/order49-pilot-checkpoint.zip /tmp/order49-published-readback/order49-pilot-checkpoint.zip

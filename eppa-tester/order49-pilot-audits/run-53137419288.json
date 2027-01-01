@@ -1,0 +1,59 @@
+{
+  "schema": "eppa-order49-pilot-run-failure-receipt-v1",
+  "run_id": 53137419288,
+  "job_id": 164547327133,
+  "head_sha": "840b416ea07e436eb39ea7ecbc88bdc5e49d3f9f",
+  "solver": {
+    "attempted_groups": 128,
+    "stored_graphs": 248,
+    "complete_graphs": 248,
+    "complete_groups": 128,
+    "statuses": {
+      "complete": 248
+    },
+    "singleton_groups": 8,
+    "elapsed_seconds": 2.716
+  },
+  "local_restore": {
+    "archive_bytes": 167373,
+    "archive_sha256": "517006a703cda33e5cdb13559031a2dac38a668a11b4ce686a26c89d18667dc2",
+    "attempted_groups": 128,
+    "complements_checked": true,
+    "complete_graphs": 248,
+    "complete_groups": 128,
+    "exact_packed_raw_metadata": true,
+    "exact_source_labels": true,
+    "file_inventory": {
+      "results.jsonl.gz": {
+        "bytes": 78730,
+        "raw_bytes": 601692,
+        "raw_sha256": "085efa5a514e3649dc4cf6a34adea61b7f97341016f1e538a27ba3541598770c",
+        "sha256": "8be420bc9e7f310dcc3ead5b57b785012603c09a9e630285496b3bc00d5d71e4"
+      },
+      "source-groups.jsonl.gz": {
+        "bytes": 87742,
+        "raw_bytes": 334018,
+        "raw_sha256": "e4ef54fb71fe4541a6eb80d0fab81d6885f229193b4a929d1821aaa5056a5fc9",
+        "sha256": "a8cbd91bcfcaf6517c283092971f6b098a7cd27549ffde08123cfd1a5e3f06c8"
+      }
+    },
+    "head_sha": "840b416ea07e436eb39ea7ecbc88bdc5e49d3f9f",
+    "run_id": 53137419288,
+    "schema": "eppa-order49-pilot-restore-v1",
+    "singleton_groups": 8,
+    "solver_sha256": "138c1df6b564d2b13f6ad993efb8180f8f71d193883b26af8cda9409f902d8fd",
+    "statuses": {
+      "complete": 248
+    },
+    "stored_graphs": 248
+  },
+  "publication": {
+    "conclusion": "failure",
+    "error": "HTTP 403: Resource not accessible by integration",
+    "endpoint": "https://api.github.com/repos/janhubicka/EPPA-III/releases",
+    "release_tag": "order49-pilot-checkpoint-v1",
+    "release_found": false,
+    "independent_published_restore": false
+  },
+  "note": "Exact solver and local restore receipts from workflow log. The ZIP was not recovered from a persistent location; no census coverage is credited. Do not duplicate workers or rerun without first checking for any durable copy and successfully establishing an authorized checkpoint destination."
+}
