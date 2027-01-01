@@ -1,0 +1,191 @@
+name: Order 49 production batch 0
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: [eppa-tester/order49-production-request.json]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  reserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BATCH_TAG: order49-production-0000-v1
+    outputs:
+      release: ${{ steps.reserve.outputs.release }}
+      anchor: ${{ steps.reserve.outputs.anchor }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require completed predecessors, adequate storage and exclusive slot
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-order46-published-predecessor.py
+          python3 - <<'PY'
+          import json,os,subprocess,shutil
+          repo=os.environ["GITHUB_REPOSITORY"]; current=int(os.environ["GITHUB_RUN_ID"])
+          def api(path): return json.loads(subprocess.check_output(["gh","api",path]))
+          r=api(f"repos/{repo}")
+          assert not r["private"] and r["size"]<=5000000, "storage or free public-runner gate"
+          assert shutil.disk_usage(".").free>=5*1024**3, "runner disk capacity"
+          assert api(f"repos/{repo}/actions/runs/51133178258")["conclusion"]=="success"
+          a=json.load(open("eppa-tester/order4042-recovery-audits/retirement-receipt.json"))
+          names={"eppa-order40-data","eppa-order40-index-data","eppa-order42-data","eppa-order42-index-data"}
+          assert a["retirement_performed"] and set(a["deleted"])=={"refs/heads/"+n for n in names}
+          refs=subprocess.check_output(["git","ls-remote","--heads","origin"],text=True)
+          heads={line.split("refs/heads/",1)[1] for line in refs.splitlines()}
+          assert not heads&names and not any("order49" in n.lower() or "order48" in n.lower() for n in heads)
+          for state in ("queued","in_progress","waiting","requested","pending"):
+              data=api(f"repos/{repo}/actions/runs?status={state}&per_page=100")
+              assert data["total_count"]<=100
+              assert not any(w["id"]!=current for w in data["workflow_runs"]), "another live job; no competing writer"
+          releases=json.loads(subprocess.check_output(["gh","api","--paginate","--slurp",f"repos/{repo}/releases?per_page=100"]))
+          assert not any(x["tag_name"]==os.environ["BATCH_TAG"] for page in releases for x in page), "checkpoint already exists; recover rather than duplicate"
+          tags=subprocess.check_output(["git","ls-remote","--tags","origin","refs/tags/"+os.environ["BATCH_TAG"]],text=True)
+          assert not tags.strip(), "checkpoint tag already exists; recover rather than duplicate"
+          print("ORDER49_STORAGE_GATE",r["size"],"KB; standard public runner; no Actions artifacts")
+          PY
+      - name: Verify pilot and reserve draft
+        id: reserve
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/506489107" > /tmp/p.json
+          python3 -c 'import json; r=json.load(open("/tmp/p.json")); assert r["immutable"] and not r["draft"] and r["assets"][0]["digest"]=="sha256:ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d"'
+          anchor=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          rid=$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f "tag_name=$BATCH_TAG" -f "target_commitish=$anchor" -f "name=Order 49 production checkpoint 0000" -F draft=true -f "body=Incomplete census checkpoint; disjoint parts following verified pilot. Not final publication." --jq .id)
+          test -n "$rid"
+          echo "release=$rid" >> "$GITHUB_OUTPUT"
+          echo "anchor=$anchor" >> "$GITHUB_OUTPUT"
+  solve:
+    needs: reserve
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: /tmp/eppa49-frozen/eppa-tester
+      PART: ${{ matrix.part }}
+      RID: ${{ needs.reserve.outputs.release }}
+      BATCH_TAG: order49-production-0000-v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build frozen solver and regenerate exact pinned source
+        run: |
+          set -euo pipefail
+          gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          test "$(sha256sum scripts/generate-order49-source.cpp | cut -d' ' -f1)" = 8e2885b2017c02fc9918b9de7a3eec4c2417fddf4a85aefb8f2f871e36ad679c
+          git fetch --depth=1 --filter=blob:none origin "$gate"
+          mkdir -p /tmp/eppa49-frozen
+          git archive "$gate" eppa-tester | tar -x -C /tmp/eppa49-frozen
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y --no-install-recommends libnauty-dev pkg-config
+          python3 -m pip install --disable-pip-version-check networkx
+          make -C /tmp/eppa49-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index eppa -j2
+          g++ -O3 -std=c++17 scripts/generate-order49-source.cpp -o /tmp/generate49
+          /tmp/generate49 --emit > /tmp/order49-pairs.txt
+          echo "c56d76c05a57ff62a56e1b80c4c09b29aaf7cc8bde40a57595937f506b907aef  /tmp/order49-pairs.txt" | sha256sum -c
+      - name: Retrieve pilot and solve bounded disjoint assignment
+        run: |
+          set -euo pipefail
+          gh release download order49-pilot-checkpoint-v1 --pattern order49-pilot-checkpoint.zip --dir /tmp
+          echo "ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d  /tmp/order49-pilot-checkpoint.zip" | sha256sum -c
+          python3 scripts/order49-production.py solve --part "$PART" --pairs /tmp/order49-pairs.txt --pilot /tmp/order49-pilot-checkpoint.zip --archive "/tmp/order49-part-$PART.zip"
+      - name: Restore locally and upload to reserved draft
+        run: |
+          set -euo pipefail
+          export EXPECTED_RUN="$GITHUB_RUN_ID" EXPECTED_HEAD="$GITHUB_SHA"
+          p="/tmp/order49-part-$PART.zip"
+          python3 scripts/order49-production.py restore --part "$PART" --pairs /tmp/order49-pairs.txt --pilot /tmp/order49-pilot-checkpoint.zip --archive "$p"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RID" --jq .draft | grep -Fx true
+          curl --fail-with-body --silent --show-error --max-time 240 --request POST --header "Authorization: Bearer $GH_TOKEN" --header 'Content-Type: application/octet-stream' --data-binary "@$p" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RID/assets?name=order49-part-$PART.zip" > /tmp/upload.json
+          python3 -c 'import hashlib,json,sys; b=open(sys.argv[1],"rb").read();a=json.load(open("/tmp/upload.json"));assert a["size"]==len(b) and a["digest"]=="sha256:"+hashlib.sha256(b).hexdigest()' "$p"
+  finalize:
+    needs: [reserve, solve]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RID: ${{ needs.reserve.outputs.release }}
+      ANCHOR: ${{ needs.reserve.outputs.anchor }}
+      BATCH_TAG: order49-production-0000-v1
+    steps:
+      - name: Verify exact draft inventory and publish
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RID" > /tmp/draft.json
+          python3 - <<'PY'
+          import json,os
+          r=json.load(open("/tmp/draft.json"))
+          assert r["draft"] and r["tag_name"]==os.environ["BATCH_TAG"] and r["target_commitish"]==os.environ["ANCHOR"]
+          assert sorted(a["name"] for a in r["assets"])==["order49-part-0.zip","order49-part-1.zip"]
+          assert all(a["state"]=="uploaded" and a["digest"].startswith("sha256:") for a in r["assets"])
+          PY
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RID" -F draft=false --silent
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$BATCH_TAG" > /tmp/release.json
+          python3 - <<'PY'
+          import json,os
+          r=json.load(open("/tmp/release.json")); d=json.load(open("/tmp/draft.json"))
+          assert r["immutable"] and not r["draft"] and r["id"]==int(os.environ["RID"])
+          assert [(a["id"],a["digest"]) for a in r["assets"]]==[(a["id"],a["digest"]) for a in d["assets"]]
+          print("ORDER49_IMMUTABLE_PRODUCTION",r["id"],[(a["name"],a["size"],a["digest"]) for a in r["assets"]])
+          PY
+  restore:
+    needs: [reserve, finalize]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: /tmp/eppa49-frozen/eppa-tester
+      EXPECTED_RUN: ${{ github.run_id }}
+      EXPECTED_HEAD: ${{ github.sha }}
+      RID: ${{ needs.reserve.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build frozen solver and regenerate exact pinned source
+        run: |
+          set -euo pipefail
+          gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          test "$(sha256sum scripts/generate-order49-source.cpp | cut -d' ' -f1)" = 8e2885b2017c02fc9918b9de7a3eec4c2417fddf4a85aefb8f2f871e36ad679c
+          git fetch --depth=1 --filter=blob:none origin "$gate"
+          mkdir -p /tmp/eppa49-frozen
+          git archive "$gate" eppa-tester | tar -x -C /tmp/eppa49-frozen
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y --no-install-recommends libnauty-dev pkg-config
+          python3 -m pip install --disable-pip-version-check networkx
+          make -C /tmp/eppa49-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index eppa -j2
+          g++ -O3 -std=c++17 scripts/generate-order49-source.cpp -o /tmp/generate49
+          /tmp/generate49 --emit > /tmp/order49-pairs.txt
+          echo "c56d76c05a57ff62a56e1b80c4c09b29aaf7cc8bde40a57595937f506b907aef  /tmp/order49-pairs.txt" | sha256sum -c
+      - name: Independently retrieve immutable parts and verify
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/order49-recovery
+          gh release download order49-pilot-checkpoint-v1 --pattern order49-pilot-checkpoint.zip --dir /tmp/order49-recovery
+          echo "ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d /tmp/order49-recovery/order49-pilot-checkpoint.zip" | sha256sum -c
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RID" > /tmp/rel.json
+          python3 -c 'import json; r=json.load(open("/tmp/rel.json")); assert r["immutable"] and not r["draft"] and len(r["assets"])==2'
+          gh release download order49-production-0000-v1 --pattern 'order49-part-*.zip' --dir /tmp/order49-recovery
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          r=json.load(open("/tmp/rel.json"))
+          for a in r["assets"]:
+              b=Path("/tmp/order49-recovery",a["name"]).read_bytes()
+              assert len(b)==a["size"] and a["digest"]=="sha256:"+hashlib.sha256(b).hexdigest()
+          PY
+          for part in 0 1; do
+            python3 scripts/order49-production.py restore --part "$part" --pairs /tmp/order49-pairs.txt --pilot /tmp/order49-recovery/order49-pilot-checkpoint.zip --archive "/tmp/order49-recovery/order49-part-$part.zip"
+          done
