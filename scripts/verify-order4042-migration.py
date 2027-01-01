@@ -25,7 +25,7 @@ for n,rid,src,idx in [(40,492504609,'8ea1e81d62c4e93a1847b9a49b8115498ecbd673','
   obj=json.loads(live)
   if path.endswith('index.json'):assert obj['orders'][str(n)]['source_commit']==src and obj['orders'][str(n)]['format']=='orbital-v1'
   else:assert obj['source_commit']==src
- out[str(n)]={'release':rid,'source':src,'index':idx,'assets':len(assets),'restored_parts':audit['restored_parts']}
+ out[str(n)]={'release':rid,'source':src,'index':idx,'assets':len(assets),'restored_parts':len(p['parts'])}
 for path in q['disabled_legacy_workflows']:
  s=Path(path).read_text().split('jobs:\n',1)[1]
  import re
