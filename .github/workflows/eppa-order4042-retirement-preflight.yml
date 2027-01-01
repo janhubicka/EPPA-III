@@ -1,0 +1,28 @@
+name: Audit order 40 and 42 retirement prerequisites
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order4042-retirement-preflight.json']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-order4042-retirement
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Audit immutable backups, live catalogue and retained ancestry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/audit-order4042-retirement.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: order4042-retirement-preflight
+          path: order4042-pre-retirement-audit.json
+          retention-days: 30
