@@ -1,10 +1,10 @@
 {
   "schema": "eppa-whole-orbital-publication-v1",
   "previousPages": "4f78f9a93aeb210a90f91c23cdd17e7d25a92877",
-  "records": 100720391,
-  "orders": 47,
+  "records": 101537121,
+  "orders": 48,
   "oldArchiveBytes": 156921878,
-  "newArchiveBytes": 366056881,
+  "newArchiveBytes": 371080212,
   "changes": [
     {
       "order": 1,
@@ -921,8 +921,28 @@
         "full_release_restore": true
       },
       "exactLookup": "wasm-v1"
+    },
+    {
+      "order": 49,
+      "format": "orbital-v1",
+      "before": 0,
+      "after": 5023331,
+      "graphs": 816730,
+      "audit": {
+        "schema": "eppa-order49-orbital-independent-audit-v1",
+        "groups": 408410,
+        "records": 816730,
+        "singletons": 90,
+        "checks": 816730,
+        "allSourceOrdinalsUnique": true,
+        "allLabelsAndSelectionsVerified": true,
+        "allComplementOrientationsVerified": true,
+        "allBrowseCoreFactsVerified": true,
+        "manifestSha256": "8e0dba7fb7eb30207950c692e2c57726658b402a44e9d1539f0d783a67828e11",
+        "sourceInventorySha256": "65b436c061fe081148448718f49673ce14766656671d531471f076b8e80a7419"
+      }
     }
   ],
-  "siteBytes": 523148034,
+  "siteBytes": 528494546,
   "auxiliaryBytes": 71139614
 }

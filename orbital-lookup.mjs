@@ -45,7 +45,8 @@ export async function lookupGraph6(reader,graph6,backend,{cap=100000}={}){
   const hit=await reader.findRecipeCandidates(action,candidates);
   if(!hit)return truncated?{status:'unresolved',reason:'Normalizer lookup budget exhausted',examined:seen.size}:{status:'not-found',reason:'Graph absent from archive',examined:seen.size};
   const complement=Boolean(hit.tag%2),u=todo[Math.floor(hit.tag/2)],p=inverse(u.p),archiveToQuery=p.map(i=>c.vertices[i]);
-  const id=2*hit.group+Number(complement),record=await reader.detail(id);
+  const id=reader.recordId(hit.group,complement);require(id!==null,'Invalid singleton orientation');const record=await reader.detail(id);
   require(relabel(code,archiveToQuery)===record.host_graph6,'Returned graph6 isomorphism failed');
   return {status:'found',id,archiveToQuery,queryToArchive:inverse(archiveToQuery),examined:seen.size};
 }
+

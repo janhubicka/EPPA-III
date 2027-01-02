@@ -1,6 +1,6 @@
 // Browser graph algorithms, also runnable under Node for regression tests.
 // All vertex indices are original graph6 labels. BigInt masks avoid signed/32-bit truncation.
-export const MAX_CATALOGUE_ORDER=47;
+export const MAX_CATALOGUE_ORDER=49;
 export class Limit extends Error {}
 export function budget(ms=3000, max=5000000) {
   const deadline=Date.now()+ms; let count=0;
@@ -337,3 +337,4 @@ export function coherent(A,S,gens,knownEPPA,check=budget(8000,8000000),cap=80000
     return {status:"yes",reason:"Every induced-subgraph restriction splits.",tested,group_order:G.length};
   }catch(e){if(e instanceof Limit)return {status:"unknown",reason:e.message,tested};throw e;}
 }
+

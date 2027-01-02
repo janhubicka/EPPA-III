@@ -1,6 +1,7 @@
 // Read-only semantic pilot reader. Does not alter the production catalogue.
 // The source archive's graph6 labels are not part of this archive.
 // Recipe IDs and source-group ordinals are two independent locators.
+import {decodeGroupLayout} from './orbital-record-layout.mjs';
 import {readPacked} from './compact-catalogue-reader.mjs';
 import {scanIndex,scanIndexRuns,indexAt} from './compact-catalogue.mjs';
 import {decodeActions,decodeBlock,witnesses,record,Reader,require} from './orbital-recipes.mjs';
@@ -8,12 +9,17 @@ export async function openOrbital(manifestURL,fetcher=fetch){
   const url=new URL(manifestURL),base=new URL('.',url),response=await fetcher(url);
   require(response.ok,'Cannot load orbital manifest');
   const m=await response.json();
-  require(m.schema==='eppa-orbital-recipes-v1'&&Number.isInteger(m.order)&&m.order>=2&&m.order<=47&&
-    Number.isSafeInteger(m.groups)&&m.groups>0&&m.records===2*m.groups&&
+  const mixed=m.schema==='eppa-orbital-recipes-v2';
+  require((m.schema==='eppa-orbital-recipes-v1'||mixed)&&Number.isInteger(m.order)&&m.order>=2&&m.order<=(mixed?49:47)&&
+    Number.isSafeInteger(m.groups)&&m.groups>0&&(mixed?Number.isSafeInteger(m.singletons)&&m.singletons>=0&&m.records===2*m.groups-m.singletons:m.records===2*m.groups)&&
     Number.isSafeInteger(m.actions)&&m.actions>0&&Array.isArray(m.chunks)&&m.chunks.length>0&&
     ['complete-semantic','sample-semantic'].includes(m.scope),'Invalid orbital manifest');
   const [dictionary,index]=await Promise.all([readPacked(base,m.dictionary,fetcher),readPacked(base,m.browse,fetcher)]);
   require(index.length===5*m.records,'Orbital browse index coverage mismatch');
+  const layout=mixed?decodeGroupLayout(await readPacked(base,m.groupKinds,fetcher),m.groups,m.records):null;
+  const locate=id=>layout?layout.locate(id):{group:Math.floor(id/2),orientation:id%2};
+  const recordId=(g,c=false)=>layout?layout.recordId(g,c):2*g+Number(c);
+
   const actions=decodeActions(dictionary);
   require(actions.length===m.actions&&actions.every(a=>a.n===m.order),'Invalid action dictionary');
   const byAction=Array.from({length:actions.length},()=>[]);
@@ -47,12 +53,12 @@ export async function openOrbital(manifestURL,fetcher=fetch){
   }
   async function detailWithFacts(id){
     require(Number.isSafeInteger(id)&&id>=0&&id<m.records,'Invalid recipe record');
-    const group=Math.floor(id/2),j=blockOf(group),c=m.chunks[j],a=actions[c.action],row=(await load(j))[group-c.first];
-    const ws=witnesses(a,row.m,row.wsId),r=record(a,row.m,ws,Boolean(id%2));
+    const {group,orientation}=locate(id),j=blockOf(group),c=m.chunks[j],a=actions[c.action],row=(await load(j))[group-c.first];
+    const ws=witnesses(a,row.m,row.wsId),r=record(a,row.m,ws,Boolean(orientation));
     const k=5*id,flags=index[k+2],facts={connected:!!(flags&2),coconnected:!!(flags&4),primitive:!!(flags&8),homogeneous:!!(flags&16),obstacle_count:null,obstacle_shard:null};
     require(index[k]===Math.max(...r.witnesses.map(w=>w.selected_vertices.length))&&index[k+1]===1&&index[k+3]===128&&r.connected===facts.connected&&r.edges*2===m.order*index[k+4],'Recipe detail/index mismatch');
     return {record:r,facts,annotation:{status:'unavailable',outer_cases:[],pairs:{},error:'Ordinary semantic archive; historical labels and auxiliary annotations are unavailable.'},
-      recipe:{action:c.action,mask:row.m.toString(16),complement:Boolean(id%2)}};
+      recipe:{action:c.action,mask:row.m.toString(16),complement:Boolean(orientation)}};
   }
   async function detail(id){return (await detailWithFacts(id)).record;}
   function maskBlock(action,x){
@@ -68,7 +74,7 @@ export async function openOrbital(manifestURL,fetcher=fetch){
   async function recipeId(action,hex,complement=false){
     require(Number.isInteger(action)&&action>=0&&action<actions.length&&typeof hex==='string'&&/^[0-9a-f]+$/.test(hex),'Invalid recipe locator');
     const x=BigInt('0x'+hex),j=maskBlock(action,x);if(j===null)return null;
-    const i=maskIndex(await load(j),x);return i===null?null:2*(m.chunks[j].first+i)+Number(complement);
+    const i=maskIndex(await load(j),x);return i===null?null:recordId(m.chunks[j].first+i,complement);
   }
   async function findRecipeCandidates(action,candidates){
     require(Number.isInteger(action)&&action>=0&&action<actions.length&&Array.isArray(candidates),'Invalid candidate lookup');
@@ -84,7 +90,7 @@ export async function openOrbital(manifestURL,fetcher=fetch){
       if(best&&cs.every(c=>c.tag>=best.tag))continue;
       const rows=await load(j);
       for(const c of cs){if(best&&c.tag>=best.tag)continue;const i=maskIndex(rows,c.mask);
-        if(i!==null)best={tag:c.tag,group:m.chunks[j].first+i};}
+        if(i!==null&&recordId(m.chunks[j].first+i,Boolean(c.tag%2))!==null)best={tag:c.tag,group:m.chunks[j].first+i};}
     }
     return best;
   }
@@ -93,7 +99,7 @@ export async function openOrbital(manifestURL,fetcher=fetch){
     if(!sourceTask)sourceTask=(async()=>{
       const bytes=await readPacked(base,m.sourceOrdinals,fetcher),r=new Reader(bytes),source=new Uint32Array(m.groups),seen=new Set();
       for(let i=0;i<m.groups;i++){
-        const v=r.var();require(v<=0xffffffff&&!seen.has(Math.floor(v/2)),'Invalid source ordinal');source[i]=v;seen.add(Math.floor(v/2));
+        const v=r.var();const ordinal=mixed?v:Math.floor(v/2);require(v<=0xffffffff&&!seen.has(ordinal),'Invalid source ordinal');source[i]=v;seen.add(ordinal);
       }
       r.end();return source;
     })().catch(e=>{sourceTask=null;throw e;});
@@ -101,8 +107,8 @@ export async function openOrbital(manifestURL,fetcher=fetch){
   }
   async function sourceLocator(id){
     require(Number.isSafeInteger(id)&&id>=0&&id<m.records,'Invalid recipe record');
-    const v=(await sourceOrdinals())[Math.floor(id/2)];
-    return {group:Math.floor(v/2),orientation:(id%2)^(v%2)};
+    const {group,orientation}=locate(id),v=(await sourceOrdinals())[group];
+    return mixed?{group:v,orientation}:{group:Math.floor(v/2),orientation:orientation^(v%2)};
   }
   async function page(ids,offset=0,size=25){
     require(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(size)&&size>=0&&size<=100,'Invalid page request');
@@ -111,9 +117,11 @@ export async function openOrbital(manifestURL,fetcher=fetch){
   // Visit compressed recipe blocks in archive order. The caller can skip
   // blocks whose half-open record ID interval has no query candidates.
   async function* recipeBlocks(needed=()=>true){
-    for(const [j,c] of m.chunks.entries())if(needed(2*c.first,2*(c.first+c.groups)))
+    for(const [j,c] of m.chunks.entries())if(needed(recordId(c.first,false),c.first+c.groups===m.groups?m.records:recordId(c.first+c.groups,false)))
       yield {first:c.first,action:c.action,rows:await load(j)};
   }
   return {manifest:m,index,actions,search:q=>scanIndex(index,q),searchRuns:q=>scanIndexRuns(index,q),
-    detail,detailWithFacts,recipeId,findRecipeCandidates,page,sourceLocator,recipeBlocks};
+    detail,detailWithFacts,recipeId,findRecipeCandidates,page,sourceLocator,recordId,recipeBlocks};
 }
+
+

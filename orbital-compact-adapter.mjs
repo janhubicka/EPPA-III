@@ -1,13 +1,13 @@
 // Public reader adapter. Keep the exact query's numbering, including saved
 // selected vertices and block-system preferences. Only ordinary large-order
 // records are represented by the semantic archive.
-import {openOrbital} from './orbital-reader.mjs?v=auxiliary-1';
+import {openOrbital} from './orbital-reader.mjs?v=order49-1';
 import {lookupGraph6} from './orbital-lookup.mjs';
 import {wasmBackend} from './orbital-wasm-backend.mjs';
 import {decode,encode,induced,complement,validGenerator} from './core.mjs';
 import {relabel} from './compact-pairs.mjs';
 let backendTask;
-async function backend(){if(!backendTask)backendTask=import('./orbital-nauty.mjs').then(m=>wasmBackend(m.default)).catch(e=>{backendTask=null;throw e;});return backendTask;}
+async function backend(){if(!backendTask)backendTask=import('./orbital-nauty49.mjs').then(m=>wasmBackend(m.default)).catch(e=>{backendTask=null;throw e;});return backendTask;}
 export function transportRecord(record,code,archiveToQuery,queryToArchive){
   const A=decode(code),n=A.length;
   if(archiveToQuery.length!==n||archiveToQuery.some((v,i)=>queryToArchive[v]!==i)||relabel(code,archiveToQuery)!==record.host_graph6)throw Error('Invalid graph6 label transport');
@@ -44,3 +44,4 @@ export async function openOrbitalCompact(url,fetcher=fetch,backendProvider=backe
   const adapter={...r,manifest:{...r.manifest,chunkSize:128},orbital:true,lookupWithFacts};
   return adapter;
 }
+

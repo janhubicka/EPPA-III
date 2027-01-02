@@ -2,7 +2,7 @@ import {matchInduced} from './auxiliary-query.mjs';
 // Read-only, indexed browsing of a complete published catalogue.
 // More expensive search modes use the same checked index in the search worker.
 import {openCompact} from './compact-catalogue-reader.mjs';
-import {openOrbitalCompact} from './orbital-compact-adapter.mjs?v=auxiliary-1';
+import {openOrbitalCompact} from './orbital-compact-adapter.mjs?v=order49-1';
 import {attachAuxiliary,reverseSearchRuns} from './auxiliary-reader.mjs?v=shared-profiles-2';
 import {indexAt} from './compact-catalogue.mjs';
 import {CLASSIFICATION_GROUPS,occupancyMinimum,MAX_CATALOGUE_ORDER,decode,findInduced,budget,Limit} from './core.mjs';
@@ -126,3 +126,4 @@ export async function lookupCompactRecord(reg,n,code){
   const id=await reader.exactId(code);
   return id===null?null:reader.detailWithFacts(id);
 }
+
