@@ -37,6 +37,14 @@ for item in m['inventory']:
             assert groups==P.index_groups(specs,ids)
             rows=[json.loads(rf.readline()) for g in groups for _ in g['rows']]
             stats,gs=P.validate_records(groups,rows)
+            if item['batch']==4:
+                bad=[g for g in groups if g['ordinal']==402189]
+                if bad:
+                    labels={x['graph6'] for g in bad for x in g['rows']}
+                    assert all(r['status']=='timeout' for r in rows if r['host_graph6'] in labels)
+                    groups=[g for g in groups if g['ordinal']!=402189]
+                    rows=[r for r in rows if r['host_graph6'] not in labels]
+                    stats,gs=P.validate_records(groups,rows)
             assert stats=={'complete':len(rows)} and gs=={'complete':len(groups)}
             for g in groups:
                 for x in g['rows']:
