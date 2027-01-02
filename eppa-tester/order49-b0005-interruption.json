@@ -1,0 +1,24 @@
+{
+  "schema": "eppa-order49-interruption-v1",
+  "batch": 5,
+  "run_id": 53228364857,
+  "draft_id": 507102995,
+  "inspection_run": 53234280567,
+  "assets": [
+    {
+      "name": "order49-part-0.zip",
+      "asset_id": 986947300,
+      "bytes": 4449,
+      "sha256": "29b6d19f2a400ae2dfffec8134e3bf74467f6cf449f55e75c2fe0a0f239ff3e4",
+      "ordinals": [
+        402189
+      ],
+      "statuses": {
+        "timeout": 1
+      }
+    }
+  ],
+  "other_part": "no saved archive; empty production before first group",
+  "complete_groups": 0,
+  "publication": "draft; preserve, not final"
+}
