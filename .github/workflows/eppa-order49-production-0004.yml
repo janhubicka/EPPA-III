@@ -47,7 +47,7 @@ jobs:
           assert not any(x["tag_name"]==os.environ["BATCH_TAG"] for page in releases for x in page), "existing release: inspect first"
           tags=subprocess.check_output(["git","ls-remote","--tags","origin","refs/tags/"+os.environ["BATCH_TAG"]],text=True)
           assert not tags.strip(), "existing tag"
-          prev=api(f"repos/{repo}/releases/506596932")
+          prev=api(f"repos/{repo}/releases/507009240")
           assert prev["immutable"] and not prev["draft"]
           print("ORDER49_STORAGE_GATE",r["size"],"KB; standard public runner; no Actions artifacts")
           PY
