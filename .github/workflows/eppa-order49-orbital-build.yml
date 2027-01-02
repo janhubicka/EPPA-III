@@ -1,0 +1,94 @@
+name: Build and independently audit order 49 orbital publication
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: [eppa-tester/order49-orbital-build-request.json]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: order49-orbital-semantic-v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            webapp
+            eppa-tester
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Guard public capacity and exclusive writer
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,subprocess,shutil,os
+          def api(p):return json.loads(subprocess.check_output(['gh','api',p]))
+          q=json.load(open('eppa-tester/order49-orbital-build-request.json'))
+          assert q['source_release']==507395189 and q['source_sha256']=='f9a76a2e0b98f65391c84fc4560fccff08e7abbbae6bfa21ed930bc829c509d5' and q['order']==49 and q['publish_audited_view'] and not q['pages_write']
+          repo=os.environ['GITHUB_REPOSITORY'];r=api('repos/'+repo)
+          restore=api(f"repos/{repo}/actions/runs/{q['restore_run']}")
+          assert restore['status']=='completed' and restore['conclusion']=='success' and restore['name']=='Independently restore order49 final archive'
+          assert not r['private'] and r['size']<5000100 and shutil.disk_usage('.').free>8*1024**3
+          for status in ('queued','in_progress','waiting','requested','pending'):
+            q=api(f'repos/{repo}/actions/runs?status={status}&per_page=100')
+            assert q['total_count']<=100 and not any(x['id']!=int(os.environ['GITHUB_RUN_ID']) for x in q['workflow_runs'])
+          pages=json.loads(subprocess.check_output(['gh','api','--paginate','--slurp',f'repos/{repo}/releases?per_page=100']))
+          assert not any(x['tag_name']==os.environ['TAG'] for page in pages for x in page)
+          print('STORAGE',r['size'],shutil.disk_usage('.').free)
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build exact native normalizers
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y --no-install-recommends libnauty-dev pkg-config zstd
+          python3 -m pip install --disable-pip-version-check networkx
+          make -C eppa-tester NAUTY=1 NATIVE=1 action-index -j2
+          g++ -O3 -std=c++17 $(pkg-config --cflags nauty) eppa-tester/graph_set_index.cpp -o /tmp/set-index $(pkg-config --libs nauty)
+          python3 scripts/test-graph-set-index.py /tmp/set-index
+      - name: Recover immutable source and export exact input
+        run: |
+          set -euo pipefail
+          mkdir /tmp/source49
+          gh release download order49-exact-census-v1 --pattern order49-exact-census.tar.zst --dir /tmp/source49
+          python3 scripts/export-order49-semantic-input.py /tmp/source49/order49-exact-census.tar.zst /tmp/input49.jsonl
+      - name: Build semantic blocks with exact witness lists
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=6144 scripts/build-order49-orbital.mjs /tmp/input49.jsonl /tmp/orbital49 "$PWD/eppa-tester/action-index" /tmp/set-index
+      - name: Independently compare every graph and coloured selection orbit
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=6144 scripts/audit-order49-orbital.mjs /tmp/input49.jsonl /tmp/orbital49 "$PWD/eppa-tester/action-index" /tmp/set-index /tmp/audit49.json
+      - name: Publish only audited semantic archive, then retrieve and compare
+        run: |
+          set -euo pipefail
+          cp /tmp/audit49.json /tmp/orbital49/independent-audit.json
+          tar -C /tmp/orbital49 -cf - . | zstd -T2 -3 -o /tmp/order49-orbital.tar.zst
+          test $(stat -c %s /tmp/order49-orbital.tar.zst) -lt 2147483648
+          anchor=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          id=$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f "tag_name=$TAG" -f "target_commitish=$anchor" -f "name=EPPA order 49 verified orbital view" -F draft=true -f "body=Independently audited semantic view. Original exact labels and checkpoints remain in order49-exact-census-v1.")
+          id=$(printf '%s' "$id" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+          curl -fsS --max-time 900 -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' --data-binary @/tmp/order49-orbital.tar.zst "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=order49-orbital.tar.zst" > /tmp/asset.json
+          python3 - <<'PY'
+          import json,hashlib
+          with open('/tmp/order49-orbital.tar.zst','rb') as f:h=hashlib.file_digest(f,'sha256').hexdigest()
+          assert json.load(open('/tmp/asset.json'))['digest']=='sha256:'+h
+          PY
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false --silent
+          mkdir /tmp/readback49
+          gh release download "$TAG" --pattern order49-orbital.tar.zst --dir /tmp/readback49
+          cmp /tmp/order49-orbital.tar.zst /tmp/readback49/order49-orbital.tar.zst
+          sha256sum /tmp/readback49/order49-orbital.tar.zst
