@@ -91,8 +91,12 @@ jobs:
           bash scripts/build-orbital-wasm.sh "$NAUTY_SOURCE" "$PWD/site/orbital-nauty49.mjs"
           cp site-patches/* site/
           python3 scripts/stage-order49-orbital.py site /tmp/semantic49 "$SITE_BASE"
-          python3 scripts/verify_compact_site.py site --complete
-          python3 scripts/eppa_site_storage.py verify site
+          # The nested checkout contains a Git object pack, not a site asset.
+          # Verify an exact filesystem snapshot without Git administrative data.
+          mkdir /tmp/site-verify
+          rsync -a --exclude=.git site/ /tmp/site-verify/
+          python3 scripts/verify_compact_site.py /tmp/site-verify --complete
+          python3 scripts/eppa_site_storage.py verify /tmp/site-verify
       - name: Test real browser lookup, including singleton and pair orientations
         run: |
           set -euo pipefail
