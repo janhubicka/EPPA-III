@@ -1,0 +1,114 @@
+name: Order 49 final checkpoint publication
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: [eppa-tester/order49-final-request.json]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: /tmp/eppa49-frozen/eppa-tester
+      TAG: order49-exact-census-v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exclusive publication and capacity gates
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,subprocess,os,shutil
+          def api(p):return json.loads(subprocess.check_output(['gh','api',p]))
+          repo=os.environ['GITHUB_REPOSITORY'];r=api(f'repos/{repo}')
+          assert not r['private'] and r['size']<5000100 and shutil.disk_usage('.').free>8*1024**3
+          for status in ('queued','in_progress','waiting','requested','pending'):
+              a=api(f'repos/{repo}/actions/runs?status={status}&per_page=100')
+              assert a['total_count']<=100 and not any(x['id']!=int(os.environ['GITHUB_RUN_ID']) for x in a['workflow_runs'])
+          pages=json.loads(subprocess.check_output(['gh','api','--paginate','--slurp',f'repos/{repo}/releases?per_page=100']))
+          assert not any(x['tag_name']==os.environ['TAG'] for page in pages for x in page)
+          print('STORAGE',r['size'],shutil.disk_usage('.').free)
+          PY
+      - name: Rebuild pinned source and native canonicalizer
+        run: |
+          set -euo pipefail
+          gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          git fetch --depth=1 --filter=blob:none origin "$gate"
+          mkdir -p /tmp/eppa49-frozen
+          git archive "$gate" eppa-tester | tar -x -C /tmp/eppa49-frozen
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y --no-install-recommends libnauty-dev pkg-config
+          python3 -m pip install --disable-pip-version-check networkx
+          make -C /tmp/eppa49-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index eppa -j2
+          g++ -O3 -std=c++17 scripts/generate-order49-source.cpp -o /tmp/generate49
+          /tmp/generate49 --emit > /tmp/order49-pairs.txt
+          echo "c56d76c05a57ff62a56e1b80c4c09b29aaf7cc8bde40a57595937f506b907aef  /tmp/order49-pairs.txt" | sha256sum -c
+          mkdir /tmp/sourcecheck
+          cp /tmp/order49-pairs.txt /tmp/sourcecheck/pairs.txt
+          python3 scripts/verify-order49-source.py --workdir /tmp/sourcecheck --graph-index /tmp/eppa49-frozen/eppa-tester/graph-index > /tmp/sourcecheck/report.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('/tmp/sourcecheck/report.json'))
+          assert r['graphs']==816730 and r['canonical_pairs_sha256']=='17a8d98701e27e6da9e809286057b281915cdfafee6604996a8b5e3f2fcf23ab'
+          PY
+      - name: Retrieve all immutable checkpoints and audit coverage
+        run: |
+          set -euo pipefail
+          python3 scripts/audit-order49-final-coverage.py eppa-tester/order49-final-parts.json /tmp/order49-final-input
+      - name: Package exact checkpoint archive
+        run: |
+          set -euo pipefail
+          python3 scripts/package-order49-final.py
+          cp /tmp/sourcecheck/report.json /tmp/order49-final-assets/source-verification.json
+          tar -C /tmp/order49-final-assets -cf - . | zstd -T2 -3 -o /tmp/order49-exact-census.tar.zst
+          test $(stat -c %s /tmp/order49-exact-census.tar.zst) -lt 2147483648
+          sha256sum /tmp/order49-exact-census.tar.zst > /tmp/order49-exact-census.sha256
+      - name: Publish immutable release
+        run: |
+          set -euo pipefail
+          anchor=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          rid=$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f "tag_name=$TAG" -f "target_commitish=$anchor" -f "name=EPPA order 49 exact census" -F draft=true -f "body=Lossless verified checkpoint collection; see manifest and source verification.")
+          id=$(printf '%s' "$rid" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+          for file in /tmp/order49-exact-census.tar.zst /tmp/order49-exact-census.sha256; do
+            name=$(basename "$file")
+            curl -fsS --max-time 900 -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' --data-binary "@$file" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=$name" > /tmp/asset.json
+            python3 - "$file" <<'PY'
+          import json,hashlib,sys
+          p=sys.argv[1];a=json.load(open('/tmp/asset.json'))
+          with open(p,'rb') as f:h=hashlib.file_digest(f,'sha256').hexdigest()
+          assert a['digest']=='sha256:'+h
+          PY
+          done
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" > /tmp/draft.json
+          python3 - <<'PY'
+          import json,os
+          r=json.load(open('/tmp/draft.json'))
+          assert r['draft'] and r['tag_name']==os.environ['TAG'] and len(r['assets'])==2
+          PY
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false --silent
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '{id,immutable,assets:[.assets[]|{id,name,size,digest}]}'
+      - name: Independently retrieve published archive and verify bytes
+        run: |
+          set -euo pipefail
+          mkdir /tmp/published49
+          gh release download "$TAG" --dir /tmp/published49
+          cmp /tmp/order49-exact-census.tar.zst /tmp/published49/order49-exact-census.tar.zst
+          cmp /tmp/order49-exact-census.sha256 /tmp/published49/order49-exact-census.sha256
+          mkdir /tmp/restored49
+          zstd -dc /tmp/published49/order49-exact-census.tar.zst | tar -xf - -C /tmp/restored49
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path('/tmp/restored49');m=json.loads((p/'manifest.json').read_text())
+          for n,d in m['files'].items():
+              with (p/n).open('rb') as f:assert hashlib.file_digest(f,'sha256').hexdigest()==d['sha256']
+          assert m['graphs']==816730 and m['groups']==408410
+          print('ORDER49_FINAL_RESTORED',len(m['files']))
+          PY
