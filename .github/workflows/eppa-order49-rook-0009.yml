@@ -58,7 +58,15 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/506489107" > /tmp/p.json
           python3 -c 'import json; r=json.load(open("/tmp/p.json")); assert r["immutable"] and not r["draft"] and r["assets"][0]["digest"]=="sha256:ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d"'
           anchor=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
-          rid=$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f "tag_name=$BATCH_TAG" -f "target_commitish=$anchor" -f "name=Order 49 production rook 0009" -F draft=true -f "body=Incomplete census checkpoint; exact disjoint ordinal parts." --jq .id)
+          rid=$(python3 - <<'PY'
+          import json,os,subprocess
+          repo=os.environ["GITHUB_REPOSITORY"]
+          pages=json.loads(subprocess.check_output(["gh","api","--paginate","--slurp",f"repos/{repo}/releases?per_page=100"]))
+          matches=[r for page in pages for r in page if r["tag_name"]==os.environ["BATCH_TAG"]]
+          assert len(matches)==1 and matches[0]["draft"] and not matches[0]["assets"], "not a unique empty draft"
+          print(matches[0]["id"])
+          PY
+          )
           test -n "$rid"
           echo "release=$rid" >> "$GITHUB_OUTPUT"
           echo "anchor=$anchor" >> "$GITHUB_OUTPUT"
@@ -113,6 +121,9 @@ jobs:
             cp "/tmp/b3/order49-part-$p.zip" "/tmp/b3-part-$p.zip"
             cp "/tmp/b4/order49-part-$p.zip" "/tmp/b4-part-$p.zip"
           done
+          mkdir -p /tmp/b8
+          gh release download order49-transversal-0008-v1 --pattern "order49-part-0.zip" --dir /tmp/b8
+          cp /tmp/b8/order49-part-0.zip /tmp/b8-part-0.zip
           echo "ccb09709b59970aa104402b7ced595bf78ae0d96c1ef57a4d1dbb5610796ba7d  /tmp/order49-pilot-checkpoint.zip" | sha256sum -c
           python3 scripts/order49-rook-0009.py solve --part "$PART" --pairs /tmp/order49-pairs.txt --pilot /tmp/order49-pilot-checkpoint.zip --archive "/tmp/current-order49-part-$PART.zip"
       - name: Restore locally and upload to reserved draft
