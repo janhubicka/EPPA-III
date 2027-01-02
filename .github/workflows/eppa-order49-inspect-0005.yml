@@ -4,7 +4,7 @@ on:
     branches: [eppa-order-expansion]
     paths: [eppa-tester/order49-b0005-inspect.json]
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
   group: eppa-web
