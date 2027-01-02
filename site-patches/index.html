@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPPA witness database · Graphs with small EPPA witnesses</title>
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="stylesheet" href="style.css?v=results-scroll-1">
+<link rel="stylesheet" href="landing.css?v=20261205-1">
+</head>
+<body class="catalogue-home" data-notation="GH">
+<header class="catalogue-header">
+  <div class="header-copy">
+    <p class="eyebrow">EPPA III · Research companion</p>
+    <h1>EPPA witness catalogue</h1>
+    <p class="lede">Explore vertex-transitive EPPA witnesses H and the induced subgraphs G they extend.</p>
+    <nav class="catalogue-nav" aria-label="Main navigation">
+      <a class="nav-primary" id="jumpToCatalogue" href="#catalogueSearch">Search catalogue ↓</a>
+      <a href="eppa.html">Learn EPPA</a><a href="eppa-numbers.html">EPPA numbers</a><a href="classification.html">Classification</a><a href="tours.html">Guided tours</a>
+      <a class="compression-link" href="compression.html">How we compress millions of graphs →</a>
+    </nav>
+  </div>
+</header>
+<main id="mainContent">
+<section class="panel search-panel" id="catalogueSearch" tabindex="-1" aria-label="Catalogue search">
+  <div class="section-head catalogue-heading"><h2>Find a witness</h2><div class="catalogue-coverage"><span id="coverage" class="muted">Loading coverage…</span><a id="coverageLink" href="coverage.html">Coverage &amp; reproducibility →</a></div></div>
+  <div class="catalogue-intro"><p>Choose a search mode, then add limits only if you need them.</p><a id="jumpToResults" href="#catalogueResults">Jump to results <span aria-hidden="true">↓</span></a></div>
+  <details id="userGuide" class="user-guide">
+    <summary>Search help</summary>
+    <div class="guide-content">
+      <p><strong>What is in the database?</strong> Each result is a vertex-transitive graph H which is an EPPA witness for at least one nonempty induced subgraph G. We store all inclusion-maximal such G up to automorphisms of H. Every induced subgraph of G also has H as an EPPA witness. Both complement orientations are included. The coverage above tells you which orders are available.</p>
+      <div class="guide-grid">
+        <div><h3>1. Choose a search</h3><p><strong>Browse witnesses:</strong> list the available graphs H and their inclusion-maximal induced subgraphs G. <strong>Find witnesses for G:</strong> enter a graph6 string or use the graph editor to draw G; the search tests whether G occurs inside a stored maximal selection. <strong>Look up H:</strong> enter the graph6 of a particular graph H, allowing isomorphic relabellings.</p></div>
+        <div><h3>2. Narrow the results</h3><p>Order means the number of vertices of a graph. We write |G| and |H| for the orders of G and H. The size ratio is |G| / |H|: for example, 1/2 requires G to have at least half as many vertices as H. In an extension search this refers to the query G. Unchecked limits impose no restriction. The additional filters describe connectivity, the full automorphism group and the form of H.</p></div>
+        <div><h3>3. Explore the classification</h3><p>Theorem 1.2 concerns pairs with size ratio at least 1/2. The first three examples turn on this threshold and select the relevant known forms of H (sporadic, primitive, or all listed forms). For size ratios below 1/2, graphs outside these forms may occur; their appearance is not a counterexample to the theorem. The classification filter concerns H, not an assertion about every induced subgraph G. <a href="half-size.html">Why is one half special?</a></p></div>
+        <div><h3>4. Inspect a witness</h3><p>Click a result to see H, with G highlighted in green. Choose an orbit of G or cycle through its embeddings. Drag vertices or change the layout. Solid curved edges automatically avoid overlapping edges and unrelated vertices; dashed curves indicate blocks of imprimitivity. Under the drawing you can inspect the classification, copy graph6, check ordinary or coherent EPPA for a custom selection, and explore minimal EPPA obstacles. An unresolved bounded check is not a negative result.</p></div>
+      </div>
+      <p class="small muted">Searches run in your browser. Results appear progressively; Stop retains partial results. After submitting a search (or clicking an example), copy the address bar or use Copy search link to share the exact filters. Opening the link restores and runs the search, with the saved drawing preferences. Blocks of imprimitivity are shown by default. The number of results counts distinct EPPA witnesses H, not all their embeddings of G.</p>
+      <p><a href="eppa.html">What is EPPA? An interactive introduction</a> · <a href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database">Mathematical background and definitions</a> · <a href="classification.html">Interactive classification in Theorem 1.2</a> · <a href="obstacles.html">Illustrated guide to EPPA obstacles</a></p>
+    </div>
+  </details>
+  <form id="searchForm">
+    <div class="search-mode">
+      <label for="mode">What would you like to find?<select id="mode"><option value="occupancy">Browse EPPA witnesses H</option><option value="extension">Find EPPA witnesses for a graph G</option><option value="host">Look up a particular graph H</option></select></label>
+      <p id="searchHint" class="muted small">Browse the complete published catalogue, without restrictions.</p>
+    </div>
+    <div class="optional-limits" aria-label="Optional order and size ratio filters">
+      <fieldset class="limit-card">
+        <legend><label class="check"><input type="checkbox" id="limitOrder" aria-controls="orderLimitInputs"> Limit the order of H</label></legend>
+        <div id="orderLimitInputs" class="limit-inputs"><label>From<input type="number" id="min" min="1" max="25" value="1" disabled></label><label>To<input type="number" id="max" min="1" max="25" value="25" disabled></label><button type="button" id="allOrders" disabled>Clear limit</button></div>
+        <p class="small muted" id="orderFilterNote">All published orders</p>
+      </fieldset>
+      <fieldset class="limit-card">
+        <legend><label class="check"><input type="checkbox" id="limitOccupancy" aria-controls="occupancyLimitInputs"> Minimum size ratio</label></legend>
+        <div id="occupancyLimitInputs" class="limit-inputs"><label>Minimum |G| / |H|<input id="ratio" value="1/2" placeholder="1/2 or 1/3" disabled></label></div>
+        <p class="small muted" id="occupancyFilterNote">No minimum size ratio restriction</p>
+      </fieldset>
+    </div>
+    <div id="queryLabel" hidden>
+      <div class="query-entry"><label for="query">Query graph6<input id="query" autocomplete="off" spellcheck="false" placeholder="Paste graph6 or draw below"></label><button type="button" id="toggleEditor" aria-controls="graphEditor" aria-expanded="false">Draw / edit graph</button></div>
+      <section id="graphEditor" class="query-editor" aria-label="Query graph editor" hidden>
+        <div class="section-head"><h3>Query graph editor</h3><span id="queryStats" class="muted"></span></div>
+        <div class="editor-columns">
+          <div>
+            <svg id="queryDrawing" viewBox="0 0 400 260" aria-label="Editable query graph"></svg>
+            <p id="queryEditorStatus" class="muted small" role="status">Click two vertices to toggle their edge.</p>
+          </div>
+          <div class="editor-controls">
+            <fieldset id="graphEditControls">
+              <div class="tools"><label>Edit mode<select id="editorMode"><option value="edges">Add / remove edges</option><option value="move">Move vertices</option><option value="delete">Delete vertices</option></select></label><label>Layout<select id="editorLayout"><option value="circle">Circle</option><option value="grid">Grid</option></select></label></div>
+              <div class="tools"><button type="button" id="addQueryVertex">+ Add vertex</button><button type="button" id="undoQuery">Undo</button><button type="button" id="redoQuery">Redo</button></div>
+              <div class="tools"><button type="button" id="clearQueryEdges">Clear edges</button><button type="button" id="complementQuery">Complement graph</button></div>
+            </fieldset>
+            <div class="preset-controls"><label>Start from<select id="graphPreset"><option value="empty">Independent set</option><option value="complete">Complete graph</option><option value="path">Path</option><option value="cycle">Cycle</option></select></label><label>Vertices<input id="presetOrder" type="number" min="1" max="47" step="1" value="1"></label><button type="button" id="loadPreset">Create graph</button></div>
+            <p class="small muted" id="queryRangeHint">Changes update graph6 above. Enabled order and size ratio filters restrict the eligible witness orders.</p>
+          </div>
+        </div>
+        <details id="matrixDetails"><summary>Adjacency matrix (alternative edge editor)</summary><div id="queryMatrix"></div></details>
+      </section>
+    </div>
+    <details id="advancedFilters" class="advanced-filters">
+      <summary>Additional filters <span id="advancedSummary" class="muted small">None active</span></summary>
+    <div class="search-filters" aria-label="Witness and graph filters">
+      <div class="filter-group"><span class="filter-title">Witness connectivity</span><label class="check"><input type="checkbox" id="connected"> Connected H</label><label class="check"><input type="checkbox" id="coconnected"> Connected complement</label></div>
+      <div class="filter-group"><a class="filter-title" href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#transitivity-and-primitivity">Full group action</a><label class="check"><input type="checkbox" id="primitive" checked> Primitive</label><label class="check"><input type="checkbox" id="imprimitive" checked> Imprimitive</label><label class="check"><input type="checkbox" id="nonhomogeneous"> Nonhomogeneous only</label></div>
+      <div class="filter-group"><a class="filter-title" href="https://github.com/janhubicka/EPPA-III/wiki/EPPA-Witness-Database#coherent-eppa">Coherence of the pair (G, H)</a><label class="check"><input type="checkbox" id="coherentOnly"> Coherent only</label><label class="check"><input type="checkbox" id="noncoherentOnly"> Non-coherent only</label><span class="small muted">Bounded checks; unresolved results are reported.</span></div>
+    </div>
+    <fieldset class="classification-filters">
+      <legend><a href="classification.html">Theorem 1.2 — forms of H</a></legend>
+      <div class="classification-options"><label class="check"><input type="checkbox" id="class-1" checked> 1 · Homogeneous</label><label class="check"><input type="checkbox" id="class-2" checked> 2 · Triangular</label><label class="check"><input type="checkbox" id="class-3a" checked> 3(a) · Doubles / Taylor doubles</label><label class="check"><input type="checkbox" id="class-3b" checked> 3(b) · Generalized clique covers</label><label class="check"><input type="checkbox" id="class-3c" checked> 3(c) · Two cliques + matching</label><label class="check"><input type="checkbox" id="class-4" checked> 4 · Sporadic</label><label class="check"><input type="checkbox" id="class-other" checked> Outside classification</label><label class="check"><input type="checkbox" id="class-unknown" checked> Classification unresolved</label></div>
+      <div class="classification-actions"><button type="button" id="classAll">All classes</button><button type="button" id="classOtherOnly">Only unlisted</button><span class="small muted">Select forms of H (overlaps allowed). The size ratio filter applies separately to G. Unlisted means no listed form, not a counterexample for a size ratio below 1/2.</span></div>
+    </fieldset>
+    </details>
+    <div class="search-footer"><p id="filterSummary" class="small muted" aria-live="polite">All published orders · no size ratio restriction · all graph types</p><div><button class="primary" type="submit">Search catalogue</button> <button type="button" id="copySearchLink" disabled title="Copy a link to the last submitted search">Copy search link</button> <button type="button" id="resetSearch">Reset filters</button> <button type="button" id="stop" disabled>Stop</button></div></div>
+    <p class="small muted" id="searchLinkNote">Submit a search to share its settings through the address bar.</p>
+    <details class="example-queries landing-quick-searches" aria-label="Quick searches"><summary>Try an example <span class="small muted">· one click runs a search</span></summary>
+      
+      <div class="example-buttons"><span class="muted small">Theorem 1.2 and beyond:</span>
+        <button type="button" id="exampleSporadic" title="Case 4; size ratio at least one half; all published orders">Sporadic witnesses</button>
+        <button type="button" id="examplePrimitive" title="Primitive EPPA witnesses of listed forms; size ratio at least one half">Primitive classified witnesses</button>
+        <button type="button" id="exampleClassified" title="All listed forms; size ratio at least one half">All classified witnesses</button>
+        <button type="button" id="exampleBeyondHalf" title="Unlisted forms of H with size ratio at least one third">Beyond the half-size theorem</button>
+      </div>
+      <div class="example-buttons individual-examples"><span class="muted small">Individual graphs:</span><button type="button" id="exampleNoncoherent">Non-coherent C₄</button><button type="button" id="examplePentagon">C₅</button><button type="button" id="exampleCrown">22-vertex crown</button></div>
+    </details>
+  </form>
+</section>
+<div class="workspace">
+<section class="panel results-panel" id="catalogueResults" tabindex="-1" aria-label="Catalogue results"><div class="section-head"><h2>Results</h2><span id="resultCount" class="muted">0 witnesses</span></div><div id="searchProgressBox" class="search-progress" hidden><div class="progress-heading"><span id="searchProgressText" class="small">Preparing catalogue search</span><strong id="searchProgressMatches" class="small">0 matches found</strong></div><progress id="searchProgress" value="0" max="1" aria-label="Catalogue search progress"></progress></div><p id="progress" class="muted small" role="status">Choose search criteria.</p><div id="results" tabindex="0" aria-label="Matching EPPA witnesses, scroll to browse"></div><div class="pager"><button id="prevPage">Previous</button><span id="pageNo">—</span><button id="nextPage">Next</button></div></section>
+<section class="panel detail-panel" id="detailPanel">
+  <div id="emptyState" class="empty"><h2>Inspect an EPPA witness</h2><p>Choose an EPPA witness H from the results. Drag vertices to tune its drawing, or use the layout selector.</p></div>
+  <div id="detail" hidden>
+    <div class="section-head detail-heading"><div><p class="eyebrow" id="hostKind">EPPA WITNESS H</p><h2 id="hostTitle"></h2></div></div>
+    <div class="drawing"><svg id="drawing" viewBox="0 0 320 260" aria-label="Interactive drawing of the EPPA witness H"></svg><div class="legend"><span><i class="dot selected"></i> Induced subgraph G</span><span><i class="dot outside"></i> Remaining vertices of H</span></div><div id="blockLegend" class="block-legend" hidden></div></div>
+    <section class="render-controls" aria-label="Drawing controls">
+      <div class="tools">
+        <label>Layout<select id="layout"><option value="auto" selected>Automatic (structural)</option><option value="circle">Circle</option><option value="grid">Grid</option><option value="rows">Two rows</option><option value="blocks">Imprimitivity blocks</option><option value="force">Force directed</option></select><span class="small muted" id="layoutNote"></span></label>
+        <label>Orbit of G<select id="orbit"></select></label>
+        <label id="showQueryLabel" class="check" hidden><input type="checkbox" id="showQuery"> Highlight query copy</label>
+        <label class="check"><input type="checkbox" id="edit"> Edit selection</label>
+      </div>
+      <div class="tools block-controls"><label class="check"><input type="checkbox" id="showBlocks" checked> Show blocks of imprimitivity</label><label id="blockSystemLabel" hidden>Block system<select id="blockSystem"></select></label><span id="blockStatus" class="small muted" role="status"></span></div>
+      <div class="tools nav"><button id="prevVariant">← Previous</button><span id="variantCount">—</span><button id="nextVariant">Next →</button><button id="rerank">Rank by layout</button><button id="saveSVG">Export SVG</button></div>
+      <p class="small muted" id="rankingStatus"></p>
+      <div class="weight"><label>Vertex weight<select id="weightVertex"></select></label><input id="weight" type="number" min=".01" max="100" step=".1" value="1" aria-label="Vertex goodness weight"><button id="setWeight">Apply weight</button><button id="saveLayout">Save layout</button><label class="upload">Load layout<input id="loadLayout" type="file" accept=".json,application/json"></label></div>
+    </section>
+    <section class="host-metadata" aria-label="Graph H information">
+      <div class="section-head"><h3>EPPA witness H</h3><div class="tools witness-nav"><button id="jumpObstacles">EPPA obstacles</button><button id="complement" title="Open complementary catalogue entry">Complement</button></div></div>
+      <p id="hostNameMeta" class="small muted" hidden></p>
+      <div class="code-line"><code id="hostCode"></code><button id="copyHost" aria-label="Copy graph6 of H">Copy</button></div>
+      <p class="graph-reference small"><a id="hostHog" target="_blank" rel="noopener noreferrer" href="https://houseofgraphs.org/search">Copy graph6 &amp; search House of Graphs</a></p>
+      <p id="hostFacts" class="muted small"></p>
+      <div id="hostCases" class="case-panel"></div>
+    </section>
+    <div class="section-head"><h3>Induced subgraph G</h3><strong id="size"></strong></div>
+    <p id="subName" class="graph-name small" hidden></p>
+    <div class="code-line"><code id="subCode"></code><button id="copySub">Copy</button><button id="shareSelection">Share selection</button></div>
+    <p class="graph-reference small"><a id="subHog" target="_blank" rel="noopener noreferrer" href="https://houseofgraphs.org/search">Copy graph6 &amp; search House of Graphs</a></p>
+    <div class="tools"><button id="useSelectionQuery">Find EPPA witnesses for G</button></div>
+    <p id="selectedVertices" class="muted small"></p>
+    <div id="pairCases" class="case-panel"></div>
+    <div class="checks"><div><span class="eyebrow">ORDINARY EPPA</span><strong id="ordinary" class="status">—</strong></div><div><span class="eyebrow">COHERENT EPPA</span><strong id="coherence" class="status">—</strong></div></div>
+    <p id="coherenceReason" class="small muted" role="status"></p>
+    <div class="tools"><button id="checkSelection">Check selection</button><button id="longCheck">Larger coherence budget</button></div>
+    <p class="small muted">The checks ask whether H is an ordinary or coherent EPPA witness for the particular copy of G. A computation limit is not a negative result.</p>
+    <details id="obstaclesPanel" class="obstacles-panel" open>
+      <summary>EPPA obstacles <span id="obstacleCount" class="muted small"></span></summary>
+      <p class="small muted">An <a href="obstacles.html">EPPA obstacle</a> is an inclusion-minimal induced subgraph G for which H is not an EPPA witness. Strict forbidden graphs have no EPPA embedding in H; embedding-sensitive obstacles depend on the chosen vertices.</p>
+      <div id="obstaclesStatus" class="small muted" role="status"></div>
+      <div id="obstacleDetail" hidden>
+        <div class="tools"><label>Obstacle orbit<select id="obstacleOrbit"></select></label><label class="check"><input type="checkbox" id="obstacleInHost"> Show strict obstacle inside H</label><label class="check" id="obstaclePositiveLabel" hidden><input type="checkbox" id="obstaclePositive"> Show a copy that H witnesses (green)</label></div>
+        <svg id="obstacleDrawing" viewBox="0 0 320 260" aria-label="EPPA obstacle"></svg>
+        <p id="obstacleDescription" class="small muted"></p>
+        <p id="obstacleName" class="graph-name small" hidden></p>
+        <div class="code-line"><code id="obstacleCode"></code><button id="obstacleQuery">Use as query graph</button></div>
+        <p class="graph-reference small"><a id="obstacleHog" target="_blank" rel="noopener noreferrer" href="https://houseofgraphs.org/search">Copy graph6 &amp; search House of Graphs</a></p>
+      </div>
+    </details>
+  </div>
+</section>
+</div>
+<section class="landing-explore landing-below" id="landingExplore" aria-labelledby="landingExploreTitle">
+  <div class="landing-section-head"><div><p class="eyebrow">A little mathematical tourism</p><h2 id="landingExploreTitle">Beyond the search box</h2></div><a href="coverage.html">Census coverage &amp; reproducibility →</a></div>
+  <div class="landing-paths">
+    <article class="landing-path"><a class="landing-image" href="eppa.html" tabindex="-1" aria-hidden="true"><img src="rehorek-eppa-lesson.webp" alt="" loading="lazy"></a><div><h3><a href="eppa.html">What is EPPA?</a></h3><p>Try the extension game on tiny graphs.</p><div class="landing-secondary"><a href="obstacles.html">Obstacles</a><a href="half-size.html">Why one half?</a></div></div></article>
+    <article class="landing-path"><a class="landing-image" href="classification.html" tabindex="-1" aria-hidden="true"><img src="rehorek-classification-wide.webp" alt="" loading="lazy"></a><div><h3><a href="classification.html" id="classificationGuideLink">Theorem 1.2</a></h3><p>Meet the families and the eleven sporadic characters.</p><div class="landing-secondary"><a href="classification.html#case-4">Sporadic cases</a></div></div></article>
+    <article class="landing-path"><a class="landing-image" href="tours.html" tabindex="-1" aria-hidden="true"><img src="rehorek-tours.webp" alt="" loading="lazy"></a><div><h3><a href="tours.html" id="guidedToursLink">Guided catalogue tours</a></h3><p>Explore the frontier beyond one half.</p><div class="landing-secondary"><a href="tours.html#third">Size ratio 1/3</a><a href="tours.html#obstacles">Coherence</a></div></div></article>
+    <article class="landing-path"><a class="landing-image" href="compression.html" tabindex="-1" aria-hidden="true"><img src="rehorek-census.webp" alt="" loading="lazy"></a><div><h3><a href="compression.html">The great graph squeeze</a></h3><p>Millions of graphs, a very small suitcase.</p><div class="landing-secondary"><a href="compression.html#verification">How we verify it</a></div></div></article>
+  </div>
+</section>
+
+<footer><p>Companion to <em>Graphs with small EPPA witnesses</em>, by David Bradley-Williams, Sofia Brenner, Peter J. Cameron and Jan Hubička. AI-assisted interface by Řehořek. <a href="https://github.com/janhubicka/EPPA-III">Source on GitHub</a>.</p>Data: <a href="https://doi.org/10.5281/zenodo.4010122">Holt–Royle, vertex-transitive graph census (CC BY 4.0)</a>. EPPA lists are up to ambient automorphism. Paper cases refer to Theorem 1.2 and require size ratio at least one half. <span id="snapshot"></span> · <a href="coverage.html">Census coverage and reproducibility</a> · <a id="arcadeEgg" href="arcade.html" title="After-hours seminar" aria-label="Secret arcade: Sofia and the Counterexample Apocalypse">🪓</a></footer>
+</main>
+<script type="module" src="app.mjs?v=order49-1"></script>
+</body>
+</html>

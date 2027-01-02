@@ -47,6 +47,50 @@ def verify(site, complete=False):
             m = read(root / s["file"])
             count = legacy[n]["hosts"]
             paired = n in extra
+            if s.get("format") == "orbital-v1" and m.get("schema") == "eppa-orbital-recipes-v2":
+                require(n == "49" and paired and m["scope"] == "complete-semantic" and
+                        m["order"] == 49 and count == m["records"] == s["records"] == 2*m["groups"]-m["singletons"] and
+                        (m["groups"],count,m["singletons"]) == (408410,816730,90) and
+                        m["source_sha256"] == s["source_sha256"] == legacy[n]["sha256"] and
+                        m["source_commit"] == s["source_commit"] == extra[n]["source_commit"] and
+                        s["scope"] == "ordinary-eppa-complete" and s["exactLookup"] == "wasm-v1", "mixed orbital identity")
+                original = (root/folder/"audited-manifest.json").read_bytes()
+                om = json.loads(original)
+                require({k:v for k,v in m.items() if k != "source_commit"} == om, "audited manifest changed")
+                audit = read(root/folder/"independent-audit.json")
+                require(hashlib.sha256(original).hexdigest() == audit["manifestSha256"] and
+                        (audit["groups"],audit["records"],audit["singletons"]) == (408410,816730,90) and
+                        all(audit[k] is True for k in ("allSourceOrdinalsUnique","allLabelsAndSelectionsVerified","allComplementOrientationsVerified","allBrowseCoreFactsVerified")), "mixed orbital audit")
+                br = read(root/folder/"report.json")
+                require((br["groups"],br["records"],br["singletons"],br["actions"]) ==
+                        (m["groups"],count,90,m["actions"]) and br["allDecodedWitnessListsEqual"], "mixed build report")
+                inventory.update(folder+"/"+x for x in ("report.json","audited-manifest.json","independent-audit.json"))
+                require(m["browse"]["file"] == "search.bin.gz" and m["browse"]["bytes"] == 5*count and
+                        m["groupKinds"]["bytes"] == (m["groups"]+7)//8, "mixed layout")
+                specs = [m["browse"],m["dictionary"],m["sourceOrdinals"],m["groupKinds"]]
+                first, action, last_hi, local = 0,-1,-1,0
+                actions = set()
+                for c in m["chunks"]:
+                    require(type(c["action"]) is int and 0 <= c["action"] < m["actions"] and c["action"] >= action and
+                            c["first"] == first and 1 <= c["groups"] <= 4096, "mixed chunk ordering")
+                    lo,hi = int(c["firstMask"],16),int(c["lastMask"],16)
+                    if c["action"] != action: local,last_hi = 0,-1
+                    require(0 <= lo <= hi < 2**48 and lo > last_hi and
+                            c["file"] == f'blocks/{c["action"]:05d}/{local:05d}.bin.gz', "mixed chunk range")
+                    actions.add(c["action"]); action,last_hi = c["action"],hi
+                    first += c["groups"]; local += 1; specs.append(c)
+                require(first == m["groups"] and len(actions) == m["actions"], "mixed chunk coverage")
+                for x in specs:
+                    name = folder+"/"+x["file"]
+                    require(name not in inventory, "duplicate mixed payload")
+                    inventory.add(name); p=root/name
+                    require(p.is_file() and not p.is_symlink() and p.stat().st_size == x["packedBytes"], "mixed packed size")
+                    packed=p.read_bytes()
+                    require(hashlib.sha256(packed).hexdigest() == x["packedSha256"], "mixed packed checksum")
+                    raw=gzip.decompress(packed)
+                    require(len(raw) == x["bytes"] and hashlib.sha256(raw).hexdigest() == x["sha256"], "mixed checksum")
+                graphs += count
+                continue
             if s.get("format") == "orbital-v1":
                 require(paired and m["schema"] == "eppa-orbital-recipes-v1" and m["scope"] == "complete-semantic" and
                         m["order"] == int(n) and count == m["records"] == s["records"] == 2*m["groups"] and
@@ -184,3 +228,4 @@ if __name__ == "__main__":
     p.add_argument("--complete",action="store_true")
     a=p.parse_args()
     verify(a.site,a.complete)
+

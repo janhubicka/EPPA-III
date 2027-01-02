@@ -1,0 +1,120 @@
+name: Publish verified order49 orbital site
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: ['eppa-tester/order49-site-request.json']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            webapp
+            site-patches
+            eppa-tester
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check provenance, capacity and exclusive writer
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,subprocess,shutil,os
+          def api(p):return json.loads(subprocess.check_output(['gh','api',p]))
+          q=json.load(open('eppa-tester/order49-site-request.json'))
+          repo=os.environ['GITHUB_REPOSITORY'];r=api('repos/'+repo)
+          assert not r['private'] and r['size']<5000100 and shutil.disk_usage('.').free>8*1024**3
+          for run in (q['audit_run'],q['restore_run']):
+            v=api(f'repos/{repo}/actions/runs/{run}')
+            assert v['status']=='completed' and v['conclusion']=='success'
+          assert q['drive_independent_byte_comparison'] and q['drive_sha256']==q['semantic_sha256']
+          v=api(f"repos/{repo}/releases/{q['semantic_release']}")
+          assert v['immutable'] and not v['draft'] and v['tag_name']=='order49-orbital-semantic-v1'
+          assert len(v['assets'])==1 and v['assets'][0]['digest']=='sha256:'+q['semantic_sha256']
+          for status in ('in_progress','queued','waiting','requested','pending'):
+            runs=api(f'repos/{repo}/actions/runs?status={status}&per_page=100')
+            assert runs['total_count']<=100 and not any(x['id']!=int(os.environ['GITHUB_RUN_ID']) for x in runs['workflow_runs'])
+          print('STORAGE',r['size'],shutil.disk_usage('.').free)
+          PY
+      - name: Fetch exact audited semantic release and current site
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends zstd
+          mkdir /tmp/orb49
+          gh release download order49-orbital-semantic-v1 --pattern order49-orbital.tar.zst --dir /tmp/orb49
+          echo '27da057e01990b109f12edf5ddbc67f197c9bc17ba2f09975ba90ee12a442f12  /tmp/orb49/order49-orbital.tar.zst' | sha256sum -c
+          mkdir /tmp/semantic49
+          tar --zstd -xf /tmp/orb49/order49-orbital.tar.zst -C /tmp/semantic49
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+          fetch-depth: 1
+      - name: Pin current site revision
+        run: |
+          echo "SITE_BASE=$(git -C site rev-parse HEAD)" >> "$GITHUB_ENV"
+          test "$(git -C site rev-parse HEAD)" = fd7c93c701f0a20cdef2924d988211491aa4a1b8
+          test ! -e site/compact-catalogue/order49
+      - name: Build exact browser canonicalizer for order 49
+        run: |
+          set -euo pipefail
+          sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends emscripten libnauty-dev autoconf automake libtool libcliquer-dev zstd
+          mkdir /tmp/eppa-nauty-src
+          cd /tmp/eppa-nauty-src
+          apt-get source nauty
+          src=$(find . -maxdepth 2 -name nauty.c -printf '%h\n' | head -1)
+          test -n "$src"
+          cd "$src"
+          grep -Fq 'popsup=1,popsup=0)' configure.ac
+          sed -i 's/popsup=1,popsup=0)/popsup=1,popsup=0,popsup=0)/' configure.ac
+          autoreconf -fi
+          emconfigure ./configure --host=wasm32-unknown-emscripten --disable-shared --enable-generic --disable-popcnt --disable-clz
+          echo "NAUTY_SOURCE=$PWD" >> "$GITHUB_ENV"
+      - name: Stage additive publication and validate all catalogue bytes
+        run: |
+          set -euo pipefail
+          bash scripts/build-orbital-wasm.sh "$NAUTY_SOURCE" "$PWD/site/orbital-nauty49.mjs"
+          cp site-patches/* site/
+          python3 scripts/stage-order49-orbital.py site /tmp/semantic49 "$SITE_BASE"
+          python3 scripts/verify_compact_site.py site --complete
+          python3 scripts/eppa_site_storage.py verify site
+      - name: Test real browser lookup, including singleton and pair orientations
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory site >/tmp/site-http.log 2>&1 &
+          node scripts/test-order49-site.mjs site
+      - name: Publish only tested additive changes and dispatch Pages
+        run: |
+          set -euo pipefail
+          current=$(gh api "repos/$GITHUB_REPOSITORY/branches/gh-pages" --jq .commit.sha)
+          test "$current" = "$SITE_BASE"
+          git -C site config user.name 'github-actions[bot]'
+          git -C site config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C site add -A
+          git -C site diff --cached --name-only -z > /tmp/changed
+          python3 - <<'PY'
+          from pathlib import Path
+          paths=Path('/tmp/changed').read_bytes().decode().rstrip('\0').split('\0')
+          allowed={'app.mjs','worker.mjs','core.mjs','index.html','compact-browse.mjs','orbital-reader.mjs','orbital-lookup.mjs','orbital-compact-adapter.mjs','orbital-record-layout.mjs','orbital-nauty49.mjs','orbital-nauty49.wasm','large-ordinary.json','site-meta.json','whole-orbital-report.json','compact-catalogue/index.json','compact-catalogue/report.json'}
+          assert paths and all(p in allowed or p.startswith('compact-catalogue/order49/') for p in paths), paths
+          PY
+          git -C site commit -m 'Publish independently verified order 49 orbital census'
+          git -C site push origin HEAD:refs/heads/gh-pages
+          gh workflow run deploy-eppa-pages.yml --repo "$GITHUB_REPOSITORY" --ref main
