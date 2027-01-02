@@ -1,0 +1,33 @@
+name: Inspect order49 interrupted batch 0005
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: [eppa-tester/order49-b0005-inspect.json]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Inspect existing draft without solving
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/507102995" > /tmp/release.json
+          python3 - <<'PY'
+          import json,os,subprocess,hashlib,zipfile,io
+          r=json.load(open("/tmp/release.json"))
+          assert r["draft"] and r["tag_name"]=="order49-production-0005-v1"
+          print("DRAFT_INVENTORY",[(a["id"],a["name"],a["size"],a.get("digest")) for a in r["assets"]])
+          for a in r["assets"]:
+              b=subprocess.check_output(["gh","api","-H","Accept: application/octet-stream",f"repos/{os.environ['GITHUB_REPOSITORY']}/releases/assets/{a['id']}"])
+              assert len(b)==a["size"] and a["digest"]=="sha256:"+hashlib.sha256(b).hexdigest()
+              m=json.loads(zipfile.ZipFile(io.BytesIO(b)).read("manifest.json"))
+              print("DRAFT_PART",m["batch"],m["part"],m["run_id"],m["complete_groups"],m["group_statuses"],m["ordinals"][:20])
+          PY
