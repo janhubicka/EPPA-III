@@ -42,6 +42,7 @@ for item in m['inventory']:
                 if bad:
                     labels={x['graph6'] for g in bad for x in g['rows']}
                     assert all(r['status']=='timeout' for r in rows if r['host_graph6'] in labels)
+                    ids=[i for i in ids if i!=402189]
                     groups=[g for g in groups if g['ordinal']!=402189]
                     rows=[r for r in rows if r['host_graph6'] not in labels]
                     stats,gs=P.validate_records(groups,rows)
