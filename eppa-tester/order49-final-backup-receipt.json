@@ -1,0 +1,19 @@
+{
+  "release_id": 507395189,
+  "run_id": 53271571117,
+  "asset_id": 988510083,
+  "sha256": "f9a76a2e0b98f65391c84fc4560fccff08e7abbbae6bfa21ed930bc829c509d5",
+  "bytes": 550978013,
+  "drive_segments": 7,
+  "independent_download_byte_equal": true,
+  "segment_sha256": [
+    "d1632b6f3fc07a15b87b7f2edf2bba5a6962ca1f5f6476dbc2cdf817613bfb60",
+    "9b055b6e29e1caad832e92459493f5e127c493d3344495c38943d9bc1393c149",
+    "84a8edc8adbd55cdbaf1b9b9a581443159c13007d38f2c37f318ed46dc2c48ab",
+    "dc2690bf637b5acf64af874cb3d9d00a20554be39f5517b9ba63f266fe6eb3e0",
+    "729efd8760017b6789d07ddd6562b3ec496fcc2f053cd12ddca0dff16d221ed5",
+    "e78e310fe26ff3a0e1d83ae60f3ad431d952b9555db43a5f08ec74167a843dd2",
+    "f9327a22783b6628d679cdc86c3e1f93024ce7af47e87dcfe96ee6f48ca28c0b"
+  ],
+  "restore": "concatenate segment-00 through segment-06 in order; zstd -dc | tar -xf -"
+}
