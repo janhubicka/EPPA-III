@@ -1,0 +1,52 @@
+name: Independently restore order49 final archive
+on:
+  push:
+    branches: [eppa-order-expansion]
+    paths: [eppa-tester/order49-final-restore-request.json]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: eppa-web
+  cancel-in-progress: false
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: /tmp/eppa49-frozen/eppa-tester
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build exact native source index
+        run: |
+          set -euo pipefail
+          gate=1d2b46c74aae8343dac3fc66bebd38a9e78d2cba
+          git fetch --depth=1 --filter=blob:none origin "$gate"
+          mkdir -p /tmp/eppa49-frozen
+          git archive "$gate" eppa-tester | tar -x -C /tmp/eppa49-frozen
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y --no-install-recommends libnauty-dev pkg-config zstd
+          python3 -m pip install --disable-pip-version-check networkx
+          make -C /tmp/eppa49-frozen/eppa-tester NAUTY=1 NATIVE=1 graph-index eppa -j2
+          g++ -O3 -std=c++17 scripts/generate-order49-source.cpp -o /tmp/generate49
+          /tmp/generate49 --emit > /tmp/order49-pairs.txt
+          echo "c56d76c05a57ff62a56e1b80c4c09b29aaf7cc8bde40a57595937f506b907aef  /tmp/order49-pairs.txt" | sha256sum -c
+      - name: Retrieve exact immutable release and restore every record
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/507395189" > /tmp/release.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('/tmp/release.json'))
+          assert r['immutable'] and not r['draft']
+          assert any(a['name']=='order49-exact-census.tar.zst' and a['digest']=='sha256:f9a76a2e0b98f65391c84fc4560fccff08e7abbbae6bfa21ed930bc829c509d5' for a in r['assets'])
+          PY
+          mkdir /tmp/published49 /tmp/restored49
+          gh release download order49-exact-census-v1 --pattern order49-exact-census.tar.zst --dir /tmp/published49
+          echo "f9a76a2e0b98f65391c84fc4560fccff08e7abbbae6bfa21ed930bc829c509d5  /tmp/published49/order49-exact-census.tar.zst" | sha256sum -c
+          zstd -dc /tmp/published49/order49-exact-census.tar.zst | tar -xf - -C /tmp/restored49
+          python3 scripts/restore-order49-final.py --root /tmp/restored49 --pairs /tmp/order49-pairs.txt --report /tmp/restore-report.json
